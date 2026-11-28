@@ -47,8 +47,7 @@ FocusScope {
                 kind: "candidate",
                 url: candidates[i].thumb,
                 pick: candidates[i].url,
-                narrow: candidates[i].narrow,
-                caption: (candidates[i].votes > 0 ? "▲ " + candidates[i].votes : candidates[i].providerLabel) + (candidates[i].narrow ? " · Too tall" : "")
+                caption: candidates[i].votes > 0 ? "▲ " + candidates[i].votes : candidates[i].providerLabel
             });
         if (form.more)
             out.push({

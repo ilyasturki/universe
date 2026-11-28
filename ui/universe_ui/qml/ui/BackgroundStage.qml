@@ -15,7 +15,8 @@ Item {
         if (String(game.assets.background) !== "")
             return {
                 source: game.assets.background,
-                cropped: false
+                cropped: false,
+                background: true
             };
         var shots = game.assets.screenshotList;
         if (shots && shots.length > 0)
@@ -39,9 +40,9 @@ Item {
     property bool drift: true
     property bool zoomEnabled: true
     property real overscan: 1.2
-    // Unblurred, the art spans the width at the hero's shape from the top: a taller picture loses its bottom, never its sides.
+    // An unblurred background spans the width at the hero's shape from the top: a taller one loses its bottom, never its sides.
     property bool hero: false
-    readonly property bool boxed: hero && blurRadius <= 0
+    readonly property bool boxed: hero && !!art.background && blurRadius <= 0
     readonly property real artBottom: boxed ? motion.height : height
 
     readonly property real zoomLow: zoomEnabled ? 1.02 : 1.0

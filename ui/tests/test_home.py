@@ -1158,6 +1158,13 @@ def test_the_home_hero_spans_the_width_from_the_top_whatever_the_pictures_shape(
         assert abs(art.height() - art.width() * 620 / 1920) < 1, "at the hero's shape, as the game page shows it"
         assert art.childItems()[0].property("verticalAlignment") == int(Qt.AlignmentFlag.AlignTop), "a taller picture keeps its top"
 
+    shown = str(read(stage, "art")["source"])
+    fake._core._game(game)["media"].pop("background")
+    assert fake.mediaUnset(game, "background")
+    until(lambda: str(read(stage, "art")["source"]) not in ("", shown), "a screenshot stands in")
+    assert not read(stage, "boxed"), "a screenshot fills the band, centred, as before"
+    assert art.height() >= stage.height()
+
 
 def test_an_output_picked_becomes_current_and_brings_its_level(api, fake):
     home = api.home

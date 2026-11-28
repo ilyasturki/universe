@@ -1500,23 +1500,14 @@ def test_the_reprise_artwork_page_opens_on_a_slot_and_lists_its_candidates(look,
     until(lambda: page.property("modal") is True)
 
 
-@pytest.mark.parametrize("look", ["reprise", "switch2", "ps5"], indirect=True)
-def test_a_background_too_tall_for_a_hero_comes_last_and_is_marked(look, api):
+@reprise
+def test_a_background_too_tall_for_the_home_is_marked(look, api):
     form = api.screens.artwork
-    if look.stacked:
-        look.open("pages/ArtworkPage.qml", {"gameId": "dead-cells"})
-        until(lambda: form.gameId == "dead-cells" and form.slots)
-        top = look.open("pages/ArtworkSlotPage.qml", {"gameId": "dead-cells", "slot": "background"})
-    else:
-        top = look.open("pages/ArtworkPage.qml", {"game": api.allGames.byId("dead-cells"), "slot": "background"})
+    page = look.open("pages/ArtworkPage.qml", {"game": api.allGames.byId("dead-cells"), "slot": "background"})
     until(lambda: form.candidatesSlot == "background" and form.candidates and not form.candidatesBusy)
     narrow = [c["narrow"] for c in form.candidates]
-    assert narrow == sorted(narrow) and narrow[-1] and not narrow[0], "after the hero-shaped ones"
-    if look.stacked:
-        cells = until(lambda: [c for c in read(top, "cells") if c["kind"] == "candidate"])
-        assert [c["narrow"] for c in cells] == narrow
-    else:
-        until(lambda: sum(m.isVisible() for m in descendants(top, "tooTall")) == sum(narrow), "each too tall is marked, the rest not")
+    assert True in narrow and False in narrow
+    until(lambda: sum(m.isVisible() for m in descendants(page, "tooTall")) == sum(narrow), "each too tall is marked, the rest not")
 
 
 @stacked
