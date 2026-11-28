@@ -33,6 +33,10 @@ const SQUARE_SIDE: u32 = 512;
 /// Steam's store answers 429 past about 200 requests in 5 minutes from one address.
 const STORE_BUDGET: usize = 200;
 const STORE_WINDOW: Duration = Duration::from_secs(300);
+/// Steam's library hero is 3.10:1; under this a background is no hero, and the home crops it.
+const HERO_MIN_ASPECT: f64 = 2.4;
+/// Steam's library_hero_2x is 3840 wide.
+const HERO_2X_WIDTH: u32 = 3840;
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct Candidate {
@@ -42,6 +46,11 @@ pub struct Candidate {
     pub thumb: String,
     pub score: i64,
     pub slot: String,
+    /// 0 when unknown.
+    pub width: u32,
+    pub height: u32,
+    /// A background too tall for a hero, ranked after the rest.
+    pub narrow: bool,
 }
 
 /// `more`: SteamGridDB has another page; `entry`: the catalogue game the items belong to; `sgdb_key`: the user's SteamGridDB key is set.
@@ -113,6 +122,8 @@ struct SyncCache {
     fetched_at: String,
     /// slot, `screenshots` or `description` → the provider that wrote it.
     sources: BTreeMap<String, String>,
+    /// A refresh since backgrounds came at 2× reached the game: a 1× Steam hero left from before was asked for again.
+    hero_2x: bool,
 }
 
 /// Where the requests go, and whether any server answered one (even with an error status).
@@ -229,6 +240,39 @@ impl Net {
             }
             #[cfg(test)]
             Via::Unplugged => false,
+        }
+    }
+
+    /// A picture's size from as little of it as its header takes: a GamesDB JPEG's sits past 200 KB of metadata.
+    async fn size_of(&self, url: &str) -> Option<(u32, u32)> {
+        self.sent.store(true, Ordering::Relaxed);
+        match &self.via {
+            Via::Live => {
+                let mut resp = client().ok()?.get(url).send().await.ok()?;
+                self.answered.store(true, Ordering::Relaxed);
+                if !resp.status().is_success() {
+                    return None;
+                }
+                let mut head = Vec::new();
+                while let Some(chunk) = resp.chunk().await.ok()? {
+                    head.extend_from_slice(&chunk);
+                    if let Some(size) = size_in(&head) {
+                        return Some(size);
+                    }
+                    if head.len() > 1 << 20 {
+                        break;
+                    }
+                }
+                None
+            }
+            #[cfg(test)]
+            Via::Saved { answers, asked } => {
+                self.answered.store(true, Ordering::Relaxed);
+                asked.lock().unwrap().push(url.to_string());
+                size_in(answers.get(url)?)
+            }
+            #[cfg(test)]
+            Via::Unplugged => None,
         }
     }
 
@@ -626,7 +670,9 @@ async fn sgdb_assets(net: &Net, key: &str, endpoint: &str, game_id: u64, dims: O
             url: r["url"].as_str().unwrap_or("").into(),
             thumb: r["thumb"].as_str().unwrap_or("").into(),
             score: r["upvotes"].as_i64().unwrap_or(0) * 1000 + r["score"].as_i64().unwrap_or(0),
-            slot: String::new(),
+            width: r["width"].as_u64().unwrap_or(0) as u32,
+            height: r["height"].as_u64().unwrap_or(0) as u32,
+            ..Default::default()
         })
         .filter(|c| !c.url.is_empty())
         .collect();
@@ -713,6 +759,18 @@ fn screen_shaped(path: &Path) -> bool {
         Some(Ok((w, h))) => h > 0 && (w as f64 / h as f64 / (16.0 / 9.0) - 1.0).abs() < 0.2,
         _ => true,
     }
+}
+
+fn size_in(bytes: &[u8]) -> Option<(u32, u32)> {
+    image::ImageReader::new(std::io::Cursor::new(bytes)).with_guessed_format().ok()?.into_dimensions().ok()
+}
+
+fn file_size(path: &Path) -> Option<(u32, u32)> {
+    image::ImageReader::open(path).ok()?.with_guessed_format().ok()?.into_dimensions().ok()
+}
+
+fn hero_shaped((w, h): (u32, u32)) -> bool {
+    h > 0 && w as f64 / h as f64 >= HERO_MIN_ASPECT
 }
 
 /// A square from the cover: the cover whole over a blurred, darkened fill of itself.
@@ -972,9 +1030,12 @@ impl<'a> Lookup<'a> {
                     return vec![];
                 }
                 // The unhashed library_600x900.jpg is 300×450: its _2x is the 600×900.
+                if slot == "background" && !all {
+                    return self.steam_heroes(appid, &[true, false]).await;
+                }
                 let (keys, files): (&[&str], &[&str]) = match slot {
                     "box_front" => (&["library_capsule_2x", "library_capsule"], &["library_600x900_2x.jpg", "library_600x900.jpg"]),
-                    "background" => (&["library_hero"], &["library_hero.jpg"]),
+                    "background" => (&["library_hero_2x", "library_hero"], &["library_hero_2x.jpg", "library_hero.jpg"]),
                     "banner" => (&["header_2x", "header"], &["header.jpg"]),
                     // The unhashed page_bg_raw.jpg outlives the store page's: Hollow Knight's is years stale.
                     "wallpaper" => (&["raw_page_background"], &[]),
@@ -1012,6 +1073,36 @@ impl<'a> Lookup<'a> {
             },
             _ => vec![],
         }
+    }
+
+    /// Steam's heroes at each size asked, 2× first: GetItems' current one, then the unhashed one, which some games lack at 2×.
+    async fn steam_heroes(&mut self, appid: u64, sizes: &[bool]) -> Vec<String> {
+        let items = self.items(appid).await;
+        let mut list = Vec::new();
+        for &double in sizes {
+            let (key, file) = if double { ("library_hero_2x", "library_hero_2x.jpg") } else { ("library_hero", "library_hero.jpg") };
+            list.extend(items.as_ref().and_then(|i| steam_asset(i, key)));
+            list.push(steam_file(appid, file));
+        }
+        list
+    }
+
+    /// Steam's 2× hero swapped in for the smaller one the slot held; `true` when it was.
+    async fn sharpen_hero(&mut self, dir: &Path, was: (u32, u32)) -> bool {
+        let appid = self.steam_appid().await;
+        let part = dir.join(".background.part");
+        for url in self.steam_heroes(appid, &[true]).await {
+            let sharper = self.net.download(&url, &part).await.is_ok() && file_size(&part).is_some_and(|s| hero_shaped(s) && s.0 > was.0);
+            if sharper {
+                clear_slot(dir, "background");
+                if std::fs::rename(&part, dir.join(format!("background.{}", ext_of(&url)))).is_ok() {
+                    self.cache.sources.insert("background".into(), "steam".into());
+                    return true;
+                }
+            }
+            let _ = std::fs::remove_file(&part);
+        }
+        false
     }
 
     /// The slot's first picture the chain can download, swapped in for what the slot held; the provider that gave it.
@@ -1149,9 +1240,22 @@ pub async fn refresh(config: &Config, game: &Game, force: bool) -> crate::Result
     refresh_with(&Net::new(Via::Live), config, game, force).await
 }
 
-/// No refresh has reached the game yet (`fetched_at` empty): a frontend's start fetches its art, details and shots.
-pub fn unfetched(media_dir: &Path) -> bool {
-    read_cache_in(media_dir).fetched_at.is_empty()
+/// No refresh has reached the game yet (`fetched_at` empty), or its background is a 1× Steam hero a refresh before 2× left:
+/// a frontend's start fetches its art, details and shots.
+pub fn unfetched(media_dir: &Path, steam_appid: u64) -> bool {
+    let cache = read_cache_in(media_dir);
+    cache.fetched_at.is_empty() || blurry_hero(media_dir, &cache, steam_appid).is_some()
+}
+
+/// The fetched background's size, when it is a Steam hero under 2× that no refresh since 2× has asked again for.
+fn blurry_hero(media_dir: &Path, cache: &SyncCache, steam_appid: u64) -> Option<(u32, u32)> {
+    let steam = [steam_appid, cache.source_appid, cache.steam_appid].into_iter().any(|a| a > 0);
+    if cache.hero_2x || !steam || cache.sources.get("background").is_some_and(|p| p != "steam") {
+        return None;
+    }
+    let (have, _) = scan_media_dir(media_dir);
+    let path = have.into_iter().find(|(s, _)| s == "background")?.1;
+    file_size(Path::new(&path)).filter(|size| hero_shaped(*size) && size.0 < HERO_2X_WIDTH)
 }
 
 async fn refresh_with(net: &Net, config: &Config, game: &Game, force: bool) -> crate::Result<bool> {
@@ -1166,6 +1270,9 @@ async fn refresh_with(net: &Net, config: &Config, game: &Game, force: bool) -> c
     let dir = g.media_dir();
     std::fs::create_dir_all(&dir)?;
 
+    if let Some(was) = blurry_hero(&dir, &look.cache, look.known_appid()) {
+        changed |= look.sharpen_hero(&dir, was).await;
+    }
     let (have, _) = scan_media_dir(&dir);
     for slot in MEDIA_SLOTS {
         let generated = look.cache.sources.get(slot).is_some_and(|p| p == GENERATED);
@@ -1262,6 +1369,7 @@ async fn refresh_with(net: &Net, config: &Config, game: &Game, force: bool) -> c
     // Offline, the game stays unfetched for the next start to ask again.
     if !net.offline() {
         look.cache.fetched_at = chrono::Local::now().to_rfc3339();
+        look.cache.hero_2x = true;
     }
     write_cache_in(&dir, &look.cache)?;
     if changed {
@@ -1299,7 +1407,7 @@ async fn candidates_with(net: &Net, config: &Config, game: &Game, slot: &str, pa
                     continue;
                 }
                 let provider = look.named(provider);
-                keyless.push(Candidate { provider, id: keyless.len() as u64, thumb: url.clone(), url, score: 0, slot: slot.into() });
+                keyless.push(Candidate { provider, id: keyless.len() as u64, thumb: url.clone(), url, slot: slot.into(), ..Default::default() });
             }
         }
     }
@@ -1307,7 +1415,23 @@ async fn candidates_with(net: &Net, config: &Config, game: &Game, slot: &str, pa
     for c in sgdb.iter_mut() {
         c.slot = slot.into();
     }
-    let items = if look.prefer_sgdb { sgdb.into_iter().chain(keyless).collect() } else { keyless.into_iter().chain(sgdb).collect() };
+    let mut items: Vec<Candidate> = if look.prefer_sgdb { sgdb.into_iter().chain(keyless).collect() } else { keyless.into_iter().chain(sgdb).collect() };
+    if slot == "background" {
+        let sizes = futures_util::future::join_all(items.iter().map(|c| async move {
+            if c.width > 0 && c.height > 0 {
+                Some((c.width, c.height))
+            } else {
+                net.size_of(&c.url).await
+            }
+        }))
+        .await;
+        for (c, size) in items.iter_mut().zip(sizes) {
+            if let Some((w, h)) = size {
+                (c.width, c.height, c.narrow) = (w, h, !hero_shaped((w, h)));
+            }
+        }
+        items.sort_by_key(|c| c.narrow);
+    }
     if look.key.is_none() && look.gamesdb.is_none() {
         look.gamesdb().await;
     }
@@ -1629,6 +1753,45 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn steams_hero_comes_at_2x_and_a_1x_one_left_from_before_is_asked_again_once() {
+        let (_env, mut game) = setup("hollow-knight");
+        game.title = "Hollow Knight".into();
+        game.source.kind = "steam".into();
+        game.source.id = "367520".into();
+        game.save().unwrap();
+        let dir = game.media_dir();
+        note_source_art(&dir, &BTreeMap::new(), 367520).unwrap();
+        let items = json_of("steam-getitems-367520.json");
+        let hashed = |key| steam_asset(&items["response"]["store_items"][0]["assets"], key).unwrap();
+        let net = saved(steam_answers(367520));
+        refresh_with(&net, &keyless(), &game, false).await.unwrap();
+        let heroes: Vec<String> = asked(&net).into_iter().filter(|u| u.contains("library_hero")).collect();
+        let order = [hashed("library_hero_2x"), steam_file(367520, "library_hero_2x.jpg"), hashed("library_hero"), steam_file(367520, "library_hero.jpg")];
+        assert_eq!(heroes, order, "2× first, then 1×");
+        assert_eq!(file_size(&dir.join("background.jpg")), Some((192, 62)));
+        assert!(!unfetched(&dir, 367520), "the refresh that fell back to 1× asked for 2× already");
+
+        let mut before = read_cache_in(&dir);
+        before.hero_2x = false;
+        before.sources.remove("background");
+        write_cache_in(&dir, &before).unwrap();
+        assert!(unfetched(&dir, 367520), "a 1× hero from before 2× is fetched at the next start");
+        let net = saved(vec![(steam_file(367520, "library_hero_2x.jpg"), png(384, 124))]);
+        assert!(refresh_with(&net, &keyless(), &game, false).await.unwrap());
+        assert_eq!(file_size(&dir.join("background.jpg")), Some((384, 124)));
+        assert_eq!(sources(&game)["background"], "steam");
+        assert!(!unfetched(&dir, 367520));
+        let again = saved(vec![]);
+        refresh_with(&again, &keyless(), &game, false).await.unwrap();
+        assert!(!asked(&again).iter().any(|u| u.contains("library_hero")), "asked once");
+
+        before.sources.insert("background".into(), "sgdb".into());
+        write_cache_in(&dir, &before).unwrap();
+        std::fs::write(dir.join("background.jpg"), png(192, 62)).unwrap();
+        assert!(!unfetched(&dir, 367520), "a hero another provider gave is kept");
+    }
+
+    #[tokio::test]
     async fn a_gog_game_reaches_steams_art_through_its_gamesdb_release() {
         let (_env, mut game) = setup("hollow-knight");
         game.title = "Hollow Knight".into();
@@ -1878,6 +2041,20 @@ mod tests {
         let logos = candidates_with(&net, &keyless(), &game, "logo", 0).await.unwrap();
         assert_eq!(logos.items.iter().map(|c| c.provider.as_str()).collect::<Vec<_>>(), ["steam", "gamesdb"]);
         assert!(candidates_with(&net, &keyless(), &game, "cover", 0).await.is_err());
+
+        let store_art = BTreeMap::from([("background".to_string(), "https://gog/key-art.jpg".to_string())]);
+        note_source_art(&game.media_dir(), &store_art, 0).unwrap();
+        let items = json_of("steam-getitems-367520.json");
+        let net = saved(vec![
+            (steam_items_url(367520), fixture("steam-getitems-367520.json")),
+            (format!("{GAMESDB}/platforms/gog/external_releases/1308320804"), fixture("gamesdb-gog-1308320804.json")),
+            ("https://gog/key-art.jpg".into(), png(160, 100)),
+            (steam_asset(&items["response"]["store_items"][0]["assets"], "library_hero_2x").unwrap(), png(384, 124)),
+            (gamesdb_image(&release["game"], "background").unwrap(), png(300, 100)),
+        ]);
+        let heroes = candidates_with(&net, &keyless(), &game, "background", 0).await.unwrap();
+        let got: Vec<_> = heroes.items.iter().map(|c| (c.provider.as_str(), (c.width, c.height), c.narrow)).collect();
+        assert_eq!(got, [("steam", (384, 124), false), ("gamesdb", (300, 100), false), ("gog", (160, 100), true)], "a picture too tall for a hero goes last");
     }
 
     #[tokio::test]

@@ -2860,11 +2860,19 @@ impl Core {
         self.refresh_media_of(&ids, force, progress, true).await
     }
 
-    /// The games no refresh has reached yet (`media::unfetched`), for a frontend's start to hand `media_refresh_many`.
+    /// The games no refresh has reached yet, or left a 1× Steam hero (`media::unfetched`), for a frontend's start to hand `media_refresh_many`.
     pub async fn media_unfetched(&self) -> Vec<String> {
-        let games: Vec<(String, PathBuf)> =
-            self.games.read().await.iter().filter(|g| g.game.removed_at.is_empty()).map(|g| (g.game.id.clone(), g.game.media_dir())).collect();
-        blocking(move || Ok(games.into_iter().filter(|(_, dir)| crate::media::unfetched(dir)).map(|(id, _)| id).collect())).await.unwrap_or_default()
+        let games: Vec<(String, PathBuf, u64)> = self
+            .games
+            .read()
+            .await
+            .iter()
+            .filter(|g| g.game.removed_at.is_empty())
+            .map(|g| (g.game.id.clone(), g.game.media_dir(), g.game.metadata.steam_appid))
+            .collect();
+        blocking(move || Ok(games.into_iter().filter(|(_, dir, appid)| crate::media::unfetched(dir, *appid)).map(|(id, ..)| id).collect()))
+            .await
+            .unwrap_or_default()
     }
 
     /// Several games' art in turn, what an import just added: `media_cancel` stops it between games.
