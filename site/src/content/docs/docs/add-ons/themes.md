@@ -25,11 +25,8 @@ If a theme loads but leaves you no way out, hold **HOME** for 5 seconds. Univers
 
 ## Working on a theme
 
-Install it from the folder you work in, then update it after each change. Big Screen loads the new copy at its next start.
+Put the theme's folder in `~/.config/universe/themes/`, named after its `id`, such as `~/.config/universe/themes/my-theme/`. There's nothing to install: Settings › **Appearance** lists it the next time it opens, as **Add-on**. Big Screen loads it from there, and your edits show at its next start.
 
-```sh
-universe extension install ~/src/my-theme
-universe extension update my-theme
-```
+A theme in that folder wins over an installed one of the same id. Universe won't install a theme whose id that folder holds. To remove it, delete the folder.
 
 A checkout of Universe has a small theme to start from in `examples/theme`. [Frontends](/docs/developers/frontends/#themes) explains how a theme is loaded.

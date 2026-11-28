@@ -270,22 +270,22 @@ fn manifest_root(dir: &Path) -> Result<(PathBuf, &'static str)> {
     }
 }
 
-/// `None` for a theme: the built-in looks are universe-ui's, not folders, and there is no folder of the user's own.
+/// A theme has no shipped folder: the built-in looks are universe-ui's, not folders (`BUILTIN_THEMES`).
 fn shipped_and_user(kind: &str) -> Option<(Vec<PathBuf>, PathBuf)> {
     match kind {
         "module" => Some((paths::system_module_dirs(), paths::user_modules_dir())),
         "source" => Some((paths::system_source_dirs(), paths::user_sources_dir())),
+        "theme" => Some((Vec::new(), paths::user_themes_dir())),
         _ => None,
     }
 }
 
 /// Why `id` cannot be installed as a `kind`: one ships with Universe, or the user's own folder holds one.
 fn held(kind: &str, id: &str) -> Option<String> {
-    let Some((shipped, user)) = shipped_and_user(kind) else {
-        return BUILTIN_THEMES.contains(&id).then(|| format!("{id} ships with Universe: a {kind} of that id cannot be installed"));
-    };
+    let (shipped, user) = shipped_and_user(kind)?;
     let file = format!("{kind}.toml");
-    if crate::modules::read_manifests::<Header>(shipped.into_iter(), &file, |m| &m.id).contains_key(id) {
+    let builtin = kind == "theme" && BUILTIN_THEMES.contains(&id);
+    if builtin || crate::modules::read_manifests::<Header>(shipped.into_iter(), &file, |m| &m.id).contains_key(id) {
         return Some(format!("{id} ships with Universe: a {kind} of that id cannot be installed"));
     }
     let own = crate::modules::read_manifests::<Header>(std::iter::once(user.clone()), &file, |m| &m.id);
@@ -293,8 +293,10 @@ fn held(kind: &str, id: &str) -> Option<String> {
 }
 
 fn held_ids(kind: &str) -> std::collections::BTreeSet<String> {
-    let Some((shipped, user)) = shipped_and_user(kind) else { return BUILTIN_THEMES.iter().map(|t| t.to_string()).collect() };
-    crate::modules::read_manifests::<Header>(shipped.into_iter().chain([user]), &format!("{kind}.toml"), |m| &m.id).into_keys().collect()
+    let Some((shipped, user)) = shipped_and_user(kind) else { return Default::default() };
+    let builtin = BUILTIN_THEMES.iter().filter(|_| kind == "theme").map(|t| t.to_string());
+    let found = crate::modules::read_manifests::<Header>(shipped.into_iter().chain([user]), &format!("{kind}.toml"), |m| &m.id);
+    found.into_keys().chain(builtin).collect()
 }
 
 fn other_kind_holds(kind: &str, id: &str) -> Option<String> {
@@ -456,7 +458,10 @@ pub fn installed() -> Vec<Installed> {
 
 /// By id.
 pub fn installed_of(kind: &str) -> Vec<Installed> {
-    let home = paths::extensions_dir(kind);
+    installed_in(kind, paths::extensions_dir(kind))
+}
+
+fn installed_in(kind: &str, home: PathBuf) -> Vec<Installed> {
     let found = crate::modules::read_manifests::<Header>(std::iter::once(home.clone()), &format!("{kind}.toml"), |m| &m.id);
     found
         .into_iter()
@@ -479,9 +484,16 @@ fn within(dir: &Path, rel: &str) -> Option<PathBuf> {
     Some(dir.join(rel)).filter(|p| inside && p.is_file())
 }
 
+/// The installed themes and those in the user's own folder, which win on the same id; by id.
+pub fn all_themes() -> Vec<Installed> {
+    let own = installed_in("theme", paths::user_themes_dir()).into_iter().map(|i| Installed { origin: "local".into(), ..i });
+    let by_id: std::collections::BTreeMap<String, Installed> = installed_of("theme").into_iter().chain(own).map(|i| (i.id.clone(), i)).collect();
+    by_id.into_values().collect()
+}
+
 pub fn themes() -> Vec<serde_json::Value> {
     let path = |p: Option<PathBuf>| p.map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
-    installed_of("theme")
+    all_themes()
         .into_iter()
         .map(|i| {
             serde_json::json!({
@@ -649,7 +661,8 @@ impl Core {
     pub async fn extension_remove(&self, id: &str) -> Result<()> {
         let Some(found) = installed().into_iter().find(|i| i.id == id) else {
             return Err(match KINDS.iter().find_map(|k| held(k, id).map(|why| (k, why))) {
-                Some((&"theme", why)) => Error::Invalid(format!("{why}; it stays")),
+                Some((&"theme", why)) if BUILTIN_THEMES.contains(&id) => Error::Invalid(format!("{why}; it stays")),
+                Some((&"theme", why)) => Error::Invalid(format!("{why}; delete that folder to remove it")),
                 Some((_, why)) => Error::Invalid(format!("{why}; turn it off instead")),
                 None => Error::NotFound(format!("{id} is not an installed extension")),
             });
@@ -981,6 +994,35 @@ mod tests {
         assert!(themes()[0]["incompatible"].as_str().is_some_and(|w| w.contains("extension api")));
         let checks = core.doctor().await;
         assert!(checks.iter().any(|c| c.check == "extension-api" && c.module == "old" && !c.ok));
+    }
+
+    #[tokio::test]
+    async fn a_theme_in_the_config_folder_is_listed_in_place_wins_over_an_installed_one_and_its_id_cannot_be_installed() {
+        let env = paths::test_env();
+        let work = env.path().join("work");
+        let core = open().await;
+        core.extension_install(&theme_tree(&work, "dusk", API, "").to_string_lossy(), true, None).await.unwrap();
+        let own = theme_tree(&paths::user_themes_dir(), "dusk", API, "screenshot.png");
+        theme_tree(&paths::user_themes_dir(), "old", API + 1, "");
+        let listed = themes();
+        let row = |id: &str| listed.iter().find(|r| r["id"] == id).cloned().unwrap();
+        assert_eq!(listed.len(), 2);
+        assert_eq!((&row("dusk")["origin"], &row("dusk")["dir"]), (&"local".into(), &own.to_string_lossy().as_ref().into()));
+        assert_eq!(row("dusk")["entry"], own.join(THEME_ENTRY).to_string_lossy().as_ref(), "loaded in place, not copied");
+        assert_eq!(row("dusk")["screenshot"], own.join("screenshot.png").to_string_lossy().as_ref());
+        assert!(row("old")["incompatible"].as_str().is_some_and(|w| w.contains("extension api")));
+        assert!(core.doctor().await.iter().any(|c| c.check == "extension-api" && c.module == "old" && !c.ok));
+
+        let refused = |r: Result<()>| r.err().map(|e| e.to_string()).unwrap_or_default();
+        let again = theme_tree(&work, "old", API, "");
+        assert!(refused(core.extension_install(&again.to_string_lossy(), true, None).await.map(drop)).contains("your own theme"));
+        assert!(refused(core.extension_remove("old").await).contains("delete that folder"));
+        std::fs::remove_dir_all(&own).unwrap();
+        assert_eq!(row_of("dusk").map(|r| r["origin"].clone()), Some("unlisted".into()), "the installed copy shows again");
+    }
+
+    fn row_of(id: &str) -> Option<serde_json::Value> {
+        themes().into_iter().find(|r| r["id"] == id)
     }
 
     #[tokio::test]

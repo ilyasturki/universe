@@ -215,6 +215,10 @@ pub fn user_sources_dir() -> PathBuf {
     config_home().join("sources")
 }
 
+pub fn user_themes_dir() -> PathBuf {
+    config_home().join("themes")
+}
+
 /// `module`, `source` or `theme`: what `universe extension install` put there, looked up before the shipped and the user's own, which win.
 pub fn extensions_dir(kind: &str) -> PathBuf {
     data_home().join("extensions").join(kind)

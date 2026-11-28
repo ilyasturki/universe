@@ -2548,6 +2548,12 @@ class FakeCore:
     def _themes_dir(self):
         return Path(self.data_home()) / "extensions" / "theme"
 
+    def _user_themes_dir(self):
+        return self._root / "config" / "themes"
+
+    def _own_theme(self, ident):
+        return next((m.parent for m in self._user_themes_dir().glob("*/theme.toml") if f'id = "{ident}"' in m.read_text()), None)
+
     def _theme_of(self, folder):
         """A folder's theme.toml as an index entry, checked as the core checks it; None for a folder of another kind."""
         try:
@@ -2563,6 +2569,8 @@ class FakeCore:
             raise UniverseError("Invalid", f"a theme starts at its {THEME_ENTRY}, which it lacks")
         if ident in BUILTIN_THEMES:
             raise UniverseError("Invalid", f"{ident} ships with Universe: a theme of that id cannot be installed")
+        if (own := self._own_theme(ident)) is not None:
+            raise UniverseError("Invalid", f"{ident} is your own theme in {own}, which would hide the installed one")
         if manifest.get("api", 0) != EXTENSION_API:
             raise UniverseError("Invalid", f"{ident}: written for extension api {manifest.get('api', 0)}: this Universe reads api {EXTENSION_API}")
         fields = {k: manifest.get(k) or "" for k in ("name", "version", "description")}
@@ -2640,6 +2648,8 @@ class FakeCore:
             if mine is None:
                 if ident in BUILTIN_THEMES:
                     raise UniverseError("Invalid", f"{ident} ships with Universe; it stays")
+                if (own := self._own_theme(ident)) is not None:
+                    raise UniverseError("Invalid", f"{ident} is your own theme in {own}, which would hide the installed one; delete that folder to remove it")
                 shipped = any(e["id"] == ident for e in self._data.get("modules", []) + self._data.get("sources", []))
                 if shipped:
                     raise UniverseError("Invalid", f"{ident} ships with Universe; turn it off instead")
@@ -2651,8 +2661,9 @@ class FakeCore:
             self._data[kind] = [e for e in self._data.get(kind, []) if e["id"] != ident]
 
     def themes(self):
-        out = []
-        for manifest in sorted(self._themes_dir().glob("*/theme.toml")):
+        out = {}
+        local = self._user_themes_dir()
+        for manifest in sorted([*self._themes_dir().glob("*/theme.toml"), *local.glob("*/theme.toml")]):
             try:
                 m = tomllib.loads(manifest.read_text())
             except (OSError, tomllib.TOMLDecodeError):
@@ -2667,19 +2678,17 @@ class FakeCore:
 
             api = m.get("api", 0)
             fields = {k: m.get(k) or "" for k in ("name", "version", "description", "author", "license")}
-            out.append(
-                {
-                    "id": ident,
-                    **fields,
-                    "name": fields["name"] or ident,
-                    "origin": (self._extensions.get(ident) or {}).get("origin") or "unlisted",
-                    "dir": str(folder),
-                    "entry": inside(THEME_ENTRY),
-                    "screenshot": inside(m.get("screenshot") or ""),
-                    "incompatible": "" if api == EXTENSION_API else f"written for extension api {api}: this Universe reads api {EXTENSION_API}",
-                }
-            )
-        return sorted(out, key=lambda t: t["id"])
+            out[ident] = {
+                "id": ident,
+                **fields,
+                "name": fields["name"] or ident,
+                "origin": "local" if local in folder.parents else (self._extensions.get(ident) or {}).get("origin") or "unlisted",
+                "dir": str(folder),
+                "entry": inside(THEME_ENTRY),
+                "screenshot": inside(m.get("screenshot") or ""),
+                "incompatible": "" if api == EXTENSION_API else f"written for extension api {api}: this Universe reads api {EXTENSION_API}",
+            }
+        return sorted(out.values(), key=lambda t: t["id"])
 
     def discover(self):
         report = copy.deepcopy(self._data.get("discover") or {"launchers": [], "gog_dirs": []})

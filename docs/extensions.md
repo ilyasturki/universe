@@ -42,11 +42,11 @@ Universe looks extensions up in three places. On the same id, a later one wins:
    put there, with `<id>.json` beside each one (where it came from, which `update` fetches again);
 2. the shipped ones (`$UNIVERSE_MODULES_PATH` / `$UNIVERSE_SOURCES_PATH`, then
    `$XDG_DATA_DIRS/universe/{modules,sources}`);
-3. your own, `$XDG_CONFIG_HOME/universe/{modules,sources}/<id>/`, the folder to work on one in.
+3. your own, `$XDG_CONFIG_HOME/universe/{modules,sources,themes}/<id>/`, the folder to work on one in.
 
-A theme has only the first: the built-in looks (`reprise`, the Universe look, which `universe` also
-names; `switch2`; `ps5`) are not folders, and
-there is no folder of your own for themes.
+A theme has no shipped folder: the built-in looks (`reprise`, the Universe look, which `universe`
+also names; `switch2`; `ps5`) are not folders. A theme in your own folder is loaded in place, with
+the same checks as an installed one, and shows `origin` `local`.
 
 Installing an id that ships (a built-in look's, for a theme), or that your own folder holds, is
 refused, and so is an id another kind holds: two kinds never share one.
@@ -100,7 +100,8 @@ version when it is newer: X.Y.Z compared as numbers, so an index that goes back 
 version that is not X.Y.Z offers any other). Any other install is fetched again from its URL, archive or folder. Removing
 switches a module or a source off, then
 deletes its folder; removing the theme in use puts the default look back. What it saved under
-`$XDG_DATA_HOME/universe/{modules,sources}/<id>/` stays.
+`$XDG_DATA_HOME/universe/{modules,sources}/<id>/` stays. A theme in your own folder is not removed
+by the CLI: delete its folder.
 
 A theme that fails to load puts the default look back, with a notice. One that loads but leaves no
 way out, because it breaks once running or offers no other look, is left by holding HOME on the
@@ -123,8 +124,9 @@ The CLI is not needed:
 
 Without a `<id>.json` beside it, it reads as unlisted and `update` leaves it alone. To work on an
 extension, use `$XDG_CONFIG_HOME/universe/modules/<id>/` instead: that folder wins over an
-installed copy. A theme has no such folder: install it from the folder you work in, then
-`universe extension update <id>` copies it again, which the UI loads at its next start.
+installed copy. So does `$XDG_CONFIG_HOME/universe/themes/<id>/` for a theme, which needs no
+install: Settings › Appearance lists it the next time it opens. An edit to its files shows at the
+UI's next start.
 
 ## The index
 

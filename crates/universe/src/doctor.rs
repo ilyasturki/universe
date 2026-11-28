@@ -542,7 +542,7 @@ pub async fn run(config: &Config, modules: &[Module], sources: &[Source], shell:
         "a key from steamgriddb.com/profile/preferences/api in keys.sgdb adds its community art".into(),
         "media",
     );
-    let themes = crate::extensions::installed_of("theme");
+    let themes = crate::extensions::all_themes();
     let apis = modules
         .iter()
         .map(|m| (m.id(), &m.manifest.name, m.manifest.api, "module"))

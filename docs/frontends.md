@@ -217,7 +217,9 @@ the Album lays `api.screens.shots` (`loadAll()`) on the same grid, newest first,
 narrowing it to screenshots or videos, A on a shot opening it full-screen (◀ ▶ step between shots).
 
 Beside the three built-in looks, `api.theme.themes` lists the installed themes
-([`extensions.md`](extensions.md)): a folder under `$XDG_DATA_HOME/universe/extensions/theme/<id>/`
+([`extensions.md`](extensions.md)): a folder under `$XDG_DATA_HOME/universe/extensions/theme/<id>/`,
+or under `$XDG_CONFIG_HOME/universe/themes/<id>/` (`origin` `local`, which wins on the same id and
+loads in place, with no install),
 holding a `theme.toml` and a QML tree of its own whose root is `theme.qml`. `themes.py` reads them
 through the core's `themes()` at start and again on `rescan()`: after an add-on install, update or
 removal, and whenever a look opens its Settings › Appearance. An installed theme's row carries

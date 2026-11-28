@@ -54,6 +54,14 @@ SEED = {
             "shot.png": PNG,
         }.items()
     },
+    **{
+        f"{home}config/themes/dawn/{name}": content
+        for home in ("", "fake/")
+        for name, content in {
+            "theme.toml": 'api = 2\nid = "dawn"\nname = "Dawn"\nversion = "1.0.0"\nauthor = "Me"\nlicense = "MIT"\n',
+            "theme.qml": "import QtQuick\nItem {}\n",
+        }.items()
+    },
     "data/games/dead-cells/game.toml": 'schema = 1\nid = "dead-cells"\ntitle = "Dead Cells"\n[source]\nkind = "gog"\n',
     # An emulator game imported from Lutris: the emulator-only modules' settings reach its effective.modules alone.
     "data/games/super-mario-strikers/game.toml": 'schema = 1\nid = "super-mario-strikers"\ntitle = "Super Mario Strikers"\nplatform = "Nintendo GameCube"\n'

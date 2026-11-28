@@ -210,7 +210,7 @@ def test_a_theme_for_another_universe_is_listed_but_cannot_be_picked(look, api, 
 
 @pytest.mark.slow
 @pytest.mark.qt_log_ignore(r"broken/theme\.qml", extend=True)
-def test_the_sample_theme_installs_from_a_folder_switches_falls_back_when_broken_and_goes(api, fake, tmp_path):
+def test_the_sample_theme_installs_from_a_folder_or_loads_from_the_config_home_switches_falls_back_when_broken_and_goes(api, fake, tmp_path):
     look = Look(api, "reprise")
     try:
         fake.core.extension_install(str(SAMPLE), True)
@@ -237,6 +237,16 @@ def test_the_sample_theme_installs_from_a_folder_switches_falls_back_when_broken
         api.theme.rescan()
         until(lambda: api.theme.current == "reprise", "removed, the default look takes over")
         assert "sample" not in [t["id"] for t in api.theme.themes]
+
+        own = Path(fake.core.settings()["config_file"]).parent / "themes" / "sample"
+        shutil.copytree(SAMPLE, own)
+        api.theme.rescan()
+        assert next(t for t in api.theme.themes if t["id"] == "sample")["unavailable"] == "", "a folder of the config home needs no install"
+        look.switch("sample")
+        until(lambda: look.root.objectName() == "sampleTheme", "the sample loads from where it lies")
+        shutil.rmtree(own)
+        api.theme.rescan()
+        until(lambda: api.theme.current == "reprise", "its folder deleted, the default look takes over")
     finally:
         look.close()
 
