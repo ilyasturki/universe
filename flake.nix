@@ -203,16 +203,24 @@
         meta.mainProgram = "universe";
       };
 
-      # The package's release profile, compiled by `cargo test` alone, on the tree its tests read
-      coreTest = core.overrideAttrs {
+      # The core's and the GTK app's tests in the debug profile `just test` runs, on the tree they read: release with LTO took 3x as long
+      coreTest = core.overrideAttrs (prev: {
         pname = "universe-core-test";
         src = coreTestSrc;
         dontBuild = true;
         doCheck = true;
+        cargoCheckType = "debug";
+        env = prev.env or { } // {
+          CARGO_PROFILE_DEV_DEBUG = "0";
+        };
         cargoTestFlags = [
           "-p"
           "universe"
+          "-p"
+          "universe-desktop"
         ];
+        nativeBuildInputs = prev.nativeBuildInputs ++ desktopTools;
+        buildInputs = rustLibs ++ desktopLibs ++ gstPlugins;
         postPatch = "patchShebangs sources";
         # chrono ignores TZDIR, so the zone is given as a file; a shared builder's load holds the speed budgets to their loose limits; the saves tests skip where ludusavi is missing, and the bus, sound and X tests where their server will not start, but not here
         preCheck = "export TZ=${pkgs.tzdata}/share/zoneinfo/Europe/Paris UNIVERSE_TEST_BUDGET_S=0 UNIVERSE_TEST_LUDUSAVI=1 UNIVERSE_TEST_DISPLAY=1";
@@ -229,7 +237,7 @@
         ++ coreRuntime;
         installPhase = "touch $out";
         postInstall = "";
-      };
+      });
 
       corePy = pkgs.python3Packages.buildPythonPackage {
         pname = "universe-core";
@@ -448,10 +456,8 @@
           "-p"
           "universe-desktop"
         ];
-        cargoTestFlags = [
-          "-p"
-          "universe-desktop"
-        ];
+        # Its tests are the core-test check's
+        doCheck = false;
         env.UNIVERSE_DESKTOP_LOCALEDIR = "${placeholder "out"}/share/locale";
         nativeBuildInputs = desktopTools ++ [ pkgs.scdoc ];
         buildInputs = rustLibs ++ desktopLibs ++ gstPlugins;
