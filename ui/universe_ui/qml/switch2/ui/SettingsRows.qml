@@ -25,7 +25,10 @@ FocusScope {
 
     readonly property real rowHeight: Theme.dp(113)
     readonly property real headingHeight: Theme.dp(96)
-    readonly property real detailLine: Theme.dp(58)
+    // A description's band, measured on the console's Display settings: a caption line every 40, hung 17 under the row's rule, 45 over the next.
+    readonly property real detailTop: Theme.dp(17)
+    readonly property real detailPitch: Theme.dp(40)
+    readonly property real detailLine: detailTop + detailPitch + Theme.dp(45)
     readonly property real inset: Theme.dp(24)
     readonly property real room: Theme.dp(Theme.ringRoom)
     // Row index → the height of a detail, or a failed check's problem and fix, wrapped: reported by the row once laid out.
@@ -391,7 +394,15 @@ FocusScope {
                     }
 
                     Hairline {
+                        objectName: "rowRule"
+                        anchors.bottom: undefined
+                        y: rows.rowHeight - height
                         visible: !row.focused && rows.held !== index
+                    }
+
+                    // The console rules a described row twice: between its title and its caption, and under the caption.
+                    Hairline {
+                        visible: (row.hasDetail || row.explains) && !(rows.model[index + 1] && rows.model[index + 1].heading)
                     }
 
                     Rectangle {
@@ -652,20 +663,22 @@ FocusScope {
                     Label {
                         readonly property bool shown: row.hasDetail && !row.explains
 
-                        // Each line past the first adds its height to the detail's band.
                         function report() {
                             if (shown && lineCount > 0)
-                                rows.measured(index, rows.detailLine + contentHeight * (lineCount - 1) / lineCount);
+                                rows.measured(index, rows.detailLine + rows.detailPitch * (lineCount - 1));
                         }
 
+                        objectName: "rowDetail"
                         visible: shown
                         x: rows.inset
-                        y: rows.rowHeight + Theme.dp(16)
+                        y: rows.rowHeight + rows.detailTop
                         width: parent.width - rows.inset * 2
                         text: row.entry.detail || ""
                         color: Theme.textSecondary
                         wrapMode: Text.Wrap
-                        lineHeight: 1.15
+                        lineHeightMode: Text.FixedHeight
+                        lineHeight: rows.detailPitch
+                        font.pixelSize: Theme.dp(Theme.fontSmall)
 
                         onContentHeightChanged: report()
                         Component.onCompleted: report()
@@ -674,13 +687,13 @@ FocusScope {
                     Column {
                         visible: row.explains
                         x: rows.inset
-                        y: rows.rowHeight + Theme.dp(8)
+                        y: rows.rowHeight + rows.detailTop
                         width: parent.width - rows.inset * 2
-                        spacing: Theme.dp(14)
+                        spacing: Theme.dp(8)
 
                         function report() {
                             if (row.explains)
-                                rows.measured(index, height + Theme.dp(34));
+                                rows.measured(index, rows.detailTop + height + Theme.dp(45));
                         }
 
                         onHeightChanged: report()
@@ -690,7 +703,8 @@ FocusScope {
                             width: parent.width
                             text: row.entry.detail || ""
                             wrapMode: Text.Wrap
-                            lineHeight: 1.25
+                            lineHeightMode: Text.FixedHeight
+                            lineHeight: rows.detailPitch
                             color: Theme.textSecondary
                             font.pixelSize: Theme.dp(Theme.fontSmall)
                         }
@@ -701,7 +715,8 @@ FocusScope {
                             text: "<b>To fix:</b> " + row.esc(row.entry.fix || "")
                             textFormat: Text.StyledText
                             wrapMode: Text.Wrap
-                            lineHeight: 1.25
+                            lineHeightMode: Text.FixedHeight
+                            lineHeight: rows.detailPitch
                             font.pixelSize: Theme.dp(Theme.fontSmall)
                         }
                     }

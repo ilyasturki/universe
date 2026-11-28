@@ -32,8 +32,7 @@ FocusScope {
         {
             id: "search",
             label: "Search",
-            group: 0,
-            detail: "Every setting, by name, purpose or value"
+            group: 0
         },
         {
             id: "sources",
@@ -90,8 +89,7 @@ FocusScope {
             id: "bluetooth",
             label: "Bluetooth",
             group: 3,
-            groupLabel: "System",
-            detail: "Headphones, speakers and keyboards"
+            groupLabel: "System"
         },
         {
             id: "sound",
@@ -103,15 +101,13 @@ FocusScope {
             id: "performance",
             label: "Performance",
             group: 3,
-            groupLabel: "System",
-            detail: "Brightness, refresh, power limit, GPU clock and fan"
+            groupLabel: "System"
         },
         {
             id: "data",
             label: "Data Management",
             group: 3,
-            groupLabel: "System",
-            detail: "Saves, prefixes and every folder Universe writes to"
+            groupLabel: "System"
         },
         {
             id: "doctor",

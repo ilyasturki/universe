@@ -180,9 +180,10 @@ FocusScope {
                     x: Theme.dp(68)
                     anchors.verticalCenter: parent.verticalCenter
                     width: (changedDot.visible ? changedDot.x - Theme.dp(12) : parent.width - Theme.dp(24)) - x
-                    spacing: Theme.dp(2)
+                    spacing: Theme.dp(6)
 
                     Label {
+                        objectName: "sectionLabel"
                         width: parent.width
                         text: modelData.label
                         color: line.open ? Theme.accent : Theme.text
@@ -190,12 +191,11 @@ FocusScope {
                     }
 
                     Label {
+                        objectName: "sectionDetail"
                         width: parent.width
                         visible: modelData.detail !== undefined && modelData.detail !== ""
                         text: modelData.detail || ""
                         color: Theme.textSecondary
-                        wrapMode: Text.WordWrap
-                        maximumLineCount: 2
                         elide: Text.ElideRight
                         font.pixelSize: Theme.dp(Theme.fontSmall)
                     }

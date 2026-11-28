@@ -851,6 +851,26 @@ def test_a_switch2_card_grid_and_its_rings_stop_above_the_hint_bar_s_line(look, 
 
 
 @switch2
+def test_switch2_settings_hang_a_row_s_caption_under_its_rule_and_a_section_s_status_on_one_line(look):
+    from PySide6.QtCore import QPointF
+
+    page = look.settings("sources")
+    settle(look.window)
+    details = until(lambda: [d for d in descendants(page, "rowDetail") if d.isVisible()], "the stores describe themselves")
+    title = descendants(page, "sectionLabel")[0].property("font").pixelSize()
+    for detail in details:
+        rule = next(c for c in detail.parentItem().childItems() if c.objectName() == "rowRule")
+        assert rule.mapToScene(QPointF(0, rule.height())).y() <= detail.mapToScene(QPointF(0, 0)).y(), "the rule runs between a row's title and its caption"
+        assert detail.property("font").pixelSize() < title, "a caption, smaller than a title"
+    statuses = [d for d in descendants(page, "sectionDetail") if d.isVisible()]
+    assert statuses, "Updates says what is pending"
+    for status in statuses:
+        label = next(c for c in status.parentItem().childItems() if c.objectName() == "sectionLabel")
+        assert status.property("lineCount") == 1
+        assert status.mapToScene(QPointF(0, 0)).y() > label.mapToScene(QPointF(0, label.height())).y(), "a status is spaced under its section's name"
+
+
+@switch2
 def test_the_switch2_album_samples_a_recording_s_frames_on_a_not_as_the_cursor_moves(look, monkeypatch):
     from universe_ui.screens import media
 
