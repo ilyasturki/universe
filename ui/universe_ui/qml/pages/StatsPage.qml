@@ -21,7 +21,7 @@ FocusScope {
 
     readonly property var games: recap.games || []
     readonly property var row: index >= 0 && index < games.length ? games[index] : null
-    readonly property var currentGame: row ? api.allGames.byId(row.id) : null
+    readonly property var currentGame: row ? api.gameIncludingHidden(row.id) : null
     readonly property var records: row ? Stats.records(row.record) : []
     readonly property string barTitle: ""
     readonly property bool ownsBackdrop: false
@@ -339,8 +339,9 @@ FocusScope {
         delegate: Rectangle {
             id: entry
 
+            objectName: "rankedGame"
             readonly property bool lit: index === page.index && ranking.activeFocus
-            readonly property var game: api.allGames.byId(modelData.id)
+            readonly property var game: api.gameIncludingHidden(modelData.id)
 
             width: ranking.width
             height: Theme.dp(104)

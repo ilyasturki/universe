@@ -315,6 +315,8 @@ FocusScope {
         delegate: Item {
             id: entry
 
+            objectName: "rankedGame"
+            readonly property var game: api.gameIncludingHidden(modelData.id)
             readonly property bool focused: page.activeFocus && index === page.index
 
             width: ranking.width
@@ -349,7 +351,7 @@ FocusScope {
                 width: Theme.dp(76)
                 height: width
                 radius: Theme.dp(8)
-                game: api.allGames.byId(modelData.id)
+                game: entry.game
             }
 
             Label {

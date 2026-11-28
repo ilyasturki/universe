@@ -3,7 +3,7 @@ from datetime import datetime, time, timedelta
 import pytest
 from looks import FocusTrace, focus_names, read, settle
 from PySide6.QtCore import Qt
-from uitest import until
+from uitest import descendants, until
 
 RECORDS = ["total", "sessions", "average", "longest", "first", "last"]
 
@@ -80,6 +80,20 @@ def test_the_stats_tab_ranks_the_week_steps_periods_and_opens_a_games_records(lo
     until(lambda: "statsRanking" in focus_names(look.window), "B gives the ranking the focus back")
     assert read(page, "recordOpen") is False and look.root.property("tabIndex") == look.root.property("statsTab")
     assert not traced(look, trace).foreign("statsRanking", "statsRecords")
+
+
+@pytest.mark.parametrize("look", ["reprise", "switch2", "ps5"], indirect=True)
+def test_a_hidden_game_ranks_with_its_game_resolved_for_its_cover(look, fake):
+    played_today(fake, ("cyberpunk-2077", 120), ("control", 30))
+    if look.name == "reprise":
+        look.home()
+        look.press(Qt.Key.Key_E, look.root.property("statsTab"))
+        page = look.page("statsPage")
+    else:
+        page = look.open("pages/UserPage.qml" if look.name == "switch2" else "pages/StatsPage.qml")
+    until(lambda: ranked(page)[:1] == ["cyberpunk-2077"], "the hidden game tops the week")
+    rows = {r.property("game").property("id"): r for r in descendants(look.window.contentItem(), "rankedGame") if r.property("game")}
+    assert "cyberpunk-2077" in rows, "its row resolves the game, hidden as it is"
 
 
 @pytest.mark.parametrize("look", ["switch2"], indirect=True)

@@ -11,7 +11,7 @@ from .boot import Boot
 from .focus import Focus
 from .home import Home
 from .models import SOURCE_NAMES, Collection, CollectionGames, Game, GameListModel, ObjectListModel, collection_key
-from .qt import Property
+from .qt import QVARIANT, Property
 from .screens import Screens
 from .screens.network import Network
 from .screens.paths import universe_home
@@ -613,6 +613,10 @@ class Api(QObject):
 
     def startArtFetch(self):
         QTimer.singleShot(VERSIONS_AFTER_MS, self._client.fetchUnfetched)
+
+    @Slot(str, result=QVARIANT)
+    def gameIncludingHidden(self, ident):
+        return self._library.get(ident)
 
     @Slot(str)
     def updateGame(self, ident):

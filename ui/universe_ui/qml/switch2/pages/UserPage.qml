@@ -367,7 +367,7 @@ FocusScope {
 
                     GameRow {
                         rowIndex: index
-                        game: api.allGames.byId(modelData.id)
+                        game: api.gameIncludingHidden(modelData.id)
                         title: modelData.title
                         trailing: page.hours(modelData.seconds)
                         detail: Stats.count(modelData.days_played, "day", "days")
@@ -393,7 +393,7 @@ FocusScope {
 
                     GameRow {
                         rowIndex: page.games.length + index
-                        game: api.allGames.byId(modelData.id)
+                        game: api.gameIncludingHidden(modelData.id)
                         title: modelData.title
                         trailing: page.playedFor(modelData.playTime)
                         detail: "Last played " + Stats.date(modelData.lastPlayed)
@@ -406,6 +406,8 @@ FocusScope {
 
     component GameRow: Item {
         id: gameRow
+
+        objectName: "rankedGame"
 
         property int rowIndex: 0
         property var game: null

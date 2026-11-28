@@ -13,7 +13,7 @@ FocusScope {
     readonly property var hints: []
     readonly property bool strip: false
     readonly property string gameId: args && args.gameId ? args.gameId : ""
-    readonly property var game: gameId !== "" ? api.allGames.byId(gameId) : null
+    readonly property var game: gameId !== "" ? api.gameIncludingHidden(gameId) : null
     readonly property var line: {
         var recap = gameId !== "" ? api.universe.stats("all", "", gameId) : null;
         return recap && recap.games && recap.games.length > 0 ? recap.games[0] : null;
