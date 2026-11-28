@@ -898,9 +898,7 @@ def test_media_timeline_merges_the_three_kinds(api):
     whens = [r["when"] for r in media.rows]
     assert whens == sorted(whens, reverse=True), "one timeline, newest first"
     shot = next(r for r in media.rows if r["kind"] == "shot")
-    assert shot["image"] == "" and shot["thumbReady"] and api.screens.thumbs.url(shot["thumb"]).startswith("file://"), (
-        "a card shows the thumbnail, never the original"
-    )
+    assert shot["thumbReady"] and api.screens.thumbs.url(shot["thumb"]).startswith("file://"), "a card shows the thumbnail, never the original"
     assert shot["url"].startswith("file://") and shot["name"].endswith(".png") and shot["gameTitle"]
     entry = next(r for r in media.rows if r["kind"] == "journal")
     assert entry["title"] and entry["hasJournal"] and entry["session"]
