@@ -159,7 +159,7 @@ impl Recomp {
         }
         std::fs::create_dir_all(dir)?;
         let part = dir.join(format!(".{}.z64.universe", self.game_id));
-        std::fs::write(&part, &data)?;
+        std::fs::write(&part, data)?;
         let placed = match rustix::fs::renameat_with(rustix::fs::CWD, &part, rustix::fs::CWD, &stored, rustix::fs::RenameFlags::NOREPLACE) {
             // A filesystem without RENAME_NOREPLACE: a hard link refuses an existing file just the same.
             Err(rustix::io::Errno::INVAL) => std::fs::hard_link(&part, &stored),
