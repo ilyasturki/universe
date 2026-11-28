@@ -84,7 +84,7 @@ Item {
         Label {
             x: Theme.dp(Theme.edge)
             y: Theme.dp(Theme.heroTagY) - height / 2
-            width: Math.min(Theme.dp(1000), hero.width - x - Theme.dp(Theme.sideTile + Theme.columnRight + 60))
+            width: Math.min(Theme.dp(760), hero.width - x - Theme.dp(Theme.sideTile + Theme.columnRight + 60))
             text: hero.isGame ? Home.tagline(hero.game) : hero.entry ? hero.entry.tagline || "" : ""
             elide: Text.ElideRight
             color: Qt.rgba(1, 1, 1, 0.92)

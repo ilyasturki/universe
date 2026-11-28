@@ -260,7 +260,7 @@ FocusScope {
         Rectangle {
             anchors.fill: parent
             radius: Theme.dp(Theme.radiusCard + 2)
-            color: Qt.rgba(0.1, 0.13, 0.2, 0.84)
+            color: Qt.rgba(0.1, 0.13, 0.2, 0.62)
             border.width: 1
             border.color: Theme.glassEdge
         }

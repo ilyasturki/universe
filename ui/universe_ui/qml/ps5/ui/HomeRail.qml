@@ -115,7 +115,7 @@ Item {
             width: Math.min(implicitWidth, rail.width - title.x - Theme.dp(Theme.columnRight) - Theme.dp(120))
             text: rail.entry ? (title.game ? title.game.title : rail.entry.label || "") : ""
             elide: Text.ElideRight
-            font.pixelSize: Theme.dp(34)
+            font.pixelSize: Theme.dp(32)
         }
 
         Label {

@@ -474,6 +474,7 @@ FocusScope {
                         text: row.path !== "" ? "<font color=\"" + Theme.textMuted + "\">" + row.esc(row.path) + " › </font>" + row.esc(row.entry.label || "") : row.entry.label || ""
                         textFormat: row.path !== "" ? Text.StyledText : Text.PlainText
                         color: row.ink
+                        font.pixelSize: Theme.dp(Theme.fontTitle)
                         elide: Text.ElideRight
                     }
 
