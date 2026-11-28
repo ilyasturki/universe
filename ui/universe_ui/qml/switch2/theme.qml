@@ -168,7 +168,7 @@ FocusScope {
     readonly property Item topPage: pages.count > 0 && pages.itemAt(pages.count - 1) ? pages.itemAt(pages.count - 1).item : null
     readonly property bool settingUp: topPage !== null && topPage.objectName === "onboardingPage"
     readonly property bool topOverlay: topPage !== null && topPage.overlay === true
-    readonly property var hints: dialog.open ? dialog.hints : sheet.open ? sheet.hints : picker.open ? picker.hints : folder.open ? folder.hints : !onHome && topPage ? topPage.hints : homeFocus === "bar" ? bottomBar.hints : home.hints
+    readonly property var hints: dialog.open ? dialog.hints : sheet.open ? sheet.hints : picker.open ? picker.hints : folder.open ? folder.hints : !onHome && topPage ? topPage.hints : homeFocus === "bar" ? bottomBar.hints : homeFocus === "user" ? topBar.hints : home.hints
 
     function push(source, args) {
         stack.append({
@@ -195,7 +195,7 @@ FocusScope {
     }
 
     function focusTop() {
-        var target = onHome ? (homeFocus === "bar" ? bottomBar : home) : topPage;
+        var target = onHome ? (homeFocus === "bar" ? bottomBar : homeFocus === "user" ? topBar : home) : topPage;
         if (!modal && target)
             target.forceActiveFocus();
     }
@@ -613,6 +613,15 @@ FocusScope {
         }
 
         TopBar {
+            id: topBar
+            objectName: "topBar"
+            focus: root.onHome && root.homeFocus === "user"
+            onActivated: root.push("pages/UserPage.qml", {})
+            onEscapedDown: {
+                root.homeFocus = "home";
+                home.forceActiveFocus();
+            }
+            onPointed: root.homeFocus = "user"
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
@@ -635,6 +644,10 @@ FocusScope {
             onEscapedDown: {
                 root.homeFocus = "bar";
                 bottomBar.forceActiveFocus();
+            }
+            onEscapedUp: {
+                root.homeFocus = "user";
+                topBar.forceActiveFocus();
             }
             onPointed: root.homeFocus = "home"
         }
@@ -1076,7 +1089,7 @@ FocusScope {
             if (!root.onHome) {
                 Sound.play(root.depth === 1 ? "home" : "back");
                 root.pop();
-            } else if (root.homeFocus === "bar") {
+            } else if (root.homeFocus === "bar" || root.homeFocus === "user") {
                 Sound.play("back");
                 root.homeFocus = "home";
                 home.forceActiveFocus();

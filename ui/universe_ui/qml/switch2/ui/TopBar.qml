@@ -1,9 +1,21 @@
 import QtQuick
 import "../core"
+import "../sound"
 import "../../ui" as Base
 
-Item {
+FocusScope {
     id: bar
+
+    signal activated
+    signal escapedDown
+    signal pointed
+
+    readonly property var hints: [
+        {
+            glyph: "A",
+            label: "OK"
+        }
+    ]
 
     readonly property var battery: {
         var sources = api.power.sources;
@@ -27,6 +39,20 @@ Item {
         border.width: Theme.dp(3)
         border.color: Theme.discEdge
 
+        FocusOutline {
+            target: avatar
+            cornerRadius: avatar.radius
+            shown: bar.activeFocus
+        }
+
+        Touch {
+            direct: true
+            onPicked: {
+                bar.pointed();
+                bar.forceActiveFocus();
+            }
+        }
+
         Image {
             anchors.fill: parent
             anchors.margins: Theme.dp(14)
@@ -36,6 +62,30 @@ Item {
             sourceSize.height: 128
             smooth: true
             mipmap: true
+        }
+    }
+
+    Label {
+        anchors.top: avatar.bottom
+        anchors.topMargin: Theme.dp(18)
+        anchors.horizontalCenter: avatar.horizontalCenter
+        visible: bar.activeFocus
+        text: "Play Activity"
+        color: Theme.accent
+    }
+
+    Keys.onLeftPressed: Sound.play("edge")
+    Keys.onRightPressed: Sound.play("edge")
+    Keys.onUpPressed: Sound.play("edge")
+    Keys.onDownPressed: {
+        Sound.play("tick");
+        bar.escapedDown();
+    }
+    Keys.onPressed: function (event) {
+        if (!event.isAutoRepeat && api.keys.isAccept(event)) {
+            event.accepted = true;
+            Sound.play("ok");
+            bar.activated();
         }
     }
 

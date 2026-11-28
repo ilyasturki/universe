@@ -49,6 +49,10 @@ Canvas {
             line(14, 10.5, 17.5, 10.5);
             line(6.5, 14, 17.5, 14);
             line(6.5, 17, 17.5, 17);
+        } else if (kind === "chart") {
+            line(5, 20, 5, 12);
+            line(12, 20, 12, 4);
+            line(19, 20, 19, 15);
         } else if (kind === "shop") {
             ctx.moveTo(5 * s, 9 * s);
             ctx.lineTo(19 * s, 9 * s);

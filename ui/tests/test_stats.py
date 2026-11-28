@@ -75,3 +75,46 @@ def test_the_stats_tab_ranks_the_week_steps_periods_and_opens_a_games_records(lo
     until(lambda: "statsRanking" in focus_names(look.window), "B gives the ranking the focus back")
     assert read(page, "recordOpen") is False and look.root.property("tabIndex") == look.root.property("statsTab")
     assert not trace.stop().foreign("statsRanking", "statsRecords")
+
+
+@pytest.mark.parametrize("look", ["switch2"], indirect=True)
+def test_the_switch2_avatar_opens_play_activity_whose_tabs_step_periods_and_a_opens_play_records(look, played):
+    root = look.root
+    look.home()
+    look.press(Qt.Key.Key_Up)
+    until(lambda: "topBar" in focus_names(look.window), "Up from the row reaches the avatar")
+    assert root.property("homeFocus") == "user" and [h["glyph"] for h in read(root, "hints")] == ["A"]
+    trace = FocusTrace(look.window)
+    look.press(Qt.Key.Key_Return)
+    page = look.page("userPage")
+    until(lambda: page.property("activeFocus"), "the user page takes the focus")
+    assert not trace.stop().foreign("topBar", "userPage")
+    assert read(page, "period") == "week" and ranked(page)[:2] == ["control", "the-technomancer"]
+    assert [r["kind"] for r in read(page, "rows")][2] == "recent", "the recently played follow the ranking"
+    week = read(page, "recap")
+
+    look.press(Qt.Key.Key_PageUp)
+    assert read(page, "recap")["start"] == week["previous"]
+    look.press(Qt.Key.Key_PageDown, 2)
+    assert read(page, "recap")["start"] == week["start"], "nothing after this week"
+    look.press(Qt.Key.Key_E)
+    assert read(page, "period") == "month" and read(page, "recap")["period"] == "month"
+    look.press(Qt.Key.Key_E, 3)
+    assert read(page, "period") == "all" and "the-technomancer" in ranked(page)
+    look.press(Qt.Key.Key_Q, 3)
+    assert read(page, "period") == "week"
+
+    look.press(Qt.Key.Key_Down)
+    trace = FocusTrace(look.window)
+    look.press(Qt.Key.Key_Return)
+    records = look.page("playRecordsPage")
+    until(lambda: records.property("activeFocus"), "A opens the game's records")
+    assert read(records, "gameId") == "the-technomancer"
+    assert [e["key"] for e in read(records, "entries")] == RECORDS
+    look.press(Qt.Key.Key_Escape)
+    until(lambda: look.page("userPage").property("activeFocus"), "B goes back to the user page")
+    look.press(Qt.Key.Key_Escape)
+    until(lambda: "topBar" in focus_names(look.window), "and B again lands on the avatar")
+    assert not trace.stop().foreign("userPage", "playRecordsPage", "topBar")
+    look.press(Qt.Key.Key_Down)
+    until(lambda: root.property("homeFocus") == "home" and look.home().property("activeFocus"), "Down from the avatar goes back to the row")

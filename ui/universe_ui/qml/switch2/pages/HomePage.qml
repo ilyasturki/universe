@@ -64,6 +64,7 @@ FocusScope {
     readonly property real rowX: Theme.dp(Theme.tileRowX)
 
     signal escapedDown
+    signal escapedUp
     signal pointed
 
     RecentGames {
@@ -146,7 +147,10 @@ FocusScope {
         Sound.play("tick");
         page.escapedDown();
     }
-    Keys.onUpPressed: Sound.play("edge")
+    Keys.onUpPressed: {
+        Sound.play("tick");
+        page.escapedUp();
+    }
 
     Keys.onPressed: function (event) {
         if (event.isAutoRepeat)
