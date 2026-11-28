@@ -7,20 +7,24 @@ SoundPool {
     overrides: api && api.theme && api.theme.current === "reprise" ? api.theme.soundFiles : ({})
     // Restarting a playing SoundEffect rebuilds its pulse stream and clicks, so a burst spreads over voices.
     poolSizes: ({
-            tick: 4,
+            tick: 6,
             kbtick: 4,
-            type: 4,
+            type: 6,
             backspace: 4,
             edge: 3,
             panel: 3,
             collection: 3,
             sort: 3,
             space: 2,
-            enter: 1,
-            cancel: 1,
-            launch: 1,
-            "favourite-on": 1,
-            "favourite-off": 1
+            enter: 3,
+            cancel: 3,
+            launch: 2,
+            "favourite-on": 2,
+            "favourite-off": 2
+        })
+    takes: ({
+            tick: 3,
+            type: 3
         })
 
     function tick() {

@@ -1,4 +1,8 @@
+import os
 import shutil
+import subprocess
+import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -118,6 +122,58 @@ def test_a_pool_started_on_a_folder_goes_back_to_its_bundled_sounds(app):
     assert tick().endswith("/edge.wav")
     pool.setProperty("overrides", {})
     assert tick().endswith("/tick.wav"), "an emptied folder hands the bundled sound back"
+
+
+def test_a_quick_second_press_plays_the_default_look_s_sound_on_another_voice(app):
+    from PySide6.QtCore import QObject, QUrl
+    from PySide6.QtQml import QQmlComponent, QQmlEngine
+
+    engine = QQmlEngine()
+    bare = QObject()
+    engine.rootContext().setContextProperty("api", bare)
+    component = QQmlComponent(engine)
+    speaker = "QtObject { property url source; property bool playing; property int status: SoundEffect.Ready; property int restarts; function play() { restarts += playing; playing = true } }"
+    qml = (
+        f'import QtQuick\nimport QtMultimedia\nimport "{(host.QML_DIR / "sound").as_uri()}"\n'
+        f"SoundPool {{ dir: Sound.dir; poolSizes: Sound.poolSizes; takes: Sound.takes; voice: Component {{ {speaker} }} }}\n"
+    )
+    component.setData(qml.encode(), QUrl("file:///pool.qml"))
+    pool = component.create()
+    assert pool is not None, [e.toString() for e in component.errors()]
+    pool.preload()
+    voices = read(pool, "voices")
+    for fx in (v["fx"] for pool_ in voices.values() for v in pool_):
+        assert Path(QUrl(fx.property("source").toString()).toLocalFile()).is_file(), fx.property("source").toString()
+    for name, pool_ in voices.items():
+        for _ in range(2):
+            call(pool, "play", name)
+            time.sleep(0.02)
+        played = [v["fx"] for v in pool_ if v["fx"].property("playing")]
+        assert len(played) == 2 and not any(v["fx"].property("restarts") for v in pool_), f"{name} restarted a playing voice"
+        if name in read(pool, "takes"):
+            heard = []
+            for _ in range(3):
+                for v in pool_:
+                    v["fx"].setProperty("playing", False)
+                call(pool, "play", name)
+                time.sleep(0.02)
+                heard += [v["fx"].property("source").toString() for v in pool_ if v["fx"].property("playing")]
+            assert len(set(heard)) == 3, f"a slow run of {name} goes through its takes"
+    sounds = host.QML_DIR / "assets" / "sounds"
+    assert (sounds / "boot.wav").is_file() and (sounds / "shutter.wav").is_file()
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("name", LOOKS)
+def test_a_look_s_generator_writes_its_shipped_sounds_again(name, tmp_path):
+    if os.environ.get("UNIVERSE_TEST_PACKAGER"):
+        pytest.skip("another libm may round a sample the other way")
+    sounds = (host.QML_DIR / next(t["entry"] for t in THEMES if t["id"] == name)).parent / "assets" / "sounds"
+    shutil.copy(sounds / "generate.py", tmp_path)
+    subprocess.run([sys.executable, "-I", str(tmp_path / "generate.py")], check=True, capture_output=True)
+    made = sorted(p.name for p in tmp_path.glob("*.wav"))
+    assert made == sorted(p.name for p in sounds.glob("*.wav"))
+    assert [n for n in made if (tmp_path / n).read_bytes() != (sounds / n).read_bytes()] == []
 
 
 def test_a_sound_folder_replaces_the_wavs_it_holds(app, tmp_path):
