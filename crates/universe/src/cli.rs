@@ -2965,6 +2965,7 @@ async fn extension(core: Core, action: ExtensionCmd, json: bool) -> anyhow::Resu
             for e in v["extensions"].as_array().cloned().unwrap_or_default() {
                 let state = match (e["installed"].as_bool() == Some(true), s(&e, "update"), s(&e, "incompatible")) {
                     (true, update, _) if !update.is_empty() => format!("installed {} · update {update}", s(&e, "installed_version")),
+                    (true, _, _) if s(&e, "origin") == "local" => format!("installed {} · local", s(&e, "installed_version")),
                     (true, _, _) if s(&e, "origin") == "unlisted" => format!("installed {} · unlisted", s(&e, "installed_version")),
                     (true, _, _) => format!("installed {}", s(&e, "installed_version")),
                     (false, _, why) if !why.is_empty() => why,

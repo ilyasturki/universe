@@ -564,7 +564,7 @@ impl Core {
             "source" => config.sources.enabled.iter().any(|e| e == id),
             _ => false,
         };
-        let mine = installed();
+        let mine: Vec<Installed> = installed().into_iter().filter(|i| i.kind != "theme").chain(all_themes()).collect();
         let held: std::collections::BTreeSet<String> = KINDS.into_iter().flat_map(held_ids).collect();
         let taken = |l: &Listed| held.contains(&l.id) || mine.iter().any(|i| i.kind != l.kind && i.id == l.id);
         let shown: Vec<&Listed> = index.extensions.iter().filter(|l| valid_id(&l.id) && KINDS.contains(&l.kind.as_str()) && !taken(l)).collect();

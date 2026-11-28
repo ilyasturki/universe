@@ -77,7 +77,7 @@ fetched tool.
 ## Installing
 
 ```
-universe extension ls                       # the index's extensions and the installed ones
+universe extension ls                       # the index's extensions, the installed ones and your own themes (origin "local")
 universe extension install now-playing      # an id from the index
 universe extension install https://example.org/now-playing-1.2.0.tar.gz
 universe extension install ./now-playing.tar.gz

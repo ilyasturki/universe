@@ -2455,6 +2455,22 @@ fn an_extension_install_asks_first_then_lists_and_goes() {
 }
 
 #[test]
+fn extension_ls_lists_a_theme_loaded_in_place_from_the_config_folder_as_local() {
+    let dir = no_desktop();
+    let own = dir.path().join("config/themes/dusk");
+    std::fs::create_dir_all(&own).unwrap();
+    std::fs::write(own.join("theme.toml"), "api = 2\nid = \"dusk\"\nname = \"Dusk\"\nversion = \"1.0.0\"\n").unwrap();
+    std::fs::write(own.join("theme.qml"), "import QtQuick\nItem {}\n").unwrap();
+    let index = dir.path().join("index.json");
+    std::fs::write(&index, r#"{"schema": 1, "extensions": []}"#).unwrap();
+    let env = [("UNIVERSE_EXTENSIONS_INDEX", index.to_str().unwrap()), NO_BUS];
+    let listed: serde_json::Value = serde_json::from_slice(&universe(&dir, &["extension", "ls", "--json"], &env).stdout).unwrap();
+    let rows = listed["extensions"].as_array().unwrap();
+    assert_eq!((rows.len(), &rows[0]["id"], &rows[0]["kind"], &rows[0]["origin"]), (1, &"dusk".into(), &"theme".into(), &"local".into()));
+    assert!(text(&universe(&dir, &["extension", "ls"], &env).stdout).contains("dusk"));
+}
+
+#[test]
 fn a_question_without_a_terminal_or_yes_is_refused_and_every_change_answers_one_json_object() {
     let dir = no_desktop();
     let exe = dir.path().join("games/quest.sh");
