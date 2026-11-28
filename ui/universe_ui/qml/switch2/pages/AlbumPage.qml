@@ -268,7 +268,7 @@ FocusScope {
         objectName: "albumGrid"
         x: Theme.dp(253)
         y: Theme.dp(192)
-        height: parent.height - y - Theme.dp(Theme.hintBarHeight)
+        height: parent.height - y - Theme.dp(Theme.hintBarHeight) - Theme.dp(20)
         focus: page.zone === "grid" && !page.viewing
         model: page.shown
         columns: 5

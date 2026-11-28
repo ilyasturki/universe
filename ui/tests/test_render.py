@@ -821,6 +821,20 @@ def test_the_switch2_album_holds_the_shots_too(look):
 
 
 @switch2
+@pytest.mark.parametrize(("source", "grid"), [("pages/NewsPage.qml", "newsGrid"), ("pages/AlbumPage.qml", "albumGrid")], ids=["journal", "album"])
+def test_a_switch2_card_grid_and_its_rings_stop_above_the_hint_bar_s_line(look, source, grid):
+    from PySide6.QtCore import QPointF
+
+    page = look.open(source)
+    grid = page.findChild(QQuickItem, grid)
+    bar = look.find("hintBar")
+    settle(look.window)
+    assert bar.property("hairline") is True
+    reach = grid.mapToScene(QPointF(0, grid.height())).y() + grid.property("room")
+    assert reach <= bar.mapToScene(QPointF(0, 0)).y(), "a card's ring, at the grid's last row, stays above the line"
+
+
+@switch2
 def test_the_switch2_album_samples_a_recording_s_frames_on_a_not_as_the_cursor_moves(look, monkeypatch):
     from universe_ui.screens import media
 

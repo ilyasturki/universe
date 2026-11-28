@@ -774,6 +774,7 @@ FocusScope {
 
     HintBar {
         id: hintBar
+        objectName: "hintBar"
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.right: parent.right

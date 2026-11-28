@@ -237,7 +237,7 @@ FocusScope {
         objectName: "newsGrid"
         x: Theme.dp(253)
         y: Theme.dp(226)
-        height: parent.height - y - Theme.dp(Theme.hintBarHeight)
+        height: parent.height - y - Theme.dp(Theme.hintBarHeight) - Theme.dp(20)
         focus: page.zone === "grid"
         model: page.articles
         columns: 3
