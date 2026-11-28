@@ -137,15 +137,29 @@ QtObject {
         return Names.buttonName(name, padFamily);
     }
 
-    readonly property string fontOverride: api.theme.fontPath !== "" ? "file://" + api.theme.fontPath : ""
+    // An owner's pair (SST Light and SST Bold): each weight its own file, else the other one given.
+    readonly property string fontLightFile: api.theme.fontPath || api.theme.boldFontPath
+    readonly property string fontBoldFile: api.theme.boldFontPath || api.theme.fontPath
     readonly property FontLoader fontLight: FontLoader {
-        source: t.fontOverride !== "" ? "" : Qt.resolvedUrl("../assets/fonts/SourceSans3-Light.ttf")
+        source: t.fontLightFile !== "" ? "file://" + t.fontLightFile : Qt.resolvedUrl("../assets/fonts/Hind-Light.ttf")
     }
-    readonly property FontLoader fontRegular: FontLoader {
-        source: t.fontOverride !== "" ? t.fontOverride : Qt.resolvedUrl("../assets/fonts/SourceSans3-Regular.ttf")
+    readonly property FontLoader fontBold: FontLoader {
+        source: t.fontBoldFile !== "" ? "file://" + t.fontBoldFile : Qt.resolvedUrl("../assets/fonts/Hind-SemiBold.ttf")
     }
-    readonly property FontLoader fontSemibold: FontLoader {
-        source: t.fontOverride !== "" ? "" : Qt.resolvedUrl("../assets/fonts/SourceSans3-Semibold.ttf")
+    readonly property FontLoader fallbackLight: FontLoader {
+        source: Qt.resolvedUrl("../assets/fonts/SourceSans3-Light.ttf")
     }
-    readonly property string sans: fontRegular.status === FontLoader.Ready ? fontRegular.name : "sans-serif"
+    readonly property FontLoader fallbackBold: FontLoader {
+        source: Qt.resolvedUrl("../assets/fonts/SourceSans3-Semibold.ttf")
+    }
+    readonly property string lightFamily: fontLight.status === FontLoader.Ready ? fontLight.name : "sans-serif"
+    readonly property string boldFamily: fontBold.status === FontLoader.Ready ? fontBold.name : "sans-serif"
+    readonly property string fallbackFamily: fallbackLight.status === FontLoader.Ready ? fallbackLight.name : "sans-serif"
+
+    // Hind has no Greek or Cyrillic: a text with either is set whole in Source Sans 3, not in whatever face the system falls back to.
+    function face(text, bold) {
+        if (t.fontLightFile === "" && /[Ͱ-ϿЀ-ӿἀ-῿]/.test(text))
+            return t.fallbackFamily;
+        return bold ? t.boldFamily : t.lightFamily;
+    }
 }

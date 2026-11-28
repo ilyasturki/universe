@@ -79,9 +79,10 @@ def test_each_look_keeps_its_own_font(app, tmp_path):
     assert selector.entry == "ps5/theme.qml" and selector.frame is False
     assert fonts == [""] and selector.fontPath == ""
     selector.fontPath = str(sst)
-    assert memory.get("ps5Font") == str(sst) and memory.get("switch2Font") == str(udsg)
+    selector.boldFontPath = str(udsg)
+    assert memory.get("ps5Font") == str(sst) and memory.get("ps5FontBold") == str(udsg) and memory.get("switch2Font") == str(udsg)
     selector.set("switch2")
-    assert selector.fontPath == str(udsg)
+    assert selector.fontPath == str(udsg) and selector.boldFontPath == "", "the bold file is the PS5's alone"
 
 
 @pytest.mark.parametrize("name", LOOKS)

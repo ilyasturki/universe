@@ -216,7 +216,7 @@ Modal {
                 text: field.value
                 color: field.active ? Theme.text : Theme.textSecondary
                 elide: Text.ElideLeft
-                font.weight: Font.DemiBold
+                bold: true
                 font.pixelSize: Theme.dp(Theme.fontTitle)
             }
 

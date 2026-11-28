@@ -77,7 +77,6 @@ Item {
                 maximumLineCount: 2
                 elide: Text.ElideRight
                 lineHeight: 0.95
-                font.weight: Font.Light
                 font.pixelSize: Theme.dp(66)
             }
         }
@@ -89,7 +88,6 @@ Item {
             text: hero.isGame ? Home.tagline(hero.game) : hero.entry ? hero.entry.tagline || "" : ""
             elide: Text.ElideRight
             color: Qt.rgba(1, 1, 1, 0.92)
-            font.weight: Font.Light
             font.pixelSize: Theme.dp(30)
         }
 
@@ -159,14 +157,14 @@ Item {
                     id: tag
                     anchors.centerIn: parent
                     text: hero.game ? (hero.game.runnerName || hero.game.source || "Game") : ""
-                    font.weight: Font.DemiBold
+                    bold: true
                     font.pixelSize: Theme.dp(20)
                 }
             }
 
             Label {
                 text: hero.game ? (hero.game.playTime > 0 ? "Played " + Home.hours(hero.game.playTime) : "Not played yet") : ""
-                font.weight: Font.DemiBold
+                bold: true
                 font.pixelSize: Theme.dp(22)
             }
         }

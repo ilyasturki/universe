@@ -202,7 +202,6 @@ FocusScope {
         y: header.height + Theme.dp(6)
         visible: page.store.total > 0
         text: page.store.unlocked + "/" + page.store.total + "  ·  " + page.progress + "%"
-        font.weight: Font.Light
         font.pixelSize: Theme.dp(36)
     }
 

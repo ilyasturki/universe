@@ -218,7 +218,7 @@ Rectangle {
                         anchors.centerIn: parent
                         text: key.spec.label !== undefined ? key.spec.label : panel.valueOf(key.spec)
                         color: key.latched ? Theme.accent : Theme.text
-                        font.weight: key.spec.action === "ok" || key.focused ? Font.DemiBold : Font.Normal
+                        bold: key.spec.action === "ok" || key.focused
                         font.pixelSize: Theme.dp(key.spec.label !== undefined && key.spec.label.length > 1 ? 26 : 32)
                     }
 

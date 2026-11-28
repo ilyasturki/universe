@@ -101,7 +101,6 @@ FocusScope {
 
                     Label {
                         text: modelData.version
-                        font.weight: Font.Light
                         font.pixelSize: Theme.dp(56)
                     }
 
@@ -121,7 +120,7 @@ FocusScope {
                             Label {
                                 text: modelData.title
                                 color: Theme.textSecondary
-                                font.weight: Font.DemiBold
+                                bold: true
                                 font.pixelSize: Theme.dp(Theme.fontSmall)
                             }
 

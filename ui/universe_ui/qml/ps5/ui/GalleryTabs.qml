@@ -27,7 +27,6 @@ Item {
                 text: modelData
                 current: index === tabs.current
                 focused: tabs.active && index === tabs.index
-                weight: Font.Normal
                 boxHeight: tabs.implicitHeight
                 onPicked: tabs.pointed(index)
             }

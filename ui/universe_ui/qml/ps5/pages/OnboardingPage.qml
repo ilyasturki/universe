@@ -214,7 +214,6 @@ FocusScope {
             horizontalAlignment: Text.AlignHCenter
             text: page.form.title
             elide: Text.ElideRight
-            font.weight: Font.Light
             font.pixelSize: Theme.dp(52)
         }
 

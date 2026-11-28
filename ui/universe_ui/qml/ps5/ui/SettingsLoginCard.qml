@@ -51,7 +51,7 @@ Item {
         Label {
             width: parent.width
             text: "Scan to sign in on your phone"
-            font.weight: Font.DemiBold
+            bold: true
         }
 
         Label {

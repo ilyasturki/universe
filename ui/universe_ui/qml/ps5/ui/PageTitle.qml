@@ -49,7 +49,6 @@ Item {
         width: trailingText.x - x - Theme.dp(40)
         text: header.title
         elide: Text.ElideRight
-        font.weight: Font.Light
         font.pixelSize: Theme.dp(header.badged ? Theme.fontTitle : Theme.fontPage)
     }
 

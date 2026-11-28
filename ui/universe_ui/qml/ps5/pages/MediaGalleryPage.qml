@@ -555,7 +555,7 @@ FocusScope {
                 anchors.verticalCenter: parent.verticalCenter
                 leftPadding: Theme.dp(6)
                 text: "Switch Tabs"
-                font.weight: Font.DemiBold
+                bold: true
                 font.pixelSize: Theme.dp(Theme.fontSmall)
             }
         }

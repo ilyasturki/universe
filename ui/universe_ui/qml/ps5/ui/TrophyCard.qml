@@ -49,7 +49,7 @@ Item {
             text: card.hidden > 0 ? card.hidden + (card.hidden === 1 ? " hidden trophy" : " hidden trophies") : card.trophy.name || ""
             color: card.unlocked ? Theme.text : Theme.textSecondary
             elide: Text.ElideRight
-            font.weight: Font.DemiBold
+            bold: true
             font.pixelSize: Theme.dp(26)
         }
 

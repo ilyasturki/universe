@@ -434,7 +434,6 @@ FocusScope {
 
                 Label {
                     text: page.row ? page.row.gameTitle : page.game ? page.game.title : ""
-                    font.weight: Font.Light
                     font.pixelSize: Theme.dp(Theme.fontTitle)
                 }
 
@@ -488,7 +487,7 @@ FocusScope {
                     width: parent.width
                     text: page.entry ? page.entry.title || "" : ""
                     elide: Text.ElideRight
-                    font.weight: Font.DemiBold
+                    bold: true
                     font.pixelSize: Theme.dp(26)
                 }
 

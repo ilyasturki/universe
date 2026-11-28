@@ -98,7 +98,7 @@ Item {
             visible: button.text !== ""
             text: button.text
             color: button.ink
-            font.weight: Font.DemiBold
+            bold: true
             font.pixelSize: button.fontSize
 
             Behavior on color {

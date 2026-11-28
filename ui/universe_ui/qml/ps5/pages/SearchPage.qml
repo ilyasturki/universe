@@ -255,7 +255,6 @@ FocusScope {
             Label {
                 text: modelData
                 color: index === page.tab ? Theme.text : Theme.textMuted
-                font.weight: index === page.tab ? Font.Normal : Font.Light
                 font.pixelSize: Theme.dp(Theme.fontTitle)
 
                 Behavior on color {
@@ -300,7 +299,7 @@ FocusScope {
             text: page.query !== "" ? page.query : page.tab === 0 ? "Search your games" : "Search every setting"
             color: page.query !== "" ? Theme.text : Theme.textMuted
             elide: Text.ElideLeft
-            font.weight: page.query !== "" ? Font.DemiBold : Font.Light
+            bold: page.query !== ""
             font.pixelSize: Theme.dp(Theme.fontTitle)
         }
 

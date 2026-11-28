@@ -136,7 +136,6 @@ Item {
             text: card.caption
             color: Theme.textSecondary
             elide: Text.ElideRight
-            font.weight: Font.Light
             font.pixelSize: Theme.dp(Theme.fontSmall)
         }
 
@@ -145,7 +144,7 @@ Item {
             visible: card.title !== ""
             text: card.title
             elide: Text.ElideRight
-            font.weight: Font.DemiBold
+            bold: true
             font.pixelSize: Theme.dp(29)
         }
 

@@ -162,7 +162,7 @@ FocusScope {
         x: Theme.dp(Theme.edge)
         y: Theme.dp(65) - height / 2
         text: "Settings"
-        font.weight: Font.DemiBold
+        bold: true
         font.pixelSize: Theme.dp(Theme.fontTitle)
     }
 
@@ -191,7 +191,7 @@ FocusScope {
             width: parent.width - x - count.width - Theme.dp(60)
             text: page.search.query
             elide: Text.ElideLeft
-            font.weight: Font.DemiBold
+            bold: true
             font.pixelSize: Theme.dp(Theme.fontTitle)
         }
 
@@ -201,7 +201,6 @@ FocusScope {
             visible: page.search.query === ""
             text: page.search.ready ? "Search every setting" : "Indexing…"
             color: Theme.textMuted
-            font.weight: Font.Light
             font.pixelSize: Theme.dp(Theme.fontTitle)
         }
 

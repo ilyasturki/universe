@@ -1091,7 +1091,6 @@ FocusScope {
                 horizontalAlignment: Text.AlignHCenter
                 text: page.sources.busy ? "Loading…" : !page.linked ? "No store linked yet" : !page.loggedIn ? "Sign in to " + page.sourceName + " to see your games" : page.sources.query !== "" ? "Nothing matched “" + page.sources.query + "”" : "Nothing here yet"
                 wrapMode: Text.WordWrap
-                font.weight: Font.Light
                 font.pixelSize: Theme.dp(46)
             }
 
@@ -1152,7 +1151,6 @@ FocusScope {
                     maximumLineCount: 2
                     elide: Text.ElideRight
                     lineHeight: 0.95
-                    font.weight: Font.Light
                     font.pixelSize: Theme.dp(56)
                 }
 
@@ -1161,7 +1159,7 @@ FocusScope {
                     text: page.statusOf(page.current)
                     color: page.current && (page.current.pending || page.current.busy) ? "#9cc8ff" : Theme.text
                     elide: Text.ElideRight
-                    font.weight: Font.DemiBold
+                    bold: true
                     font.pixelSize: Theme.dp(26)
                 }
 
@@ -1468,7 +1466,6 @@ FocusScope {
             visible: page.lines.length <= 1
             text: page.sources.busy ? "Loading…" : "Nothing installed yet"
             color: Theme.textMuted
-            font.weight: Font.Light
             font.pixelSize: Theme.dp(40)
         }
 
@@ -1679,7 +1676,6 @@ FocusScope {
                 maximumLineCount: 2
                 elide: Text.ElideRight
                 lineHeight: 0.95
-                font.weight: Font.Light
                 font.pixelSize: Theme.dp(64)
             }
 
@@ -1688,7 +1684,7 @@ FocusScope {
                 text: page.statusOf(page.cardEntry)
                 color: page.cardEntry && (page.cardEntry.pending || page.cardEntry.busy) ? "#9cc8ff" : Theme.text
                 elide: Text.ElideRight
-                font.weight: Font.DemiBold
+                bold: true
                 font.pixelSize: Theme.dp(28)
             }
 

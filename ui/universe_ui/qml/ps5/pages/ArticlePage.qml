@@ -327,7 +327,6 @@ FocusScope {
                 color: page.pending || page.blank ? Theme.textSecondary : Theme.text
                 wrapMode: Text.WordWrap
                 lineHeight: 1.05
-                font.weight: Font.Light
                 font.pixelSize: Theme.dp(56)
             }
 
@@ -408,7 +407,7 @@ FocusScope {
                         textFormat: Text.MarkdownText
                         wrapMode: Text.WordWrap
                         lineHeight: 1.4
-                        font.weight: Font.DemiBold
+                        bold: true
                         font.pixelSize: Theme.dp(Theme.fontBody)
                     }
                 }

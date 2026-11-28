@@ -356,7 +356,6 @@ FocusScope {
                         width: parent.width * 0.6
                         text: cell.gamelist ? cell.gamelist.name : ""
                         elide: Text.ElideRight
-                        font.weight: Font.Light
                         font.pixelSize: Theme.dp(28)
                     }
 
@@ -366,7 +365,7 @@ FocusScope {
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: Math.round(parent.height * 0.1)
                         text: cell.gamelist ? cell.gamelist.games.length + (cell.gamelist.games.length === 1 ? " game" : " games") : ""
-                        font.weight: Font.DemiBold
+                        bold: true
                         font.pixelSize: Theme.dp(22)
                     }
                 }

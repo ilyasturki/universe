@@ -783,7 +783,6 @@ FocusScope {
             visible: page.walking
             text: page.walking ? page.step.prompt || "" : ""
             wrapMode: Text.WordWrap
-            font.weight: Font.Light
             font.pixelSize: Theme.dp(44)
         }
 

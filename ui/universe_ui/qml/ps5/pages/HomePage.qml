@@ -1505,7 +1505,6 @@ FocusScope {
             width: parent.width - x - Theme.dp(Theme.columnRight)
             text: page.rested ? (page.rested.game ? page.rested.game.title : page.rested.label || "") : ""
             elide: Text.ElideRight
-            font.weight: Font.Light
             font.pixelSize: Theme.dp(Theme.fontTitle)
         }
     }

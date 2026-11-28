@@ -79,7 +79,7 @@ Item {
             id: duration
             anchors.centerIn: parent
             text: card.row && card.row.durationText ? card.row.durationText : ""
-            font.weight: Font.DemiBold
+            bold: true
             font.pixelSize: Theme.dp(21)
         }
     }
@@ -116,7 +116,7 @@ Item {
             width: parent.width
             text: card.row && card.row.title ? card.row.title : ""
             elide: Text.ElideRight
-            font.weight: Font.DemiBold
+            bold: true
             font.pixelSize: Theme.dp(26)
         }
 

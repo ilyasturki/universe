@@ -147,7 +147,7 @@ Item {
         horizontalAlignment: Text.AlignRight
         text: line.action
         color: line.entry && line.entry.busy ? Theme.danger : line.focused ? Theme.text : Theme.textSecondary
-        font.weight: line.focused ? Font.DemiBold : Font.Normal
+        bold: line.focused
         font.pixelSize: Theme.dp(Theme.fontSmall)
     }
 

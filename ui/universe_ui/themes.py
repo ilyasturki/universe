@@ -187,13 +187,22 @@ class ThemeSelector(QObject):
             self._memory.unset(self._current["id"] + suffix)
         signal.emit()
 
-    def _font(self):
-        path = self._own("Font")
+    def _font_file(self, suffix):
+        path = self._own(suffix)
         # A folder picked, or a font file since gone: the bundled face, rather than a FontLoader warning on every page.
         return path if os.path.isfile(path) else ""
 
+    def _font(self):
+        return self._font_file("Font")
+
     def _set_font(self, path):
         self._set_own("Font", path, self.fontChanged)
+
+    def _bold_font(self):
+        return self._font_file("FontBold")
+
+    def _set_bold_font(self, path):
+        self._set_own("FontBold", path, self.fontChanged)
 
     def _sounds(self):
         return self._own("Sounds")
@@ -233,6 +242,8 @@ class ThemeSelector(QObject):
     # The heading of the overlay's card for an achievement unlocked mid-game, in the look's own words.
     unlocked = Property(str, lambda self: self._current["unlocked"], notify=changed)
     fontPath = Property(str, _font, _set_font, notify=fontChanged)
+    # The bold face's own file, for a look whose font comes as a pair (the PS5's SST Light and Bold); fontPath is the light one.
+    boldFontPath = Property(str, _bold_font, _set_bold_font, notify=fontChanged)
     # A folder of WAVs named as the look's sounds (ok.wav, tick.wav…): each one there replaces the bundled one.
     soundsPath = Property(str, _sounds, _set_sounds, notify=soundsChanged)
     # {name: file URL} of the WAVs in soundsPath

@@ -864,7 +864,7 @@ FocusScope {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "REC " + Format.clockTime(cc.elapsed)
                     color: "#ef5a5a"
-                    font.weight: Font.DemiBold
+                    bold: true
                     font.pixelSize: Theme.dp(Theme.fontTiny)
                 }
             }
@@ -873,14 +873,13 @@ FocusScope {
                 anchors.verticalCenter: parent.verticalCenter
                 tint: Qt.rgba(1, 1, 1, 0.85)
                 size: Theme.dp(26)
-                fontFamily: Theme.sans
-                fontWeight: Font.Normal
+                fontFamily: Theme.lightFamily
+                fontWeight: Font.Light
             }
 
             Label {
                 anchors.verticalCenter: parent.verticalCenter
                 text: Theme.clock
-                font.weight: Font.Light
                 font.pixelSize: Theme.dp(Theme.fontClock)
             }
         }
@@ -1322,7 +1321,6 @@ FocusScope {
                     Label {
                         anchors.verticalCenter: parent.verticalCenter
                         text: cc.sheet === "trophies" ? "Trophies" : "Captures"
-                        font.weight: Font.Light
                         font.pixelSize: Theme.dp(Theme.fontTitle + 6)
                     }
 

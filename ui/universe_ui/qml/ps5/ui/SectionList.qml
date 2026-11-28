@@ -127,7 +127,6 @@ FocusScope {
                     text: modelData.label
                     color: line.open ? Theme.text : Theme.textMuted
                     elide: Text.ElideRight
-                    font.weight: Font.Light
                     font.pixelSize: Theme.dp(Theme.fontTitle)
 
                     Behavior on color {

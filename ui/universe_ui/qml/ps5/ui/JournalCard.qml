@@ -121,7 +121,7 @@ Item {
             text: card.heading
             color: card.pending || card.blank ? Theme.textSecondary : Theme.text
             elide: Text.ElideRight
-            font.weight: Font.DemiBold
+            bold: true
             font.pixelSize: Theme.dp(29)
         }
 

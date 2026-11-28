@@ -7,9 +7,14 @@ and timings in `core/Theme.qml` are measured on 1080p frames of the console (Son
 (a Steam Deck's 1280×800) is 1728 wide in those units: the right margin (`Theme.columnRight`)
 holds and the columns and grids narrow.
 
-The type is Source Sans 3 (OFL, `assets/fonts/`), the nearest open face to the console's SST, in
-its Light, Regular and Semibold; Settings › Appearance › Font takes a `.ttf` you own instead
-(`api.theme.fontPath`, stored as `ps5Font`). The sounds are synthesized by `assets/sounds/generate.py`.
+The console's shell sets Latin text in SST Light and SST Bold only, so the look has two weights:
+`Label` is light, `bold: true` the other one. The face is Hind (OFL, `assets/fonts/`), the nearest
+open face to SST, in Light and SemiBold (Bold measures heavier than the console's SST Bold). Its
+files are google/fonts' with the vertical metrics set to Source Sans 3's (ascent 1000, descent 326),
+whose line box every layout was measured with. Source Sans 3 Light and Semibold set a text with
+Greek or Cyrillic, which Hind lacks. Settings › Appearance › Font takes a pair you own instead
+(`api.theme.fontPath` and `boldFontPath`, stored as `ps5Font` and `ps5FontBold`); one file alone
+sets both weights. The sounds are synthesized by `assets/sounds/generate.py`.
 
 ## The screens
 

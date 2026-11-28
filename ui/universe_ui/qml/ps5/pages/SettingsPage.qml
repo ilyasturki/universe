@@ -550,13 +550,22 @@ FocusScope {
                     display: ""
                 },
                 {
-                    label: "Font file",
+                    label: "Light font file",
                     key: "font_file",
                     type: "path",
                     action: "font",
                     value: api.theme.fontPath,
-                    display: api.theme.fontPath ? api.theme.fontPath.split("/").pop() : "Bundled (Source Sans 3)",
-                    detail: "A .ttf you own, such as the console's SST; applies at once."
+                    display: api.theme.fontPath ? api.theme.fontPath.split("/").pop() : api.theme.boldFontPath ? "Same as bold" : "Bundled (Hind Light)",
+                    detail: "A .ttf you own, such as the console's SST Light; applies at once."
+                },
+                {
+                    label: "Bold font file",
+                    key: "font_bold_file",
+                    type: "path",
+                    action: "font-bold",
+                    value: api.theme.boldFontPath,
+                    display: api.theme.boldFontPath ? api.theme.boldFontPath.split("/").pop() : api.theme.fontPath ? "Same as light" : "Bundled (Hind SemiBold)",
+                    detail: "Its pair, such as SST Bold, for buttons, card titles and the current tab."
                 },
                 {
                     heading: true,
@@ -834,6 +843,10 @@ FocusScope {
         } else if (row.action === "font") {
             rows.edit(row, function (path) {
                 api.theme.fontPath = path;
+            });
+        } else if (row.action === "font-bold") {
+            rows.edit(row, function (path) {
+                api.theme.boldFontPath = path;
             });
         } else if (row.action === "sounds") {
             rows.edit(row, function (path) {

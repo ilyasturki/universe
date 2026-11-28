@@ -1,11 +1,16 @@
+import json
+import shutil
+
 import pytest
 from looks import Look, invoke
 from looks import read as value
-from PySide6.QtCore import Q_ARG, QMetaObject, QObject, Qt
+from PySide6.QtCore import Q_ARG, QMetaObject, QObject, Qt, QUrl
+from PySide6.QtQml import QQmlComponent, qmlEngine
 from PySide6.QtQuick import QQuickItem
 from PySide6.QtTest import QTest
 from uitest import record, settle, until
 
+from universe_ui import host
 from universe_ui.screens.controller import FakeWatcher
 
 
@@ -245,3 +250,44 @@ def test_the_controllers_page_names_an_unknown_button_and_b_leaves_the_test_on_i
     assert inputs[3]["dt"] is None and all(e["dt"] is not None for e in inputs[:3])
     click(window, Qt.Key.Key_Escape)
     until(lambda: not screen.testing and (focused_row(page) or {}).get("key") == "test", "B leaves the test on its row")
+
+
+def label_font(root, text, bold):
+    """The family the look's Label sets `text` in, made in the look's own engine (its Theme singleton)."""
+    ui = (host.QML_DIR / "ps5" / "ui").as_uri()
+    component = QQmlComponent(qmlEngine(root))
+    component.setData(f'import QtQuick\nimport "{ui}"\nLabel {{ text: "{text}"; bold: {str(bold).lower()} }}\n'.encode(), QUrl("file:///probe.qml"))
+    label = component.create()
+    assert label is not None, [e.toString() for e in component.errors()]
+    family = label.property("font").family()
+    label.deleteLater()
+    return family
+
+
+def test_the_font_rows_take_the_console_s_pair_one_file_per_weight(ps5, api, tmp_path):
+    window, root, _warnings = ps5
+    assert (label_font(root, "Play", False), label_font(root, "Play", True)) == ("Hind", "Hind")
+    assert label_font(root, "Ещё", False) == "Source Sans 3", "Hind has no Cyrillic: Source Sans 3 sets it"
+    fonts = tmp_path / "fonts"
+    fonts.mkdir()
+    shutil.copy(host.QML_DIR / "assets/fonts/Archivo-Regular.ttf", fonts / "a-light.ttf")
+    shutil.copy(host.QML_DIR / "ps5/assets/fonts/SourceSans3-Semibold.ttf", fonts / "b-bold.ttf")
+    page = push(root, "pages/SettingsPage.qml", {"section": "themes"})
+    parts = until(lambda: (p := value(page, "parts")) and any(r.get("key") == "font_file" for part in p for r in part["rows"]) and p)
+    page.setProperty("part", next(i for i, part in enumerate(parts) if any(r.get("key") == "font_file" for r in part["rows"])))
+    click(window, Qt.Key.Key_Right)
+    folder = root.findChild(QObject, "folder")
+    for key, nth, path in (("font_file", 1, "fontPath"), ("font_bold_file", 2, "boldFontPath")):
+        until(lambda key=key: (focused_row(page) or {}).get("key") == key)
+        click(window, Qt.Key.Key_Return)
+        until(lambda: folder.property("open") is True)
+        api.screens.paths.go(str(fonts))
+        until(lambda: len(value(folder, "entries")) == 2)
+        click(window, Qt.Key.Key_Down, nth)
+        click(window, Qt.Key.Key_Return)
+        until(lambda path=path: api.theme.property(path) != "")
+        click(window, Qt.Key.Key_Down)
+    stored = json.loads((tmp_path / "memory.json").read_text())
+    assert (stored["ps5Font"], stored["ps5FontBold"]) == (str(fonts / "a-light.ttf"), str(fonts / "b-bold.ttf"))
+    until(lambda: (label_font(root, "Play", False), label_font(root, "Play", True)) == ("Archivo", "Source Sans 3"))
+    assert label_font(root, "Ещё", False) == "Archivo", "an owner's light file sets every script"

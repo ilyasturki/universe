@@ -11,7 +11,7 @@ Item {
     property bool current: false
     property bool focused: false
     property real fontSize: Theme.dp(Theme.fontTitle)
-    property int weight: Font.Light
+    property bool bold: false
     // From the box's edge to the text: a bar that places its text at x places the tab at x - pad.
     property real pad: Theme.dp(28)
     property real boxHeight: Theme.dp(80)
@@ -40,7 +40,7 @@ Item {
         anchors.centerIn: parent
         text: tab.text
         color: tab.current || tab.focused ? Theme.text : Qt.rgba(1, 1, 1, 0.5)
-        font.weight: tab.weight
+        bold: tab.bold
         font.pixelSize: tab.fontSize
 
         Behavior on color {

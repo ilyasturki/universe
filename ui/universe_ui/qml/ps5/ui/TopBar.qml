@@ -44,7 +44,7 @@ Item {
                 text: modelData
                 current: index === bar.tab
                 focused: bar.active && index === bar.index
-                weight: current ? Font.DemiBold : Font.Light
+                bold: current
                 fontSize: Theme.dp(Theme.fontTab)
                 pad: Theme.dp(18)
                 boxHeight: Theme.dp(64)
@@ -59,7 +59,6 @@ Item {
         anchors.rightMargin: Theme.dp(87)
         y: Theme.dp(Theme.barY) - height / 2
         text: Theme.clock
-        font.weight: Font.Light
         font.pixelSize: Theme.dp(Theme.fontClock)
     }
 
@@ -70,8 +69,8 @@ Item {
         anchors.verticalCenter: clock.verticalCenter
         tint: Qt.rgba(1, 1, 1, 0.85)
         size: Theme.dp(26)
-        fontFamily: Theme.sans
-        fontWeight: Font.Normal
+        fontFamily: Theme.lightFamily
+        fontWeight: Font.Light
     }
 
     Base.JournalMark {

@@ -280,7 +280,7 @@ FocusScope {
             Label {
                 anchors.verticalCenter: parent.verticalCenter
                 text: widget.title
-                font.weight: Font.DemiBold
+                bold: true
                 font.pixelSize: Theme.dp(Theme.fontSmall)
             }
         }
@@ -290,7 +290,7 @@ FocusScope {
             anchors.rightMargin: Theme.dp(20)
             y: Theme.dp(24)
             text: widget.trailing
-            font.weight: Font.DemiBold
+            bold: true
             font.pixelSize: Theme.dp(Theme.fontSmall)
         }
 
@@ -409,7 +409,7 @@ FocusScope {
             Label {
                 width: parent.width
                 text: hub.latest ? (hub.latest.kind === "shot" ? "Latest screenshot" : "Latest recording") : "No captures yet"
-                font.weight: Font.DemiBold
+                bold: true
                 font.pixelSize: Theme.dp(Theme.fontSmall)
             }
 
@@ -574,7 +574,7 @@ FocusScope {
             Label {
                 anchors.right: parent.right
                 text: api.screens.storage.free !== "" ? api.screens.storage.free : "—"
-                font.weight: Font.DemiBold
+                bold: true
                 font.pixelSize: Theme.dp(Theme.fontSmall)
             }
         }

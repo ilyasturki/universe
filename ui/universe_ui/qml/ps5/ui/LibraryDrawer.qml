@@ -191,7 +191,7 @@ FocusScope {
                         text: line.row.label || ""
                         color: line.row.disabled ? Theme.textDisabled : Theme.text
                         elide: Text.ElideRight
-                        font.weight: line.row.button ? Font.DemiBold : Font.Light
+                        bold: line.row.button
                         font.pixelSize: Theme.dp(line.row.button ? 28 : 30)
                     }
 

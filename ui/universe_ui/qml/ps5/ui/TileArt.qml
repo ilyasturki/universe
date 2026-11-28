@@ -63,7 +63,7 @@ Item {
             wrapMode: Text.WordWrap
             maximumLineCount: 4
             elide: Text.ElideRight
-            font.weight: Font.DemiBold
+            bold: true
             font.pixelSize: art.titleSize
         }
 

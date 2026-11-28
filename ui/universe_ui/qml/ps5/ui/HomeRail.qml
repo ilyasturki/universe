@@ -104,7 +104,7 @@ Item {
                 anchors.centerIn: parent
                 text: title.badge
                 color: Theme.onLight
-                font.weight: Font.DemiBold
+                bold: true
                 font.letterSpacing: Theme.dp(1)
                 font.pixelSize: Theme.dp(19)
             }
@@ -115,7 +115,6 @@ Item {
             width: Math.min(implicitWidth, rail.width - title.x - Theme.dp(Theme.columnRight) - Theme.dp(120))
             text: rail.entry ? (title.game ? title.game.title : rail.entry.label || "") : ""
             elide: Text.ElideRight
-            font.weight: Font.Light
             font.pixelSize: Theme.dp(34)
         }
 
