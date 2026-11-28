@@ -39,7 +39,7 @@ FocusScope {
     focus: true
 
     function hours(seconds) {
-        return Stats.spelled(seconds, "hr");
+        return Stats.spelled(seconds, "h");
     }
 
     PageHeader {

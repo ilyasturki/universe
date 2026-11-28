@@ -110,6 +110,11 @@ FocusScope {
     }
 
     Component.onCompleted: reload()
+    // The tab stays loaded: past 06:00 its today is yesterday.
+    onVisibleChanged: {
+        if (visible)
+            reload();
+    }
 
     Connections {
         target: api.universe
@@ -125,7 +130,7 @@ FocusScope {
         id: left
 
         x: Theme.dp(80)
-        width: Theme.dp(960)
+        width: (page.width - Theme.dp(240)) * 4 / 7
         anchors.top: parent.top
         anchors.topMargin: Theme.dp(28)
         anchors.bottom: parent.bottom
@@ -304,7 +309,7 @@ FocusScope {
         width: ranking.width - Theme.dp(80)
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.WordWrap
-        text: page.recap.previous || page.recap.next ? "Nothing played in this period. LT and RT step to another." : "Games you play show up here with their time."
+        text: page.recap.previous || page.recap.next ? "Nothing played in this period." : "Games you play show up here with their time."
         color: Theme.textSecondary
         font.family: Theme.sans
         font.pixelSize: Theme.dp(24)
@@ -314,7 +319,7 @@ FocusScope {
         id: ranking
 
         objectName: "statsRanking"
-        x: Theme.dp(1120)
+        x: left.x + left.width + Theme.dp(80)
         width: parent.width - x - Theme.dp(80)
         anchors.top: caption.bottom
         anchors.topMargin: Theme.dp(16)
@@ -364,7 +369,7 @@ FocusScope {
                 font.pixelSize: Theme.dp(22)
             }
 
-            Rectangle {
+            RoundedMask {
                 id: cover
                 anchors.left: rank.right
                 anchors.leftMargin: Theme.dp(20)
@@ -372,8 +377,11 @@ FocusScope {
                 width: Theme.dp(60)
                 height: Theme.dp(80)
                 radius: Theme.dp(8)
-                color: Theme.surface
-                clip: true
+
+                Rectangle {
+                    anchors.fill: parent
+                    color: Theme.surface
+                }
 
                 Image {
                     anchors.fill: parent
@@ -507,15 +515,18 @@ FocusScope {
                 }
             }
 
-            Rectangle {
+            RoundedMask {
                 id: bigCover
                 x: Theme.dp(40)
                 anchors.verticalCenter: parent.verticalCenter
                 width: Theme.dp(255)
                 height: Theme.dp(340)
                 radius: Theme.dp(Theme.radiusCover)
-                color: Theme.surface
-                clip: true
+
+                Rectangle {
+                    anchors.fill: parent
+                    color: Theme.surface
+                }
 
                 Image {
                     anchors.fill: parent

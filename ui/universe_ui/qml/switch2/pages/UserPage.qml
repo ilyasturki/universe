@@ -42,7 +42,6 @@ FocusScope {
             };
         });
     }
-    // The ranking first, then the recently played: one list for the cursor.
     readonly property var rows: games.map(function (g) {
         return {
             kind: "rank",
@@ -84,16 +83,15 @@ FocusScope {
     ])
 
     function hours(seconds) {
-        return Stats.spelled(seconds, "hr");
+        return Stats.spelled(seconds, "h");
     }
 
-    // The bands the console's user page gives a game's total.
     function playedFor(seconds) {
         var h = (seconds || 0) / 3600;
-        var bands = [1000, 500, 200, 100, 50, 20, 10, 5, 1];
+        var bands = [50, 20, 10, 5];
         for (var i = 0; i < bands.length; i++)
             if (h >= bands[i])
-                return "Played for " + bands[i] + (bands[i] === 1 ? " hour or more" : " hours or more");
+                return "Played for " + bands[i] + " hours or more";
         return "Played for a little while";
     }
 
@@ -373,7 +371,7 @@ FocusScope {
                         title: modelData.title
                         trailing: page.hours(modelData.seconds)
                         detail: Stats.count(modelData.days_played, "day", "days")
-                        share: page.games[0].seconds > 0 ? modelData.seconds / page.games[0].seconds : 0
+                        share: page.games.length > 0 && page.games[0].seconds > 0 ? modelData.seconds / page.games[0].seconds : 0
                     }
                 }
             }
@@ -496,6 +494,7 @@ FocusScope {
             anchors.right: parent.right
             anchors.rightMargin: Theme.dp(24)
             anchors.verticalCenter: parent.verticalCenter
+            spacing: Theme.dp(6)
 
             Label {
                 anchors.right: parent.right

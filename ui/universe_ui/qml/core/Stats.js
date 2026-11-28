@@ -15,6 +15,8 @@ var STEPS = {
 };
 var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 var WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
+// A record that Lutris hours alone, with no dated session, cannot give.
+var NONE = "Not recorded";
 
 function following(period) {
     return PERIODS[(PERIODS.indexOf(period) + 1) % PERIODS.length];
@@ -47,7 +49,7 @@ function title(recap) {
         return String(start.getFullYear());
     if (recap.period === "month")
         return MONTHS[start.getMonth()] + " " + start.getFullYear();
-    var span = start.getMonth() === end.getMonth() ? start.getDate() + " – " + short(end) : short(start) + " – " + short(end);
+    var span = start.getMonth() === end.getMonth() ? start.getDate() + " to " + short(end) : short(start) + " to " + short(end);
     return end.getFullYear() === today().getFullYear() ? span : span + " " + end.getFullYear();
 }
 
@@ -55,7 +57,6 @@ function pad(n) {
     return (n < 10 ? "0" : "") + n;
 }
 
-// "45 min", "16 h 54", "136 h": minutes drop once the hours reach a hundred.
 function hm(seconds) {
     var s = Math.max(0, Math.round(seconds || 0));
     if (s < 3600)
@@ -64,7 +65,6 @@ function hm(seconds) {
     return h >= 100 ? h + " h" : h + " h " + pad(m);
 }
 
-// The consoles' spelling, `unit` the console's word for hours: "45 min", "3 hr 20 min", "120 hr".
 function spelled(seconds, unit) {
     var s = Math.max(0, Math.round(seconds || 0));
     if (s < 3600)
@@ -111,14 +111,12 @@ function barLabel(recap, start, index) {
     return d.getMonth() === 0 || index === 0 ? String(d.getFullYear()) : "";
 }
 
-// What a bar carries above it: the time for a week, whole hours for a year, nothing where the bars are too narrow to hold it.
 function barValue(recap, seconds) {
     if (!seconds || recap.period === "month" || (recap.period === "all" && recap.buckets.length > 12))
         return "";
     return recap.period === "week" ? hm(seconds) : Math.max(1, Math.round(seconds / 3600)) + " h";
 }
 
-// A game's record across all time, keyed for the tests and labelled for the page.
 function records(record) {
     var r = record || {};
     var dated = r.sessions > 0;
@@ -136,22 +134,22 @@ function records(record) {
         {
             key: "average",
             label: "Average",
-            value: dated ? hm(r.average_s) : "–"
+            value: dated ? hm(r.average_s) : NONE
         },
         {
             key: "longest",
             label: "Longest",
-            value: dated ? hm(r.longest_s) : "–"
+            value: dated ? hm(r.longest_s) : NONE
         },
         {
             key: "first",
             label: "First played",
-            value: date(r.first_played) || "–"
+            value: date(r.first_played) || NONE
         },
         {
             key: "last",
             label: "Last played",
-            value: date(r.last_played) || "–"
+            value: date(r.last_played) || NONE
         }
     ];
 }

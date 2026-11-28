@@ -4,7 +4,6 @@ import "../sound"
 import "../ui"
 import "../../core/Stats.js" as Stats
 
-// The play time of a week, a month, a year or all time: the Welcome hub's Play Time opens it on its week.
 FocusScope {
     id: page
 
@@ -79,7 +78,15 @@ FocusScope {
 
     function options() {
         Sound.play("ok");
-        var items = [];
+        var items = Stats.PERIODS.filter(function (p) {
+            return p !== page.period;
+        }).map(function (p) {
+            return {
+                label: Stats.NAMES[p],
+                glyph: "clock",
+                act: p
+            };
+        });
         if (row)
             items.push({
                 label: "Play Records",
@@ -103,6 +110,8 @@ FocusScope {
                 page.openRecords();
             else if (act === "previous" || act === "next")
                 page.stepPeriod(act === "previous" ? -1 : 1);
+            else if (Stats.PERIODS.indexOf(act) >= 0)
+                page.setPeriod(Stats.PERIODS.indexOf(act));
         });
     }
 
@@ -175,7 +184,7 @@ FocusScope {
         anchors.topMargin: Theme.dp(40)
         anchors.bottom: parent.bottom
         anchors.bottomMargin: Theme.dp(80)
-        width: Theme.dp(820)
+        width: (page.width - x - Theme.dp(Theme.columnRight)) * 0.47
 
         Label {
             id: heading
@@ -290,7 +299,7 @@ FocusScope {
         id: ranking
 
         objectName: "statsRanking"
-        x: Theme.dp(1000)
+        x: left.x + left.width + Theme.dp(56)
         width: parent.width - x - Theme.dp(Theme.columnRight)
         anchors.top: tabs.bottom
         anchors.topMargin: Theme.dp(40)

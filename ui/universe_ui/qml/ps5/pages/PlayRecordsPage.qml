@@ -4,7 +4,6 @@ import "../sound"
 import "../ui"
 import "../../core/Stats.js" as Stats
 
-// One game's play time across all time: total, sessions, average and longest, first and last played.
 FocusScope {
     id: page
 

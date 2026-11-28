@@ -275,6 +275,7 @@ FocusScope {
             items: items.map(function (i) {
                 return {
                     label: i.label,
+                    act: i.act,
                     glyph: i.glyph || "",
                     detail: i.detail || "",
                     danger: i.danger === true,
