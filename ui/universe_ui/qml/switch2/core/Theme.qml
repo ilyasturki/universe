@@ -58,11 +58,13 @@ QtObject {
     readonly property color barBlue: "#2f6fd6"
     readonly property color barGrey: "#858689"
 
-    // The band's colours in the order one point of it cycles through, sampled from the Switch 2 at 60 fps
-    readonly property color ringPink: "#ffdff0"
-    readonly property color ringLavender: "#8087ff"
-    readonly property color ringBlue: "#2483ff"
-    readonly property color ringPale: "#e6f6ff"
+    // The band's colours clockwise from its blue side, sampled from the Switch 2's HOME video
+    readonly property color ringBlue: "#037af7"
+    readonly property color ringSky: "#5ea6fd"
+    readonly property color ringCyan: "#b5f0fd"
+    readonly property color ringPeriwinkle: "#7c80f6"
+    readonly property color ringLavender: "#bca9fa"
+    readonly property color ringPink: "#fcd5eb"
     readonly property color ringDeep: "#1f90ff"
     readonly property color ringInner: "#ffffff"
 
@@ -72,6 +74,8 @@ QtObject {
     // The focus ring, outward from the item: a white gap, then the band.
     readonly property real ringGap: 6
     readonly property real ringLine: 7
+    // How far the band's soft glow reaches past it; clipping views do not reserve it.
+    readonly property real ringHalo: 4
     // What a clipping view reserves past its items so the ring is never cut; tight: a ring with no gap
     readonly property real ringRoom: ringGap + ringLine
     readonly property real ringRoomTight: ringLine
