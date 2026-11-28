@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+    cat <<'USAGE'
+usage: tools/cargo-cache-stamp [TARGET_DIR]
+
+Drops the workspace's own crates from a cargo target dir (default target),
+since every commit rebuilds them, then prints a hash of the dependency
+builds left: the names TARGET_DIR/PROFILE/build/CRATE/HASH, whose HASH
+follows the crate's version, features, profile and rustc. CI's distros job
+saves its cargo cache under this stamp, so it saves again only when the
+dependencies the cache holds have changed. Fails when no build is left, as
+on a target dir laid out in a way this script does not know.
+USAGE
+}
+
+case "${1:-}" in
+    -h | --help) usage; exit 0 ;;
+esac
+target="${1:-target}"
+export LC_ALL=C
+shopt -s nullglob
+cd "$target"
+rm -rf ./*/build/universe* ./*/universe ./*/universe-* ./*/universe.d ./*/libuniverse* wheels
+units=(*/build/*/*)
+[ ${#units[@]} -gt 0 ] || { echo "cargo-cache-stamp: no dependency build under $target/*/build/*/*" >&2; exit 1; }
+printf '%s\n' "${units[@]}" | sort | sha256sum | cut -c1-16

@@ -109,12 +109,12 @@ jobs:
       - run: chown -R ci . /home/ci
       # No debug info or incremental state: most of a debug target dir, which each run would upload and download
       - run: runuser -u ci -- env HOME=/home/ci CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 tools/distro-check
-      # The workspace's own crates rebuild on every commit: dropped, the rest names what the cache holds, so a run that built new dependencies saves them
+      # The assignment on its own line: sh -e ignores a failed $(…) inside echo's arguments
       - id: stamp
         if: always() && steps.cargo-cache.outcome == 'success'
         run: |
-          rm -rf target/*/deps/*universe* target/*/.fingerprint/universe* target/*/build/universe* target/*/universe target/*/universe-* target/*/universe.d target/wheels
-          echo "stamp=$(find target/*/.fingerprint -mindepth 1 -maxdepth 1 2> /dev/null | sort | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+          stamp="$(tools/cargo-cache-stamp)"
+          echo "stamp=$stamp" >> "$GITHUB_OUTPUT"
       - if: always() && steps.stamp.outcome == 'success' && !endsWith(steps.cargo-cache.outputs.cache-matched-key, steps.stamp.outputs.stamp)
         uses: actions/cache/save@v6
         with:
