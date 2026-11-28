@@ -560,6 +560,21 @@ def test_a_held_arrow_keeps_stepping_down_the_game_menu(look):
 
 
 @switch2
+def test_a_switch2_move_leaves_the_old_ring_fading_while_the_new_one_is_whole(look):
+    home = look.home()
+    row = home.findChild(QQuickItem, "homeRow")
+    settle(look.window)
+    rings = descendants(row, "focusOutline")
+    old = next(r for r in rings if r.property("shown"))
+    look.send(Qt.Key.Key_Right)
+    new = next(r for r in rings if r.property("shown"))
+    assert new is not old and home.property("index") == 1
+    assert new.property("opacity") == 1 and not new.property("fading"), "the new ring is there at once"
+    assert old.property("visible") and old.property("fading"), "the old ring fades rather than pops off"
+    until(lambda: not old.property("visible"), "the old ring is gone once faded")
+
+
+@switch2
 def test_each_switch2_news_card_offers_what_its_state_allows(look, fake):
     game = "the-technomancer"
     failed = next(e for e in fake.core._data["journal"][game] if e["session"] == "20260907-224100")

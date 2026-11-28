@@ -12,11 +12,31 @@ Item {
     property bool shown: true
 
     readonly property real pad: gap + lineWidth
+    readonly property bool fading: fade.running
 
+    objectName: "focusOutline"
     anchors.fill: target
     anchors.margins: -pad
-    visible: shown
+    opacity: shown ? 1 : 0
+    visible: opacity > 0
     z: 5
+
+    onShownChanged: {
+        if (shown) {
+            fade.stop();
+            opacity = 1;
+        } else {
+            fade.restart();
+        }
+    }
+
+    NumberAnimation {
+        id: fade
+        target: ring
+        property: "opacity"
+        to: 0
+        duration: Theme.durRingFade
+    }
 
     ShaderEffect {
         anchors.fill: parent

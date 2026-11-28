@@ -95,6 +95,8 @@ QtObject {
     // Measured on the console: HOME and a page never cross-fade, the leaving one clears first.
     readonly property int durLeave: 150
     readonly property int durArrive: 100
+    // Measured on the console: a leaving ring fades over 2-3 frames; the new one is there at once.
+    readonly property int durRingFade: 40
 
     readonly property real fontTitle: 42
     readonly property real fontBody: 30
