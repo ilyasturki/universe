@@ -126,7 +126,7 @@ FocusScope {
             id: "news",
             icon: "news",
             color: Theme.barGreen,
-            label: "News",
+            label: "Journal",
             source: "pages/NewsPage.qml"
         },
         {

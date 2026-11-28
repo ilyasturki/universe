@@ -201,7 +201,7 @@ FocusScope {
         anchors.left: parent.left
         anchors.right: parent.right
         icon: "news"
-        title: "News"
+        title: "Journal"
         trailing: page.row ? page.row.gameTitle : ""
     }
 

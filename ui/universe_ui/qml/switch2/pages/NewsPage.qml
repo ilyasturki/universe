@@ -195,7 +195,7 @@ FocusScope {
         anchors.left: parent.left
         anchors.right: parent.right
         icon: "news"
-        title: "News"
+        title: "Journal"
         trailing: page.filterId !== "" ? page.filterName() : ""
     }
 

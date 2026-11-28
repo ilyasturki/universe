@@ -821,6 +821,22 @@ def test_the_switch2_album_holds_the_shots_too(look):
 
 
 @switch2
+def test_the_switch2_bar_s_journal_opens_the_journal(look):
+    look.home()
+    settle(look.window)
+    bar = look.find("bottomBar")
+    trace = FocusTrace(look.window)
+    look.press(Qt.Key.Key_Down)
+    until(lambda: bar.property("activeFocus") is True, "▼ from the row reaches the bar")
+    look.press(Qt.Key.Key_Right, [i["id"] for i in read(bar, "items")].index("news") - bar.property("index"))
+    look.press(Qt.Key.Key_Return)
+    page = look.page("newsPage")
+    settle(look.window)
+    assert trace.stop().foreign("homePage", "bottomBar", "newsPage") == [], "the focus goes from the bar to the journal"
+    assert page.findChild(QObject, "newsGrid").property("activeFocus") is True
+
+
+@switch2
 @pytest.mark.parametrize(("source", "grid"), [("pages/NewsPage.qml", "newsGrid"), ("pages/AlbumPage.qml", "albumGrid")], ids=["journal", "album"])
 def test_a_switch2_card_grid_and_its_rings_stop_above_the_hint_bar_s_line(look, source, grid):
     from PySide6.QtCore import QPointF
