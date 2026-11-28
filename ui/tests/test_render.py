@@ -1,4 +1,5 @@
 import os
+import shutil
 
 import pytest
 from looks import (
@@ -814,6 +815,8 @@ def test_the_switch2_album_holds_the_shots_too(look):
     top = look.open("pages/AlbumPage.qml")
     shown = until(lambda: read(top, "shown"))
     assert {r["kind"] for r in shown} == {"shot", "recording"} and [r["when"] for r in shown] == sorted((r["when"] for r in shown), reverse=True)
+    if shutil.which("ffmpeg"):
+        until(lambda: any(r["image"] for r in read(top, "shown") if r["kind"] == "recording"), "a recording shows a frame of its own", 15000)
     top.setProperty("kindFilter", "shot")
     until(lambda: (shown := read(top, "shown")) and all(r["kind"] == "shot" for r in shown))
     top.play()
@@ -895,7 +898,6 @@ def test_the_switch2_album_samples_a_recording_s_frames_on_a_not_as_the_cursor_m
 @pytest.mark.parametrize(("source", "picture"), [("pages/NewsPage.qml", "newsPicture"), ("pages/AlbumPage.qml", "albumPicture")], ids=["journal", "album"])
 def test_a_thousand_card_switch2_page_opens_within_its_budget(look, fake, tmp_path, source, picture, speed_limit):
     import hashlib
-    import shutil
     import time
     from datetime import datetime, timedelta
 

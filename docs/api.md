@@ -1527,7 +1527,8 @@ sorts the list (the shot's time, the recording's end, the entry's writing) and `
 shows (an entry's is when it was played); `path` the shot, the recording or the entry's first picture;
 `thumb` as a `Shot`'s, empty for a recording (its frames are the frontend's); `has_journal` whether an
 entry, written or on its way, covers the session; `heading` the entry's title and `excerpt` its first
-prose paragraph as plain text (emphasis dropped, links reduced to their text), for a card.
+prose paragraph as plain text (emphasis dropped, links reduced to their text), for a card; `duration_s`
+the recording's media length (its session's while never probed), the entry's session length, 0 for a shot.
 
 ## Journal
 

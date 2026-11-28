@@ -852,7 +852,7 @@ class FakeCore:
                     "has_journal": line.get("journal") is not None,
                     "heading": "",
                     "excerpt": "",
-                    "duration_s": line.get("duration_s") or 0,
+                    "duration_s": rec.get("duration_s") or line.get("duration_s") or 0,
                 }
             )
         idents = [self._game(ident)["id"]] if ident else [g["id"] for g in self._data["games"] if not (g.get("removed") or g.get("hidden"))]

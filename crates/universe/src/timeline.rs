@@ -30,7 +30,7 @@ pub struct MediaRow {
     pub heading: String,
     /// The entry's first prose paragraph as plain text, for a card; empty for a shot or a recording
     pub excerpt: String,
-    /// The recording's or the entry's session length
+    /// The recording's media length (its session's when never probed), or the entry's session length
     pub duration_s: u64,
 }
 
@@ -70,7 +70,7 @@ pub fn rows(r: &Resolved, entries: &[Entry]) -> Vec<MediaRow> {
             has_journal: journaled.contains(s.session.as_str()),
             heading: String::new(),
             excerpt: String::new(),
-            duration_s: s.duration_s,
+            duration_s: if s.recording_duration_s > 0 { s.recording_duration_s } else { s.duration_s },
         });
     }
     let journal_dir = game.journal_dir();
@@ -148,6 +148,7 @@ mod tests {
                     ended_at: "2025-01-01T11:00:00+00:00".into(),
                     duration_s: 3600,
                     recording: Some("/r/1.mkv".into()),
+                    recording_duration_s: 3540,
                     ..Default::default()
                 },
                 Session {
@@ -182,7 +183,7 @@ mod tests {
         let rows = rows(&r, &entries);
         let kinds: Vec<&str> = rows.iter().map(|r| r.kind.as_str()).collect();
         assert_eq!(kinds, ["recording", "journal"], "a pending entry is not on the list");
-        assert!(rows[0].has_journal && rows[0].thumb.is_empty() && rows[0].duration_s == 3600);
+        assert!(rows[0].has_journal && rows[0].thumb.is_empty() && rows[0].duration_s == 3540, "a recording is as long as its file");
         assert_eq!(
             (rows[1].heading.as_str(), rows[1].when.as_str(), rows[1].date.as_str()),
             ("A night out", "2025-01-01T11:30:00+00:00", "2025-01-01T10:00:00+00:00")
