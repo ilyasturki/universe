@@ -399,8 +399,11 @@ def test_uninstall_from_settings_trashes_the_folder_and_keeps_the_game_once_it_i
     until(lambda: not folder.exists(), "the install folder goes")
     assert (journey.home / ".local" / "share" / "Trash" / "files" / "Mini Metro").is_dir(), "to the trash, not deleted"
     until(lambda: store_row(journey, MINI_METRO).get("installed") is False)
-    game = journey.game("mini-metro")
-    assert "dir" not in game["source"] and "exe" not in game["launch"] and not game.get("removed_at"), "still in the library, not installed"
+    game = until(
+        lambda: (g := journey.game("mini-metro")) and "dir" not in g["source"] and "exe" not in g["launch"] and g,
+        "the core clears the install from the game's file",
+    )
+    assert not game.get("removed_at"), "still in the library, not installed"
 
 
 @pytest.mark.parametrize("name", LOOKS)
