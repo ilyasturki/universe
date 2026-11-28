@@ -1037,6 +1037,20 @@ the journal entry covering a shot or a recording, and Remove screenshot…; X an
 and the entry straight away. The hints are View, Play or Read, More and Back. The shell opens each
 request as a sub-page over the tab, so B comes back to the grid where it was.
 
+## The Stats tab
+
+`pages/StatsPage.qml`, between Media and Settings, draws one `api.universe.stats(period, anchor)`
+recap (docs/api.md): the period's chips, its title, the totals, a bar per bucket and the games
+ranked by time. The cursor sits on the ranking; Y cycles Week, Month, Year and All time, LT and RT
+step to the recap's `previous` or `next` (an edge where it is `null`), and A opens the game's
+`record` in a panel over the page. It reads again when a session ends, the library changes or the
+tab shows again, so its today follows the 06:00 day. `core/Stats.js` holds what the three looks
+share: the period names, the titles, the bar labels and which bucket is today.
+
+Switch 2 reaches the same recap from the avatar at the top left of HOME (`switch2/pages/UserPage.qml`,
+the recently played under it, A on a game opening `PlayRecordsPage.qml`); the PS5 from the Welcome
+hub's Play Time, which draws `stats("week")` and opens `ps5/pages/StatsPage.qml` on that week.
+
 ## Search
 
 The tab bar's glass opens `ui/SearchOverlay.qml` over any tab: the on-screen keyboard at the

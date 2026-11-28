@@ -25,7 +25,7 @@ sets both weights. The sounds are synthesized by `assets/sounds/generate.py`.
   screenshot, its banner, its box) fills the screen behind. Down enters the hero (logo, one line,
   Play and "…", the side tile), Down again the **Game Hub**: Continue where you left off, Trophies,
   Captures, Journal, About, Manage. The Welcome hub is one fixed layout: what needs attention, the
-  latest capture, trophies, the controller, free space, the week's play time.
+  latest capture, trophies, the controller, free space, the week's play time, which opens **Play Time** (`pages/StatsPage.qml`) on that week.
 - **Control Center** (`ui/ControlCenter.qml`, the overlay window over the game): the game's cards
   (the game, its hub, trophies, captures, the journal's next step), the icon bar (Home, the game,
   Screenshot, Trophies, Performance, Sound, System, Power) with a panel over each icon; the
