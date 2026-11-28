@@ -38,7 +38,8 @@ mkdir -p "$1"
 out="$(cd "$1" && pwd)"
 python="${PYTHON:-python3}"
 
-cargo build --release --locked -p universe --manifest-path "$repo/Cargo.toml"
+# universe-py in the selection gives the CLI the wheel's feature set (pyo3's macros widen syn's), so the wheel's build reuses its universe crate
+cargo build --release --locked -p universe -p universe-py --bin universe --bin universe-system-install --manifest-path "$repo/Cargo.toml"
 install -Dm755 "${CARGO_TARGET_DIR:-$repo/target}/release/universe" "$out/bin/universe"
 install -Dm755 "${CARGO_TARGET_DIR:-$repo/target}/release/universe-system-install" "$out/lib/universe/universe-system-install"
 
