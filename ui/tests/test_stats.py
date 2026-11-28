@@ -83,17 +83,21 @@ def test_the_stats_tab_ranks_the_week_steps_periods_and_opens_a_games_records(lo
 
 
 @pytest.mark.parametrize("look", ["reprise", "switch2", "ps5"], indirect=True)
-def test_a_hidden_game_ranks_with_its_game_resolved_for_its_cover(look, fake):
-    played_today(fake, ("cyberpunk-2077", 120), ("control", 30))
+def test_a_hidden_game_ranks_with_its_cover_or_the_looks_placeholder(look, fake):
+    # The fixture paints no art for its hidden game, so `control` is hidden to have one that has art.
+    fake.set("control", "hidden", True)
+    played_today(fake, ("cyberpunk-2077", 120), ("control", 60), ("the-technomancer", 30))
+    until(lambda: look.api.allGames.byId("control") is None, "control leaves the library")
     if look.name == "reprise":
         look.home()
         look.press(Qt.Key.Key_E, look.root.property("statsTab"))
         page = look.page("statsPage")
     else:
         page = look.open("pages/UserPage.qml" if look.name == "switch2" else "pages/StatsPage.qml")
-    until(lambda: ranked(page)[:1] == ["cyberpunk-2077"], "the hidden game tops the week")
-    rows = {r.property("game").property("id"): r for r in descendants(look.window.contentItem(), "rankedGame") if r.property("game")}
-    assert "cyberpunk-2077" in rows, "its row resolves the game, hidden as it is"
+    until(lambda: ranked(page)[:3] == ["cyberpunk-2077", "control", "the-technomancer"], "the hidden games rank with the rest")
+    rows = {r.property("game").property("id"): r.property("game") for r in descendants(look.window.contentItem(), "rankedGame") if r.property("game")}
+    assert {"cyberpunk-2077", "control"} <= rows.keys(), "each hidden game's row resolves the game its cover is drawn from"
+    assert not rows["control"].property("assets").property("boxFront").isEmpty()
 
 
 @pytest.mark.parametrize("look", ["switch2"], indirect=True)
