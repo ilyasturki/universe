@@ -138,6 +138,8 @@ class ArtworkForm(AsyncScreen):
     def unload(self):
         self._game_id = ""
         self.gameIdChanged.emit()
+        self._slots = []
+        self.slotsChanged.emit()
 
     def reload(self):
         if not self._game_id:

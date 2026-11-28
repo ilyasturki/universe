@@ -1,3 +1,6 @@
+import os
+
+from PySide6.QtCore import QUrl
 from uitest import record, settle, until
 
 
@@ -44,6 +47,11 @@ def test_slots_carry_both_layers_and_a_pick_sits_over_the_default(api, fake):
     settle(form)
     assert seen == ["box_front", "banner"] and changed[-1] == "dead-cells"
     assert form.slot("banner")["kind"] == "picked" and len(said) == 1
+
+    picked = fake.core._game("dead-cells")["overrides"]["banner"]
+    form.unload()
+    assert fake.mediaUnset("dead-cells", "banner") and not os.path.exists(picked)
+    assert all(os.path.exists(QUrl(s["url"]).toLocalFile()) for s in form.slots if s["url"]), "unloaded, a slot names the pick removed"
 
 
 def test_search_and_pin_reload_the_candidates(api, fake):
