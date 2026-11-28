@@ -872,6 +872,16 @@ def test_switch2_settings_hang_a_row_s_caption_under_its_rule_and_a_section_s_st
         assert status.property("lineCount") == 1
         assert status.mapToScene(QPointF(0, 0)).y() > label.mapToScene(QPointF(0, label.height())).y(), "a status is spaced under its section's name"
 
+    game = look.open("pages/GameSettingsPage.qml", look.game("the-technomancer"))
+    until(lambda: game.property("activeFocus") is True)
+    look.press(Qt.Key.Key_Return, 2)
+    until(lambda: read(game, "sections")[0]["changed"] is True, "Gamescope set on the game: Display shows its dot")
+    settle(look.window)
+    display = until(
+        lambda: next((d for d in descendants(game, "sectionDetail") if d.isVisible() and " @ " in d.property("text")), None), "Display names the screen's mode"
+    )
+    assert display.property("lineCount") == 1 and display.property("truncated") is False, "the mode shrinks to fit, never cut"
+
 
 @switch2
 def test_the_switch2_album_samples_a_recording_s_frames_on_a_not_as_the_cursor_moves(look, monkeypatch):

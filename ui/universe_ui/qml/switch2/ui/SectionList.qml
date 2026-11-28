@@ -198,6 +198,8 @@ FocusScope {
                         color: Theme.textSecondary
                         elide: Text.ElideRight
                         font.pixelSize: Theme.dp(Theme.fontSmall)
+                        fontSizeMode: Text.HorizontalFit
+                        minimumPixelSize: Theme.dp(18)
                     }
                 }
 
