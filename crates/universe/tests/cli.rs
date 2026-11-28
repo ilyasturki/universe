@@ -2141,6 +2141,30 @@ fn speed_limit(strict_ms: u64, loose_ms: u64) -> std::time::Duration {
     std::time::Duration::from_millis(if strict { strict_ms } else { loose_ms })
 }
 
+/// The command's output with the CPU time (user and system) the process itself used: a runner that stalls it, on a cold disk or a busy neighbour, does not charge it.
+fn ran_for_cpu(mut cmd: Command) -> (std::process::Output, std::time::Duration) {
+    use std::io::Read;
+    use std::process::Stdio;
+    let mut child = cmd.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
+    let mut err = child.stderr.take().unwrap();
+    let errors = std::thread::spawn(move || {
+        let mut buf = Vec::new();
+        err.read_to_end(&mut buf).unwrap();
+        buf
+    });
+    let mut stdout = Vec::new();
+    child.stdout.take().unwrap().read_to_end(&mut stdout).unwrap();
+    let pid = child.id() as libc::pid_t;
+    let (mut status, mut usage) = (0, unsafe { std::mem::zeroed::<libc::rusage>() });
+    assert_eq!(unsafe { libc::wait4(pid, &mut status, 0, &mut usage) }, pid);
+    let micros = |t: libc::timeval| t.tv_sec as u64 * 1_000_000 + t.tv_usec as u64;
+    let cpu = std::time::Duration::from_micros(micros(usage.ru_utime) + micros(usage.ru_stime));
+    // wait4 reaped it: dropping the Child must not wait again
+    std::mem::forget(child);
+    use std::os::unix::process::ExitStatusExt;
+    (std::process::Output { status: std::process::ExitStatus::from_raw(status), stdout, stderr: errors.join().unwrap() }, cpu)
+}
+
 #[test]
 fn ls_lists_a_thousand_games_within_its_budget() {
     let dir = no_desktop();
@@ -2150,11 +2174,11 @@ fn ls_lists_a_thousand_games_within_its_budget() {
         std::fs::write(game.join("game.toml"), format!("schema = 1\nid = \"game-{i:04}\"\ntitle = \"Game {i}\"\n")).unwrap();
     }
     let started = std::time::Instant::now();
-    let out = universe(&dir, &["ls", "--json"], &[NO_BUS]);
-    let took = started.elapsed();
+    let (out, cpu) = ran_for_cpu(command(&dir, &["ls", "--json"], &[NO_BUS]));
+    let wall = started.elapsed();
     let games: Vec<serde_json::Value> = serde_json::from_slice(&out.stdout).unwrap_or_else(|e| panic!("{e}: {}", text(&out.stderr)));
     assert_eq!(games.len(), 1000);
-    assert!(took < speed_limit(1500, 6000), "listed in {took:?}");
+    assert!(cpu < speed_limit(1500, 6000), "listed in {cpu:?} of CPU, {wall:?} on the clock");
 }
 
 #[path = "../src/testpe.rs"]
