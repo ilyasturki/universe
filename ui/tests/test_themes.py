@@ -109,19 +109,19 @@ def test_a_pool_started_on_a_folder_goes_back_to_its_bundled_sounds(app):
     component = QQmlComponent(engine)
     qml = (
         f'import QtQuick\nimport "{(host.QML_DIR / "sound").as_uri()}"\n'
-        f'SoundPool {{ dir: "{sounds.as_uri()}/"; poolSizes: ({{tick: 1}}); overrides: ({{tick: "{(sounds / "edge.wav").as_uri()}"}}) }}\n'
+        f'SoundPool {{ dir: "{sounds.as_uri()}/"; poolSizes: ({{tick: 2}}); takes: ({{tick: 2}}); overrides: ({{tick: "{(sounds / "edge.wav").as_uri()}"}}) }}\n'
     )
     component.setData(qml.encode(), QUrl("file:///pool.qml"))
     pool = component.create()
     assert pool is not None, [e.toString() for e in component.errors()]
     pool.preload()
 
-    def tick():
-        return pool.property("voices").toVariant()["tick"][0]["fx"].property("source").toString()
+    def ticks():
+        return [v["fx"].property("source").toString().rsplit("/", 1)[1] for v in pool.property("voices").toVariant()["tick"]]
 
-    assert tick().endswith("/edge.wav")
+    assert ticks() == ["edge.wav", "edge.wav"], "a folder's tick.wav stands for every take"
     pool.setProperty("overrides", {})
-    assert tick().endswith("/tick.wav"), "an emptied folder hands the bundled sound back"
+    assert ticks() == ["tick.wav", "tick-2.wav"], "an emptied folder hands the bundled sounds back"
 
 
 def test_a_quick_second_press_plays_the_default_look_s_sound_on_another_voice(app):

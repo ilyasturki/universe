@@ -275,8 +275,8 @@ SOUNDS = {
     ),
 }
 
-# Each cue's longest ms, as a tail holds a voice busy, and its loudest 100 ms in dBFS RMS, the replaced cue's so the balance
-# between events stays. A take is its cue's.
+# Each cue's longest ms, as a tail holds a voice busy, and its loudest 100 ms in dBFS RMS: measured on the picked set's WAVs,
+# whose A-weighted loudness matched the cues they replaced, so the balance between events stays. A take is its cue's.
 CUES = {
     "tick": (120, -34.1),
     "kbtick": (100, -35.9),
