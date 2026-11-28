@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: DeterminateSystems/nix-installer-action@v23
-      # The Rust derivations are slow cold (~9 min for the core's two); a push that touches no Rust finds them in the last run's store.
+      # The Rust derivations are slow cold (~9 min for the core's two); a push that touches no Rust finds them in the last run's store, one that does finds their dependency builds there.
       # One cache entry for the store: magic-nix-cache's per-path calls get throttled by the Actions cache.
       - id: nix-cache
         uses: nix-community/cache-nix-action/restore@v7
@@ -31,10 +31,10 @@ jobs:
           primary-key: nix-build-${{ github.sha }}
           restore-prefixes-first-match: nix-build-
       # The out-links are gc roots: the save's garbage collection keeps what they point to.
-      # One build, so each check starts once its own packages are built; the lint and core-test jobs build theirs.
+      # One build, so each check starts once its own packages are built; the lint and core-test jobs build theirs, on the dependency builds rust-deps keeps in this job's save.
       # shell: bash adds pipefail, which the default `bash -e` leaves out: without it the step would take tee's status
       - shell: bash
-        run: nix build .#universe .#universe-ui .#universe-desktop .#checks.x86_64-linux.pytest-ui .#checks.x86_64-linux.pytest-modules .#checks.x86_64-linux.pytest-sources .#checks.x86_64-linux.pytest-core-py .#checks.x86_64-linux.desktop-test -o "$RUNNER_TEMP/package" -L 2>&1 | tee "$RUNNER_TEMP/check.log"
+        run: nix build .#universe .#universe-ui .#universe-desktop .#rust-deps .#checks.x86_64-linux.pytest-ui .#checks.x86_64-linux.pytest-modules .#checks.x86_64-linux.pytest-sources .#checks.x86_64-linux.pytest-core-py .#checks.x86_64-linux.desktop-test -o "$RUNNER_TEMP/package" -L 2>&1 | tee "$RUNNER_TEMP/check.log"
       # A UI test that passed only on its rerun stays green but is named here, to be fixed
       - if: always()
         run: |
@@ -43,12 +43,12 @@ jobs:
           { echo "### Unstable UI tests (passed on their rerun)"; sed 's/^RERUN /- /' "$RUNNER_TEMP/unstable"; } >> "$GITHUB_STEP_SUMMARY"
           sed 's/^RERUN /::warning title=Unstable UI test::/' "$RUNNER_TEMP/unstable"
       - run: nix flake check --no-build
-      # 5G keeps the toolchain and the vendored crates beside the gc roots; the purge keeps one entry per branch inside the repo's 10 GB
+      # The gc roots alone come to 5.4 GB: the packages, the five dependency builds and the vendored crates they reference. The purge keeps one entry per branch inside the repo's 10 GB
       - if: always() && steps.nix-cache.outputs.hit-primary-key != 'true'
         uses: nix-community/cache-nix-action/save@v7
         with:
           primary-key: nix-build-${{ github.sha }}
-          gc-max-store-size-linux: 5G
+          gc-max-store-size-linux: 6G
           purge: ${{ github.event_name == 'push' }}
           purge-prefixes: nix-build-
           purge-created: 0

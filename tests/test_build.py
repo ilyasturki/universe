@@ -122,3 +122,19 @@ def test_the_distros_cargo_cache_stamp_follows_the_dependencies_alone(tmp_path):
     without_sha256sum = stamp(str(tools))
     assert without_sha256sum.returncode != 0
     assert without_sha256sum.stdout == ""
+
+
+@pytest.mark.slow
+def test_the_build_jobs_save_keeps_every_rust_dependency_build():
+    workflow = (ROOT / ".github/workflows/ci.yml").read_text()
+    build_step = next(line for line in workflow.splitlines() if '-o "$RUNNER_TEMP/package"' in line)
+    linked = [word for word in build_step.split() if word.startswith(".#")]
+
+    def dependency_builds(*installables):
+        show = subprocess.run(["nix", "derivation", "show", "-r", *installables], cwd=ROOT, check=True, capture_output=True, text=True)
+        drvs = json.loads(show.stdout)["derivations"]
+        return {path for path, drv in drvs.items() if "CRANE_BUILD_DEPS_ONLY" in drv["env"]}
+
+    read = dependency_builds(".#checks.x86_64-linux.core-test", ".#checks.x86_64-linux.rust-lint", *(t for t in linked if t != ".#rust-deps"))
+    assert len(read) == 5, "core, desktop, py, test and lint each build their own"
+    assert read <= dependency_builds(*linked), "core-test and lint restore the build job's save, which keeps only what its out-links reach"

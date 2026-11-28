@@ -2,9 +2,14 @@
   description = "Universe: a gamepad-first game launcher for Linux (core in Rust, UI in Qt 6 via PySide6, modules and sources; no daemon)";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+  inputs.crane.url = "github:ipetkov/crane";
 
   outputs =
-    { self, nixpkgs }:
+    {
+      self,
+      nixpkgs,
+      crane,
+    }:
     let
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
@@ -170,89 +175,141 @@
           ]);
       };
 
-      # nixpkgs' cargo hook now makes rustls' aws-lc-sys and rusqlite's libsqlite3-sys link the system libraries instead of building their own
       rustLibs = [
         pkgs.aws-lc
         pkgs.sqlite
       ];
 
-      core = pkgs.rustPlatform.buildRustPackage {
-        pname = "universe-core";
+      craneLib = crane.mkLib pkgs;
+      # The dependency builds see only the manifests and the lock of this tree: a source edit leaves them cached
+      rustCommon = {
         inherit version;
-        src = packageSrc [ ];
-        postPatch = stubMembers [ ];
-        cargoLock.lockFile = ./Cargo.lock;
-        cargoBuildFlags = [
-          "-p"
-          "universe"
-        ];
-        # Its tests are the core-test check: in the package they cost 40% of every build.
-        doCheck = false;
+        src = rustSrc;
+        cargoVendorDir = craneLib.vendorCargoDeps { cargoLock = ./Cargo.lock; };
+        strictDeps = true;
+        # Set by nixpkgs' cargo hook, which crane leaves out: rustls' aws-lc-sys and rusqlite's libsqlite3-sys link the system libraries instead of building their own
+        env = {
+          AWS_LC_SYS_USE_SYSTEM = "1";
+          LIBSQLITE3_SYS_USE_PKG_CONFIG = "1";
+        };
+      };
+      # A crate selection's dependency build and its package share cargo arguments, profile, inputs and env, or cargo rebuilds the dependencies
+      selection =
+        args:
+        rustCommon
+        // args
+        // {
+          env = rustCommon.env // args.env or { };
+        };
+      depsOf =
+        sel: command:
+        craneLib.buildDepsOnly (
+          sel
+          // {
+            doCheck = false;
+            buildPhaseCargoCommand = command;
+          }
+        );
+
+      coreSel = selection {
+        pname = "universe-core";
+        cargoExtraArgs = "--locked -p universe";
         nativeBuildInputs = [
           pkgs.pkg-config
           pkgs.installShellFiles
         ];
         buildInputs = rustLibs;
-        # The helper installs from the distribution's packages, which NixOS gives no system tool.
-        postInstall = ''
-          rm $out/bin/universe-system-install
-          $out/bin/universe __generate gen
-          installShellCompletion --cmd universe --fish gen/universe.fish --bash gen/universe.bash --zsh gen/_universe
-          installManPage gen/man/*.1
-        '';
-        meta.mainProgram = "universe";
       };
+      coreDeps = depsOf coreSel "cargoWithProfile build ${coreSel.cargoExtraArgs}";
+      core = craneLib.buildPackage (
+        coreSel
+        // {
+          src = packageSrc [ ];
+          postPatch = stubMembers [ ];
+          cargoArtifacts = coreDeps;
+          # Its tests are the core-test check: in the package they cost 40% of every build.
+          doCheck = false;
+          # The helper installs from the distribution's packages, which NixOS gives no system tool.
+          postInstall = ''
+            rm $out/bin/universe-system-install
+            $out/bin/universe __generate gen
+            installShellCompletion --cmd universe --fish gen/universe.fish --bash gen/universe.bash --zsh gen/_universe
+            installManPage gen/man/*.1
+          '';
+          meta.mainProgram = "universe";
+        }
+      );
 
       # The core's and the GTK app's tests in the debug profile `just test` runs, on the tree they read: release with LTO took 3x as long
-      coreTest = core.overrideAttrs (prev: {
+      testSel = selection {
         pname = "universe-core-test";
-        src = coreTestSrc;
-        dontBuild = true;
-        doCheck = true;
-        cargoCheckType = "debug";
-        env = prev.env or { } // {
-          CARGO_PROFILE_DEV_DEBUG = "0";
-        };
-        cargoTestFlags = [
-          "-p"
-          "universe"
-          "-p"
-          "universe-desktop"
-        ];
-        nativeBuildInputs = prev.nativeBuildInputs ++ desktopTools;
+        cargoExtraArgs = "--locked -p universe -p universe-desktop";
+        CARGO_PROFILE = "";
+        env.CARGO_PROFILE_DEV_DEBUG = "0";
+        nativeBuildInputs = desktopTools;
         buildInputs = rustLibs ++ desktopLibs ++ gstPlugins;
-        postPatch = "patchShebangs sources";
-        # chrono ignores TZDIR, so the zone is given as a file; a shared builder's load holds the speed budgets to their loose limits; the saves tests skip where ludusavi is missing, and the bus, sound and X tests where their server will not start, but not here
-        preCheck = "export TZ=${pkgs.tzdata}/share/zoneinfo/Europe/Paris UNIVERSE_TEST_BUDGET_S=0 UNIVERSE_TEST_LUDUSAVI=1 UNIVERSE_TEST_DISPLAY=1";
-        # reqwest's platform verifier refuses to build a client on an empty CA store; the NetworkManager and BlueZ tests run their own dbus-daemon, the volume keys' test its own PipeWire, the game session's an Xvfb for gamescope
-        nativeCheckInputs = [
-          pkgs.cacert
-          pkgs.dbus
-          pkgs.pipewire
-          pkgs.strace
-          pkgs.wireplumber
-          pkgs.xvfb
-          pkgs.python3
-        ]
-        ++ coreRuntime;
-        installPhase = "touch $out";
-        postInstall = "";
-      });
+      };
+      testDeps = depsOf testSel "cargo test --no-run ${testSel.cargoExtraArgs}";
+      coreTest = craneLib.cargoTest (
+        testSel
+        // {
+          # cargoTest appends -test
+          pname = "universe-core";
+          src = coreTestSrc;
+          cargoArtifacts = testDeps;
+          doInstallCargoArtifacts = false;
+          postPatch = "patchShebangs sources";
+          # chrono ignores TZDIR, so the zone is given as a file; a shared builder's load holds the speed budgets to their loose limits; the saves tests skip where ludusavi is missing, and the bus, sound and X tests where their server will not start, but not here
+          preCheck = "export TZ=${pkgs.tzdata}/share/zoneinfo/Europe/Paris UNIVERSE_TEST_BUDGET_S=0 UNIVERSE_TEST_LUDUSAVI=1 UNIVERSE_TEST_DISPLAY=1";
+          # reqwest's platform verifier refuses to build a client on an empty CA store; the NetworkManager and BlueZ tests run their own dbus-daemon, the volume keys' test its own PipeWire, the game session's an Xvfb for gamescope
+          nativeCheckInputs = [
+            pkgs.cacert
+            pkgs.dbus
+            pkgs.pipewire
+            pkgs.strace
+            pkgs.wireplumber
+            pkgs.xvfb
+            pkgs.python3
+          ]
+          ++ coreRuntime;
+          installPhase = "touch $out";
+          postInstall = "";
+        }
+      );
 
+      # The dependency build runs the same maturin command on its dummy tree: pyo3's build scripts rerun on any change to the interpreter env maturin sets
+      pySel = selection {
+        pname = "universe-core-py";
+        cargoExtraArgs = "--locked -p universe-py";
+        nativeBuildInputs = [
+          pkgs.pkg-config
+          pkgs.maturin
+          pkgs.python3
+        ];
+        buildInputs = rustLibs;
+      };
+      maturinBuild = "maturin build --offline --locked --release --manylinux off --interpreter python3 --manifest-path crates/universe-py/Cargo.toml --out dist";
+      pyDeps = depsOf pySel maturinBuild;
+      corePyWheel = craneLib.buildPackage (
+        pySel
+        // {
+          src = packageSrc [ "crates/universe-py" ];
+          postPatch = stubMembers [ "crates/universe-py" ];
+          cargoArtifacts = pyDeps;
+          doCheck = false;
+          buildPhaseCargoCommand = maturinBuild;
+          doNotPostBuildInstallCargoBinaries = true;
+          installPhaseCommand = "install -Dm644 dist/*.whl -t $out";
+        }
+      );
       corePy = pkgs.python3Packages.buildPythonPackage {
         pname = "universe-core";
         inherit version;
-        pyproject = true;
-        src = packageSrc [ "crates/universe-py" ];
-        postPatch = stubMembers [ "crates/universe-py" ];
-        cargoDeps = pkgs.rustPlatform.importCargoLock { lockFile = ./Cargo.lock; };
-        nativeBuildInputs = with pkgs.rustPlatform; [
-          cargoSetupHook
-          maturinBuildHook
-          pkgs.pkg-config
-        ];
+        format = "wheel";
+        src = corePyWheel;
+        unpackPhase = "mkdir dist && cp $src/*.whl dist/";
+        # The zipped wheel hides its libraries from nix: out of the sandbox, the fixup's rpath shrink would drop them
         buildInputs = rustLibs;
-        buildAndTestSubdir = "crates/universe-py";
         pythonImportsCheck = [ "universe_core" ];
       };
 
@@ -447,35 +504,38 @@
       };
 
       # Compiled apart from its wrapper: the wrapper names the CLI, the modules and the rev, which change far more often than this crate.
-      desktopUnwrapped = pkgs.rustPlatform.buildRustPackage {
+      desktopSel = selection {
         pname = "universe-desktop-unwrapped";
-        inherit version;
-        src = rustSrc;
-        cargoLock.lockFile = ./Cargo.lock;
-        cargoBuildFlags = [
-          "-p"
-          "universe-desktop"
-        ];
-        # Its tests are the core-test check's
-        doCheck = false;
-        env.UNIVERSE_DESKTOP_LOCALEDIR = "${placeholder "out"}/share/locale";
+        cargoExtraArgs = "--locked -p universe-desktop";
         nativeBuildInputs = desktopTools ++ [ pkgs.scdoc ];
         buildInputs = rustLibs ++ desktopLibs ++ gstPlugins;
-        postInstall = ''
-          data=crates/universe-desktop/data
-          id=io.github.ilyasturki.UniverseDesktop
-          install -Dm644 $data/$id.desktop -t $out/share/applications
-          install -Dm644 $data/$id.service -t $out/share/dbus-1/services
-          install -Dm644 $data/$id.search-provider.ini -t $out/share/gnome-shell/search-providers
-          install -Dm644 $data/$id.metainfo.xml -t $out/share/metainfo
-          install -Dm644 $data/icons/apps/$id.svg -t $out/share/icons/hicolor/scalable/apps
-          install -Dm644 $data/icons/apps/$id-symbolic.svg -t $out/share/icons/hicolor/symbolic/apps
-          mkdir -p $out/share/man/man1
-          scdoc < crates/universe-desktop/universe-desktop.1.scd > $out/share/man/man1/universe-desktop.1
-          desktop-file-validate $out/share/applications/$id.desktop
-          appstreamcli validate --no-net $out/share/metainfo/$id.metainfo.xml
-        '';
       };
+      desktopDeps = depsOf desktopSel "cargoWithProfile build ${desktopSel.cargoExtraArgs}";
+      desktopUnwrapped = craneLib.buildPackage (
+        desktopSel
+        // {
+          cargoArtifacts = desktopDeps;
+          # Its tests are the core-test check's
+          doCheck = false;
+          env = desktopSel.env // {
+            UNIVERSE_DESKTOP_LOCALEDIR = "${placeholder "out"}/share/locale";
+          };
+          postInstall = ''
+            data=crates/universe-desktop/data
+            id=io.github.ilyasturki.UniverseDesktop
+            install -Dm644 $data/$id.desktop -t $out/share/applications
+            install -Dm644 $data/$id.service -t $out/share/dbus-1/services
+            install -Dm644 $data/$id.search-provider.ini -t $out/share/gnome-shell/search-providers
+            install -Dm644 $data/$id.metainfo.xml -t $out/share/metainfo
+            install -Dm644 $data/icons/apps/$id.svg -t $out/share/icons/hicolor/scalable/apps
+            install -Dm644 $data/icons/apps/$id-symbolic.svg -t $out/share/icons/hicolor/symbolic/apps
+            mkdir -p $out/share/man/man1
+            scdoc < crates/universe-desktop/universe-desktop.1.scd > $out/share/man/man1/universe-desktop.1
+            desktop-file-validate $out/share/applications/$id.desktop
+            appstreamcli validate --no-net $out/share/metainfo/$id.metainfo.xml
+          '';
+        }
+      );
 
       desktop = pkgs.stdenvNoCC.mkDerivation {
         pname = "universe-desktop";
@@ -653,28 +713,42 @@
       };
 
       # The package's vendored tree, linted instead of built: a lint failure leaves `nix build .#universe` alone
-      rustLint = core.overrideAttrs (prev: {
+      lintSel = selection {
         pname = "universe-rust-lint";
-        src = rustSrc;
-        postPatch = "";
-        nativeBuildInputs =
-          prev.nativeBuildInputs
-          ++ desktopTools
-          ++ [
-            pkgs.clippy
-            pkgs.rustfmt
-            pkgs.python3
-          ];
+        cargoExtraArgs = "--locked --workspace --all-targets";
+        CARGO_PROFILE = "";
+        nativeBuildInputs = desktopTools ++ [
+          pkgs.clippy
+          pkgs.rustfmt
+          pkgs.python3
+        ];
         buildInputs = rustLibs ++ desktopLibs ++ gstPlugins;
-        # The two lines are `tools/lint rust`
-        buildPhase = ''
-          cargo fmt --check
-          cargo clippy --workspace --all-targets --frozen -- -D warnings
-        '';
-        doCheck = false;
-        installPhase = "touch $out";
-        postInstall = "";
-      });
+      };
+      # clippy checks the workspace's crates alone and reuses `cargo check`'s artifacts for the rest
+      lintDeps = depsOf lintSel "cargo check ${lintSel.cargoExtraArgs}";
+      rustLint = craneLib.mkCargoDerivation (
+        lintSel
+        // {
+          cargoArtifacts = lintDeps;
+          doInstallCargoArtifacts = false;
+          # The two lines are `tools/lint rust`
+          buildPhaseCargoCommand = ''
+            cargo fmt --check
+            cargo clippy ${lintSel.cargoExtraArgs} -- -D warnings
+          '';
+          installPhaseCommand = "touch $out";
+        }
+      );
+
+      # CI's build job links it, so its saved store keeps every dependency build, the lint and core-test jobs' included, through the save's garbage collection
+      rustDeps = pkgs.linkFarm "universe-rust-deps" {
+        core = coreDeps;
+        desktop = desktopDeps;
+        py = pyDeps;
+        test = testDeps;
+        lint = lintDeps;
+        vendor = rustCommon.cargoVendorDir;
+      };
 
       # What the VM check runs: the pad replayer, the recorded pads, and the uhid plumbing it shares with the pads module
       vmSrc = lib.cleanSourceWith {
@@ -731,6 +805,7 @@
         universe-ui = ui;
         universe-fhs = universeFhs;
         universe-desktop = desktop;
+        rust-deps = rustDeps;
         default = universe;
       };
 
