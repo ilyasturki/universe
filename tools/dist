@@ -37,6 +37,8 @@ repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 mkdir -p "$1"
 out="$(cd "$1" && pwd)"
 python="${PYTHON:-python3}"
+# pip's maturin then builds the wheel in the CLI's target dir
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$repo/target}"
 
 # universe-py in the selection gives the CLI the wheel's feature set (pyo3's macros widen syn's), so the wheel's build reuses its universe crate
 cargo build --release --locked -p universe -p universe-py --bin universe --bin universe-system-install --manifest-path "$repo/Cargo.toml"
