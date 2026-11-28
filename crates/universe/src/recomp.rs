@@ -124,20 +124,19 @@ impl Recomp {
         hash == self.rom_hash
     }
 
-    /// Where the runtime looks: its working directory `cwd` when that holds a `portable.txt`, else `APP_FOLDER_PATH` from the
-    /// game's environment, else `~/.config/<folder>`; `XDG_CONFIG_HOME` is never read.
+    /// The runtime's: `cwd` with a `portable.txt`, else any `APP_FOLDER_PATH` (an empty or relative one under `cwd`), else `$HOME/.config/<folder>`, never `XDG_CONFIG_HOME`.
     pub fn config_dir(&self, cwd: &Path, env: &BTreeMap<String, String>) -> PathBuf {
         if cwd.join("portable.txt").is_file() {
             return cwd.to_path_buf();
         }
-        match env.get("APP_FOLDER_PATH").filter(|p| !p.is_empty()) {
-            Some(dir) => PathBuf::from(dir),
-            None => crate::paths::home().join(".config").join(self.folder),
+        match env.get("APP_FOLDER_PATH") {
+            Some(dir) => cwd.join(dir),
+            None => env.get("HOME").map_or_else(crate::paths::home, PathBuf::from).join(".config").join(self.folder),
         }
     }
 
-    /// Writes `rom` where the runtime takes it from, unless that file already holds it; never over anything else.
-    pub fn place(&self, rom: &Path, dir: &Path) -> Result<PathBuf> {
+    /// `rom` as the runtime stores it, refused unless it is the one dump this recomp plays.
+    pub fn dump(&self, rom: &Path) -> Result<Vec<u8>> {
         let name = crate::runners::spec(self.runner).map_or(self.runner, |s| s.name);
         let size = std::fs::metadata(rom).map_err(|e| Error::Io(format!("{}: {e}", rom.display())))?.len();
         let data = (size <= MAX_ROM).then(|| std::fs::read(rom)).transpose()?.and_then(big_endian);
@@ -146,6 +145,11 @@ impl Recomp {
             let why = if internal_name(&data).starts_with(self.internal_name.as_bytes()) { "another version" } else { "another game" };
             return Err(Error::Invalid(format!("{} is {why}: {name} plays {} only", rom.display(), self.game)));
         }
+        Ok(data)
+    }
+
+    /// Writes `data` (`dump`'s) where the runtime takes it from, unless that file already holds it; never over anything else.
+    pub fn place(&self, data: &[u8], dir: &Path) -> Result<PathBuf> {
         let stored = dir.join(format!("{}.z64", self.game_id));
         if let Ok(held) = std::fs::read(&stored) {
             if held == data {
@@ -156,7 +160,11 @@ impl Recomp {
         std::fs::create_dir_all(dir)?;
         let part = dir.join(format!(".{}.z64.universe", self.game_id));
         std::fs::write(&part, &data)?;
-        let placed = rustix::fs::renameat_with(rustix::fs::CWD, &part, rustix::fs::CWD, &stored, rustix::fs::RenameFlags::NOREPLACE);
+        let placed = match rustix::fs::renameat_with(rustix::fs::CWD, &part, rustix::fs::CWD, &stored, rustix::fs::RenameFlags::NOREPLACE) {
+            // A filesystem without RENAME_NOREPLACE: a hard link refuses an existing file just the same.
+            Err(rustix::io::Errno::INVAL) => std::fs::hard_link(&part, &stored),
+            renamed => renamed.map_err(std::io::Error::from),
+        };
         let _ = std::fs::remove_file(&part);
         placed.map_err(|e| Error::Io(format!("{}: {e}", stored.display())))?;
         Ok(stored)
@@ -187,5 +195,18 @@ pub(crate) mod tests {
         assert!(big_endian(b"not a rom at all".to_vec()).is_none());
         // xxhsum -H3 of the same bytes, an implementation of its own.
         assert_eq!(xxhash_rust::xxh3::xxh3_64(&z64), TEST_ROM_HASH);
+    }
+
+    #[test]
+    fn the_config_dir_is_the_one_the_runtime_resolves_from_its_cwd_and_environment() {
+        let zelda = of("zelda64recomp").unwrap();
+        let cwd = tempfile::tempdir().unwrap();
+        let at = |pairs: &[(&str, &str)]| zelda.config_dir(cwd.path(), &pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect());
+        assert_eq!(at(&[("HOME", "/game-home")]), Path::new("/game-home/.config/Zelda64Recompiled"), "the game's own HOME");
+        assert_eq!(at(&[("HOME", "/game-home"), ("APP_FOLDER_PATH", "/data")]), Path::new("/data"));
+        assert_eq!(at(&[("APP_FOLDER_PATH", "data")]), cwd.path().join("data"), "relative to where it starts");
+        assert_eq!(at(&[("HOME", "/game-home"), ("APP_FOLDER_PATH", "")]), cwd.path(), "set but empty");
+        std::fs::write(cwd.path().join("portable.txt"), "").unwrap();
+        assert_eq!(at(&[("APP_FOLDER_PATH", "/data")]), cwd.path());
     }
 }

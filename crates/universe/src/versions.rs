@@ -55,6 +55,7 @@ pub fn channel_of(runner: &str) -> &'static str {
         "dolphin" | "melonds" | "mgba" | "pcsx2" | "duckstation" | "ppsspp" | "xemu" | "mupen64plus" | "snes9x" | "flycast" | "scummvm" | "dosbox" | "mame" => {
             "final"
         }
+        _ if crate::recomp::of(runner).is_some() => "final",
         _ => "",
     }
 }
@@ -703,6 +704,7 @@ mod tests {
         assert_eq!((read.installed.as_str(), read.from.as_str(), read.channel), ("Rev 2", "name", "final"));
         assert_eq!(name_version(Path::new("Mario_Kart_102_EU.nds")).as_deref(), Some("1.0.2"));
         assert_eq!(read_one(&game("azahar", &rom)).channel, "", "a console with updates no list tracks");
+        assert_eq!(read_one(&game("zelda64recomp", &rom)).channel, "final", "a cartridge game on its recomp too");
     }
 
     #[test]

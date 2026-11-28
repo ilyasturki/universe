@@ -569,7 +569,7 @@ fn unpack(asset: &Asset, kind: Kind, bin: &str, file: &Path, staging: &Path) -> 
         }
     };
     if !asset.tarball.is_empty() {
-        let inner = root.join(&asset.tarball);
+        let inner = staging.join(&asset.tarball);
         if !inner.is_file() {
             return Err(Error::Io(format!("{}: no {} inside", asset.url, asset.tarball)));
         }
@@ -1896,18 +1896,22 @@ pub(crate) mod tests {
     async fn a_recomp_installs_from_the_tarball_in_its_release_zip_and_updates_to_the_next() {
         let env = paths::test_env();
         std::fs::write(env.path().join("config/config.toml"), "[modules]\nenabled = []\n").unwrap();
-        let release = |version: &str| {
+        let release = |version: &str, member: &str| {
             let inner = tar_of(&[("Zelda64Recompiled", format!("#!/bin/sh\n# {version}\n").as_bytes()), ("assets/launcher.rml", b"<rml/>")], true);
-            zip_of(&[("Zelda64Recompiled.tar.gz", &inner)])
+            zip_of(&[(member, &inner)])
         };
-        let (old, new) = (release("1.2.1"), release("1.2.2"));
+        let nested = "Zelda64Recompiled-v1.2.2/Zelda64Recompiled.tar.gz";
+        let (old, new) = (release("1.2.1", "Zelda64Recompiled.tar.gz"), release("1.2.2", nested));
         let base = serve(vec![("/old.zip", old.clone()), ("/new.zip", new.clone())]);
-        let zipped = |path: &str, bytes: &[u8]| Asset {
-            tarball: "Zelda64Recompiled.tar.gz".into(),
+        let zipped = |path: &str, bytes: &[u8], member: &str| Asset {
+            tarball: member.into(),
             program: "Zelda64Recompiled".into(),
             ..asset(Format::Zip, &format!("{base}{path}"), bytes)
         };
-        let builds = vec![build("1.2.2", "2025-08-27", vec![zipped("/new.zip", &new)]), build("1.2.1", "2025-08-18", vec![zipped("/old.zip", &old)])];
+        let builds = vec![
+            build("1.2.2", "2025-08-27", vec![zipped("/new.zip", &new, nested)]),
+            build("1.2.1", "2025-08-18", vec![zipped("/old.zip", &old, "Zelda64Recompiled.tar.gz")]),
+        ];
         let catalogue = Catalogue {
             schema: SCHEMA,
             components: BTreeMap::from([("zelda64recomp".into(), entry("Zelda 64: Recompiled", Kind::Emulator, builds))]),

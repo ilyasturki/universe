@@ -104,8 +104,12 @@ GAME = {
     },
 }
 # versions::channel_of: the kind of updates a runner's games take.
-CHANNELS = {"proton": "pc", "wine": "pc", "linux": "pc", "eden": "switch", "ryujinx": "switch", "rpcs3": "ps3"} | dict.fromkeys(
-    ("dolphin", "melonds", "mgba", "pcsx2", "duckstation", "ppsspp", "xemu", "mupen64plus", "snes9x", "flycast", "scummvm", "dosbox", "mame"), "final"
+CHANNELS = (
+    {"proton": "pc", "wine": "pc", "linux": "pc", "eden": "switch", "ryujinx": "switch", "rpcs3": "ps3"}
+    | dict.fromkeys(
+        ("dolphin", "melonds", "mgba", "pcsx2", "duckstation", "ppsspp", "xemu", "mupen64plus", "snes9x", "flycast", "scummvm", "dosbox", "mame"), "final"
+    )
+    | dict.fromkeys(("zelda64recomp", "banjorecomp", "starfox64recomp", "mariokart64recomp", "dinoplanetrecomp"), "final")
 )
 # The config sections the fixture leaves out, at the core's defaults.
 CONFIG = {

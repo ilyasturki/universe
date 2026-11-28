@@ -694,10 +694,11 @@ pub struct Home {
 }
 
 /// Where `program` keeps its saves and caches: under `data` (`$XDG_DATA_HOME`) for Universe's build, else the program's own folder when it can write there.
-/// A recomp's is its own folder, which it must start in: it reads its assets and `portable.txt` from its working directory.
 pub fn home(spec: &RunnerSpec, program: &Path, data: &Path) -> Option<Home> {
     if crate::recomp::of(spec.id).is_some() {
-        return program.parent().filter(|d| !d.as_os_str().is_empty()).map(|dir| Home { dir: dir.to_path_buf(), var: "", stable: false });
+        // A recomp reads its assets and `portable.txt` from its working directory: the folder its real program is in.
+        let real = std::fs::canonicalize(program).unwrap_or_else(|_| program.to_path_buf());
+        return real.parent().filter(|d| !d.as_os_str().is_empty()).map(|dir| Home { dir: dir.to_path_buf(), var: "", stable: false });
     }
     let &(_, name, var) = HOMES.iter().find(|(id, _, _)| *id == spec.id)?;
     let root = crate::components::root();

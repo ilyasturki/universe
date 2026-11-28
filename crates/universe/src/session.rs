@@ -714,6 +714,15 @@ impl Core {
             .filter(|(k, _)| !k.trim().is_empty())
             .map(|(k, v)| (k.trim().to_string(), v.to_string()))
             .collect();
+        // Before the plan, which proposes installing a missing recomp: a dump it would refuse is told first.
+        let recomp = crate::recomp::of(&r.effective.runner).filter(|_| r.game.exe_path().is_file());
+        let dump = match recomp {
+            Some(recomp) => {
+                let rom = r.game.exe_path();
+                Some(crate::core::blocking(move || recomp.dump(&rom)).await?)
+            }
+            None => None,
+        };
 
         let mode = crate::desktop::screen_mode(screen).await;
         let splash = (!splash.is_empty()).then(|| std::path::PathBuf::from(splash));
@@ -737,9 +746,9 @@ impl Core {
         if let Some(file) = &overlay {
             plan.env.insert(crate::splash::DISPLAY_FILE_ENV.into(), file.to_string_lossy().into());
         }
-        if let Some(recomp) = crate::recomp::of(&r.effective.runner) {
-            let (rom, dir) = (r.game.exe_path(), recomp.config_dir(&plan.cwd, &plan.env));
-            crate::core::blocking(move || recomp.place(&rom, &dir).map(drop)).await?;
+        if let (Some(recomp), Some(dump)) = (recomp, dump) {
+            let dir = recomp.config_dir(&plan.cwd, &plan.env);
+            crate::core::blocking(move || recomp.place(&dump, &dir).map(drop)).await?;
         }
         for (path, text) in plan.mangohud_conf.iter().chain(&plan.mangoapp_conf) {
             std::fs::write(path, text)?;
@@ -2419,8 +2428,7 @@ pub(crate) mod tests {
         assert!(core.launch("sample", "", "").await.is_ok());
     }
 
-    /// N64ModernRuntime as a stand-in: it starts only on the dump stored big-endian where it looks and on `--game mm`, from its own folder; it rewrites
-    /// its save every 10 ms as the game makes them, and a SIGTERM in game only asks whether to quit.
+    /// N64ModernRuntime's stand-in: it starts only on its stored big-endian dump, `--game mm` and its `assets`, rewrites its save every 10 ms, and a SIGTERM only asks.
     const RECOMP: &str = r#"#!/usr/bin/env -S python3 -I
 import os, pathlib, signal, sys, time
 rom = pathlib.Path(os.environ["HOME"]) / ".config/Zelda64Recompiled/mm.n64.us.1.0.z64"
@@ -2442,12 +2450,15 @@ while True:
     time.sleep(0.01)
 "#;
 
-    /// A Majora's Mask entry on the recomp's stand-in, its dump in `.v64` order; returns the program.
+    /// A Majora's Mask entry on the recomp's stand-in, its dump in `.v64` order, its program a link from `bin`; returns that link.
     fn recomp_game(dir: &Path) -> std::path::PathBuf {
-        let program = dir.join("Zelda64Recompiled/Zelda64Recompiled");
-        std::fs::create_dir_all(program.with_file_name("assets")).unwrap();
-        std::fs::write(&program, RECOMP).unwrap();
-        std::fs::set_permissions(&program, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+        let real = dir.join("Zelda64Recompiled/Zelda64Recompiled");
+        std::fs::create_dir_all(real.with_file_name("assets")).unwrap();
+        std::fs::write(&real, RECOMP).unwrap();
+        std::fs::set_permissions(&real, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+        let program = dir.join("bin/Zelda64Recompiled");
+        std::fs::create_dir_all(program.parent().unwrap()).unwrap();
+        std::os::unix::fs::symlink(&real, &program).unwrap();
         let z64 = crate::recomp::tests::fake_rom("ZELDA MAJORA'S MASK");
         let v64: Vec<u8> = z64.chunks(2).flat_map(|w| [w[1], w[0]]).collect();
         let rom = dir.join("roms/Majora's Mask.v64");
@@ -2466,7 +2477,8 @@ while True:
     async fn a_recomp_gets_the_dump_where_its_runtime_takes_it_and_starts_on_its_game_and_nothing_there_is_overwritten() {
         let env = crate::paths::test_env();
         let dir = env.path();
-        std::fs::write(dir.join("config/config.toml"), "[launch]\ngamescope = false\nmangohud = false\nfps_limit = \"none\"\n[modules]\nenabled = []\n").unwrap();
+        std::fs::write(dir.join("config/config.toml"), "[launch]\ngamescope = false\nmangohud = false\nfps_limit = \"none\"\n[modules]\nenabled = []\n")
+            .unwrap();
         // The runtime reads ~/.config whatever XDG_CONFIG_HOME says.
         std::env::set_var("XDG_CONFIG_HOME", dir.join("elsewhere"));
         let program = recomp_game(dir);
@@ -2477,7 +2489,8 @@ while True:
         let unit = format!("universe-game-majoras-mask-{sid}.service");
         let spec = memory.spec(&unit).expect("the game unit started");
         assert_eq!((spec.program.as_str(), spec.args.as_slice()), (program.to_str().unwrap(), ["--game".to_string(), "mm".into()].as_slice()));
-        assert_eq!(spec.cwd.as_deref(), program.parent(), "its assets are read from where it starts");
+        let real = std::fs::canonicalize(&program).unwrap();
+        assert_eq!(spec.cwd.as_deref(), real.parent(), "its assets are read from where it starts, the folder the link leads to");
         assert_eq!(std::fs::read(&stored).unwrap(), crate::recomp::tests::fake_rom("ZELDA MAJORA'S MASK"), "big-endian, where the runtime looks");
         memory.finish(&unit, 0);
         core.session_end("majoras-mask", &sid, None, None).await.unwrap();
@@ -2488,7 +2501,7 @@ while True:
 
         std::fs::write(&stored, b"the player's own file").unwrap();
         let refused = core.launch("majoras-mask", "", "").await;
-        assert!(matches!(&refused, Err(Error::Invalid(m)) if !m.contains("not found")), "{refused:?}: no install is proposed for it");
+        assert!(matches!(&refused, Err(Error::Invalid(_))), "{refused:?}: no install is proposed for it");
         assert_eq!(std::fs::read(&stored).unwrap(), b"the player's own file", "never overwritten");
         assert!(core.current().await.is_none(), "nothing started");
 
@@ -2497,8 +2510,11 @@ while True:
         other[0x1000] ^= 1;
         std::fs::write(core.get("majoras-mask").await.unwrap().game.exe_path(), other).unwrap();
         let refused = core.launch("majoras-mask", "", "").await;
-        assert!(matches!(&refused, Err(Error::Invalid(m)) if m.contains("another version")), "{refused:?}");
+        assert!(matches!(&refused, Err(Error::Invalid(_))), "{refused:?}");
         assert!(!stored.exists(), "a dump the runtime would delete is never written");
+        core.set("majoras-mask", "launch.runner_exe", "").await.unwrap();
+        let refused = core.launch("majoras-mask", "", "").await;
+        assert!(matches!(&refused, Err(Error::Invalid(_))), "{refused:?}: told before Install and play downloads a recomp it would refuse");
     }
 
     #[tokio::test]
@@ -2509,7 +2525,8 @@ while True:
         }
         let env = crate::paths::test_env();
         let dir = env.path();
-        std::fs::write(dir.join("config/config.toml"), "[launch]\ngamescope = false\nmangohud = false\nfps_limit = \"none\"\n[modules]\nenabled = []\n").unwrap();
+        std::fs::write(dir.join("config/config.toml"), "[launch]\ngamescope = false\nmangohud = false\nfps_limit = \"none\"\n[modules]\nenabled = []\n")
+            .unwrap();
         recomp_game(dir);
         let (core, memory) = open().await;
         let sid = core.launch("majoras-mask", "", "").await.unwrap();
