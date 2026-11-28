@@ -248,6 +248,7 @@ def test_a_dead_socket_its_notifier_still_owns_is_no_wedge(tmp_path):
 
 
 # Once home shows its games, a slot raises once, then the look quits as Home › Quit does (Qt.quit) or as the window's close button does.
+# "failure": the core fails first, and its page retries after a slot raised there.
 QUIT = """
 import sys
 import weakref
@@ -258,8 +259,17 @@ from universe_ui import host
 from universe_ui.models import HeadedGames
 
 shown = host.size_window
+build = host.build_client
 made = []
+pages = []
 init = HeadedGames.__init__
+
+def build_client(args):
+    if {route!r} == "failure" and not pages:
+        raise RuntimeError("the core would not open")
+    return build(args)
+
+host.build_client = build_client
 
 def recorded(self, parent=None):
     init(self, parent)
@@ -267,9 +277,15 @@ def recorded(self, parent=None):
 
 HeadedGames.__init__ = recorded
 
+def raise_once():
+    raise RuntimeError("a slot raised")
+
 def size_window(window, size):
-    def raise_once():
-        raise RuntimeError("a slot raised")
+    if {route!r} == "failure" and not pages:
+        pages.append(window)
+        QTimer.singleShot(0, raise_once)
+        QTimer.singleShot(50, qmlEngine(window).rootContext().contextProperty("failure").retry)
+        return shown(window, size)
 
     def quit():
         print("quitting", flush=True)
@@ -278,6 +294,7 @@ def size_window(window, size):
     def once_home_is_up():
         if any(m() is not None and m().rowCount() for m in made):
             poll.stop()
+            print("page left" if any(shiboken6.isValid(p) for p in pages) else "page gone", flush=True)
             QTimer.singleShot(0, raise_once)
             QTimer.singleShot(50, quit)
 
@@ -294,16 +311,17 @@ sys.exit(code)
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize("route", ["quit", "close"])
+@pytest.mark.parametrize("route", ["quit", "close", "failure"])
 @pytest.mark.parametrize("name", LOOKS)
 def test_a_quit_after_a_slot_raised_tears_the_look_down_before_the_app(name, route, tmp_path, fixture_art):
     env = {**os.environ, "QT_QPA_PLATFORM": "offscreen", "PIPEWIRE_REMOTE": "/nonexistent", "PYTHONPATH": os.pathsep.join(sys.path), "HOME": str(tmp_path)}
     argv = ["--fake", "--no-gamepad", "--no-boot", "--theme", name, "--size", "1280x720", "--quit-after", "30000"]
     run = subprocess.run([sys.executable, "-c", QUIT.format(route=route), *argv], env=env, capture_output=True, text=True, timeout=60, check=False)
     assert "quitting" in run.stdout, "home came up with its games before the quit: " + run.stderr
+    assert "page gone" in run.stdout, "the failure page is gone once Home is up"
     assert "torn down" in run.stdout, "the look is gone once the launcher returns, not left to the interpreter's exit"
     assert run.returncode == 0, "a clean exit, no core dump: " + run.stderr
-    assert run.stderr.count("Traceback") == 1 and not re.search(r"\.qml:\d+|libpyside", run.stderr), (
+    assert run.stderr.count("Traceback") == (3 if route == "failure" else 1) and not re.search(r"\.qml:\d+|libpyside", run.stderr), (
         "the raised slot pins the launcher's frame, yet no binding of the look runs on a deleted model at exit: " + run.stderr
     )
 

@@ -92,6 +92,7 @@ def size_window(window, size):
 
 def failure_screen(app, args, error):
     """The core's failure on screen until it opens; its client, or None when the player leaves."""
+    import shiboken6
     from PySide6.QtCore import QTimer, QUrl
     from PySide6.QtQml import QQmlApplicationEngine
 
@@ -129,6 +130,8 @@ def failure_screen(app, args, error):
         QTimer.singleShot(args.quit_after, failure, app.quit)
 
     app.exec()
+    # As in run(): a slot that raised pins this frame, and the page would stay on screen over Home.
+    shiboken6.delete(engine)
     if gamepad is not None:
         gamepad.stop()
     if script is not None:
