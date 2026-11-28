@@ -2887,6 +2887,7 @@ fn stats_cut_the_day_at_six_count_a_session_where_it_began_and_undated_hours_in_
     let unplayed = stats(&["secret", "--week", "--at", "2025-12-02"]);
     assert_eq!((ranked(&unplayed), figures(&unplayed)[3]), (vec![("secret".into(), 0, 0, 0)], 0), "a game asked for is listed, records and all");
     assert_eq!(unplayed["games"][0]["record"]["sessions"], 1);
+    assert_eq!(ranked(&stats(&["gone", "--all"])), [("gone".into(), h / 2 + 5 * h, 1, 1)], "a removed game is found by name");
     assert!(universe(&dir, &["stats", "quest", "--all"], &[]).status.success());
     assert!(universe(&dir, &["stats", "--year"], &[]).status.success());
 
