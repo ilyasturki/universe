@@ -17,6 +17,22 @@ def test_settings_merges_game_scope(fake):
     assert fake.game("control")["tags"] == ["a", "b"]
 
 
+def test_qml_asks_the_stats_of_a_period_with_or_without_a_game(fake):
+    from PySide6.QtCore import QUrl
+    from PySide6.QtQml import QQmlComponent, QQmlEngine
+
+    engine = QQmlEngine()
+    engine.rootContext().setContextProperty("core", fake)
+    component = QQmlComponent(engine)
+    calls = 'core.stats("all"), core.stats("week", "2026-09-07"), core.stats("week", "2026-09-07", "the-technomancer"), core.stats("day")'
+    component.setData(f"import QtQuick\nQtObject {{ property var out: [{calls}] }}\n".encode(), QUrl("file:///stats.qml"))
+    obj = component.create()
+    assert obj is not None, [e.toString() for e in component.errors()]
+    every, week, one, refused = obj.property("out").toVariant()
+    assert (every["period"], week["start"], one["games"][0]["id"]) == ("all", "2026-09-07", "the-technomancer")
+    assert {g["id"] for g in week["games"]} >= {"the-technomancer"} and refused == {}
+
+
 def test_a_session_end_tells_once_about_an_enabled_module_the_core_skipped(fake, monkeypatch):
     from universe_ui import universe_client
 

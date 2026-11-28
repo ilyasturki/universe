@@ -526,8 +526,10 @@ class CoreClient(QObject):
         return self._guarded([], self._core.sessions, ident)
 
     # `anchor` and `game` "" are today and the whole library.
+    @Slot(str, result="QVariant")
+    @Slot(str, str, result="QVariant")
     @Slot(str, str, str, result="QVariant")
-    def stats(self, period, anchor, game):
+    def stats(self, period, anchor="", game=""):
         return self._guarded({}, self._core.stats, period, anchor, game)
 
     # On the worker: a game without a cache yet, or a refresh, asks the store.
