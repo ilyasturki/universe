@@ -39,6 +39,10 @@ Item {
     property bool drift: true
     property bool zoomEnabled: true
     property real overscan: 1.2
+    // Unblurred, the art spans the width at the hero's shape from the top: a taller picture loses its bottom, never its sides.
+    property bool hero: false
+    readonly property bool boxed: hero && blurRadius <= 0
+    readonly property real artBottom: boxed ? motion.height : height
 
     readonly property real zoomLow: zoomEnabled ? 1.02 : 1.0
     readonly property real zoomHigh: 1.10
@@ -55,21 +59,24 @@ Item {
     // The drift and zoom move the blurred result, so the blur itself runs once per crossfade, not per frame.
     Item {
         id: motion
-        anchors.centerIn: parent
-        width: parent.width * root.overscan
-        height: parent.height * root.overscan
+        objectName: "backdropArt"
+        x: (parent.width - width) / 2
+        y: root.boxed ? 0 : (parent.height - height) / 2
+        width: parent.width * (root.boxed ? 1 : root.overscan)
+        height: root.boxed ? width / Theme.heroAspect : parent.height * root.overscan
         scale: root.zoomLow
 
         transform: Translate {
             id: bgTranslate
-            x: -root.driftRangeX
-            y: -root.driftRangeY
+            x: root.drift ? -root.driftRangeX : 0
+            y: root.drift ? -root.driftRangeY : 0
         }
 
         CrossfadeImage {
             id: still
             anchors.fill: parent
             source: root.art.source
+            verticalAlignment: root.boxed ? Image.AlignTop : Image.AlignVCenter
             mipmap: true
         }
 

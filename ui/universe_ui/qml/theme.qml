@@ -797,10 +797,14 @@ FocusScope {
         }
 
         BackgroundStage {
+            id: heroStage
+            objectName: "heroStage"
             anchors.fill: parent
             game: root.focusedGame
             blurRadius: art.cropped ? 56 : 0
             zoomEnabled: false
+            drift: art.cropped
+            hero: true
             overscan: 1.06
         }
 
@@ -810,11 +814,11 @@ FocusScope {
                 orientation: Gradient.Horizontal
                 GradientStop {
                     position: 0.00
-                    color: Qt.rgba(0.055, 0.059, 0.075, 0.92 - 0.20 * heroFrame.detail)
+                    color: Qt.rgba(0.055, 0.059, 0.075, 0.80 - 0.08 * heroFrame.detail)
                 }
                 GradientStop {
                     position: 0.38
-                    color: Qt.rgba(0.055, 0.059, 0.075, 0.66 - 0.30 * heroFrame.detail)
+                    color: Qt.rgba(0.055, 0.059, 0.075, 0.45 - 0.09 * heroFrame.detail)
                 }
                 GradientStop {
                     position: 0.74
@@ -827,16 +831,18 @@ FocusScope {
             }
         }
 
+        // Below a picture shorter than the frame the stage shows ground already: the fade ends with the art.
         Rectangle {
-            anchors.fill: parent
+            width: parent.width
+            height: Math.min(parent.height, heroStage.artBottom)
             gradient: Gradient {
                 GradientStop {
                     position: 0.00
-                    color: Qt.rgba(0.055, 0.059, 0.075, 1.00 - 0.70 * heroFrame.detail)
+                    color: Qt.rgba(0.055, 0.059, 0.075, 0.85 - 0.55 * heroFrame.detail)
                 }
                 GradientStop {
                     position: 0.14
-                    color: Qt.rgba(0.055, 0.059, 0.075, 0.62 - 0.50 * heroFrame.detail)
+                    color: Qt.rgba(0.055, 0.059, 0.075, 0.40 - 0.28 * heroFrame.detail)
                 }
                 GradientStop {
                     position: 0.36 - 0.06 * heroFrame.detail

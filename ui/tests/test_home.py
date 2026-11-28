@@ -1135,6 +1135,30 @@ def test_a_tile_a_library_reload_rebuilds_has_its_cover_up_at_once(api, look):
     assert whole(layers(new)), "the cover the cache holds is there in the new tile's first frame, not faded in over its empty card"
 
 
+@pytest.mark.parametrize("look", ["reprise"], indirect=True)
+def test_the_home_hero_spans_the_width_from_the_top_whatever_the_pictures_shape(api, fake, look, tmp_path):
+    from PySide6.QtCore import QPointF
+    from PySide6.QtGui import QColor, QImage
+
+    game = look.home().property("currentGame").property("id")
+    stage = look.find("heroStage")
+    art = descendant(stage, "backdropArt")
+    for w, h in ((3100, 1000), (1600, 1000)):
+        path = str(tmp_path / f"hero-{w}.png")
+        image = QImage(w, h, QImage.Format.Format_RGB32)
+        image.fill(QColor("#336"))
+        image.save(path)
+        shown = str(read(stage, "art")["source"])
+        assert fake.mediaSetSlot(game, "background", path)
+        until(lambda: str(read(stage, "art")["source"]) not in ("", shown), f"the {w}×{h} picture is the hero's")
+        assert read(stage, "boxed"), "unblurred"
+        corner = art.mapToItem(stage, QPointF(0, 0))
+        assert (corner.x(), corner.y()) == (0, 0), "from the top left: no overscan, no shift"
+        assert art.width() == stage.width()
+        assert abs(art.height() - art.width() * 620 / 1920) < 1, "at the hero's shape, as the game page shows it"
+        assert art.childItems()[0].property("verticalAlignment") == int(Qt.AlignmentFlag.AlignTop), "a taller picture keeps its top"
+
+
 def test_an_output_picked_becomes_current_and_brings_its_level(api, fake):
     home = api.home
     changed = record(home.outputsChanged)
