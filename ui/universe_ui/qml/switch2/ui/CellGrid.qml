@@ -42,7 +42,7 @@ FocusScope {
         if (view.height <= 0)
             return;
         var top = Math.floor(index / columns) * pitchY;
-        Theme.reveal(view, top, top + cellHeight + room * 2, view.height);
+        Theme.reveal(view, top, top + cellHeight, view.height);
     }
 
     onCountChanged: {
@@ -82,30 +82,41 @@ FocusScope {
         }
     }
 
-    Flickable {
-        id: view
-
+    // The ring's room around the cards: the view shows rows that far past its edges, and this frame clips there.
+    Item {
         anchors.fill: parent
         anchors.margins: -grid.room
-        contentWidth: width
-        contentHeight: (grid.lastRow + 1) * grid.pitchY + grid.room * 2
-        interactive: false
         clip: true
 
-        Behavior on contentY {
-            id: scrollEase
-            Ease {}
-        }
+        // No cache past the room: a card built out of sight would queue its picture ahead of those in sight (Qt decodes the last asked first).
+        GridView {
+            id: view
 
-        Repeater {
+            x: grid.room
+            y: grid.room
+            // A whole pitch per column, the last gap included: the view counts its columns from its width.
+            width: grid.columns * (grid.cellWidth + grid.gap)
+            height: grid.height
+            cellWidth: grid.cellWidth + grid.gap
+            cellHeight: grid.pitchY
+            displayMarginBeginning: grid.room
+            displayMarginEnd: grid.room
+            cacheBuffer: 0
+            interactive: false
+            keyNavigationEnabled: false
+            highlightFollowsCurrentItem: false
+            currentIndex: -1
             model: grid.model
 
-            Loader {
+            Behavior on contentY {
+                id: scrollEase
+                Ease {}
+            }
+
+            delegate: Loader {
                 readonly property var entry: modelData
                 readonly property bool focused: grid.activeFocus && index === grid.index
 
-                x: grid.room + (index % grid.columns) * (grid.cellWidth + grid.gap)
-                y: grid.room + Math.floor(index / grid.columns) * grid.pitchY
                 width: grid.cellWidth
                 height: grid.cellHeight
                 z: focused ? 2 : 1
@@ -118,11 +129,11 @@ FocusScope {
                 }
             }
         }
-    }
 
-    Swipe {
-        flickable: view
-        ease: scrollEase
+        Swipe {
+            flickable: view
+            ease: scrollEase
+        }
     }
 
     Scrollbar {

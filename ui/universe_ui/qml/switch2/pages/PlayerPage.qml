@@ -65,6 +65,18 @@ FocusScope {
 
     focus: true
 
+    // Pushed from the album or the journal, neither of which loads the recordings: the game's rows are asked for once.
+    property bool asked: false
+    onArgsChanged: {
+        if (row || asked || !args.session)
+            return;
+        asked = true;
+        if (args.gameId)
+            store.load(args.gameId);
+        else
+            store.loadAll();
+    }
+
     // args arrive after onCompleted (Loader.onLoaded), so play starts on the first row.
     property bool started: false
     onRowChanged: {

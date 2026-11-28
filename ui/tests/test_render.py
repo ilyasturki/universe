@@ -820,6 +820,70 @@ def test_the_switch2_album_holds_the_shots_too(look):
     until(lambda: top.property("viewing") is True)
 
 
+@switch2
+def test_the_switch2_album_samples_a_recording_s_frames_on_a_not_as_the_cursor_moves(look, monkeypatch):
+    from universe_ui.screens import media
+
+    asked = []
+    monkeypatch.setattr(media.RecordingsList, "_extract", lambda self, job, frames, vaapi: asked.append(job))
+    page = look.open("pages/AlbumPage.qml")
+    grid = page.findChild(QObject, "albumGrid")
+    shown = until(lambda: (s := read(page, "shown")) and any(r["kind"] == "recording" for r in s) and s)
+    look.press(Qt.Key.Key_Right, len(shown) - 1)
+    settle(look.window)
+    assert grid.property("index") == len(shown) - 1
+    assert [j for j in asked if j[1] != media.THUMB] == [], "the cursor crossed every recording and sampled none"
+    at = next(i for i, r in enumerate(shown) if r["kind"] == "recording")
+    session = shown[at]["session"]
+    grid.setProperty("index", at)
+    until(lambda: read(page, "current")["kind"] == "recording")
+    look.press(Qt.Key.Key_Return)
+    until(lambda: {i for s, i in asked if s == session} - {media.THUMB}, "A plays the recording and samples its frames")
+
+
+@switch2
+@pytest.mark.parametrize(("source", "picture"), [("pages/NewsPage.qml", "newsPicture"), ("pages/AlbumPage.qml", "albumPicture")], ids=["journal", "album"])
+def test_a_thousand_card_switch2_page_opens_within_its_budget(look, fake, tmp_path, source, picture, speed_limit):
+    import hashlib
+    import shutil
+    import time
+    from datetime import datetime, timedelta
+
+    from universe_ui.screens import media
+
+    game = "the-technomancer"
+    # One file for every recording, its thumbnail cached: no ffmpeg runs, and every card has a picture to ask for.
+    clip = tmp_path / "clip.mkv"
+    clip.write_bytes(b"")
+    frames = os.path.join(media._cache_dir(), hashlib.sha1(str(clip).encode()).hexdigest())
+    os.makedirs(frames, exist_ok=True)
+    shutil.copy(fake.game(game)["media"]["banner"], os.path.join(frames, f"{media.THUMB:02d}.jpg"))
+    start = datetime(2025, 1, 1, 20, 0, tzinfo=datetime.now().astimezone().tzinfo)
+    for n in range(1000):
+        began = start + timedelta(hours=n)
+        fake.core._data["sessions"][game].append(
+            {
+                "session": f"{began:%Y%m%d-%H%M%S}",
+                "game": game,
+                "started_at": began.isoformat(),
+                "ended_at": (began + timedelta(minutes=30)).isoformat(),
+                "duration_s": 1800,
+                "recording": str(clip),
+            }
+        )
+    begun = time.perf_counter()
+    page = look.open(source)
+    grid = page.findChild(QObject, "newsGrid" if "News" in source else "albumGrid")
+    columns = grid.property("columns")
+    asked = until(
+        lambda: len(p := [i for i in descendants(page, picture) if i.property("source").toString()]) >= columns and p, "the first cards ask for their pictures"
+    )
+    took = time.perf_counter() - begun
+    assert took < speed_limit(0.5, 3), f"{source} took {took:.2f} s to show its first pictures"
+    in_sight = (int(grid.property("height") // grid.property("pitchY")) + 2) * columns
+    assert len(asked) <= len(descendants(page, picture)) <= in_sight, "only the cards in sight are built"
+
+
 def test_a_session_running_at_startup_is_home_with_the_game_pinned(api, fake):
     fake.launch("mirrors-edge", "")
     until(lambda: fake.currentSession)

@@ -349,7 +349,7 @@ FocusScope {
         x: Theme.dp(Theme.edge)
         y: Theme.dp(330)
         width: parent.width - x - Theme.dp(Theme.columnRight)
-        visible: page.entries.length === 0
+        visible: page.entries.length === 0 && !page.store.loading
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.WordWrap
         text: page.rows.length === 0 ? "No entries yet. The journal writes one after each session." : "No entries for this game yet."

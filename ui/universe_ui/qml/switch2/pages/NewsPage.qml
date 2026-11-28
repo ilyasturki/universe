@@ -226,7 +226,7 @@ FocusScope {
 
     Label {
         anchors.centerIn: grid
-        visible: page.articles.length === 0
+        visible: page.articles.length === 0 && !page.store.loading
         text: page.rows.length === 0 ? "No entries yet. The journal writes one after each session." : "No entries for this game yet."
         color: Theme.textMuted
     }
@@ -281,6 +281,7 @@ FocusScope {
                 }
 
                 Image {
+                    objectName: "newsPicture"
                     anchors.fill: parent
                     source: card.picture
                     fillMode: Image.PreserveAspectCrop

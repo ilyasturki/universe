@@ -211,9 +211,9 @@ window's `unit` (its height over 1080) the overlay hands it, not `Theme.dp`, whi
 drives. The choice lives in `ui-memory.json` (`theme`), `--theme ID` overrides it
 for one run, and every look offers it in Settings › Appearance. A theme calls the same `api` and the same `api.screens` objects;
 `api.screens.album` and `api.screens.news` are the recordings and journal lists across every
-visible game (`loadAll()`, over `sessions("")`), which the Switch 2 look shows as its Album and News
-and the PS5 look as its Media Gallery and Journal;
-the Album lays `api.screens.shots` (`loadAll()`) on the same grid, newest first, a Show pick
+visible game (`loadAll()`, over `sessions("")`; the journal's is read on a worker, `loading` until its
+rows land), which the Switch 2 look shows as its Journal and the PS5 look as its Media Gallery and Journal;
+the Switch 2 Album lays out `api.screens.media` without its journal rows, newest first, a Show pick
 narrowing it to screenshots or videos, A on a shot opening it full-screen (◀ ▶ step between shots).
 
 Beside the three built-in looks, `api.theme.themes` lists the installed themes

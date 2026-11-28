@@ -576,27 +576,51 @@ class JournalList(QObject):
     rowsChanged = Signal()
     gameIdChanged = Signal()
     liveChanged = Signal()
+    loadingChanged = Signal()
 
     def __init__(self, client, parent=None):
         super().__init__(parent)
         self._client = client
         self._game_id = ""
         self._rows = []
+        self._rows_out = None
         self._all = False
+        self._loading = False
+        self._generation = 0
         client.entryWritten.connect(lambda session, ident: self.loadAll() if self._all else ident == self._game_id and self.load(ident))
 
     @Slot(str)
     def load(self, game_id):
-        self._load(game_id, False)
+        self._begin(game_id, False)
+        self._landed(self._generation, self._build(game_id))
 
+    # Every game's sessions and entries are read on a worker; the rows shown stay until the new ones land.
     @Slot()
     def loadAll(self):
-        self._load("", True)
+        self._begin("", True)
+        generation = self._generation
+        self._client.runAsync(lambda: self._build(""), lambda rows: self._landed(generation, rows))
 
-    def _load(self, game_id, all_games):
+    def _begin(self, game_id, all_games):
+        self._generation += 1
         self._game_id, self._all = game_id, all_games
         self.gameIdChanged.emit()
         self.liveChanged.emit()
+        self._set_loading(all_games)
+
+    def _set_loading(self, loading):
+        if loading != self._loading:
+            self._loading = loading
+            self.loadingChanged.emit()
+
+    def _landed(self, generation, rows):
+        if generation != self._generation:
+            return
+        self._rows, self._rows_out = rows, None
+        self._set_loading(False)
+        self.rowsChanged.emit()
+
+    def _build(self, game_id):
         lines = self._client.sessions(game_id)
         recorded = {(str(line.get("game") or ""), str(line.get("session") or "")) for line in lines if line.get("recording")}
         played = {}
@@ -613,8 +637,7 @@ class JournalList(QObject):
         rows = [row for ident, title in titles.items() for row in self._rows_of(ident, title, recorded, played.get(ident) or [])]
         # Session ids are timestamps: a pending entry sorts among the written ones by when it was played.
         rows.sort(key=lambda r: r["session"], reverse=True)
-        self._rows = rows
-        self.rowsChanged.emit()
+        return rows
 
     def _rows_of(self, game_id, title, recorded, played):
         rows = []
@@ -684,8 +707,14 @@ class JournalList(QObject):
     def write(self, game_id, session, rewrite=False):
         return bool(self._client.journalWrite(game_id, session, rewrite))
 
-    rows = Property(list, lambda self: [dict(r) for r in self._rows], notify=rowsChanged)
+    def _rows_list(self):
+        if self._rows_out is None:
+            self._rows_out = [dict(r) for r in self._rows]
+        return self._rows_out
+
+    rows = Property(list, _rows_list, notify=rowsChanged)
     count = Property(int, lambda self: len(self._rows), notify=rowsChanged)
+    loading = Property(bool, lambda self: self._loading, notify=loadingChanged)
     gameId = Property(str, lambda self: self._game_id, notify=gameIdChanged)
     # Whether an entry written now reloads every game's rows; one game's load follows only that game.
     live = Property(bool, lambda self: self._all, notify=liveChanged)

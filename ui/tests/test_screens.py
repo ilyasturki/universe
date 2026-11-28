@@ -863,6 +863,8 @@ def test_album_and_news_span_every_game(api):
     assert album.rows[0]["created_at"] >= album.rows[1]["created_at"], "newest first"
     news = api.screens.news
     news.loadAll()
+    assert news.loading and news.count == 0, "every game's journal is read on a worker"
+    until(lambda: not news.loading)
     written = [r for r in news.rows if r["state"] == "written"]
     assert len(written) == 2 and written[0]["gameTitle"] == "The Technomancer" and news.gameId == ""
     assert written[0]["written_at"] >= written[1]["written_at"]

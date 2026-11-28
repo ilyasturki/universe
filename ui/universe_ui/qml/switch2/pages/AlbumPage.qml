@@ -12,28 +12,10 @@ FocusScope {
     property var shell: null
     property var args: ({})
 
-    readonly property var store: api.screens.album
-    readonly property var shots: api.screens.shots
-    readonly property var frameMap: store.frameMap
-
-    readonly property var rows: {
-        var kept = store.rows, taken = shots.rows;
-        var out = kept.map(function (r) {
-            return Object.assign({
-                kind: "recording",
-                when: r.created_at
-            }, r);
-        }).concat(taken.map(function (r) {
-            return Object.assign({
-                kind: "shot",
-                when: r.taken_at
-            }, r);
-        }));
-        out.sort(function (a, b) {
-            return a.when < b.when ? 1 : a.when > b.when ? -1 : 0;
-        });
-        return out;
-    }
+    readonly property var store: api.screens.media
+    readonly property var rows: store.rows.filter(function (r) {
+        return r.kind !== "journal";
+    })
 
     property string filterId: ""
     property string kindFilter: ""
@@ -97,23 +79,12 @@ FocusScope {
 
     focus: true
 
-    Component.onCompleted: {
-        store.loadAll();
-        shots.loadAll();
-    }
-    Component.onDestruction: {
-        store.unload();
-        shots.unload();
-    }
+    Component.onCompleted: store.load()
+    Component.onDestruction: store.unload()
 
     onArgsChanged: {
         if (args.gameId)
             filterId = args.gameId;
-    }
-
-    onCurrentChanged: {
-        if (current && current.kind === "recording")
-            store.select(current.session);
     }
 
     function play() {
@@ -286,7 +257,7 @@ FocusScope {
 
     Label {
         anchors.centerIn: grid
-        visible: page.shown.length === 0
+        visible: page.shown.length === 0 && !page.store.loading
         text: page.rows.length === 0 ? "Nothing yet. Screenshots and recorded sessions land here." : "Nothing here for this filter."
         color: Theme.textMuted
     }
@@ -311,10 +282,6 @@ FocusScope {
         onOptionsRequested: page.options()
 
         delegate: Item {
-            id: cell
-
-            readonly property var frames: entry.kind === "recording" ? page.frameMap[entry.session] || null : null
-
             Rectangle {
                 id: body
                 anchors.fill: parent
@@ -322,9 +289,10 @@ FocusScope {
                 color: "#101010"
 
                 Image {
+                    objectName: "albumPicture"
                     anchors.fill: parent
                     // `version` is read so the tile repaints when its thumbnail lands.
-                    source: entry.kind === "shot" ? (api.screens.thumbs.version, api.screens.thumbs.url(entry.thumb)) : cell.frames ? cell.frames.thumbnail : ""
+                    source: entry.kind === "shot" ? (api.screens.thumbs.version, api.screens.thumbs.url(entry.thumb)) : entry.image
                     sourceSize.width: 640
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
