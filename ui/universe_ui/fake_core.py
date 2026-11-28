@@ -1410,7 +1410,7 @@ class FakeCore:
             for option in runner.get("options") or []:
                 option.pop("advanced", None)
                 option.setdefault("choices", [])
-            runner.update({"binaries": [], "build": "", "builds": [], "gamescope": None, **runner})
+            runner.update({"binaries": [], "build": "", "builds": [], "gamescope": None, "plays": "", **runner})
         return out
 
     def set_runner_setting(self, runner, key, value):
