@@ -1670,6 +1670,29 @@ def test_the_settings_artwork_button_asks_then_fetches_and_stops(look, api, fake
     until(lambda: store.job["ok"] is not None and overview.property("buttonDim") is False)
 
 
+@reprise
+def test_the_settings_artwork_opened_again_names_no_pick_removed_meanwhile(look, api, fake):
+    store = api.screens.artworkOverview
+    page = look.settings("artwork")
+    first = until(lambda: store.rows and store.rows[0]["id"])
+    fake.mediaSetSlot(first, "box_front", fake.game(first)["media"]["logo"])
+    until(lambda: slot_kind(store, first, "box_front") == "picked")
+    picked = fake.core._game(first)["overrides"]["box_front"]
+    look.press(Qt.Key.Key_Escape)
+    look.press(Qt.Key.Key_Up)
+    until(lambda: page.property("sectionId") != "artwork")
+    assert fake.mediaUnset(first, "box_front") and not os.path.exists(picked)
+    until(lambda: all(not s["url"] or os.path.exists(QUrl(s["url"]).toLocalFile()) for r in store.rows for s in r["slots"]), "a row names the pick removed")
+    look.press(Qt.Key.Key_Down)
+    until(lambda: page.property("sectionId") == "artwork" and page.findChild(QObject, "artworkOverview"))
+    until(lambda: slot_kind(store, first, "box_front") == "default")
+    settle(look.window)
+
+
+def slot_kind(store, game, slot):
+    return next((s["kind"] for r in store.rows if r["id"] == game for s in r["slots"] if s["slot"] == slot), None)
+
+
 POWER_MENU = {"reprise": "confirm", "switch2": "picker", "ps5": "popup"}
 
 

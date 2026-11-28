@@ -340,6 +340,7 @@ class ArtworkOverview(AsyncScreen):
         super().__init__(client, parent)
         self._rows = []
         self._loaded = False
+        self._unloads = 0
         self._job = None
         self._reload = QTimer(self)
         self._reload.setSingleShot(True)
@@ -359,6 +360,7 @@ class ArtworkOverview(AsyncScreen):
         if self._busy:
             self._reload.start()
             return
+        unloads = self._unloads
 
         def work():
             status = self._client.mediaStatus("")
@@ -376,6 +378,8 @@ class ArtworkOverview(AsyncScreen):
             return sorted(rows, key=lambda r: r["title"].casefold())
 
         def done(rows, error):
+            if unloads != self._unloads:
+                return
             self._loaded = True
             if error:
                 self.message.emit(error)
@@ -388,7 +392,11 @@ class ArtworkOverview(AsyncScreen):
     @Slot()
     def unload(self):
         self._loaded = False
+        self._unloads += 1
         self._reload.stop()
+        # Unloaded, the store hears no media change: kept rows could name a pick deleted meanwhile.
+        self._rows = []
+        self.rowsChanged.emit()
 
     @Slot()
     def refreshAll(self):
