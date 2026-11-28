@@ -337,7 +337,7 @@ def _record(lines):
     ends = [datetime.fromisoformat(s["ended_at"]) for s in lines if s.get("ended_at") and (s.get("started_at") or s.get("duration_s"))]
     ends += [t + timedelta(seconds=s.get("duration_s", 0)) for t, s in dated if not s.get("ended_at")]
     total, undated = sum(s.get("duration_s", 0) for s in lines), sum(s.get("duration_s", 0) for s in lines if not s.get("started_at"))
-    stamp = lambda t: t.replace(microsecond=0).isoformat()  # noqa: E731
+    stamp = lambda t: t.replace(microsecond=0).isoformat()
     return {
         "total_s": total,
         "undated_s": undated,
