@@ -30,10 +30,9 @@ jobs:
         with:
           primary-key: nix-build-${{ github.sha }}
           restore-prefixes-first-match: nix-build-
-      # The out-links are gc roots: the save's garbage collection keeps what they point to
-      - run: nix build .#universe .#universe-ui .#universe-desktop -o "$RUNNER_TEMP/package" -L
-      # The lint and core-test jobs build their checks; listing the rest keeps this job from compiling the Rust tree twice
-      - run: nix build .#checks.x86_64-linux.pytest-ui .#checks.x86_64-linux.pytest-modules .#checks.x86_64-linux.pytest-sources .#checks.x86_64-linux.pytest-core-py .#checks.x86_64-linux.desktop-test -o "$RUNNER_TEMP/check" -L 2>&1 | tee "$RUNNER_TEMP/check.log"
+      # The out-links are gc roots: the save's garbage collection keeps what they point to.
+      # One build, so each check starts once its own packages are built; the lint and core-test jobs build theirs.
+      - run: nix build .#universe .#universe-ui .#universe-desktop .#checks.x86_64-linux.pytest-ui .#checks.x86_64-linux.pytest-modules .#checks.x86_64-linux.pytest-sources .#checks.x86_64-linux.pytest-core-py .#checks.x86_64-linux.desktop-test -o "$RUNNER_TEMP/package" -L 2>&1 | tee "$RUNNER_TEMP/check.log"
       # A UI test that passed only on its rerun stays green but is named here, to be fixed
       - if: always()
         run: |
