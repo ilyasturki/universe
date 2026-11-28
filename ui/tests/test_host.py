@@ -1,6 +1,7 @@
 import copy
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -243,6 +244,67 @@ def test_a_dead_socket_its_notifier_still_owns_is_no_wedge(tmp_path):
     os.kill(run.child, 9)
     assert run.err.count("QSocketNotifier: Invalid socket") == 1 and "still here" in run.out and "relaunched" not in run.out, (
         "Qt disables it on the owning thread and the loop carries on\n" + run.out + run.err
+    )
+
+
+# Once home shows its games, a slot raises once, then the look quits as Home › Quit does (Qt.quit) or as the window's close button does.
+QUIT = """
+import sys
+import weakref
+import shiboken6
+from PySide6.QtCore import QTimer
+from PySide6.QtQml import qmlEngine
+from universe_ui import host
+from universe_ui.models import HeadedGames
+
+shown = host.size_window
+made = []
+init = HeadedGames.__init__
+
+def recorded(self, parent=None):
+    init(self, parent)
+    made.append(weakref.ref(self))
+
+HeadedGames.__init__ = recorded
+
+def size_window(window, size):
+    def raise_once():
+        raise RuntimeError("a slot raised")
+
+    def quit():
+        print("quitting", flush=True)
+        window.close() if {route!r} == "close" else qmlEngine(window).quit.emit()
+
+    def once_home_is_up():
+        if any(m() is not None and m().rowCount() for m in made):
+            poll.stop()
+            QTimer.singleShot(0, raise_once)
+            QTimer.singleShot(50, quit)
+
+    poll = QTimer(window)
+    poll.timeout.connect(once_home_is_up)
+    poll.start(20)
+    return shown(window, size)
+
+host.size_window = size_window
+code = host.run()
+print("live" if any(m() is not None and shiboken6.isValid(m()) for m in made) else "torn down", flush=True)
+sys.exit(code)
+"""
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("route", ["quit", "close"])
+@pytest.mark.parametrize("name", LOOKS)
+def test_a_quit_after_a_slot_raised_tears_the_look_down_before_the_app(name, route, tmp_path, fixture_art):
+    env = {**os.environ, "QT_QPA_PLATFORM": "offscreen", "PIPEWIRE_REMOTE": "/nonexistent", "PYTHONPATH": os.pathsep.join(sys.path), "HOME": str(tmp_path)}
+    argv = ["--fake", "--no-gamepad", "--no-boot", "--theme", name, "--size", "1280x720", "--quit-after", "30000"]
+    run = subprocess.run([sys.executable, "-c", QUIT.format(route=route), *argv], env=env, capture_output=True, text=True, timeout=60, check=False)
+    assert "quitting" in run.stdout, "home came up with its games before the quit: " + run.stderr
+    assert "torn down" in run.stdout, "the look is gone once the launcher returns, not left to the interpreter's exit"
+    assert run.returncode == 0, "a clean exit, no core dump: " + run.stderr
+    assert run.stderr.count("Traceback") == 1 and not re.search(r"\.qml:\d+|libpyside", run.stderr), (
+        "the raised slot pins the launcher's frame, yet no binding of the look runs on a deleted model at exit: " + run.stderr
     )
 
 

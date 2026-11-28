@@ -462,6 +462,7 @@ def run(argv=None):
             return code
 
     import PySide6.QtQuick  # noqa: F401  before rootObjects(): the wrapper is otherwise a bare QWindow, no grabWindow
+    import shiboken6
     from PySide6.QtCore import Qt, QTimer, QUrl
     from PySide6.QtGui import QGuiApplication
     from PySide6.QtQml import QQmlApplicationEngine
@@ -581,6 +582,8 @@ def run(argv=None):
         QTimer.singleShot(args.quit_after, app.quit)
 
     rc = app.exec()
+    # A slot that ever raised leaves this frame in sys.last_exc: an engine left to it outlives the app and its teardown crashes at exit.
+    shiboken6.delete(engine)
     if gamepad is not None:
         gamepad.stop()
     if client.currentSession and not args.overlay:
