@@ -70,6 +70,7 @@ def _candidate_row(raw, index):
         "thumb": file_url(raw.get("thumb") or raw.get("url")).toString(),
         "votes": int(raw.get("score") or 0) // 1000 if provider == "sgdb" else 0,
         "slot": str(raw.get("slot") or ""),
+        "narrow": bool(raw.get("narrow")),
     }
 
 

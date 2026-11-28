@@ -643,8 +643,18 @@ FocusScope {
                             visible: cand !== null
                             source: cand ? cand.thumb : ""
                             fillMode: page.currentSlot === "logo" ? Image.PreserveAspectFit : Image.PreserveAspectCrop
+                            verticalAlignment: page.currentSlot === "background" ? Image.AlignTop : Image.AlignVCenter
                             asynchronous: true
                             sourceSize.width: 640
+                        }
+
+                        KindBadge {
+                            objectName: "tooTall"
+                            anchors.left: parent.left
+                            anchors.top: parent.top
+                            anchors.margins: Theme.dp(8)
+                            visible: cand !== null && cand.narrow
+                            label: "Too tall"
                         }
 
                         Column {

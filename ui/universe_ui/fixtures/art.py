@@ -73,6 +73,7 @@ def _paint(path, size, ident, title, kind):
     os.replace(part, path)
 
 
+HERO = (1920, 620)
 KEYLESS = ("steam", "gamesdb", "gamesdb")
 SGDB_CANDIDATES = 3
 
@@ -82,11 +83,16 @@ def paint_candidates(art_dir, ident, slot, title, sgdb_key):
     providers = KEYLESS + (("sgdb",) * SGDB_CANDIDATES if sgdb_key else ())
     items = []
     for n, provider in enumerate(providers):
-        path = os.path.join(art_dir, f"{ident}-{slot}-candidate{n}.png")
-        _paint(path, size, f"{ident}/{slot}/{n}", f"{title}\n№ {n + 1}", slot)
+        # A background's first GamesDB candidate is key art, too tall for a hero, as the core sizes and ranks it.
+        shape = (size if n == 1 else HERO) if slot == "background" else size
+        path = os.path.join(art_dir, f"{ident}-{slot}-candidate{n}-{shape[0]}x{shape[1]}.png")
+        _paint(path, shape, f"{ident}/{slot}/{n}", f"{title}\n№ {n + 1}", slot)
         score = (len(providers) - n) * 1000 if provider == "sgdb" else 0
-        items.append({"provider": provider, "id": n, "url": path, "thumb": path, "score": score, "slot": slot})
-    return items
+        item = {"provider": provider, "id": n, "url": path, "thumb": path, "score": score, "slot": slot, "width": 0, "height": 0, "narrow": False}
+        if slot == "background":
+            item.update(width=shape[0], height=shape[1], narrow=shape[0] / shape[1] < 2.4)
+        items.append(item)
+    return sorted(items, key=lambda c: c["narrow"])
 
 
 def paint_candidate(art_dir, ident, slot, url):

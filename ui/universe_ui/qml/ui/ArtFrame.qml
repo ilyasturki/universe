@@ -30,6 +30,8 @@ RoundedMask {
         anchors.fill: parent
         source: root.row && root.row.url ? root.row.url : ""
         fillMode: root.logo ? Image.PreserveAspectFit : Image.PreserveAspectCrop
+        // The home's crop of it.
+        verticalAlignment: root.row && root.row.slot === "background" ? Image.AlignTop : Image.AlignVCenter
         asynchronous: true
         sourceSize.width: 1200
     }
