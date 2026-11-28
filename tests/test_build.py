@@ -85,3 +85,40 @@ def test_just_develop_installs_again_for_a_source_file_only(tmp_path):
     assert installs_after_develop() == 1, "pytest's __pycache__ bumps the directory, no source changed"
     os.utime(source, (later, later))
     assert installs_after_develop() == 2
+
+
+def test_the_distros_cargo_cache_stamp_follows_the_dependencies_alone(tmp_path):
+    target = tmp_path / "target"
+
+    def build(profile, crate, unit, *uplifted):
+        (target / profile / "build" / crate / unit / "fingerprint").mkdir(parents=True)
+        for name in uplifted:
+            (target / profile / name).touch()
+
+    def stamp(path=os.environ["PATH"]):
+        return subprocess.run([ROOT / "tools/cargo-cache-stamp", target], check=False, env={**os.environ, "PATH": path}, capture_output=True, text=True)
+
+    assert stamp().returncode == 1, "an empty target dir, or one in a layout the script does not know"
+    build("debug", "serde", "1befb1c4d718a1a1")
+    build("release", "serde", "274246ea6dd692ab")
+    build("debug", "universe", "287e069df19635e8", "universe", "universe.d", "libuniverse.rlib")
+    first = stamp()
+    assert first.returncode == 0
+    assert len(first.stdout.strip()) == 16
+    assert not (target / "debug/build/universe").exists()
+
+    build("debug", "universe", "6c36ccffc3826f70", "universe")
+    build("release", "universe-desktop", "e1ecf7138e9db23c", "universe-desktop", "libuniverse_core.so")
+    (target / "wheels").mkdir()
+    assert stamp().stdout == first.stdout, "the workspace's own crates rebuild on every commit"
+
+    build("release", "syn", "47ed83b7be32dc46")
+    assert stamp().stdout != first.stdout
+
+    tools = tmp_path / "bin"
+    tools.mkdir()
+    for tool in ("bash", "env", "rm", "sort", "cut"):
+        (tools / tool).symlink_to(shutil.which(tool))
+    without_sha256sum = stamp(str(tools))
+    assert without_sha256sum.returncode != 0
+    assert without_sha256sum.stdout == ""
