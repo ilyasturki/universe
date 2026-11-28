@@ -2793,3 +2793,105 @@ async fn the_controller_watch_reports_a_shots_grab_before_its_path() {
     let timing = tokio::time::timeout(std::time::Duration::from_secs(5), timing).await.expect("each shot's timings on stderr, whatever RUST_LOG");
     assert!(timing.contains("ms, saved after"), "{timing}");
 }
+
+fn seed_played(dir: &tempfile::TempDir, id: &str, extra: &str, rows: &[serde_json::Value]) {
+    let game = dir.path().join("data/games").join(id);
+    std::fs::create_dir_all(&game).unwrap();
+    std::fs::write(game.join("game.toml"), format!("schema = 1\nid = \"{id}\"\ntitle = \"{id}\"\n{extra}")).unwrap();
+    let lines: String = rows.iter().map(|r| format!("{r}\n")).collect();
+    std::fs::write(game.join("sessions.jsonl"), lines).unwrap();
+}
+
+fn played(started_at: &str, duration_s: u64) -> serde_json::Value {
+    serde_json::json!({"session": started_at, "started_at": started_at, "duration_s": duration_s, "source": "universe"})
+}
+
+#[test]
+fn stats_cut_the_day_at_six_count_a_session_where_it_began_and_undated_hours_in_all_time_alone() {
+    let dir = no_desktop();
+    let h = 3600;
+    seed_played(
+        &dir,
+        "quest",
+        "",
+        &[
+            played("2025-11-03T20:00:00+01:00", h),
+            played("2025-11-30T23:00:00+01:00", 8 * h),
+            played("2025-12-01T03:00:00+01:00", h),
+            played("2025-12-31T22:00:00+01:00", 10 * h),
+        ],
+    );
+    seed_played(&dir, "secret", "hidden = true\n", &[played("2025-11-26T20:00:00+01:00", h)]);
+    let lump = serde_json::json!({"session": "lutris", "ended_at": "2025-09-10T00:00:00+02:00", "duration_s": 5 * h, "source": "import-lutris"});
+    seed_played(&dir, "gone", "removed_at = \"2025-12-02T00:00:00+01:00\"\n", &[played("2025-11-27T20:00:00+01:00", h / 2), lump]);
+    let stats = |args: &[&str]| -> serde_json::Value {
+        let out = universe(&dir, &[&["stats", "--json"], args].concat(), &[]);
+        assert!(out.status.success(), "{args:?}: {}", text(&out.stderr));
+        serde_json::from_slice(&out.stdout).unwrap_or_else(|e| panic!("{args:?}: {e}: {}", text(&out.stdout)))
+    };
+    let ranked = |r: &serde_json::Value| -> Vec<(String, u64, u64, u64)> {
+        let games = r["games"].as_array().unwrap();
+        games
+            .iter()
+            .map(|g| (g["id"].as_str().unwrap().into(), g["seconds"].as_u64().unwrap(), g["sessions"].as_u64().unwrap(), g["days_played"].as_u64().unwrap()))
+            .collect()
+    };
+    let bucket = |r: &serde_json::Value, day: &str| r["buckets"].as_array().unwrap().iter().find(|b| b["start"] == day).map(|b| b["seconds"].as_u64().unwrap());
+    let keys = |v: &serde_json::Value| v.as_object().unwrap().keys().cloned().collect::<std::collections::BTreeSet<_>>();
+    let set = |names: &[&str]| names.iter().map(|k| k.to_string()).collect::<std::collections::BTreeSet<_>>();
+
+    let week = stats(&["--week", "--at", "2025-11-26"]);
+    assert_eq!(
+        keys(&week),
+        set(&["period", "start", "end", "previous", "next", "total_s", "undated_s", "days_played", "games_played", "sessions", "buckets", "games"])
+    );
+    assert_eq!(keys(&week["games"][0]), set(&["id", "title", "seconds", "sessions", "days_played", "record"]));
+    assert_eq!(
+        (&week["start"], &week["end"], &week["previous"], &week["next"]),
+        (&"2025-11-24".into(), &"2025-11-30".into(), &"2025-11-17".into(), &"2025-12-01".into())
+    );
+    assert_eq!(week["buckets"].as_array().unwrap().len(), 7);
+    assert_eq!(bucket(&week, "2025-11-30"), Some(8 * h), "Sunday holds the night up to 06:00 and the 03:00 session");
+    assert_eq!(ranked(&week), [("quest".into(), 8 * h, 2, 1), ("secret".into(), h, 1, 1), ("gone".into(), h / 2, 1, 1)], "hidden and removed games count");
+    let figures = |r: &serde_json::Value| ["total_s", "sessions", "days_played", "games_played", "undated_s"].map(|k| r[k].as_u64().unwrap());
+    assert_eq!(figures(&week), [19 * h / 2, 4, 3, 3, 0]);
+
+    let monday = stats(&["--week", "--at", "2025-12-01"]);
+    assert_eq!(ranked(&monday), [("quest".into(), h, 0, 1)], "the hour past 06:00 is Monday's, the session Sunday's");
+
+    let december = stats(&["--month", "--at", "2025-12-15"]);
+    assert_eq!((december["buckets"].as_array().unwrap().len(), bucket(&december, "2025-12-31")), (31, Some(8 * h)));
+    assert_eq!((figures(&december)[0], figures(&december)[1], &december["next"]), (9 * h, 1, &"2026-01-01".into()));
+
+    let year = stats(&["--year", "--at", "2025-06-01"]);
+    assert_eq!((year["buckets"].as_array().unwrap().len(), bucket(&year, "2025-11-01"), bucket(&year, "2025-12-01")), (12, Some(21 * h / 2), Some(9 * h)));
+    assert_eq!((figures(&year)[1], &year["previous"]), (6, &serde_json::Value::Null), "nothing was played before 2025");
+    assert_eq!(stats(&["--year", "--at", "2026-03-01"])["total_s"], 2 * h, "New Year's night past 06:00 belongs to 2026");
+
+    let all = stats(&["--all"]);
+    assert_eq!(figures(&all), [53 * h / 2, 6, 7, 3, 5 * h], "the Lutris hours count once, in all time");
+    assert_eq!(
+        (&all["start"], &all["buckets"][0]["start"], &all["previous"], &all["next"]),
+        (&"2025-11-03".into(), &"2025-11-01".into(), &serde_json::Value::Null, &serde_json::Value::Null)
+    );
+    assert_eq!(ranked(&all)[1], ("gone".into(), h / 2 + 5 * h, 1, 1));
+    assert_eq!(
+        all["games"][1]["record"],
+        serde_json::json!({"total_s": h / 2 + 5 * h, "undated_s": 5 * h, "sessions": 1, "average_s": h / 2, "longest_s": h / 2,
+            "first_played": "2025-11-27T20:00:00+01:00", "last_played": "2025-11-27T20:30:00+01:00"})
+    );
+    let quest = &all["games"][0]["record"];
+    assert_eq!(["sessions", "average_s", "longest_s"].map(|k| quest[k].as_u64().unwrap()), [4, 5 * h, 10 * h]);
+    assert_eq!(quest["first_played"], "2025-11-03T20:00:00+01:00");
+
+    let unplayed = stats(&["secret", "--week", "--at", "2025-12-02"]);
+    assert_eq!((ranked(&unplayed), figures(&unplayed)[3]), (vec![("secret".into(), 0, 0, 0)], 0), "a game asked for is listed, records and all");
+    assert_eq!(unplayed["games"][0]["record"]["sessions"], 1);
+    assert!(universe(&dir, &["stats", "quest", "--all"], &[]).status.success());
+    assert!(universe(&dir, &["stats", "--year"], &[]).status.success());
+
+    assert_eq!(universe(&dir, &["stats", "--week", "--month"], &[]).status.code(), Some(2));
+    let out = universe(&dir, &["stats", "--json", "--at", "26/11/2025"], &[]);
+    let failed: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!((out.status.code(), &failed["ok"], &failed["error"]), (Some(1), &false.into(), &"invalid".into()));
+}

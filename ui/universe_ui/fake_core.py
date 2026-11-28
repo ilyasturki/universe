@@ -13,7 +13,7 @@ import threading
 import time
 import tomllib
 import zlib
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 from .errors import UniverseError
@@ -321,6 +321,108 @@ def _end_of(line):
     if exit_code < 0:
         return "killed" if stopped is False else "ended"
     return "crashed"
+
+
+def _play_day(t):
+    return (t - timedelta(hours=6)).date()
+
+
+def _months_on(d, n):
+    m = d.month - 1 + n
+    return date(d.year + m // 12, m % 12 + 1, 1)
+
+
+def _record(lines):
+    dated = [(datetime.fromisoformat(s["started_at"]), s) for s in lines if s.get("started_at")]
+    ends = [datetime.fromisoformat(s["ended_at"]) for s in lines if s.get("ended_at") and (s.get("started_at") or s.get("duration_s"))]
+    ends += [t + timedelta(seconds=s.get("duration_s", 0)) for t, s in dated if not s.get("ended_at")]
+    total, undated = sum(s.get("duration_s", 0) for s in lines), sum(s.get("duration_s", 0) for s in lines if not s.get("started_at"))
+    stamp = lambda t: t.replace(microsecond=0).isoformat()  # noqa: E731
+    return {
+        "total_s": total,
+        "undated_s": undated,
+        "sessions": len(dated),
+        "average_s": (2 * (total - undated) + len(dated)) // (2 * len(dated)) if dated else 0,
+        "longest_s": max((s.get("duration_s", 0) for _, s in dated), default=0),
+        "first_played": stamp(min(t for t, _ in dated)) if dated else None,
+        "last_played": stamp(max(ends)) if ends else None,
+    }
+
+
+# The core's stats::recap over the fixture's lines, for the same keys and the same figures.
+def _recap(games, period, anchor, today):
+    monthly = period in ("year", "all")
+    per_game, first = [], None
+    last = today
+    for game, lines in games:
+        days, starts, undated = {}, [], 0
+        for s in lines:
+            if not s.get("started_at"):
+                undated += s.get("duration_s", 0)
+                continue
+            at = datetime.fromisoformat(s["started_at"]).replace(tzinfo=None)
+            starts.append(_play_day(at))
+            first = min(first or starts[-1], starts[-1])
+            left = s.get("duration_s", 0)
+            while left > 0:
+                day = _play_day(at)
+                nxt = datetime.combine(day + timedelta(days=1), datetime.min.time()) + timedelta(hours=6)
+                piece = min(left, int((nxt - at).total_seconds()))
+                days[day] = days.get(day, 0) + piece
+                last = max(last, day)
+                left, at = left - piece, nxt
+        per_game.append((game, lines, days, starts, undated))
+    if period == "all":
+        start, after = min(first or today, today), last + timedelta(days=1)
+    elif period == "week":
+        start = anchor - timedelta(days=anchor.weekday())
+        after = start + timedelta(days=7)
+    elif period == "month":
+        start = anchor.replace(day=1)
+        after = _months_on(start, 1)
+    else:
+        start = date(anchor.year, 1, 1)
+        after = date(anchor.year + 1, 1, 1)
+    key = (lambda d: d.replace(day=1)) if monthly else (lambda d: d)
+    buckets, d = {}, start
+    while d < after:
+        buckets[key(d)] = 0
+        d = _months_on(d, 1) if monthly else d + timedelta(days=1)
+    played, ranked, total, undated_s, sessions = set(), [], 0, 0, 0
+    for game, lines, days, starts, undated in per_game:
+        inside = {d: secs for d, secs in days.items() if start <= d < after}
+        seconds = sum(inside.values())
+        for d, secs in inside.items():
+            buckets[key(d)] += secs
+        played |= {d for d, secs in inside.items() if secs}
+        begun = sum(1 for d in starts if start <= d < after)
+        if period == "all":
+            seconds += undated
+            undated_s += undated
+        total, sessions = total + seconds, sessions + begun
+        if seconds or begun:
+            row = {"id": game["id"], "title": game.get("title", game["id"]), "seconds": seconds, "sessions": begun}
+            ranked.append({**row, "days_played": sum(1 for secs in inside.values() if secs), "record": _record(lines)})
+    ranked.sort(key=lambda r: (-r["seconds"], -r["sessions"], r["title"]))
+    previous = nxt = None
+    if period != "all":
+        back = {"week": start - timedelta(days=7), "month": _months_on(start, -1), "year": date(start.year - 1, 1, 1)}[period]
+        previous = back.isoformat() if first and first < start else None
+        nxt = after.isoformat() if after <= today else None
+    return {
+        "period": period,
+        "start": start.isoformat(),
+        "end": (after - timedelta(days=1)).isoformat(),
+        "previous": previous,
+        "next": nxt,
+        "total_s": total,
+        "undated_s": undated_s,
+        "days_played": len(played),
+        "games_played": len(ranked),
+        "sessions": sessions,
+        "buckets": [{"start": d.isoformat(), "seconds": s} for d, s in sorted(buckets.items())],
+        "games": ranked,
+    }
 
 
 def _now():
@@ -1690,6 +1792,22 @@ class FakeCore:
         rows = [self._session_row(i, line) for i in idents for line in self._data.get("sessions", {}).get(i, [])]
         rows.sort(key=lambda r: r["ended_at"], reverse=True)
         return rows
+
+    def stats(self, period, anchor="", game=""):
+        if period not in ("week", "month", "year", "all"):
+            raise UniverseError("Invalid", f"period '{period}': one of week, month, year, all")
+        today = _play_day(datetime.now())
+        try:
+            day = date.fromisoformat(anchor) if anchor else today
+        except ValueError:
+            raise UniverseError("Invalid", f"date '{anchor}': YYYY-MM-DD") from None
+        picked = [self._game(game)] if game else self._data["games"]
+        recap = _recap([(g, self._data.get("sessions", {}).get(g["id"], [])) for g in picked], period, day, today)
+        if game and not recap["games"]:
+            lines = self._data.get("sessions", {}).get(picked[0]["id"], [])
+            row = {"id": picked[0]["id"], "title": picked[0].get("title", picked[0]["id"]), "seconds": 0, "sessions": 0, "days_played": 0}
+            recap["games"].append({**row, "record": _record(lines)})
+        return recap
 
     # A few lines shaped like a Proton game's journal; a session nobody played is NotFound, as the core says.
     def session_log(self, ident, session_id="", tail=0):

@@ -525,6 +525,11 @@ class CoreClient(QObject):
     def sessions(self, ident):
         return self._guarded([], self._core.sessions, ident)
 
+    # `anchor` and `game` "" are today and the whole library.
+    @Slot(str, str, str, result="QVariant")
+    def stats(self, period, anchor, game):
+        return self._guarded({}, self._core.stats, period, anchor, game)
+
     # On the worker: a game without a cache yet, or a refresh, asks the store.
     def achievementsAsync(self, ident, refresh, on_reply, on_error=None):
         self._call_async(lambda: self._core.achievements(ident, refresh), on_reply, on_error)

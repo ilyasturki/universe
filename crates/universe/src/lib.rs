@@ -46,6 +46,7 @@ pub mod slug;
 pub mod sound;
 pub mod sources;
 pub mod splash;
+pub mod stats;
 pub mod system_install;
 pub mod thumbs;
 pub mod timeline;

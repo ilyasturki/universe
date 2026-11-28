@@ -468,6 +468,7 @@ every 10 s, since the 30-minute timeout writes no file.
 | `screenshot()`, `screenshot_with(grabbed)` | `screenshot(grabbed=None)` | `universe screenshot` | runs the `screenshot` hook of each enabled module declaring one (the screenshot module), the first path printed winning; returns the PNG path (see Screenshots). `grabbed` is called once, when a hook prints `grabbed` (it holds the pixels; the file comes later), or with the path from a hook that never prints it. `Unavailable` when no module is on for the game, `Io` naming each hook's last stderr line when every one failed |
 | `current()` | `current()` | `universe status` | `{session_id, id, title, unit, screen, started_at, gamescope_pid, launcher_pid, app_pid}` (`gamescope_pid` is the launcher's gamescope the game was started into and `launcher_pid` that launcher, both `0` for a gamescope of the game's own; `app_pid` the process that called `launch`), or `None`. The CLI wraps it: `status --json` prints `{"current": … or null, "recent": [the 10 newest session rows across the library], "pending_journals": [see Journal]}` |
 | `sessions(id)` | `sessions(id)` | `universe sessions <name>` | `[SessionRow]`, newest first (by `ended_at`); `id = ""` spans every visible game (not removed, not hidden) |
+| `stats(period, anchor, game)` | `stats(period, anchor="", game="")` | `universe stats [--week\|--month\|--year\|--all] [--at DATE] [name]` | the play time of a period, from the sessions the library holds: a `Recap` (below). `period` is `week` (Monday to Sunday; the CLI's default), `month`, `year` or `all`; `anchor` any day of it as `YYYY-MM-DD`, `""` today. `game = ""` is the library, hidden and removed games included; a game's id the game alone, listed in `games` even when the period has none of it. `Invalid` for another period or a date that does not parse, `NotFound` for an unknown game |
 | `session_log(id, session_id, tail)` | `session_log(id, session_id="", tail=0)` | `universe logs <name> [session] [-n N] [-f]` | what a session's processes wrote (see Logs): `[{time, source, priority, message}]`, oldest first, the last `tail` lines (0: all). `session_id` `""` is the running session, else the newest played; `NotFound` for a session that never was, `[]` once the journal has let the unit go, and for an import |
 | `session_end(id, session_id, exit, ended)` | — | `universe session-end <id> <session>` | closes the session, idempotent across processes and crashes: one row per session, each closing step once unless a crash cuts it before it is noted (see Process model). Run by systemd's `ExecStopPost`, or by reconciliation |
 | `closed_row(id, session_id)` | — | — | the closed session's line, from `sessions.jsonl` or waiting to reach it; none while it runs or when it has no line |
@@ -515,6 +516,23 @@ Proton's crash handler left a report for the session (see Logs; `false` on older
 end-of-session toast names a crash or a kill. What `exit` sees is the unit's main process —
 gamescope or umu-run — so a game that dies inside a wrapper that exits 0 files as `quit` unless
 Proton reported it: the log tells.
+
+A `Recap`, what `stats` returns:
+
+```json
+{"period":"week","start":"2026-11-23","end":"2026-11-29","previous":"2026-11-16","next":null,
+ "total_s":45000,"undated_s":0,"days_played":4,"games_played":3,"sessions":9,
+ "buckets":[{"start":"2026-11-23","seconds":5400}, …],
+ "games":[{"id":"the-technomancer","title":"The Technomancer","seconds":27000,"sessions":5,"days_played":3,
+           "record":{"total_s":360000,"undated_s":0,"sessions":120,"average_s":3000,"longest_s":14400,
+                     "first_played":"RFC3339 or null","last_played":"RFC3339 or null"}}, …]}
+```
+
+- **Days.** A play day runs from 06:00 to 06:00 on the clock the session's `started_at` was written in. A session's time runs from `started_at` for `duration_s` (wall clock: loading, frozen and suspended stretches count). A session that runs past 06:00 puts its time on each day it reaches.
+- **The period.** `start` and `end` are its first and last day; for `all`, the first day played to today. `previous` is the first day of the period before, `null` when nothing was played before `start`. `next` is the first day of the period after, `null` when that day is after today. Both are `null` for `all`.
+- **Figures.** `buckets` holds every day of a week or month, every month of a year or of `all` (each `start` is the 1st), empty ones included. A session counts in `sessions` in the period of the day it began; `days_played` counts the days with any time on them.
+- **Undated rows.** A row whose `started_at` is empty (a Lutris import's hours) has no day. Its seconds count in `all` alone, in `total_s` and `undated_s` and in its game's `seconds`, and never in `sessions`, `days_played` or `buckets`.
+- **Games.** `games` lists the games with time or a session in the period, most time first. `record` is the game across all time: `total_s` with its undated hours (`undated_s`); `sessions`, `average_s` and `longest_s` from its dated rows; `first_played` its earliest `started_at`; `last_played` its latest end, a Lutris import's `ended_at` included.
 
 ### Logs
 

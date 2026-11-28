@@ -199,6 +199,29 @@ pub enum Cmd {
         /// Game: exact id, then whole word, substring or path
         name: String,
     },
+    /// Play time over a week (the default), a month, a year or all time: the totals, the time of each day (week, month) or month
+    /// (year, all), the games ranked by time; with a game, that game's time and its records across all time. A day runs from 06:00
+    /// to 06:00, a session past 06:00 counts on both days; hidden and removed games count; hours with no date (Lutris's) count in
+    /// --all alone
+    Stats {
+        /// Monday to Sunday
+        #[arg(long, group = "period")]
+        week: bool,
+        /// The calendar month
+        #[arg(long, group = "period")]
+        month: bool,
+        /// The calendar year
+        #[arg(long, group = "period")]
+        year: bool,
+        /// From the first day played to today
+        #[arg(long, group = "period")]
+        all: bool,
+        /// Any day of the period, YYYY-MM-DD; default today
+        #[arg(long, value_name = "DATE")]
+        at: Option<String>,
+        /// Game: exact id, then whole word, substring or path
+        name: Option<String>,
+    },
     /// What a session's processes wrote: the unit's journal, the launched command line first
     Logs {
         /// Game: exact id, then whole word, substring or path
@@ -1784,6 +1807,18 @@ pub async fn run(cli: Cli) -> anyhow::Result<()> {
             }
             println!("{t}");
         }
+        Cmd::Stats { week: _, month, year, all, at, name } => {
+            let period = [(month, "month"), (year, "year"), (all, "all")].into_iter().find(|(on, _)| *on).map_or("week", |(_, p)| p);
+            let id = match &name {
+                Some(n) => pick(&core, n).await?,
+                None => String::new(),
+            };
+            let recap = core.stats(period, at.as_deref().unwrap_or_default(), &id).await?;
+            if json {
+                return print_json(&recap);
+            }
+            print_recap(&recap, !id.is_empty(), &loc);
+        }
         Cmd::Logs { name, session, lines, follow } => {
             let id = pick(&core, &name).await?;
             let session = session.unwrap_or_default();
@@ -3197,6 +3232,7 @@ const POSITIONALS: &[(&str, usize, &str)] = &[
     ("saves export", 2, "FILES"),
     ("saves cloud", 1, "games"),
     ("sessions", 1, "games"),
+    ("stats", 1, "games"),
     ("screenshots", 1, "games"),
     ("achievements", 1, "games"),
     ("output", 1, "outputs"),
@@ -3586,6 +3622,50 @@ fn flag(v: &Value) -> String {
         Some(false) => "".into(),
         None => "?".into(),
     }
+}
+
+fn print_recap(r: &crate::stats::Recap, one: bool, loc: &Locale) {
+    let mut head = format!("{} to {}: {}", r.start, r.end, fmt_duration(r.total_s));
+    if r.undated_s > 0 {
+        head += &format!(" ({} with no date)", fmt_duration(r.undated_s));
+    }
+    head += &format!(", {} days, {} sessions", r.days_played, r.sessions);
+    if !one {
+        head += &format!(", {} games", r.games_played);
+    }
+    println!("{}", head.bold());
+    let most = r.buckets.iter().map(|b| b.seconds).max().unwrap_or(0).max(1);
+    let monthly = matches!(r.period.as_str(), "year" | "all");
+    for b in &r.buckets {
+        let label = chrono::NaiveDate::parse_from_str(&b.start, "%Y-%m-%d")
+            .map(|d| d.format(if monthly { "%Y-%m" } else { "%a %d" }).to_string())
+            .unwrap_or_else(|_| b.start.clone());
+        let bar = "█".repeat((b.seconds * 30).div_ceil(most) as usize);
+        println!("  {label:<7} {bar:<30} {}", if b.seconds > 0 { fmt_duration(b.seconds) } else { String::new() });
+    }
+    if one {
+        if let Some(g) = r.games.first() {
+            let rec = &g.record;
+            let date = |t: &Option<String>| t.as_deref().map(|t| when(t, loc)).unwrap_or_else(|| "-".into());
+            println!("{}", g.title.bold());
+            for (k, v) in [
+                ("Total", fmt_duration(rec.total_s)),
+                ("Sessions", rec.sessions.to_string()),
+                ("Average", fmt_duration(rec.average_s)),
+                ("Longest", fmt_duration(rec.longest_s)),
+                ("First played", date(&rec.first_played)),
+                ("Last played", date(&rec.last_played)),
+            ] {
+                println!("  {k:<13} {v}");
+            }
+        }
+        return;
+    }
+    let mut t = table(&["#", "Game", "Time", "Sessions", "Days"]);
+    for (i, g) in r.games.iter().enumerate() {
+        t.add_row(vec![(i + 1).to_string(), g.title.clone(), fmt_duration(g.seconds), g.sessions.to_string(), g.days_played.to_string()]);
+    }
+    println!("{t}");
 }
 
 fn fmt_duration(secs: u64) -> String {

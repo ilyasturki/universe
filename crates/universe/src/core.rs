@@ -1407,6 +1407,26 @@ impl Core {
         Ok(rows)
     }
 
+    /// Hidden and removed games count; `game` `""` is the library, else that game alone, listed even unplayed.
+    pub async fn stats(&self, period: &str, anchor: &str, game: &str) -> Result<crate::stats::Recap> {
+        let anchor = crate::stats::parse_anchor(anchor)?;
+        let games = self.games.read().await;
+        let picked: Vec<_> = games
+            .iter()
+            .filter(|g| game.is_empty() || g.game.id == game)
+            .map(|g| crate::stats::Played { id: &g.game.id, title: &g.game.title, sessions: &g.sessions })
+            .collect();
+        if picked.is_empty() && !game.is_empty() {
+            return Err(Error::NotFound(game.into()));
+        }
+        let mut recap = crate::stats::recap(&picked, period, anchor, crate::stats::today())?;
+        if let (false, [one], []) = (game.is_empty(), picked.as_slice(), recap.games.as_slice()) {
+            let record = crate::stats::record(one.sessions);
+            recap.games.push(crate::stats::Ranked { id: one.id.into(), title: one.title.into(), seconds: 0, sessions: 0, days_played: 0, record });
+        }
+        Ok(recap)
+    }
+
     /// The unit's journal for one session of `id`, oldest first, the launched command line as its first line; `session_id` `""` is the running
     /// session, else the newest played. The last `tail` lines, every line for 0; empty once the journal has let the unit go, and for an import.
     pub async fn session_log(&self, id: &str, session_id: &str, tail: usize) -> Result<Vec<crate::host::JournalLine>> {
