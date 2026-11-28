@@ -53,7 +53,21 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: pacman -Sy --noconfirm archlinux-keyring > /dev/null && pacman -Su --noconfirm --needed base-devel rust glib2-devel gtk4 libadwaita blueprint-compiler > /dev/null
-      - run: UNIVERSE_GIT_REV="${GITHUB_SHA::7}" cargo build --release --locked -p universe-desktop
+      - id: rustc
+        run: echo "version=$(rustc -V | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+      # ci.yml's arch distros cache, whose tools/dist built these release dependencies: the same paths, CARGO_HOME and checkout dir, so its fingerprints hold
+      - uses: actions/cache/restore@v6
+        with:
+          path: |
+            /home/ci/.cargo/registry
+            /home/ci/.cargo/git
+            target
+            !target/distro-check
+          key: cargo-archlinux:latest-${{ steps.rustc.outputs.version }}-${{ hashFiles('Cargo.lock') }}-
+          restore-keys: |
+            cargo-archlinux:latest-${{ steps.rustc.outputs.version }}-${{ hashFiles('Cargo.lock') }}-
+            cargo-archlinux:latest-${{ steps.rustc.outputs.version }}-
+      - run: UNIVERSE_GIT_REV="${GITHUB_SHA::7}" CARGO_HOME=/home/ci/.cargo cargo build --release --locked -p universe-desktop
       - uses: actions/upload-artifact@v7
         with:
           name: universe-desktop
