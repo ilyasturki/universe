@@ -91,14 +91,23 @@ def test_the_hub_s_info_card_leads_with_the_publisher_never_the_game_s_title(ps5
         assert info["title"] == game.publisherList[0] if game.publisherList else info["title"] != game.title, game.id
 
 
-def test_left_of_the_first_game_is_the_welcome_hub_whose_latest_recording_shows_its_game_s_art(ps5):
+@pytest.fixture
+def frameless(monkeypatch, tmp_path):
+    import shutil
+
+    which = shutil.which
+    monkeypatch.setattr(shutil, "which", lambda name, *a, **k: None if name == "ffmpeg" else which(name, *a, **k))
+    monkeypatch.setenv("UNIVERSE_CACHE_HOME", str(tmp_path / "cache"))
+
+
+def test_left_of_the_first_game_is_the_welcome_hub_whose_latest_recording_shows_its_game_s_art(frameless, ps5):
     window, root = ps5
     home = root.findChild(QObject, "homePage")
     hub = root.findChild(QObject, "welcomeHub")
     QTest.keyClick(window, Qt.Key.Key_Left)
     until(lambda: read(home, "rested")["kind"] == "welcome" and hub.property("shown") is True and read(hub, "latest"))
     latest = read(hub, "latest")
-    assert latest["kind"] == "recording" and latest["image"] == "", "the fake core has no frames to extract"
+    assert latest["kind"] == "recording" and latest["image"] == "", "no frame extracted yet"
     assert hub.property("latestImage") != ""
     QTest.keyClick(window, Qt.Key.Key_Down)
     until(lambda: home.property("zone") == "welcome")
