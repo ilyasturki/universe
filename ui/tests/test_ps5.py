@@ -100,14 +100,14 @@ def frameless(monkeypatch, tmp_path):
     monkeypatch.setenv("UNIVERSE_CACHE_HOME", str(tmp_path / "cache"))
 
 
-def test_left_of_the_first_game_is_the_welcome_hub_whose_latest_recording_shows_its_game_s_art(frameless, ps5):
+def test_left_of_the_first_game_is_the_welcome_hub_whose_latest_recording_shows_its_game_s_art(frameless, ps5, api):
     window, root = ps5
     home = root.findChild(QObject, "homePage")
     hub = root.findChild(QObject, "welcomeHub")
     QTest.keyClick(window, Qt.Key.Key_Left)
     until(lambda: read(home, "rested")["kind"] == "welcome" and hub.property("shown") is True and read(hub, "latest"))
     latest = read(hub, "latest")
-    assert latest["kind"] == "recording" and latest["image"] == "", "no frame extracted yet"
+    assert latest["kind"] == "recording" and api.screens.media.image(latest["session"]) == "", "no frame extracted yet"
     assert hub.property("latestImage") != ""
     QTest.keyClick(window, Qt.Key.Key_Down)
     until(lambda: home.property("zone") == "welcome")

@@ -61,8 +61,9 @@ FocusScope {
             return "";
         if (latest.kind === "shot")
             return latest.url;
-        if (latest.image !== "")
-            return latest.image;
+        var frame = (api.screens.media.imageVersion, api.screens.media.image(latest.session));
+        if (frame !== "")
+            return frame;
         return String(Home.art(api.allGames.byId(latest.gameId)).source);
     }
 

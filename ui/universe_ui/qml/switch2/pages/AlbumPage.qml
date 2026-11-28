@@ -291,8 +291,8 @@ FocusScope {
                 Image {
                     objectName: "albumPicture"
                     anchors.fill: parent
-                    // `version` is read so the tile repaints when its thumbnail lands.
-                    source: entry.kind === "shot" ? (api.screens.thumbs.version, api.screens.thumbs.url(entry.thumb)) : entry.image
+                    // The versions are read so the tile repaints when its thumbnail lands.
+                    source: entry.kind === "shot" ? (api.screens.thumbs.version, api.screens.thumbs.url(entry.thumb)) : (page.store.imageVersion, page.store.image(entry.session))
                     sourceSize.width: 640
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true

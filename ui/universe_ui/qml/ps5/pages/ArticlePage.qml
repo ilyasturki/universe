@@ -40,7 +40,7 @@ FocusScope {
         var hit = api.screens.media.rows.filter(function (r) {
             return r.kind === "recording" && r.session === row.session && r.gameId === row.gameId;
         })[0];
-        return hit && hit.image ? hit.image : "";
+        return hit ? (api.screens.media.imageVersion, api.screens.media.image(hit.session)) : "";
     }
 
     // "text", "recording" or "images"

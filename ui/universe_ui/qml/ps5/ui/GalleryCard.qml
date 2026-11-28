@@ -8,7 +8,7 @@ import "../pages/Home.js" as Home
 Item {
     id: card
 
-    // A row of api.screens.media: kind, gameId, url, image, thumb, durationText, title, excerpt, dateText.
+    // A row of api.screens.media: kind, gameId, session, url, thumb, durationText, title, excerpt, dateText.
     property var row: null
     property bool focused: false
 
@@ -16,9 +16,9 @@ Item {
 
     readonly property string kind: row ? row.kind : ""
     readonly property var game: row ? api.allGames.byId(row.gameId) : null
-    // `version` is read so the card repaints when its thumbnail lands.
+    // The versions are read so the card repaints when its thumbnail lands.
     readonly property string thumb: row && row.thumb ? (api.screens.thumbs.version, api.screens.thumbs.url(row.thumb)) : ""
-    readonly property string picture: !row ? "" : kind === "shot" ? (thumb !== "" ? thumb : row.url) : kind === "recording" ? row.image || "" : thumb
+    readonly property string picture: !row ? "" : kind === "shot" ? (thumb !== "" ? thumb : row.url) : kind === "recording" ? (api.screens.media.imageVersion, api.screens.media.image(row.session)) : thumb
     readonly property string fallback: game ? String(Home.art(game).source) : ""
     readonly property real radius: Theme.dp(4)
 

@@ -117,12 +117,14 @@ highlighted one's log on the right, A scrolling the log; Switch 2's `pages/PlayL
 journal entries as one list (`load()`, `rows`, `count`, `loading`), newest first by `when`: the
 core's `media("")` (`api.md`), read and shaped on a worker thread, so `rows` lands after `load()`
 returns and `loading` says so. `kind` is `shot`, `recording` or `journal`; `thumb` the shot's or the
-entry's first picture's thumbnail path (`thumbReady` when the core has made it), `image` a
-recording's cached frame (warmed through `api.screens.recordings` so the two share one cache);
+entry's first picture's thumbnail path (`thumbReady` when the core has made it);
 `url` the shot itself, for the lightbox; `title` the recording's length or the entry's title;
 `gameId`, `gameTitle`, `dateText`, `session`, `name` (a shot's file name), `path`, `hasJournal`.
-It follows `libraryChanged`, `recordingFiled` and `entryWritten` while loaded, one reload per burst
-(`unload()` stops that), and announces `rows` again only when a recording's frame landed.
+A recording's picture stays off the row: `image(session)` is its cached frame's URL (`""` before;
+warmed through `api.screens.recordings` so the two share one cache), and `imageVersion` bumps as
+frames land, so a card binds `(store.imageVersion, store.image(modelData.session))` and repaints in
+place while `rows` stays as it was. It follows `libraryChanged`, `recordingFiled` and `entryWritten`
+while loaded, one reload per burst (`unload()` stops that).
 `api.screens.thumbs` is the thumbnails on their way: `url(path)` is the file's URL once it is there
 (`""` before), and `version` bumps as they land (a poll while any is missing), so a card binds
 `source: (api.screens.thumbs.version, api.screens.thumbs.url(modelData.thumb))` and repaints in

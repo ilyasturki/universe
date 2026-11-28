@@ -816,7 +816,11 @@ def test_the_switch2_album_holds_the_shots_too(look):
     shown = until(lambda: read(top, "shown"))
     assert {r["kind"] for r in shown} == {"shot", "recording"} and [r["when"] for r in shown] == sorted((r["when"] for r in shown), reverse=True)
     if shutil.which("ffmpeg"):
-        until(lambda: any(r["image"] for r in read(top, "shown") if r["kind"] == "recording"), "a recording shows a frame of its own", 15000)
+        until(
+            lambda: any(look.api.screens.media.image(r["session"]) for r in read(top, "shown") if r["kind"] == "recording"),
+            "a recording shows a frame of its own",
+            15000,
+        )
     top.setProperty("kindFilter", "shot")
     until(lambda: (shown := read(top, "shown")) and all(r["kind"] == "shot" for r in shown))
     top.play()
@@ -904,16 +908,12 @@ def test_the_switch2_album_samples_a_recording_s_frames_on_a_not_as_the_cursor_m
     until(lambda: {i for s, i in asked if s == session} - {media.THUMB}, "A plays the recording and samples its frames")
 
 
-@switch2
-@pytest.mark.parametrize(("source", "picture"), [("pages/NewsPage.qml", "newsPicture"), ("pages/AlbumPage.qml", "albumPicture")], ids=["journal", "album"])
-def test_a_thousand_card_switch2_page_opens_within_its_budget(look, fake, tmp_path, source, picture, speed_limit):
+def _record_a_thousand_sessions(fake, tmp_path, game="the-technomancer"):
     import hashlib
-    import time
     from datetime import datetime, timedelta
 
     from universe_ui.screens import media
 
-    game = "the-technomancer"
     # One file for every recording, its thumbnail cached: no ffmpeg runs, and every card has a picture to ask for.
     clip = tmp_path / "clip.mkv"
     clip.write_bytes(b"")
@@ -933,6 +933,14 @@ def test_a_thousand_card_switch2_page_opens_within_its_budget(look, fake, tmp_pa
                 "recording": str(clip),
             }
         )
+
+
+@switch2
+@pytest.mark.parametrize(("source", "picture"), [("pages/NewsPage.qml", "newsPicture"), ("pages/AlbumPage.qml", "albumPicture")], ids=["journal", "album"])
+def test_a_thousand_card_switch2_page_opens_within_its_budget(look, fake, tmp_path, source, picture, speed_limit):
+    import time
+
+    _record_a_thousand_sessions(fake, tmp_path)
     begun = time.perf_counter()
     page = look.open(source)
     grid = page.findChild(QObject, "newsGrid" if "News" in source else "albumGrid")
@@ -944,6 +952,62 @@ def test_a_thousand_card_switch2_page_opens_within_its_budget(look, fake, tmp_pa
     assert took < speed_limit(0.5, 3), f"{source} took {took:.2f} s to show its first pictures"
     in_sight = (int(grid.property("height") // grid.property("pitchY")) + 2) * columns
     assert len(asked) <= len(descendants(page, picture)) <= in_sight, "only the cards in sight are built"
+
+
+@switch2
+def test_a_thumbnail_landing_on_a_thousand_card_album_repaints_its_card_within_its_budget(look, fake, tmp_path, monkeypatch, speed_limit):
+    import hashlib
+    import time
+    from datetime import datetime
+
+    import shiboken6
+
+    from universe_ui.screens import media
+
+    game = "the-technomancer"
+    _record_a_thousand_sessions(fake, tmp_path, game)
+    cold = tmp_path / "cold.mkv"
+    cold.write_bytes(b"")
+    began = datetime(2025, 3, 1, 20, 0, tzinfo=datetime.now().astimezone().tzinfo)
+    session = f"{began:%Y%m%d-%H%M%S}"
+    fake.core._data["sessions"][game].append(
+        {"session": session, "game": game, "started_at": began.isoformat(), "ended_at": began.isoformat(), "duration_s": 1800, "recording": str(cold)}
+    )
+    # The shim holds its frame until the gate opens, so it lands on a page already showing its cards.
+    gate = tmp_path / "gate"
+    shims = tmp_path / "bin"
+    shims.mkdir()
+    ffmpeg = shims / "ffmpeg"
+    banner = fake.game(game)["media"]["banner"]
+    ffmpeg.write_text(f'#!/bin/sh\nfor out; do :; done\nwhile [ ! -e "{gate}" ]; do sleep 0.02; done\nexec cp "{banner}" "$out"\n')
+    ffmpeg.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{shims}:{os.environ['PATH']}")
+    took = []
+    extracted = media.RecordingsList._extracted
+
+    def timed(self, *args):
+        begun = time.perf_counter()
+        extracted(self, *args)
+        took.append(time.perf_counter() - begun)
+
+    monkeypatch.setattr(media.RecordingsList, "_extracted", timed)
+
+    page = look.open("pages/AlbumPage.qml")
+    grid = page.findChild(QObject, "albumGrid")
+    at = until(lambda: next((i for i, r in enumerate(read(page, "shown")) if r.get("session") == session), None), "the cold recording is listed")
+    grid.setProperty("index", at)
+    until(lambda: read(page, "current")["session"] == session)
+    settle(look.window)
+    cards = {shiboken6.getCppPointer(c)[0] for c in descendants(page, "albumPicture")}
+    resent = record(look.api.screens.media.rowsChanged)
+    frame = QUrl.fromLocalFile(os.path.join(media._cache_dir(), hashlib.sha1(str(cold).encode()).hexdigest(), f"{media.THUMB:02d}.jpg")).toString()
+    assert frame not in {c.property("source").toString() for c in descendants(page, "albumPicture")}
+    gate.touch()
+    until(lambda: frame in {c.property("source").toString() for c in descendants(page, "albumPicture")}, "the cold card shows its frame")
+    assert resent == [], "the rows were not sent again"
+    assert {shiboken6.getCppPointer(c)[0] for c in descendants(page, "albumPicture")} == cards, "no card was rebuilt"
+    assert grid.property("index") == at
+    assert took[0] < speed_limit(0.008, 0.025), f"a thumbnail landing took {took[0] * 1000:.0f} ms on the GUI thread"
 
 
 def test_a_session_running_at_startup_is_home_with_the_game_pinned(api, fake):

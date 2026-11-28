@@ -453,8 +453,8 @@ FocusScope {
                 id: cardItem
                 anchors.fill: parent
                 anchors.margins: page.gap / 2
-                // `version` is read so the card repaints when its thumbnail lands.
-                source: (api.screens.thumbs.version, modelData.image || api.screens.thumbs.url(modelData.thumb))
+                // The versions are read so the card repaints when its thumbnail lands.
+                source: modelData.kind === "recording" ? (page.store.imageVersion, page.store.image(modelData.session)) : (api.screens.thumbs.version, api.screens.thumbs.url(modelData.thumb))
                 kind: modelData.kind
                 heading: modelData.kind === "journal" ? modelData.title : ""
                 excerpt: modelData.excerpt

@@ -209,6 +209,10 @@ class RecordingsList(QObject):
             self._want_thumbnail(session)
         self._pump()
 
+    def has_thumbnail(self, session):
+        frames = self._frames.get(session)
+        return frames is not None and frames.thumbnail() is not None
+
     def thumbnail_url(self, session):
         frames = self._frames.get(session)
         if frames is None or frames.thumbnail() is None:
@@ -412,7 +416,7 @@ def _shot_row(shot, journaled):
     }
 
 
-# One list row from the core's `media` row; a recording's `image` is filled from the frames cache on the UI thread.
+# One list row from the core's `media` row; a recording's picture is `MediaTimeline.image(session)`, off the row.
 def _media_row(r):
     kind = str(r.get("kind") or "")
     ident = str(r.get("game") or "")
@@ -432,7 +436,6 @@ def _media_row(r):
         "url": QUrl.fromLocalFile(path).toString() if kind == "shot" and path else "",
         "thumb": str(r.get("thumb") or ""),
         "thumbReady": bool(r.get("thumb_ready")),
-        "image": "",
         "hasJournal": bool(r.get("has_journal")),
         "title": _duration(duration) if kind == "recording" else str(r.get("heading") or "") if kind == "journal" else "",
         "excerpt": str(r.get("excerpt") or "") if kind == "journal" else "",
@@ -443,6 +446,7 @@ def _media_row(r):
 class MediaTimeline(QObject):
     rowsChanged = Signal()
     loadingChanged = Signal()
+    imagesChanged = Signal()
 
     def __init__(self, client, recordings, thumbs, parent=None):
         super().__init__(parent)
@@ -455,6 +459,9 @@ class MediaTimeline(QObject):
         self._loading = False
         self._error = ""
         self._generation = 0
+        self._images = 0
+        self._recorded = []
+        self._framed_now = set()
         self._reload = QTimer(self)
         self._reload.setSingleShot(True)
         self._reload.setInterval(RELOAD_MS)
@@ -462,7 +469,7 @@ class MediaTimeline(QObject):
         client.libraryChanged.connect(lambda ids: self._loaded and self._reload.start())
         client.recordingFiled.connect(lambda session, ident, path: self._loaded and self._reload.start())
         client.entryWritten.connect(lambda session, ident: self._loaded and self._reload.start())
-        recordings.framesChanged.connect(lambda: self._loaded and self._thumbnails())
+        recordings.framesChanged.connect(lambda: self._loaded and self._framed())
 
     @Slot()
     def load(self):
@@ -492,23 +499,26 @@ class MediaTimeline(QObject):
         self._loading = False
         self.loadingChanged.emit()
         self._recordings.adopt(frames)
-        self._rows = rows
+        self._rows, self._rows_out = rows, None
+        self._recorded = [r["session"] for r in rows if r["kind"] == "recording"]
+        self._framed_now = self._thumbnailed()
         self._thumbs.want((r["thumb"], r["path"]) for r in rows if r["thumb"] and not r["thumbReady"])
-        self._thumbnails(force=True)
+        self.rowsChanged.emit()
 
-    # A recording's picture is its cached frame; the list is announced only when one of them changed.
-    def _thumbnails(self, force=False):
-        changed = force
-        for row in self._rows:
-            if row["kind"] != "recording":
-                continue
-            url = self._recordings.thumbnail_url(row["session"])
-            if url != row["image"]:
-                row["image"] = url
-                changed = True
-        if changed:
-            self._rows_out = None
-            self.rowsChanged.emit()
+    def _thumbnailed(self):
+        return {s for s in self._recorded if self._recordings.has_thumbnail(s)}
+
+    # A frame landing or going repaints the cards bound to `imageVersion`: re-sending the rows would rebuild every card.
+    def _framed(self):
+        now = self._thumbnailed()
+        if now != self._framed_now:
+            self._framed_now = now
+            self._images += 1
+            self.imagesChanged.emit()
+
+    @Slot(str, result=str)
+    def image(self, session):
+        return self._recordings.thumbnail_url(session)
 
     @Slot()
     def unload(self):
@@ -523,6 +533,7 @@ class MediaTimeline(QObject):
     count = Property(int, lambda self: len(self._rows), notify=rowsChanged)
     loading = Property(bool, lambda self: self._loading, notify=loadingChanged)
     error = Property(str, lambda self: self._error, notify=loadingChanged)
+    imageVersion = Property(int, lambda self: self._images, notify=imagesChanged)
 
 
 # Off the UI thread: the rows, and a `Frames` (16 stats each) for every recording.
