@@ -30,12 +30,8 @@ jobs:
           restore-prefixes-first-match: nix-build-
       # The out-links are gc roots: the save's garbage collection keeps what they point to
       - run: nix build .#universe .#universe-ui .#universe-desktop -o "$RUNNER_TEMP/package" -L
-      # The docs' fake takes played offscreen on the built UI: a take whose keys no longer reach their screen fails here
-      - run: tools/docs-media dry-run && tools/docs-media check
-        env:
-          UI_BIN: ${{ runner.temp }}/package-1/bin/universe-ui
-      # The lint job builds the two lint checks; listing the rest keeps this job from compiling the Rust tree twice
-      - run: nix build .#checks.x86_64-linux.core-test .#checks.x86_64-linux.pytest-ui .#checks.x86_64-linux.pytest-modules .#checks.x86_64-linux.pytest-sources .#checks.x86_64-linux.pytest-core-py .#checks.x86_64-linux.desktop-test -o "$RUNNER_TEMP/check" -L 2>&1 | tee "$RUNNER_TEMP/check.log"
+      # The lint and core-test jobs build their checks; listing the rest keeps this job from compiling the Rust tree twice
+      - run: nix build .#checks.x86_64-linux.pytest-ui .#checks.x86_64-linux.pytest-modules .#checks.x86_64-linux.pytest-sources .#checks.x86_64-linux.pytest-core-py .#checks.x86_64-linux.desktop-test -o "$RUNNER_TEMP/check" -L 2>&1 | tee "$RUNNER_TEMP/check.log"
       # A UI test that passed only on its rerun stays green but is named here, to be fixed
       - if: always()
         run: |
@@ -54,6 +50,33 @@ jobs:
           purge-prefixes: nix-build-
           purge-created: 0
           purge-primary-key: never
+  # Its own Rust build, in parallel with the packages' instead of after them
+  core-test:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: DeterminateSystems/nix-installer-action@v23
+      # Restore only: the build job's save is the one entry per commit
+      - uses: nix-community/cache-nix-action/restore@v7
+        with:
+          primary-key: nix-build-${{ github.sha }}
+          restore-prefixes-first-match: nix-build-
+      - run: nix build .#checks.x86_64-linux.core-test --no-link -L
+  # The docs' fake takes played offscreen on the built UI: a take whose keys no longer reach their screen fails here
+  docs-media:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: DeterminateSystems/nix-installer-action@v23
+      - uses: nix-community/cache-nix-action/restore@v7
+        with:
+          primary-key: nix-build-${{ github.sha }}
+          restore-prefixes-first-match: nix-build-
+      # Built here rather than awaited from the build job: core and core-py alone finish before its three packages
+      - run: nix build .#universe-ui -o "$RUNNER_TEMP/ui" -L
+      - run: tools/docs-media dry-run && tools/docs-media check
+        env:
+          UI_BIN: ${{ runner.temp }}/ui/bin/universe-ui
   # Off NixOS: the core's tests, tools/dist, install.sh, the CLI and the UI offscreen, as a user other than root
   distros:
     runs-on: ubuntu-26.04
