@@ -156,6 +156,9 @@ Canvas {
             "chevron": {
                 stroke: "M9 5L16 12L9 19"
             },
+            "bars": {
+                stroke: "M5 20V12M12 20V4M19 20V15"
+            },
             "photos": {
                 stroke: "M8 8H19A2 2 0 0 1 21 10V18A2 2 0 0 1 19 20H8A2 2 0 0 1 6 18V10A2 2 0 0 1 8 8ZM3 15V6A2 2 0 0 1 5 4H16M6.5 18L11 13.5L14 16.5L16 14.5L20.5 19"
             },

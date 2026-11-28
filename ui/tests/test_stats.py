@@ -1,0 +1,77 @@
+from datetime import datetime, time, timedelta
+
+import pytest
+from looks import FocusTrace, focus_names, read
+from PySide6.QtCore import Qt
+from uitest import until
+
+RECORDS = ["total", "sessions", "average", "longest", "first", "last"]
+
+
+def played_today(fake, *games):
+    """A session of each of `games` on today's play day, the day that runs from 06:00, at 07:00 then an hour apart."""
+    day = (datetime.now() - timedelta(hours=6)).date()
+    lines = fake._core._data.setdefault("sessions", {})
+    for n, (game, minutes) in enumerate(games):
+        start = datetime.combine(day, time(7 + n)).astimezone()
+        end = start + timedelta(minutes=minutes)
+        lines.setdefault(game, []).insert(
+            0,
+            {
+                "session": start.strftime("%Y%m%d-%H%M%S"),
+                "game": game,
+                "started_at": start.isoformat(),
+                "ended_at": end.isoformat(),
+                "duration_s": minutes * 60,
+                "source": "universe",
+            },
+        )
+
+
+@pytest.fixture
+def played(fake):
+    played_today(fake, ("control", 95), ("the-technomancer", 40))
+
+
+def ranked(page):
+    return [g["id"] for g in read(page, "games")]
+
+
+@pytest.mark.parametrize("look", ["reprise"], indirect=True)
+def test_the_stats_tab_ranks_the_week_steps_periods_and_opens_a_games_records(look, played):
+    look.home()
+    trace = FocusTrace(look.window)
+    look.press(Qt.Key.Key_E, look.root.property("statsTab"))
+    page = look.page("statsPage")
+    until(lambda: "statsRanking" in focus_names(look.window), "the ranking takes the focus")
+    assert not trace.stop().foreign("homePage", "libraryPage", "mediaPage", "statsPage", "tabKeyHold")
+    assert read(page, "period") == "week" and ranked(page)[:2] == ["control", "the-technomancer"]
+    week = read(page, "recap")
+
+    look.press(Qt.Key.Key_PageDown)
+    assert read(page, "recap")["start"] == week["start"], "nothing after this week"
+    look.press(Qt.Key.Key_PageUp)
+    assert read(page, "recap")["start"] == week["previous"] and read(page, "recap")["next"] == week["start"]
+    look.press(Qt.Key.Key_PageDown)
+    assert read(page, "recap")["start"] == week["start"]
+
+    trace = FocusTrace(look.window)
+    look.press(Qt.Key.Key_F)
+    assert read(page, "period") == "month" and read(page, "recap")["period"] == "month"
+    look.press(Qt.Key.Key_F, 2)
+    assert read(page, "recap")["period"] == "all" and "the-technomancer" in ranked(page)
+    look.press(Qt.Key.Key_F)
+    assert read(page, "recap")["period"] == "week"
+    assert not trace.stop().foreign("statsRanking")
+
+    look.press(Qt.Key.Key_Down)
+    trace = FocusTrace(look.window)
+    look.press(Qt.Key.Key_Return)
+    until(lambda: "statsRecords" in focus_names(look.window), "A opens the records")
+    assert read(page, "recordOpen") is True and read(page, "row")["id"] == "the-technomancer"
+    assert [r["key"] for r in read(page, "records")] == RECORDS and read(page, "row")["record"]["sessions"] >= 5
+    assert [h["glyph"] for h in read(page, "hints")] == ["B"]
+    look.press(Qt.Key.Key_Escape)
+    until(lambda: "statsRanking" in focus_names(look.window), "B gives the ranking the focus back")
+    assert read(page, "recordOpen") is False and look.root.property("tabIndex") == look.root.property("statsTab")
+    assert not trace.stop().foreign("statsRanking", "statsRecords")

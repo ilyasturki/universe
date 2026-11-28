@@ -17,7 +17,7 @@ MENU = {"reprise": "gameMenu", "switch2": "picker", "ps5": "popup"}
 # consoles'), and the one that shows a password.
 SUBMIT = {"reprise": Qt.Key.Key_Return, "switch2": Qt.Key.Key_F1, "ps5": Qt.Key.Key_F1}
 REVEAL = {"reprise": Qt.Key.Key_F1, "switch2": Qt.Key.Key_E, "ps5": Qt.Key.Key_E}
-TABS = {"homePage", "mediaPage", "settingsPage", "libraryPage"}
+TABS = {"homePage", "mediaPage", "statsPage", "settingsPage", "libraryPage"}
 
 
 def lit_fraction(image, ground):

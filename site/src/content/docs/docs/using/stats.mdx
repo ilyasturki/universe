@@ -1,0 +1,20 @@
+---
+title: Stats
+description: Your play time by week, month, year or all time, and each game's records.
+sidebar:
+  order: 6
+---
+
+import Shot from '../../../../components/Shot.astro';
+
+Stats, the fourth tab, adds up the time you played: the hours, the games, the days you played and the sessions. Bars show each day of a week or a month, or each month of a year or of all time. On the right, the games you played rank by time, each with the days you played it.
+
+<Shot name="stats" />
+
+- **Y** switches between Week, Month, Year and All time.
+- **LT** and **RT** step to the period before or after.
+- **A** on a game opens its records: total time, sessions, average and longest session, first and last played. **B** closes them.
+
+A day runs from 6 in the morning to 6 the next morning, so a late session counts on the evening it began. Hidden and removed games still count. Hours imported from Lutris have no date, so they count in All time only.
+
+The Switch 2 and PS5 looks show these figures from their own screens: see [Looks](/docs/using/looks/).

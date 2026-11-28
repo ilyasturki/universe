@@ -104,6 +104,11 @@ FocusScope {
             source: "pages/MediaPage.qml"
         },
         {
+            name: "Stats",
+            icon: "bars",
+            source: "pages/StatsPage.qml"
+        },
+        {
             name: "Settings",
             icon: "gear",
             source: "pages/SettingsPage.qml"
@@ -111,7 +116,8 @@ FocusScope {
     ]
     readonly property int libraryTab: 1
     readonly property int mediaTab: 2
-    readonly property int settingsTab: 3
+    readonly property int statsTab: 3
+    readonly property int settingsTab: 4
     property int tabIndex: 0
     property bool detailOpen: false
     property var detailGame: null
