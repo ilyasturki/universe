@@ -44,6 +44,37 @@
     <color type="primary" scheme_preference="dark">#c64600</color>
   </branding>
   <releases>
+    <release version="0.0.18" date="2026-11-28">
+      <description>
+        <p>Added</p>
+        <ul>
+          <li>The Universe look has a <em>Stats</em> tab: your play time over a week, a month, a year or all time, a bar per day or month, the games ranked by time, and <em>A</em> on a game opens its records. In the Switch 2 look, the icon at the top left of the home opens <em>Play Activity</em>, and in the PS5 look <em>Play Time</em> on the Welcome tile draws your week and opens the same figures. <code>universe stats</code> prints them too.</li>
+          <li>Zelda 64, Banjo, Star Fox 64, Mario Kart 64 and Dinosaur Planet: Recompiled play on the N64 game's own entry, its artwork, play time and journal kept: pick the recomp under <em>Game settings</em> › <em>Launch</em> › <em>Runner</em>. <em>Install and play</em> on its first launch downloads it, and Universe places your dump where the recomp reads it, whatever its byte order, refusing one of another region or revision.</li>
+          <li>The Universe look sounds of felt and wood, and the sounds you hear most, such as a move or a key typed, play one of a few takes in turn.</li>
+          <li>A theme in <code>~/.config/universe/themes/&lt;id&gt;/</code> loads from there, with nothing to install: Settings › <em>Appearance</em> lists it, and your edits show at Big Screen's next start. It wins over an installed theme of the same id.</li>
+        </ul>
+        <p>Changed</p>
+        <ul>
+          <li>In the Switch 2 look, the focus ring has a blue side and a pink one that shimmer under a soft halo, and fades out as the cursor leaves. <em>News</em> is now <em>Journal</em>, and Journal and <em>Album</em> open at once, however many cards they hold.</li>
+          <li>Steam backgrounds come 3840 pixels wide, sharp on a 4K screen. A game with a smaller one from Steam gets the larger one the next time Universe starts.</li>
+          <li>In the Universe look, the home's background spans the screen from side to side and from the top, as on a game's page, under lighter shading. A background candidate much taller than Steam's reads <em>Too tall</em>, comes after the others, and shows the part the home keeps.</li>
+          <li>The PS5 look sets its text in Hind Light and SemiBold, light and bold as on the console, and Settings › <em>Appearance</em> takes a pair of your own, such as SST Light and SST Bold, as <em>Light font file</em> and <em>Bold font file</em>. Its settings rows, the focused game's name and the Welcome tagline are sized as the console sizes them.</li>
+        </ul>
+        <p>Fixed</p>
+        <ul>
+          <li>The Switch 2 look's System Settings spaces its captions as the console does, and a section's status, such as a game's screen mode beside <em>Display</em>, shrinks to fit instead of being cut off.</li>
+          <li>The Switch 2 look's Journal and Album grids end above the hint bar's line.</li>
+          <li>A recording shows the clip's own length, not its whole session's.</li>
+          <li>In the Universe look, buttons held while a page loads reach it before any pressed once it opens.</li>
+          <li>In the Universe look, the power question over first-run setup keeps the cursor when setup finishes looking at the machine.</li>
+          <li>Settings › <em>Artwork</em>, opened again, no longer shows a pick you removed in the meantime.</li>
+        </ul>
+        <p>Performance</p>
+        <ul>
+          <li><code>tools/dist</code>, which builds the release tarball, compiles Universe's core once for both the <code>universe</code> command and the Python module.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.0.17" date="2026-11-23">
       <description>
         <p>Fixed</p>
