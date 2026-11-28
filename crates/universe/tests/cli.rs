@@ -2159,6 +2159,7 @@ fn ran_for_cpu(mut cmd: Command) -> (std::process::Output, std::time::Duration) 
     assert_eq!(unsafe { libc::wait4(pid, &mut status, 0, &mut usage) }, pid);
     let micros = |t: libc::timeval| t.tv_sec as u64 * 1_000_000 + t.tv_usec as u64;
     let cpu = std::time::Duration::from_micros(micros(usage.ru_utime) + micros(usage.ru_stime));
+    let _already_reaped = child.wait();
     use std::os::unix::process::ExitStatusExt;
     (std::process::Output { status: std::process::ExitStatus::from_raw(status), stdout, stderr: errors.join().unwrap() }, cpu)
 }
