@@ -19,6 +19,8 @@ def runner_candidates(runners, path):
         return ext in {e.casefold() for e in runner.get("extensions") or []}
 
     kinds = {"proton": 0, "wine": 1}
+    # A recomp plays one dump: it is picked on the game's own Runner once the game is in the library.
+    runners = [r for r in runners if not r.get("plays")]
     return sorted(runners, key=lambda r: (not matches(r), not _found(r), kinds.get(r.get("kind"), 2), r.get("name", r["id"]).lower()))
 
 

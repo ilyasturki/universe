@@ -155,6 +155,8 @@ pub struct Inputs {
     pub runners: Vec<Value>,
     pub gpu: Value,
     pub under_steam: bool,
+    /// The recomps that play the game's file, read from its header.
+    pub recomps: Vec<String>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -659,7 +661,8 @@ impl Build<'_> {
         let mut out = Vec::new();
 
         let mut picker = Field::new("launch.runner", "Runner", "enum", "Launch").plain(spec.id.into());
-        picker.choices = runners::RUNNERS.iter().map(|s| Choice { value: s.id.into(), label: s.name.into() }).collect();
+        let offered = |s: &&runners::RunnerSpec| crate::recomp::of(s.id).is_none() || s.id == spec.id || self.inputs.recomps.iter().any(|r| r == s.id);
+        picker.choices = runners::RUNNERS.iter().filter(offered).map(|s| Choice { value: s.id.into(), label: s.name.into() }).collect();
         out.push(picker);
         out.push(Field::new("launch.exe", if emulator { "File" } else { "Program" }, "path", "Launch").plain(render(dig(game, "launch.exe"))));
         if emulator && spec.platforms.len() > 1 {
@@ -830,6 +833,9 @@ impl Core {
             Form::Game(id) => {
                 let r = self.get(id).await?;
                 inputs.game = r.to_json();
+                let rom = r.game.exe_path();
+                inputs.recomps =
+                    crate::core::blocking(move || Ok(crate::recomp::RECOMPS.iter().filter(|c| c.plays(&rom)).map(|c| c.runner.to_string()).collect())).await?;
                 runners::spec(&r.effective.runner).or_else(|| runners::spec("proton"))
             }
             Form::Runner(id) => runners::spec(id),
@@ -1235,5 +1241,43 @@ platforms = ["Nintendo Wii"]
         assert_eq!(entry_key("launch.env", "DXVK_HUD").as_deref(), Some("launch.env.DXVK_HUD"));
         assert_eq!(entry_key("launch.dll_overrides", "d3d11.dll").as_deref(), Some("launch.dll_overrides.d3d11dll"));
         assert_eq!(entry_key("launch.env", "…"), None);
+    }
+
+    #[tokio::test]
+    async fn a_n64_games_runner_choices_hold_the_recomp_of_that_game_alone_and_switching_keeps_the_entry() {
+        let _sb = sandbox();
+        let dir = paths::home().join("roms");
+        std::fs::create_dir_all(&dir).unwrap();
+        let n64_game = |title: &str, file: &str, internal: &str| {
+            let z64 = crate::recomp::tests::fake_rom(internal);
+            let n64: Vec<u8> = z64.chunks(4).flat_map(|w| [w[3], w[2], w[1], w[0]]).collect();
+            std::fs::write(dir.join(file), n64).unwrap();
+            let mut g = Game::new(title);
+            g.platform = "Nintendo 64".into();
+            g.launch.runner = "mupen64plus".into();
+            g.launch.exe = dir.join(file).to_string_lossy().into();
+            g.save().unwrap();
+            g.id
+        };
+        let mm = n64_game("Majora's Mask", "mm.n64", "ZELDA MAJORA'S MASK");
+        let bk = n64_game("Banjo-Kazooie", "bk.n64", "Banjo-Kazooie");
+        let (core, _) = open().await;
+        let recomps = |fields: Vec<Field>| {
+            let runner = fields.into_iter().find(|f| f.key == "launch.runner").unwrap();
+            runner.choices.into_iter().map(|c| c.value).filter(|v| crate::recomp::of(v).is_some()).collect::<Vec<_>>()
+        };
+        assert_eq!(recomps(core.form(&Form::Game(mm.clone()), None).await.unwrap()), ["zelda64recomp"]);
+        assert_eq!(recomps(core.form(&Form::Game(bk.clone()), None).await.unwrap()), ["banjorecomp"]);
+        assert_eq!(recomps(core.form(&Form::Game("sample".into()), None).await.unwrap()), Vec::<String>::new(), "none for a GameCube disc");
+
+        core.set_field(&Form::Game(mm.clone()), "launch.runner", "zelda64recomp").await.unwrap();
+        let switched = core.get(&mm).await.unwrap();
+        assert_eq!((switched.game.id.as_str(), switched.effective.runner.as_str()), (mm.as_str(), "zelda64recomp"), "the same entry, on the recomp");
+        let fields = core.form(&Form::Game(mm.clone()), None).await.unwrap();
+        assert!(field(&fields, "launch.runner").choices.iter().any(|c| c.value == "mupen64plus"), "and back is one choice away");
+
+        let banjo_file = core.get(&bk).await.unwrap().game.launch.exe;
+        let added = core.add_game(&serde_json::json!({"runner": "zelda64recomp", "exe": banjo_file, "title": "Not Majora"})).await;
+        assert!(matches!(added, Err(Error::Invalid(_))), "{added:?}: a recomp is never added for another game");
     }
 }

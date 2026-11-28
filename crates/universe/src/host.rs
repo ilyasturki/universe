@@ -120,7 +120,7 @@ impl Systemd {
     }
 
     #[cfg(test)]
-    fn on(conn: zbus::Connection) -> Systemd {
+    pub(crate) fn on(conn: zbus::Connection) -> Systemd {
         Systemd { conn: tokio::sync::OnceCell::new_with(Some(conn)) }
     }
 

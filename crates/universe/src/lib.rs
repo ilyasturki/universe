@@ -35,6 +35,7 @@ pub mod nest;
 pub mod network;
 pub mod packagekit;
 pub mod paths;
+pub mod recomp;
 pub mod recording;
 pub mod roms;
 pub mod runners;

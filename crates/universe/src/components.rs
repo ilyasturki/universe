@@ -75,6 +75,9 @@ pub struct Asset {
     /// An AppImage inside the archive, unpacked in turn.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub appimage: String,
+    /// A gzipped tar inside the zip, unpacked in turn: a Universe that predates the field finds no program in the zip.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub tarball: String,
     /// Under the build's folder; empty takes the kind's default.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub program: String,
@@ -565,6 +568,17 @@ fn unpack(asset: &Asset, kind: Kind, bin: &str, file: &Path, staging: &Path) -> 
             single_child(staging)
         }
     };
+    if !asset.tarball.is_empty() {
+        let inner = root.join(&asset.tarball);
+        if !inner.is_file() {
+            return Err(Error::Io(format!("{}: no {} inside", asset.url, asset.tarball)));
+        }
+        let unpacked = staging.join(".tarball");
+        std::fs::create_dir_all(&unpacked)?;
+        unpack_archive(Format::TarGz, &inner, &unpacked, &asset.tarball)?;
+        std::fs::remove_file(&inner)?;
+        root = single_child(&unpacked);
+    }
     if !asset.appimage.is_empty() {
         let image = root.join(&asset.appimage);
         if !image.is_file() {
@@ -1479,6 +1493,7 @@ pub(crate) mod tests {
             format,
             member: String::new(),
             appimage: String::new(),
+            tarball: String::new(),
             program: String::new(),
         }
     }
@@ -1875,5 +1890,46 @@ pub(crate) mod tests {
         let offline = rt.block_on(load(&config, true));
         assert!(!offline.error.is_empty() && offline.catalogue.components.contains_key("eden"), "a failed fetch keeps the cache");
         assert!(cached(&config).components.contains_key("eden"));
+    }
+
+    #[tokio::test]
+    async fn a_recomp_installs_from_the_tarball_in_its_release_zip_and_updates_to_the_next() {
+        let env = paths::test_env();
+        std::fs::write(env.path().join("config/config.toml"), "[modules]\nenabled = []\n").unwrap();
+        let release = |version: &str| {
+            let inner = tar_of(&[("Zelda64Recompiled", format!("#!/bin/sh\n# {version}\n").as_bytes()), ("assets/launcher.rml", b"<rml/>")], true);
+            zip_of(&[("Zelda64Recompiled.tar.gz", &inner)])
+        };
+        let (old, new) = (release("1.2.1"), release("1.2.2"));
+        let base = serve(vec![("/old.zip", old.clone()), ("/new.zip", new.clone())]);
+        let zipped = |path: &str, bytes: &[u8]| Asset {
+            tarball: "Zelda64Recompiled.tar.gz".into(),
+            program: "Zelda64Recompiled".into(),
+            ..asset(Format::Zip, &format!("{base}{path}"), bytes)
+        };
+        let builds = vec![build("1.2.2", "2025-08-27", vec![zipped("/new.zip", &new)]), build("1.2.1", "2025-08-18", vec![zipped("/old.zip", &old)])];
+        let catalogue = Catalogue {
+            schema: SCHEMA,
+            components: BTreeMap::from([("zelda64recomp".into(), entry("Zelda 64: Recompiled", Kind::Emulator, builds))]),
+            ..Catalogue::default()
+        };
+        let file = env.path().join("catalogue.json");
+        std::fs::write(&file, serde_json::to_vec(&catalogue).unwrap()).unwrap();
+        std::env::set_var("UNIVERSE_CATALOGUE", &file);
+        let core = crate::core::Core::open_with(Config::load().unwrap(), crate::host::Host::memory().0).await.unwrap();
+        let program = || runners::locate(runners::spec("zelda64recomp").unwrap(), &Config::load().unwrap());
+
+        assert_eq!(core.component_install("zelda64recomp", "1.2.1", false, None).await.unwrap(), "1.2.1");
+        let first = program();
+        assert_eq!((first.source.as_str(), first.build.as_str()), ("universe", "1.2.1"));
+        let slot = Path::new(&first.program).parent().unwrap().to_path_buf();
+        assert!(slot.join("assets/launcher.rml").is_file(), "the tarball's whole tree, its assets beside the program");
+        assert!(!slot.join("Zelda64Recompiled.tar.gz").exists(), "the tarball itself is not kept");
+
+        let updated = core.component_update("zelda64recomp", None).await.unwrap();
+        assert_eq!(updated, [serde_json::json!({"id": "zelda64recomp", "name": "Zelda 64: Recompiled", "version": "1.2.2"})]);
+        let next = program();
+        assert_eq!(next.build, "1.2.2");
+        assert!(std::fs::read_to_string(&next.program).unwrap().contains("1.2.2"));
     }
 }

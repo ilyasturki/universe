@@ -737,6 +737,10 @@ impl Core {
         if let Some(file) = &overlay {
             plan.env.insert(crate::splash::DISPLAY_FILE_ENV.into(), file.to_string_lossy().into());
         }
+        if let Some(recomp) = crate::recomp::of(&r.effective.runner) {
+            let (rom, dir) = (r.game.exe_path(), recomp.config_dir(&plan.cwd, &plan.env));
+            crate::core::blocking(move || recomp.place(&rom, &dir).map(drop)).await?;
+        }
         for (path, text) in plan.mangohud_conf.iter().chain(&plan.mangoapp_conf) {
             std::fs::write(path, text)?;
         }
@@ -2413,5 +2417,121 @@ pub(crate) mod tests {
         let (core, _memory) = open().await;
         assert!(!paths::current_session_file().exists());
         assert!(core.launch("sample", "", "").await.is_ok());
+    }
+
+    /// N64ModernRuntime as a stand-in: it starts only on the dump stored big-endian where it looks and on `--game mm`, from its own folder; it rewrites
+    /// its save every 10 ms as the game makes them, and a SIGTERM in game only asks whether to quit.
+    const RECOMP: &str = r#"#!/usr/bin/env -S python3 -I
+import os, pathlib, signal, sys, time
+rom = pathlib.Path(os.environ["HOME"]) / ".config/Zelda64Recompiled/mm.n64.us.1.0.z64"
+data = rom.read_bytes() if rom.is_file() else b""
+if sys.argv[1:] != ["--game", "mm"] or not os.path.isdir("assets") or data[:4] != bytes([0x80, 0x37, 0x12, 0x40]) or data[0x20:0x33] != b"ZELDA MAJORA'S MASK":
+    print("refused", sys.argv[1:], os.getcwd(), flush=True)
+    sys.exit(2)
+save = rom.parent / "saves" / "mm.n64.us.1.0.bin"
+save.parent.mkdir(exist_ok=True)
+signal.signal(signal.SIGTERM, lambda *_: print("quit?", flush=True))
+n = 0
+while True:
+    n += 1
+    part = save.with_name(save.name + ".temp")
+    part.write_bytes(n.to_bytes(4, "big") * 32768)
+    os.replace(part, save)
+    if n == 1:
+        print("ready", flush=True)
+    time.sleep(0.01)
+"#;
+
+    /// A Majora's Mask entry on the recomp's stand-in, its dump in `.v64` order; returns the program.
+    fn recomp_game(dir: &Path) -> std::path::PathBuf {
+        let program = dir.join("Zelda64Recompiled/Zelda64Recompiled");
+        std::fs::create_dir_all(program.with_file_name("assets")).unwrap();
+        std::fs::write(&program, RECOMP).unwrap();
+        std::fs::set_permissions(&program, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+        let z64 = crate::recomp::tests::fake_rom("ZELDA MAJORA'S MASK");
+        let v64: Vec<u8> = z64.chunks(2).flat_map(|w| [w[1], w[0]]).collect();
+        let rom = dir.join("roms/Majora's Mask.v64");
+        std::fs::create_dir_all(rom.parent().unwrap()).unwrap();
+        std::fs::write(&rom, v64).unwrap();
+        let mut g = Game::new("Majora's Mask");
+        g.platform = "Nintendo 64".into();
+        g.launch.runner = "zelda64recomp".into();
+        g.launch.runner_exe = program.to_string_lossy().into();
+        g.launch.exe = rom.to_string_lossy().into();
+        g.save().unwrap();
+        program
+    }
+
+    #[tokio::test]
+    async fn a_recomp_gets_the_dump_where_its_runtime_takes_it_and_starts_on_its_game_and_nothing_there_is_overwritten() {
+        let env = crate::paths::test_env();
+        let dir = env.path();
+        std::fs::write(dir.join("config/config.toml"), "[launch]\ngamescope = false\nmangohud = false\nfps_limit = \"none\"\n[modules]\nenabled = []\n").unwrap();
+        // The runtime reads ~/.config whatever XDG_CONFIG_HOME says.
+        std::env::set_var("XDG_CONFIG_HOME", dir.join("elsewhere"));
+        let program = recomp_game(dir);
+        let stored = dir.join("home/.config/Zelda64Recompiled/mm.n64.us.1.0.z64");
+        let (core, memory) = open().await;
+
+        let sid = core.launch("majoras-mask", "", "").await.unwrap();
+        let unit = format!("universe-game-majoras-mask-{sid}.service");
+        let spec = memory.spec(&unit).expect("the game unit started");
+        assert_eq!((spec.program.as_str(), spec.args.as_slice()), (program.to_str().unwrap(), ["--game".to_string(), "mm".into()].as_slice()));
+        assert_eq!(spec.cwd.as_deref(), program.parent(), "its assets are read from where it starts");
+        assert_eq!(std::fs::read(&stored).unwrap(), crate::recomp::tests::fake_rom("ZELDA MAJORA'S MASK"), "big-endian, where the runtime looks");
+        memory.finish(&unit, 0);
+        core.session_end("majoras-mask", &sid, None, None).await.unwrap();
+
+        let sid = core.launch("majoras-mask", "", "").await.expect("the same dump already there is left as it is");
+        memory.finish(&format!("universe-game-majoras-mask-{sid}.service"), 0);
+        core.session_end("majoras-mask", &sid, None, None).await.unwrap();
+
+        std::fs::write(&stored, b"the player's own file").unwrap();
+        let refused = core.launch("majoras-mask", "", "").await;
+        assert!(matches!(&refused, Err(Error::Invalid(m)) if !m.contains("not found")), "{refused:?}: no install is proposed for it");
+        assert_eq!(std::fs::read(&stored).unwrap(), b"the player's own file", "never overwritten");
+        assert!(core.current().await.is_none(), "nothing started");
+
+        std::fs::remove_file(&stored).unwrap();
+        let mut other = crate::recomp::tests::fake_rom("ZELDA MAJORA'S MASK");
+        other[0x1000] ^= 1;
+        std::fs::write(core.get("majoras-mask").await.unwrap().game.exe_path(), other).unwrap();
+        let refused = core.launch("majoras-mask", "", "").await;
+        assert!(matches!(&refused, Err(Error::Invalid(m)) if m.contains("another version")), "{refused:?}");
+        assert!(!stored.exists(), "a dump the runtime would delete is never written");
+    }
+
+    #[tokio::test]
+    async fn a_recomp_stopped_in_game_keeps_the_save_it_last_wrote() {
+        use crate::testbus::systemd::{Cgroup, Systemd as Manager};
+        if crate::testbus::races_processes("a SIGTERM and a SIGKILL race the stand-in's save loop") {
+            return;
+        }
+        let env = crate::paths::test_env();
+        let dir = env.path();
+        std::fs::write(dir.join("config/config.toml"), "[launch]\ngamescope = false\nmangohud = false\nfps_limit = \"none\"\n[modules]\nenabled = []\n").unwrap();
+        recomp_game(dir);
+        let (core, memory) = open().await;
+        let sid = core.launch("majoras-mask", "", "").await.unwrap();
+        let unit = format!("universe-game-majoras-mask-{sid}.service");
+        let spec = memory.spec(&unit).unwrap();
+        let Some(cgroup) = Cgroup::new().map(Arc::new) else { return };
+        let Some(bus) = crate::testbus::Bus::start() else { return };
+        let _manager = Manager::serve(&bus, &unit, cgroup.clone()).await;
+        let mut cmd = tokio::process::Command::new(&spec.program);
+        cmd.args(&spec.args).envs(&spec.env).current_dir(spec.cwd.unwrap()).stdout(std::process::Stdio::piped());
+        let mut game = cgroup.spawn(&mut cmd);
+        let mut lines = tokio::io::AsyncBufReadExt::lines(tokio::io::BufReader::new(game.stdout.take().unwrap()));
+        assert_eq!(lines.next_line().await.unwrap().as_deref(), Some("ready"), "the stand-in took its dump and its arguments");
+
+        let term_twice = crate::runners::spec("zelda64recomp").unwrap().term_twice;
+        let units = crate::host::Units::Systemd(crate::host::Systemd::on(bus.connect().await));
+        units.stop(&unit, term_twice, std::time::Duration::from_millis(300)).await.unwrap();
+        assert_eq!(lines.next_line().await.unwrap().as_deref(), Some("quit?"), "one SIGTERM, which only asks");
+        assert_eq!(lines.next_line().await.unwrap(), None, "and nothing more before the kill");
+        assert!(!cgroup.populated());
+        let save = std::fs::read(dir.join("home/.config/Zelda64Recompiled/saves/mm.n64.us.1.0.bin")).unwrap();
+        assert_eq!(save.len(), 4 * 32768, "a whole save");
+        assert!(save.chunks(4).all(|w| w == &save[..4]), "one write of it, not two mixed");
     }
 }

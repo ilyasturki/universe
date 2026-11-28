@@ -350,7 +350,10 @@ pub fn plan(
         Kind::Emulator => {
             let mut args = runners::global_args(spec, config);
             args.extend(spec.option_args(&r.effective.options));
-            args.extend(runners::file_args(spec, &exe));
+            match crate::recomp::of(spec.id) {
+                Some(recomp) => args.extend(recomp.args.iter().map(|a| a.to_string())),
+                None => args.extend(runners::file_args(spec, &exe)),
+            }
             if r.effective.runner_path.is_empty() {
                 return Err(crate::Error::Unavailable(format!("{}: {} not found (install it or set runners.{}.exe)", g.id, spec.name, spec.id)));
             }

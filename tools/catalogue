@@ -29,7 +29,7 @@ class Pick:
     variant: str = ""
     member: str = ""
     program: str = ""
-    # A zip unpacked whole, not one holding an AppImage.
+    # A zip unpacked whole, not one holding an AppImage or a tarball.
     whole: bool = False
 
 
@@ -168,6 +168,53 @@ UPSTREAMS = (
         (Pick(r"^dosbox-staging-linux-x86_64-v[\d.]+\.tar\.xz$", program="dosbox"),),
     ),
     Upstream(
+        "zelda64recomp",
+        "Zelda 64: Recompiled",
+        "emulator",
+        "github:Zelda64Recomp/Zelda64Recomp",
+        (
+            Pick(r"^Zelda64Recompiled-v[\d.]+-Linux-X64\.zip$", program="Zelda64Recompiled"),
+            Pick(r"^Zelda64Recompiled-v[\d.]+-Linux-ARM64\.zip$", arch="aarch64", program="Zelda64Recompiled"),
+        ),
+    ),
+    Upstream(
+        "banjorecomp",
+        "Banjo: Recompiled",
+        "emulator",
+        "github:BanjoRecomp/BanjoRecomp",
+        (
+            Pick(r"^BanjoRecompiled-v[\d.]+-Linux-X64\.tar\.gz$", program="BanjoRecompiled"),
+            Pick(r"^BanjoRecompiled-v[\d.]+-Linux-ARM64\.tar\.gz$", arch="aarch64", program="BanjoRecompiled"),
+        ),
+    ),
+    Upstream(
+        "starfox64recomp",
+        "Starfox 64: Recompiled",
+        "emulator",
+        "github:sonicdcer/Starfox64Recomp",
+        (
+            Pick(r"^Starfox64Recompiled-v[\d.]+-Linux-X64-Release\.zip$", program="Starfox64Recompiled"),
+            Pick(r"^Starfox64Recompiled-v[\d.]+-Linux-ARM64-Release\.zip$", arch="aarch64", program="Starfox64Recompiled"),
+        ),
+    ),
+    Upstream(
+        "mariokart64recomp",
+        "MarioKart 64: Recompiled",
+        "emulator",
+        "github:sonicdcer/MarioKart64Recomp",
+        (
+            Pick(r"^MarioKart64Recompiled-v[\d.]+-Linux-X64-Release\.zip$", program="MarioKart64Recompiled"),
+            Pick(r"^MarioKart64Recompiled-v[\d.]+-Linux-ARM64-Release\.zip$", arch="aarch64", program="MarioKart64Recompiled"),
+        ),
+    ),
+    Upstream(
+        "dinoplanetrecomp",
+        "Dinosaur Planet: Recompiled",
+        "emulator",
+        "github:DinosaurPlanetRecomp/dino-recomp",
+        (Pick(r"^DinosaurPlanetRecompiled-v[\w.-]+-Linux-x64\.tar\.gz$", program="DinosaurPlanetRecompiled"),),
+    ),
+    Upstream(
         "umu-run",
         "umu-launcher",
         "tool",
@@ -289,7 +336,7 @@ def build_of(up: Upstream, release: dict, known: dict[str, dict]) -> dict | None
         previous = known.get(url)
         digest = (asset.get("digest") or "").removeprefix("sha256:")
         if previous and (not digest or previous["sha256"] == digest):
-            entry.update({k: previous[k] for k in ("sha256", "size", "appimage") if k in previous})
+            entry.update({k: previous[k] for k in ("sha256", "size", "appimage", "tarball") if k in previous})
         elif digest and not zipped:
             entry.update(sha256=digest, size=asset.get("size") or 0)
         else:
@@ -297,11 +344,16 @@ def build_of(up: Upstream, release: dict, known: dict[str, dict]) -> dict | None
             sha, size, body = fetch(url)
             entry.update(sha256=sha, size=size)
             if zipped:
-                inner = next((n for n in zipfile.ZipFile(io.BytesIO(body)).namelist() if n.endswith(".AppImage")), None)
-                if inner is None:
-                    print(f"  {asset['name']}: no AppImage inside", file=sys.stderr)
-                entry["appimage"] = inner
-        if zipped and not entry.get("appimage"):
+                names = zipfile.ZipFile(io.BytesIO(body)).namelist()
+                image = next((n for n in names if n.endswith(".AppImage")), None)
+                tarball = next((n for n in names if n.endswith((".tar.gz", ".tgz"))), None)
+                if image:
+                    entry["appimage"] = image
+                elif tarball:
+                    entry["tarball"] = tarball
+                else:
+                    print(f"  {asset['name']}: no AppImage or tarball inside", file=sys.stderr)
+        if zipped and not (entry.get("appimage") or entry.get("tarball")):
             continue
         assets.append(entry)
     if not assets:

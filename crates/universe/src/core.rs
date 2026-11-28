@@ -492,6 +492,9 @@ impl Core {
         if spec.file_required && !path.exists() {
             return Err(Error::NotFound(path.to_string_lossy().into()));
         }
+        if let Some(recomp) = crate::recomp::of(spec.id).filter(|r| !r.plays(&path)) {
+            return Err(Error::Invalid(format!("{} plays {} only", spec.name, recomp.game)));
+        }
         let title = if field("title").is_empty() { title_of(&path) } else { field("title") };
         if title.is_empty() {
             return Err(Error::Invalid("a title is needed".into()));

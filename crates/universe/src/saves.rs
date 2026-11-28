@@ -207,7 +207,21 @@ pub struct Ask {
     pub root: Option<PathBuf>,
 }
 
+/// The recomp's `saves` folder, where the runtime writes every save of the game it plays.
+fn recomp_saves(game: &Game, config: &Config) -> Option<(&'static crate::recomp::Recomp, PathBuf)> {
+    let recomp = crate::recomp::of(&game.runner_id())?;
+    let spec = runners::spec(recomp.runner)?;
+    let program = crate::library::runner_path(game, Some(spec), |s| runners::locate(s, config).program);
+    let home = runners::home(spec, Path::new(&program), &paths::xdg("XDG_DATA_HOME", ".local/share"));
+    let mut env = config.launch.env.clone();
+    env.extend(game.launch.env.clone());
+    Some((recomp, recomp.config_dir(&crate::launcher::working_dir(game, home.as_ref()), &env).join("saves")))
+}
+
 pub fn backs_up(game: &Game, config: &Config) -> bool {
+    if crate::recomp::of(&game.runner_id()).is_some() {
+        return true;
+    }
     match runners::spec(&game.runner_id()) {
         Some(spec) if spec.kind == Kind::Emulator && !spec.via_proton => emulator(game, config).is_some_and(|e| !e.files.is_empty()),
         Some(_) => true,
@@ -351,6 +365,11 @@ pub async fn ask(game: &Game, config: &Config, fetch: bool) -> Result<Ask> {
         installed().ok_or_else(|| Error::Unavailable("ludusavi is not installed yet: the first backup fetches it".into()))?
     };
     let spec = runners::spec(&game.runner_id()).ok_or_else(|| Error::Invalid(format!("{} has no known runner", game.id)))?;
+    if let Some((recomp, folder)) = recomp_saves(game, config) {
+        // ludusavi's manifest reads `<xdgConfig>` for some, which the runtime never does: the folder it writes overrides it.
+        let name = if game.saves.name.is_empty() { recomp.saves.to_string() } else { game.saves.name.clone() };
+        return Ok(Ask { bin, name, files: vec![literal(&folder)], ..Default::default() });
+    }
     if spec.kind == Kind::Emulator && !spec.via_proton {
         let emu = emulator(game, config).unwrap_or_default();
         if emu.files.is_empty() {

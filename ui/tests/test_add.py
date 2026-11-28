@@ -41,6 +41,8 @@ def test_runner_proposed_from_the_file(api, fake):
     assert ids("/roms/pokemon.nds")[0] == "melonds"
     assert ids("/roms/game.nsp")[0] == "eden"
     assert len(ids("/x/unknown.zzz")) == len(runners)
+    runners.append({"id": "zelda64recomp", "kind": "emulator", "extensions": ["z64"], "plays": "The Legend of Zelda: Majora's Mask (USA)"})
+    assert "zelda64recomp" not in ids("/roms/majora.z64"), "a recomp is picked on the game's own Runner, once it is in the library"
 
 
 def test_add_game_flow(api, fake):

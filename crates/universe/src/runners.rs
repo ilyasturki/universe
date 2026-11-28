@@ -366,6 +366,77 @@ pub const RUNNERS: &[RunnerSpec] = &[
         term_twice: true,
     },
     RunnerSpec {
+        id: "zelda64recomp",
+        name: "Zelda 64: Recompiled",
+        kind: Kind::Emulator,
+        aliases: &[],
+        binaries: &["Zelda64Recompiled"],
+        platforms: &["Nintendo 64"],
+        extensions: &["z64", "n64", "v64"],
+        file_flag: &[],
+        options: &[],
+        via_proton: false,
+        file_required: true,
+        // An SDL quit in game only asks whether to quit; the runtime writes its saves as the game makes them.
+        term_twice: false,
+    },
+    RunnerSpec {
+        id: "banjorecomp",
+        name: "Banjo: Recompiled",
+        kind: Kind::Emulator,
+        aliases: &[],
+        binaries: &["BanjoRecompiled"],
+        platforms: &["Nintendo 64"],
+        extensions: &["z64", "n64", "v64"],
+        file_flag: &[],
+        options: &[],
+        via_proton: false,
+        file_required: true,
+        term_twice: false,
+    },
+    RunnerSpec {
+        id: "starfox64recomp",
+        name: "Starfox 64: Recompiled",
+        kind: Kind::Emulator,
+        aliases: &[],
+        binaries: &["Starfox64Recompiled"],
+        platforms: &["Nintendo 64"],
+        extensions: &["z64", "n64", "v64"],
+        file_flag: &[],
+        options: &[],
+        via_proton: false,
+        file_required: true,
+        term_twice: false,
+    },
+    RunnerSpec {
+        id: "mariokart64recomp",
+        name: "MarioKart 64: Recompiled",
+        kind: Kind::Emulator,
+        aliases: &[],
+        binaries: &["MarioKart64Recompiled"],
+        platforms: &["Nintendo 64"],
+        extensions: &["z64", "n64", "v64"],
+        file_flag: &[],
+        options: &[],
+        via_proton: false,
+        file_required: true,
+        term_twice: false,
+    },
+    RunnerSpec {
+        id: "dinoplanetrecomp",
+        name: "Dinosaur Planet: Recompiled",
+        kind: Kind::Emulator,
+        aliases: &[],
+        binaries: &["DinosaurPlanetRecompiled"],
+        platforms: &["Nintendo 64"],
+        extensions: &["z64", "n64", "v64"],
+        file_flag: &[],
+        options: &[],
+        via_proton: false,
+        file_required: true,
+        term_twice: false,
+    },
+    RunnerSpec {
         id: "snes9x",
         name: "Snes9x",
         kind: Kind::Emulator,
@@ -623,7 +694,11 @@ pub struct Home {
 }
 
 /// Where `program` keeps its saves and caches: under `data` (`$XDG_DATA_HOME`) for Universe's build, else the program's own folder when it can write there.
+/// A recomp's is its own folder, which it must start in: it reads its assets and `portable.txt` from its working directory.
 pub fn home(spec: &RunnerSpec, program: &Path, data: &Path) -> Option<Home> {
+    if crate::recomp::of(spec.id).is_some() {
+        return program.parent().filter(|d| !d.as_os_str().is_empty()).map(|dir| Home { dir: dir.to_path_buf(), var: "", stable: false });
+    }
     let &(_, name, var) = HOMES.iter().find(|(id, _, _)| *id == spec.id)?;
     let root = crate::components::root();
     let ours = |p: &Path| p.starts_with(&root) || std::fs::canonicalize(&root).is_ok_and(|r| p.starts_with(r));
@@ -652,6 +727,7 @@ pub fn to_json(spec: &RunnerSpec, config: &Config) -> serde_json::Value {
         "gamescope": configured.and_then(|t| t.get("gamescope")).and_then(|v| v.as_bool()),
         "path": located.program, "source": located.source, "available": available,
         "options": spec.options_json(config),
+        "plays": crate::recomp::of(spec.id).map_or("", |r| r.game),
     })
 }
 

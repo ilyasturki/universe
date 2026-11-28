@@ -1228,7 +1228,20 @@ quit with the game, whether a stop repeats its SIGTERM (`term_twice`, see Sessio
 "builds": ["the versions Universe installed, newest first"],
 "gamescope": true | false | null (the global default), "path": "the program that will run, empty when none was found", "source": "config|path|universe|",
 "available": true, "options": [{"key", "type": "bool|path", "default", "label", "choices": [],
-"value": the global value}]}`.
+"value": the global value}], "plays": "the one dump a recomp plays, empty for any other runner"}`.
+
+A recomp (`zelda64recomp`, `banjorecomp`, `starfox64recomp`, `mariokart64recomp`,
+`dinoplanetrecomp`) is an N64Recomp port of one game, an emulator by kind. It is offered in a game's
+Runner choices only when the game's file is that game by its header (`Inputs.recomps`), and never
+in Add a game. Before the launch the core checks the dump (XXH3-64 of the big-endian ROM, padded
+to 4 bytes) and writes it big-endian to `<config dir>/<game_id>.z64`, the file N64ModernRuntime
+takes, so the recomp's ROM picker never shows. The config dir is the working directory when it
+holds a `portable.txt`, else `APP_FOLDER_PATH` from the game's environment, else
+`~/.config/<program_id>`. A file already there is left alone when it is the same dump, and the
+launch is refused otherwise: nothing there is ever overwritten. The recomp starts in its own folder
+(it reads its assets from its working directory) with `--game <mod_game_id>`, and its saves back
+up through ludusavi: the whole `<config dir>/saves` under the manifest's title for it, or
+`saves.name`.
 
 A few runners spell the file their own way: `xenia` is a Windows build run through Proton, `mame`
 gets `-rompath <dir> <name>`, `dosbox` takes a program or a `.conf` (`-conf`), `scummvm` the game's

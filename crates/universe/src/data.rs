@@ -1481,4 +1481,36 @@ mod tests {
         g.extra.insert("lutris".into(), toml::Value::Table(toml::Table::new()));
         assert_eq!(prefix_owner(Path::new("/home/me/Games/x"), &g, &config), "lutris", "imported: its source is not Lutris, its prefix is");
     }
+
+    #[tokio::test]
+    async fn a_recomps_saves_back_up_through_ludusavi_under_its_title_from_the_folder_its_runtime_writes() {
+        let env = paths::test_env();
+        if !saves::tests::ludusavi() {
+            return;
+        }
+        std::fs::write(env.path().join("config/config.toml"), "[modules]\nenabled = []\n").unwrap();
+        let title = crate::recomp::of("zelda64recomp").unwrap().saves;
+        // The manifest's <xdgConfig> is not where the runtime writes once XDG_CONFIG_HOME moves.
+        saves::tests::offline_manifest(&format!("\"{title}\":\n  files:\n    \"<xdgConfig>/Zelda64Recompiled/saves\":\n      tags:\n        - save\n"));
+        std::env::set_var("XDG_CONFIG_HOME", env.path().join("elsewhere"));
+        let save = env.path().join("home/.config/Zelda64Recompiled/saves/mm.n64.us.1.0.bin");
+        std::fs::create_dir_all(save.parent().unwrap()).unwrap();
+        std::fs::write(&save, b"three days").unwrap();
+        let program = env.path().join("Zelda64Recompiled/Zelda64Recompiled");
+        std::fs::create_dir_all(program.parent().unwrap()).unwrap();
+        std::fs::write(&program, b"#!/bin/sh\n").unwrap();
+        let mut g = Game::new("Majora's Mask");
+        g.launch.runner = "zelda64recomp".into();
+        g.launch.runner_exe = program.to_string_lossy().into();
+        g.launch.exe = env.path().join("mm.z64").to_string_lossy().into();
+        g.save().unwrap();
+        let (core, _) = open().await;
+
+        let done = core.saves_backup(&g.id).await.unwrap();
+        assert_eq!((done.change.as_str(), done.files.len()), ("new", 1));
+        let data = core.game_data(&g.id).await.unwrap();
+        assert_eq!((data["saves"]["engine"].as_str(), data["saves"]["name"].as_str()), (Some("ludusavi"), Some(title)));
+        assert_eq!(data["saves"]["backups"].as_array().unwrap().len(), 1);
+        assert!(saves::backs_up(&core.get(&g.id).await.unwrap().game, &Config::load().unwrap()), "after every session too");
+    }
 }
