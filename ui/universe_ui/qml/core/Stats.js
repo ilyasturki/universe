@@ -64,6 +64,15 @@ function hm(seconds) {
     return h >= 100 ? h + " h" : h + " h " + pad(m);
 }
 
+// The consoles' spelling, `unit` the console's word for hours: "45 min", "3 hr 20 min", "120 hr".
+function spelled(seconds, unit) {
+    var s = Math.max(0, Math.round(seconds || 0));
+    if (s < 3600)
+        return (s > 0 ? Math.max(1, Math.floor(s / 60)) : 0) + " min";
+    var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+    return h >= 100 || m === 0 ? h + " " + unit : h + " " + unit + " " + m + " min";
+}
+
 function count(n, one, many) {
     return n + " " + (n === 1 ? one : many);
 }

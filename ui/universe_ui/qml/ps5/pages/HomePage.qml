@@ -1318,9 +1318,10 @@ FocusScope {
                     page.shell.push("pages/AchievementsPage.qml", {
                         gameId: gameId
                     });
-                else if (what === "playlog" && gameId !== "")
-                    page.shell.push("pages/PlayLogPage.qml", {
-                        gameId: gameId
+                else if (what === "stats")
+                    page.shell.push("pages/StatsPage.qml", {
+                        period: "week",
+                        anchor: gameId
                     });
                 else
                     Sound.play("edge");

@@ -2,6 +2,7 @@ import QtQuick
 import "../core"
 import "../sound"
 import "../../core/Format.js" as Format
+import "../../core/Stats.js" as Stats
 import "../pages/Home.js" as Home
 
 // The Welcome hub under the first tile: what needs attention as pills, then one fixed layout of widgets.
@@ -68,9 +69,8 @@ FocusScope {
     // The three most recently played games that count trophies.
     property var trophyGames: []
     property int trophyTotal: 0
-    // Seconds played on each of the last seven days, oldest first.
-    property var week: [0, 0, 0, 0, 0, 0, 0]
-    property string weekTop: ""
+    // This week's recap, Monday to Sunday on the 06:00 day: the Stats page opens on the same seven days.
+    property var weekRecap: ({})
 
     readonly property var pad: {
         var sources = api.power.sources.filter(function (s) {
@@ -114,33 +114,7 @@ FocusScope {
         });
         trophyTotal = total;
 
-        var days = [0, 0, 0, 0, 0, 0, 0];
-        var start = new Date();
-        start.setHours(0, 0, 0, 0);
-        var from = start.getTime() - 6 * 86400000;
-        var best = "", bestTime = 0;
-        for (i = 0; i < api.allGames.count; i++) {
-            g = api.allGames.get(i);
-            var last = g && g.lastPlayed ? new Date(g.lastPlayed).getTime() : NaN;
-            if (!g || isNaN(last) || last < from)
-                continue;
-            var mine = 0;
-            (api.universe.sessions(g.id) || []).forEach(function (s) {
-                var at = new Date(s.started_at || s.ended_at || "").getTime();
-                if (isNaN(at) || at < from)
-                    return;
-                var d = Math.min(6, Math.floor((at - from) / 86400000));
-                var secs = Number(s.duration_s || 0);
-                days[d] += secs;
-                mine += secs;
-            });
-            if (mine > bestTime) {
-                bestTime = mine;
-                best = g.id;
-            }
-        }
-        week = days;
-        weekTop = best;
+        weekRecap = api.universe.stats("week") || {};
     }
 
     onShownChanged: {
@@ -182,6 +156,9 @@ FocusScope {
         })
 
     function enter() {
+        // Entered before the row rested on it, it was never shown: read it now, so Play Time opens on the week drawn.
+        if (Date.now() - readAt > 2000)
+            refresh();
         zone = "grid";
         cell = "gallery";
     }
@@ -227,7 +204,7 @@ FocusScope {
         else if (cell === "storage")
             hub.opened("storage", "");
         else
-            hub.opened("playlog", weekTop);
+            hub.opened("stats", weekRecap.start || "");
     }
 
     Keys.onLeftPressed: move("left")
@@ -589,10 +566,8 @@ FocusScope {
         glyph: "clock"
         title: "Play Time"
         trailing: {
-            var total = hub.week.reduce(function (a, b) {
-                return a + b;
-            }, 0);
-            return total > 0 ? Format.playTime(total) : "";
+            var total = hub.weekRecap.total_s || 0;
+            return total > 0 ? Stats.spelled(total, "h") : "";
         }
 
         Label {
@@ -610,10 +585,10 @@ FocusScope {
             height: Theme.dp(150)
             spacing: Theme.dp(10)
 
-            readonly property real most: Math.max(1, Math.max.apply(null, hub.week))
+            readonly property real most: Math.max(1, Stats.peak(hub.weekRecap))
 
             Repeater {
-                model: 7
+                model: hub.weekRecap.buckets || []
 
                 Item {
                     width: (bars.width - bars.spacing * 6) / 7
@@ -623,16 +598,16 @@ FocusScope {
                         anchors.bottom: dayName.top
                         anchors.bottomMargin: Theme.dp(8)
                         width: parent.width
-                        height: Math.max(Theme.dp(4), (parent.height - Theme.dp(40)) * hub.week[index] / bars.most)
+                        height: Math.max(Theme.dp(4), (parent.height - Theme.dp(40)) * modelData.seconds / bars.most)
                         radius: Theme.dp(3)
-                        color: index === 6 ? Theme.text : Qt.rgba(1, 1, 1, 0.4)
+                        color: Stats.when(hub.weekRecap, modelData.start) === "now" ? Theme.text : Qt.rgba(1, 1, 1, 0.4)
                     }
 
                     Label {
                         id: dayName
                         anchors.bottom: parent.bottom
                         anchors.horizontalCenter: parent.horizontalCenter
-                        text: Qt.formatDate(new Date(Date.now() - (6 - index) * 86400000), "ddd").charAt(0)
+                        text: Stats.WEEKDAYS[index]
                         color: Theme.textMuted
                         font.pixelSize: Theme.dp(Theme.fontTiny)
                     }
