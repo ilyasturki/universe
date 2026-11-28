@@ -91,7 +91,7 @@ const MAX_ROM: u64 = 64 << 20;
 pub fn big_endian(mut rom: Vec<u8>) -> Option<Vec<u8>> {
     rom.resize(rom.len().div_ceil(4) * 4, 0);
     let head: [u8; 4] = rom.get(..4)?.try_into().ok()?;
-    let swap: fn(&mut [u8]) = match head {
+    let swap: fn(&mut [u8; 4]) = match head {
         h if h == Z64 => |_| {},
         [0x37, 0x80, 0x40, 0x12] => |w| {
             w.swap(0, 1);
@@ -100,7 +100,7 @@ pub fn big_endian(mut rom: Vec<u8>) -> Option<Vec<u8>> {
         [0x40, 0x12, 0x37, 0x80] => |w| w.reverse(),
         _ => return None,
     };
-    rom.chunks_exact_mut(4).for_each(swap);
+    rom.as_chunks_mut::<4>().0.iter_mut().for_each(swap);
     Some(rom)
 }
 
