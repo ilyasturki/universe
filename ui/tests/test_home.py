@@ -1150,7 +1150,7 @@ def test_the_home_hero_spans_the_width_from_the_top_whatever_the_pictures_shape(
         image.save(path)
         shown = str(read(stage, "art")["source"])
         assert fake.mediaSetSlot(game, "background", path)
-        until(lambda: str(read(stage, "art")["source"]) not in ("", shown), f"the {w}×{h} picture is the hero's")
+        until(lambda shown=shown: str(read(stage, "art")["source"]) not in ("", shown), f"the {w}×{h} picture is the hero's")
         assert read(stage, "boxed"), "unblurred"
         corner = art.mapToItem(stage, QPointF(0, 0))
         assert (corner.x(), corner.y()) == (0, 0), "from the top left: no overscan, no shift"
