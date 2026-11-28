@@ -190,7 +190,6 @@ FocusScope {
             id: heading
             objectName: "statsTitle"
             text: Stats.title(page.recap)
-            font.weight: Font.Light
             font.pixelSize: Theme.dp(Theme.fontPage)
         }
 
@@ -226,13 +225,12 @@ FocusScope {
 
                     Label {
                         text: modelData.value
-                        font.weight: Font.Bold
+                        bold: true
                         font.pixelSize: Theme.dp(40)
                     }
                     Label {
                         text: modelData.label
                         color: Theme.textSecondary
-                        font.weight: Font.Light
                         font.pixelSize: Theme.dp(Theme.fontSmall)
                     }
                 }
@@ -278,7 +276,7 @@ FocusScope {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: Stats.barLabel(page.recap, modelData.start, index)
                         color: parent.phase === "now" ? Theme.text : Theme.textMuted
-                        font.weight: parent.phase === "now" ? Font.Bold : Font.Light
+                        bold: parent.phase === "now"
                         font.pixelSize: Theme.dp(Theme.fontTiny)
                     }
                 }
@@ -292,7 +290,6 @@ FocusScope {
         visible: page.games.length === 0
         text: "No games played in this period."
         color: Theme.textSecondary
-        font.weight: Font.Light
     }
 
     ListView {
@@ -363,7 +360,7 @@ FocusScope {
                 anchors.verticalCenter: parent.verticalCenter
                 text: modelData.title
                 elide: Text.ElideRight
-                font.weight: entry.focused ? Font.Bold : Font.Light
+                bold: entry.focused
             }
 
             Column {
@@ -375,14 +372,13 @@ FocusScope {
                 Label {
                     anchors.right: parent.right
                     text: page.hours(modelData.seconds)
-                    font.weight: Font.Bold
+                    bold: true
                 }
                 Label {
                     anchors.right: parent.right
                     text: Stats.count(modelData.days_played, "day", "days")
                     visible: modelData.days_played > 0
                     color: Theme.textSecondary
-                    font.weight: Font.Light
                     font.pixelSize: Theme.dp(Theme.fontTiny)
                 }
             }
