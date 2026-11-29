@@ -51,7 +51,7 @@ FocusScope {
         if (view.height <= 0)
             return;
         var top = Math.floor(index / columns) * pitchY;
-        Theme.reveal(view, top, top + cellHeight + room * 2, view.height);
+        Theme.reveal(view, top, top + cellHeight + room, view.height);
     }
 
     onCountChanged: {
@@ -104,32 +104,43 @@ FocusScope {
         }
     }
 
-    Flickable {
-        id: view
-
+    // The ring's room above and beside the cards: the view shows rows that far past its top, and this frame clips there.
+    Item {
         anchors.fill: parent
         anchors.topMargin: -grid.room
         anchors.leftMargin: -grid.room
         anchors.rightMargin: -grid.room
-        contentWidth: width
-        contentHeight: (grid.lastRow + 1) * grid.pitchY + grid.room * 2
-        interactive: false
         clip: true
 
-        Behavior on contentY {
-            id: scrollEase
-            NumberAnimation {
-                duration: Theme.durScroll
-                easing.type: Easing.OutCubic
-            }
-        }
+        // No cache past the room: a card built out of sight would queue its picture ahead of those in sight (Qt decodes the last asked first).
+        GridView {
+            id: view
 
-        Repeater {
+            x: grid.room
+            y: grid.room
+            // A whole pitch per column, the last gap included: the view counts its columns from its width.
+            width: grid.columns * (grid.cellWidth + grid.gapX)
+            height: grid.height
+            cellWidth: grid.cellWidth + grid.gapX
+            cellHeight: grid.pitchY
+            bottomMargin: grid.room
+            displayMarginBeginning: grid.room
+            cacheBuffer: 0
+            interactive: false
+            keyNavigationEnabled: false
+            highlightFollowsCurrentItem: false
+            currentIndex: -1
             model: grid.model
 
-            GalleryCard {
-                x: grid.room + (index % grid.columns) * (grid.cellWidth + grid.gapX)
-                y: grid.room + Math.floor(index / grid.columns) * grid.pitchY
+            Behavior on contentY {
+                id: scrollEase
+                NumberAnimation {
+                    duration: Theme.durScroll
+                    easing.type: Easing.OutCubic
+                }
+            }
+
+            delegate: GalleryCard {
                 width: grid.cellWidth
                 height: grid.cellHeight
                 z: focused ? 2 : 1
@@ -138,11 +149,11 @@ FocusScope {
                 onPicked: grid.point(index)
             }
         }
-    }
 
-    Swipe {
-        flickable: view
-        ease: scrollEase
+        Swipe {
+            flickable: view
+            ease: scrollEase
+        }
     }
 
     Scrollbar {

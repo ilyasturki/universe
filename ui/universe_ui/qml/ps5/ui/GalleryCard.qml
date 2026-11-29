@@ -33,6 +33,7 @@ Item {
         }
 
         Image {
+            objectName: "galleryPicture"
             anchors.fill: parent
             source: card.picture !== "" ? card.picture : card.fallback
             fillMode: Image.PreserveAspectCrop

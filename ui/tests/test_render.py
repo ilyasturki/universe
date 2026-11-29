@@ -908,13 +908,14 @@ def test_the_switch2_album_samples_a_recording_s_frames_on_a_not_as_the_cursor_m
     until(lambda: {i for s, i in asked if s == session} - {media.THUMB}, "A plays the recording and samples its frames")
 
 
-def _record_a_thousand_sessions(fake, tmp_path, game="the-technomancer"):
+def _record_a_thousand_sessions(fake, tmp_path, game="the-technomancer", cold=0):
     import hashlib
     from datetime import datetime, timedelta
 
     from universe_ui.screens import media
 
     # One file for every recording, its thumbnail cached: no ffmpeg runs, and every card has a picture to ask for.
+    # The newest `cold` have a file each and no thumbnail yet, as a cache missing the latest recordings has.
     clip = tmp_path / "clip.mkv"
     clip.write_bytes(b"")
     frames = os.path.join(media._cache_dir(), hashlib.sha1(str(clip).encode()).hexdigest())
@@ -923,6 +924,10 @@ def _record_a_thousand_sessions(fake, tmp_path, game="the-technomancer"):
     start = datetime(2025, 1, 1, 20, 0, tzinfo=datetime.now().astimezone().tzinfo)
     for n in range(1000):
         began = start + timedelta(hours=n)
+        recording = clip
+        if n >= 1000 - cold:
+            recording = tmp_path / f"cold-{n}.mkv"
+            recording.write_bytes(b"")
         fake.core._data["sessions"][game].append(
             {
                 "session": f"{began:%Y%m%d-%H%M%S}",
@@ -930,9 +935,20 @@ def _record_a_thousand_sessions(fake, tmp_path, game="the-technomancer"):
                 "started_at": began.isoformat(),
                 "ended_at": (began + timedelta(minutes=30)).isoformat(),
                 "duration_s": 1800,
-                "recording": str(clip),
+                "recording": str(recording),
             }
         )
+
+
+# An ffmpeg that writes the game's banner as the frame asked for, once `gate` exists when one is named.
+def _ffmpeg_shim(fake, tmp_path, monkeypatch, game="the-technomancer", gate=None):
+    shims = tmp_path / "bin"
+    shims.mkdir()
+    ffmpeg = shims / "ffmpeg"
+    wait = f'while [ ! -e "{gate}" ]; do sleep 0.02; done\n' if gate else ""
+    ffmpeg.write_text(f'#!/bin/sh\nfor out; do :; done\n{wait}exec cp "{fake.game(game)["media"]["banner"]}" "$out"\n')
+    ffmpeg.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{shims}:{os.environ['PATH']}")
 
 
 @switch2
@@ -954,7 +970,63 @@ def test_a_thousand_card_switch2_page_opens_within_its_budget(look, fake, tmp_pa
     assert len(asked) <= len(descendants(page, picture)) <= in_sight, "only the cards in sight are built"
 
 
-@switch2
+@pytest.mark.parametrize("look", ["ps5"], indirect=True)
+def test_a_thousand_card_ps5_gallery_opens_and_moves_on_a_cold_cache_within_its_budget(look, fake, tmp_path, monkeypatch, speed_limit):
+    import time
+
+    _record_a_thousand_sessions(fake, tmp_path, cold=50)
+    _ffmpeg_shim(fake, tmp_path, monkeypatch)
+    look.home()
+    trace = FocusTrace(look.window)
+    begun = time.perf_counter()
+    page = look.open("pages/MediaGalleryPage.qml")
+    grid = page.findChild(QObject, "galleryGrid")
+    columns = grid.property("columns")
+    until(lambda: grid.property("count") > 1000, "the recordings are listed")
+    until(lambda: len([i for i in descendants(page, "galleryPicture") if i.property("progress") == 1]) >= columns, "the first cards show their pictures")
+    opened = time.perf_counter() - begun
+    rows = 12
+    look.press(Qt.Key.Key_Down, rows)
+    look.press(Qt.Key.Key_Right)
+    assert grid.property("index") == rows * columns + 1
+    settle(look.window)
+    took = time.perf_counter() - begun
+    assert took < speed_limit(0.6, 4), f"the gallery took {opened:.2f} s to show its first pictures and {took:.2f} s to move {rows} rows down"
+
+    def ringed():
+        cards = []
+        for picture in descendants(page, "galleryPicture"):
+            card = picture
+            while card.property("row") is None:
+                card = card.parentItem()
+            if card.property("focused"):
+                cards.append(read(card, "row")["key"])
+        return cards
+
+    until(lambda: ringed() == [read(page, "current")["key"]], "the card under the cursor is built and ringed once the scroll rests")
+    # The rows the view touches, the one it builds past each edge, and the card it keeps as its current one.
+    in_sight = (int(grid.property("height") // grid.property("pitchY")) + 3) * columns + 1
+    assert len(descendants(page, "galleryPicture")) <= in_sight, "only the cards in sight are built"
+    look.press(Qt.Key.Key_E, 2)
+    assert page.property("tab") == 2 and grid.property("index") == 0
+    look.press(Qt.Key.Key_Down, 20)
+    until(lambda: ringed() == [read(page, "current")["key"]], "a tab's deep card is built and ringed")
+    look.press(Qt.Key.Key_Left)
+    assert page.property("zone") == "rail"
+    look.press(Qt.Key.Key_Right)
+    look.press(Qt.Key.Key_BracketLeft, 30)
+    look.press(Qt.Key.Key_Up)
+    assert page.property("zone") == "tabs"
+    look.press(Qt.Key.Key_Down)
+    until(lambda: ringed() == [read(page, "current")["key"]] and grid.property("index") == 0, "back on the first card")
+    settle(look.window)
+    frames = [focus for focus, _ in trace.stop().frames]
+    shown = next(i for i, focus in enumerate(frames) if "mediaGalleryPage" in focus)
+    assert all("homePage" in focus for focus in frames[:shown]), "the focus leaves home for the gallery alone"
+    assert [focus for focus in frames[shown:] if "mediaGalleryPage" not in focus] == [], "and stays in it through every move"
+
+
+@stacked
 def test_a_thumbnail_landing_on_a_thousand_card_album_repaints_its_card_within_its_budget(look, fake, tmp_path, monkeypatch, speed_limit):
     import hashlib
     import time
@@ -975,13 +1047,7 @@ def test_a_thumbnail_landing_on_a_thousand_card_album_repaints_its_card_within_i
     )
     # The shim holds its frame until the gate opens, so it lands on a page already showing its cards.
     gate = tmp_path / "gate"
-    shims = tmp_path / "bin"
-    shims.mkdir()
-    ffmpeg = shims / "ffmpeg"
-    banner = fake.game(game)["media"]["banner"]
-    ffmpeg.write_text(f'#!/bin/sh\nfor out; do :; done\nwhile [ ! -e "{gate}" ]; do sleep 0.02; done\nexec cp "{banner}" "$out"\n')
-    ffmpeg.chmod(0o755)
-    monkeypatch.setenv("PATH", f"{shims}:{os.environ['PATH']}")
+    _ffmpeg_shim(fake, tmp_path, monkeypatch, game, gate)
     took = []
     extracted = media.RecordingsList._extracted
 
@@ -992,20 +1058,32 @@ def test_a_thumbnail_landing_on_a_thousand_card_album_repaints_its_card_within_i
 
     monkeypatch.setattr(media.RecordingsList, "_extracted", timed)
 
-    page = look.open("pages/AlbumPage.qml")
-    grid = page.findChild(QObject, "albumGrid")
+    source, grid, picture = {
+        "switch2": ("pages/AlbumPage.qml", "albumGrid", "albumPicture"),
+        "ps5": ("pages/MediaGalleryPage.qml", "galleryGrid", "galleryPicture"),
+    }[look.name]
+    page = look.open(source)
+    grid = page.findChild(QObject, grid)
     at = until(lambda: next((i for i, r in enumerate(read(page, "shown")) if r.get("session") == session), None), "the cold recording is listed")
     grid.setProperty("index", at)
     until(lambda: read(page, "current")["session"] == session)
-    settle(look.window)
-    cards = {shiboken6.getCppPointer(c)[0] for c in descendants(page, "albumPicture")}
+    view = next(v for v in grid.findChildren(QQuickItem) if v.inherits("QQuickGridView"))
+
+    # Longer than a scroll's ease: two frames can swap within one tick of it.
+    def still():
+        y = view.property("contentY")
+        pump(300)
+        return view.property("contentY") == y
+
+    until(still, "the grid comes to rest on the cold card")
+    cards = {shiboken6.getCppPointer(c)[0] for c in descendants(page, picture)}
     resent = record(look.api.screens.media.rowsChanged)
     frame = QUrl.fromLocalFile(os.path.join(media._cache_dir(), hashlib.sha1(str(cold).encode()).hexdigest(), f"{media.THUMB:02d}.jpg")).toString()
-    assert frame not in {c.property("source").toString() for c in descendants(page, "albumPicture")}
+    assert frame not in {c.property("source").toString() for c in descendants(page, picture)}
     gate.touch()
-    until(lambda: frame in {c.property("source").toString() for c in descendants(page, "albumPicture")}, "the cold card shows its frame")
+    until(lambda: frame in {c.property("source").toString() for c in descendants(page, picture)}, "the cold card shows its frame")
     assert resent == [], "the rows were not sent again"
-    assert {shiboken6.getCppPointer(c)[0] for c in descendants(page, "albumPicture")} == cards, "no card was rebuilt"
+    assert {shiboken6.getCppPointer(c)[0] for c in descendants(page, picture)} == cards, "no card was rebuilt"
     assert grid.property("index") == at
     assert took[0] < speed_limit(0.008, 0.025), f"a thumbnail landing took {took[0] * 1000:.0f} ms on the GUI thread"
 
