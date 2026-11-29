@@ -197,6 +197,7 @@ def test_a_lost_display_stops_the_paused_game_and_ends_the_launcher_with_0(games
     keys = f"Ready Expect:{ident} Return"
     with open(tmp_path / "ui.log", "w") as log:
         ui = subprocess.Popen([str(LAUNCHER), "--windowed", "--no-gamepad", "--key-delay", "0", "--keys", keys], env=env, stderr=log)
+
     def game_started():
         lines = map(json.loads, user_systemd.read_text().splitlines()) if user_systemd.exists() else []
         return next((e for e in lines if e["unit"].startswith("universe-game-") and e.get("pid")), None)
