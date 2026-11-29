@@ -863,20 +863,20 @@ impl Core {
         let budget: u64 = 60 + self.hook_modules(r, "session-end").await.iter().map(|m| m.timeout().as_secs()).sum::<u64>();
         let mut env = passthrough_env();
         env.extend(plan.env.clone());
-        let log_dir = paths::session_log_dir(&current.id, &current.session_id);
-        if r.effective.debug_log && log_dir.is_dir() {
-            let vars: String = env.iter().map(|(k, v)| format!("{k}={v}\n")).collect();
-            std::fs::write(log_dir.join("launch.txt"), format!("{}\n\n{vars}", plan.command_line()))?;
-        }
         // A --user unit inherits the manager's WAYLAND_DISPLAY, and libwayland falls back to wayland-0 without one: empty, it connects nowhere.
-        // The game's own gamescope takes any WAYLAND_DISPLAY, empty too, for a Wayland desktop to nest in; splash gives the game its empty one.
         let mut unset_env = vec![];
         if !env.contains_key("WAYLAND_DISPLAY") {
             if plan.gamescope {
+                // gamescope nests in a Wayland desktop on any WAYLAND_DISPLAY, empty too; splash empties the game's.
                 unset_env.push("WAYLAND_DISPLAY".to_string());
             } else {
                 env.insert("WAYLAND_DISPLAY".into(), String::new());
             }
+        }
+        let log_dir = paths::session_log_dir(&current.id, &current.session_id);
+        if r.effective.debug_log && log_dir.is_dir() {
+            let vars: String = env.iter().map(|(k, v)| format!("{k}={v}\n")).collect();
+            std::fs::write(log_dir.join("launch.txt"), format!("{}\n\n{vars}", plan.command_line()))?;
         }
         let spec = UnitSpec {
             name: current.unit.clone(),
