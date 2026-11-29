@@ -380,7 +380,8 @@ class CoreClient(QObject):
         try:
             self._call(self._core.stop, "")
         except UniverseError as e:
-            log.warning("stop: %s", e.message)
+            if e.kind != "NotFound":
+                log.warning("stop: %s", e.message)
 
     @Slot()
     def focusSession(self):

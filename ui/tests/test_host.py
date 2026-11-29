@@ -176,9 +176,9 @@ def test_a_lost_display_stops_the_paused_game_and_ends_the_launcher_with_0(games
 
     if not shutil.which("Xvfb"):
         pytest.skip("needs Xvfb")
-    started, done = tmp_path / "game.pid", tmp_path / "done"
+    done = tmp_path / "done"
     game = tmp_path / "game.sh"
-    game.write_text(f"#!/bin/sh\necho $$ > {started}\nexec sleep 600\n")
+    game.write_text("#!/bin/sh\nexec sleep 600\n")
     game.chmod(0o755)
     bus = os.environ["DBUS_SESSION_BUS_ADDRESS"]
     env = {**gamescope.env, "DBUS_SESSION_BUS_ADDRESS": bus, "QT_QPA_PLATFORM": "xcb", host.DONE_ENV: str(done)}
@@ -193,15 +193,18 @@ def test_a_lost_display_stops_the_paused_game_and_ends_the_launcher_with_0(games
     keys = f"Ready Expect:{ident} Return"
     with open(tmp_path / "ui.log", "w") as log:
         ui = subprocess.Popen([str(LAUNCHER), "--windowed", "--no-gamepad", "--key-delay", "0", "--keys", keys], env=env, stderr=log)
+    def game_started():
+        lines = map(json.loads, user_systemd.read_text().splitlines()) if user_systemd.exists() else []
+        return next((e for e in lines if e["unit"].startswith("universe-game-") and e.get("pid")), None)
+
     pid = None
     try:
         try:
             deadline = time.monotonic() + 20
-            while not started.exists() and ui.poll() is None and time.monotonic() < deadline:
+            while (started := game_started()) is None and ui.poll() is None and time.monotonic() < deadline:
                 time.sleep(0.02)
-            assert started.exists(), "the game runs: " + (tmp_path / "ui.log").read_text()
-            pid = int(started.read_text())
-            unit = next(e["unit"] for e in map(json.loads, user_systemd.read_text().splitlines()) if e["unit"].startswith("universe-game-"))
+            assert started, "the game runs: " + (tmp_path / "ui.log").read_text()
+            unit, pid = started["unit"], started["pid"]
             manager = dbus.bus.BusConnection(bus).get_object("org.freedesktop.systemd1", "/org/freedesktop/systemd1")
             manager.FreezeUnit(unit, dbus_interface="org.freedesktop.systemd1.Manager")
         finally:

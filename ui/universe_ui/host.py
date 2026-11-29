@@ -531,8 +531,9 @@ def run(argv=None):
     if not args.fake and not args.overlay:
         client.adoptScope()
 
+    # The core, not the client's last poll: a game started since has a session the client has not seen yet.
     def stop_the_game():
-        if client.currentSession and not args.overlay:
+        if not args.overlay:
             client.stopNow()
 
     before_leaving_with_the_display(stop_the_game)
