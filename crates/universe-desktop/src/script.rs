@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use adw::prelude::*;
-use gtk::{gdk, gio, glib};
+use gtk::{gdk, gio, glib, gsk};
 
 // An AdwDialog presented during one frame is drawn from the next.
 const SETTLE_FRAMES: u32 = 2;
@@ -15,6 +15,7 @@ const LOADING_TIMEOUT: Duration = Duration::from_secs(10);
 #[derive(Debug, Clone, PartialEq)]
 pub enum Step {
     Wait(Duration),
+    Churn,
     Shot(PathBuf),
     Action(String),
     Size(i32, i32),
@@ -45,6 +46,7 @@ fn step(word: &str) -> Option<Step> {
     let (kind, arg) = word.split_once(':')?;
     match kind {
         "wait" => arg.parse().ok().map(|ms| Step::Wait(Duration::from_millis(ms))),
+        "churn" => (arg == "paint").then_some(Step::Churn),
         "shot" => Some(Step::Shot(arg.into())),
         "action" => Some(Step::Action(arg.replace('~', " "))),
         "size" => arg.split_once('x').and_then(|(w, h)| Some(Step::Size(w.parse().ok()?, h.parse().ok()?))),
@@ -85,6 +87,19 @@ pub async fn run(window: gtk::Window, steps: Vec<Step>) {
 async fn run_step(window: &gtk::Window, step: Step) -> Result<(), String> {
     match step {
         Step::Wait(d) => glib::timeout_future(d).await,
+        Step::Churn => {
+            let clock = window.surface().ok_or("the window has no surface")?.frame_clock();
+            let window = window.downgrade();
+            clock.connect_closure(
+                "after-paint",
+                true,
+                glib::closure_local!(move |_: gdk::FrameClock| {
+                    if let Some(window) = window.upgrade() {
+                        window.queue_draw();
+                    }
+                }),
+            );
+        }
         Step::Size(w, h) => window.set_default_size(w, h),
         Step::Action(detailed) => {
             drawn(window).await?;
@@ -94,13 +109,19 @@ async fn run_step(window: &gtk::Window, step: Step) -> Result<(), String> {
             }
         }
         Step::Button(action) => {
-            let button = until(|| loading(window.upcast_ref()).is_none().then(|| button(window, &action, None)).flatten())
-                .await
-                .ok_or_else(|| format!("no visible button for {action}"))?;
-            drawn(window).await?;
-            if !button.is_sensitive() {
-                return Err(format!("button for {action} is disabled"));
-            }
+            let started = std::time::Instant::now();
+            let button = loop {
+                until(|| loading(window.upcast_ref()).is_none().then(|| button(window, &action, None)).flatten())
+                    .await
+                    .ok_or_else(|| format!("no visible button for {action}"))?;
+                drawn(window).await?;
+                // A page rebuilt while the frames drew replaced its rows: the button found before sits outside the window, disabled.
+                match button(window, &action, None) {
+                    Some(found) if found.is_sensitive() => break found,
+                    Some(_) if started.elapsed() >= LOADING_TIMEOUT => return Err(format!("button for {action} is disabled")),
+                    _ => {}
+                }
+            };
             button.emit_clicked();
         }
         Step::Has(detailed) => {
@@ -211,7 +232,7 @@ async fn run_step(window: &gtk::Window, step: Step) -> Result<(), String> {
         Step::Shot(path) => {
             loaded(window).await?;
             drawn(window).await?;
-            shot(window, &path).map_err(|e| format!("shot {}: {e}", path.display()))?;
+            shot(window, &path).await.map_err(|e| format!("shot {}: {e}", path.display()))?;
             println!("shot: {}", path.display());
         }
         Step::Unreadable(word) => return Err(format!("no step reads {word:?}")),
@@ -323,12 +344,35 @@ fn activate(root: &gtk::Widget, name: &str, target: Option<&glib::Variant>) -> b
     false
 }
 
-fn shot(widget: &impl IsA<gtk::Widget>, path: &Path) -> Result<(), String> {
+/// The window's render node as its frame clock has just painted it: a draw queued after a paint drops the node GTK keeps
+/// for the widget, and a paintable made then holds nothing.
+async fn painted(widget: &gtk::Widget) -> Result<gsk::RenderNode, String> {
+    let clock = widget.native().and_then(|n| n.surface()).map(|s| s.frame_clock()).ok_or("the window has no frame clock")?;
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    let tx = std::cell::Cell::new(Some(tx));
+    let window = widget.clone();
+    let handler = clock.connect_after_paint(move |_| {
+        let paintable = gtk::WidgetPaintable::new(Some(&window));
+        let snapshot = gtk::Snapshot::new();
+        paintable.snapshot(&snapshot, f64::from(window.width()), f64::from(window.height()));
+        match snapshot.to_node() {
+            Some(node) => {
+                if let Some(tx) = tx.take() {
+                    let _ = tx.send(node);
+                }
+            }
+            None => window.queue_draw(),
+        }
+    });
+    widget.queue_draw();
+    let node = glib::future_with_timeout(FRAME_TIMEOUT, rx).await;
+    clock.disconnect(handler);
+    node.map_err(|_| format!("nothing was drawn in {} s", FRAME_TIMEOUT.as_secs()))?.map_err(|_| "the window drew nothing".to_string())
+}
+
+async fn shot(widget: &impl IsA<gtk::Widget>, path: &Path) -> Result<(), String> {
     let widget = widget.as_ref();
-    let paintable = gtk::WidgetPaintable::new(Some(widget));
-    let snapshot = gtk::Snapshot::new();
-    paintable.snapshot(&snapshot, f64::from(widget.width()), f64::from(widget.height()));
-    let node = snapshot.to_node().ok_or("nothing was drawn")?;
+    let node = painted(widget).await?;
     let renderer = widget.native().and_then(|n| n.renderer()).ok_or("the window has no renderer")?;
     let texture: gdk::Texture = renderer.render_texture(node, None);
     if let Some(dir) = path.parent() {

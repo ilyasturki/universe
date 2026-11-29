@@ -1756,7 +1756,7 @@ What cost time:
 `just desktop` runs it against `.dev/`. `just desktop-shot DIR [steps…]` runs it in a headless
 weston and saves shots: `size:WxH`, `wait:MS`, `action:NAME[::TARGET]` (`~` for a space, looked up
 on the widgets on screen, so a page's own group answers: `win.open-game::<id>` opens a game's page,
-`app.preferences-page::stores` a Preferences page, `app.system-check` a dialog) and `shot:NAME.png`, with
+`app.preferences-page::stores` a Preferences page, `app.system-check` a dialog) and `shot:NAME.png` (a frame painted for it), with
 `GDK_DISABLE=offload,dmabuf` so a playing video is part of the window's render node. Steps that wait
 up to 10 s: `button:ACTION` clicks the button on screen that runs ACTION and fails when it is disabled,
 `has:ACTION[::TARGET]` only checks that one is there and enabled, `view:NAME` waits for a stack page by
@@ -1764,7 +1764,8 @@ name (`failed`, `library`, `store`), `dialog:RESPONSE` for an alert whose defaul
 `toast:close` for a toast, which it closes, `said:FILE` for a toast that says FILE's text and shows it
 whole, `answer:RESPONSE` for an alert offering RESPONSE, which it answers; `lacks:ACTION` checks once that no enabled button runs
 ACTION; `copy:FROM:TO` renames a copy of FROM into place, `move:FROM:TO` renames FROM, and
-`feed:FROM:TO` writes FROM's bytes through TO, a FIFO's waiting reader included. A start still
+`feed:FROM:TO` writes FROM's bytes through TO, a FIFO's waiting reader included; `churn:paint` queues a draw on
+the window after every frame it paints, so each shot has to come out of a window that never rests. A start still
 running after 30 s (`UNIVERSE_DESKTOP_LOADING_LIMIT_S`) fails, so **Try Again** can start another:
 the core opens and the library is read on blocking threads, so a read that never returns holds none
 of the core's workers, and once the core is open a Try Again goes on from the stage that stalled.

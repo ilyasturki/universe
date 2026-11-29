@@ -28,7 +28,7 @@ its own words, whole in a toast. A paused download's row deletes it after
 asking, its folder to the trash and the store's record with it, unless a library
 game stands for it. A store game installed again elsewhere through the CLI plays
 from there. Each run is a script of steps (button:, has:, lacks:, view:, dialog:,
-answer:, toast:, said:, copy:, feed:, move:, action:, shot:; docs/frontends.md
+answer:, toast:, said:, copy:, feed:, move:, action:, churn:, shot:; docs/frontends.md
 has them).
 
 Fails when weston or the app does not start, a script step fails (an action
@@ -251,7 +251,7 @@ same="$(cd "$out" && sha256sum "${shots[@]/%/.png}" | sort | uniq -w 64 -D | cut
 [ -z "$same" ] || fail "the same picture twice, a step showed nothing new: ${same//$'\n'/ }"
 
 timeout -k 5 "$limit" env -u DISPLAY WAYLAND_DISPLAY="$socket" GDK_BACKEND=wayland GDK_DISABLE=offload,dmabuf \
-    UNIVERSE_DESKTOP_SCRIPT="action:win.view::all shot:$out/service.png action:win.view::media shot:$out/service-media.png action:win.view::store shot:$out/service-store.png" "$app" --gapplication-service >"$out/service.log" 2>&1 &
+    UNIVERSE_DESKTOP_SCRIPT="churn:paint action:win.view::all shot:$out/service.png action:win.view::media shot:$out/service-media.png action:win.view::store shot:$out/service-store.png" "$app" --gapplication-service >"$out/service.log" 2>&1 &
 apps+=($!)
 gdbus wait --session --timeout 10 "$name" || fail "the service took no bus name in 10 s ($out/service.log)"
 found="$(gdbus call --session --timeout 10 --dest "$name" --object-path "$path/SearchProvider" \
