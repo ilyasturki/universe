@@ -866,11 +866,11 @@ impl Core {
         // A --user unit inherits the manager's WAYLAND_DISPLAY, and libwayland falls back to wayland-0 without one: empty, it connects nowhere.
         let mut unset_env = vec![];
         if !env.contains_key("WAYLAND_DISPLAY") {
-            if plan.gamescope {
-                // gamescope nests in a Wayland desktop on any WAYLAND_DISPLAY, empty too; splash empties the game's.
-                unset_env.push("WAYLAND_DISPLAY".to_string());
-            } else {
+            // gamescope nests in a Wayland desktop on any WAYLAND_DISPLAY, empty too; splash empties the game's.
+            if crate::nest::inside() && !plan.gamescope {
                 env.insert("WAYLAND_DISPLAY".into(), String::new());
+            } else {
+                unset_env.push("WAYLAND_DISPLAY".to_string());
             }
         }
         let log_dir = paths::session_log_dir(&current.id, &current.session_id);
