@@ -50,21 +50,6 @@ def add_pads(left, right, rng):
                 right[i] += level * (center + 0.28 * sin(right_step * i + right_phase))
 
 
-def add_air(channel, rng):
-    noise = rng.randbytes(FRAMES)
-    low_step = 1 - math.exp(-math.tau * 580 / RATE)
-    high_step = 1 - math.exp(-math.tau * 2250 / RATE)
-    low = high = 128.0
-    # Warm the filters with the end of this same noise so the loop has no reset transient.
-    for sample in noise[-4096:]:
-        low += low_step * (sample - low)
-        high += high_step * (sample - high)
-    for i, sample in enumerate(noise):
-        low += low_step * (sample - low)
-        high += high_step * (sample - high)
-        channel[i] += (high - low) * (0.026 / 128)
-
-
 def add_bells(left, right):
     delay = round(0.31 * RATE)
     for start, hz, gain, pan in BELLS:
@@ -91,7 +76,5 @@ def music():
     left = array("f", [0.0]) * FRAMES
     right = array("f", [0.0]) * FRAMES
     add_pads(left, right, rng)
-    add_air(left, rng)
-    add_air(right, rng)
     add_bells(left, right)
     return left, right
