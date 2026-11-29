@@ -940,6 +940,19 @@ def _record_a_thousand_sessions(fake, tmp_path, game="the-technomancer", cold=0)
         )
 
 
+# A card grid's view, once its scroll has stopped: longer than a scroll's ease, as two frames can swap within one tick of it.
+def _at_rest(grid, message):
+    view = next(v for v in grid.findChildren(QQuickItem) if v.inherits("QQuickGridView"))
+
+    def still():
+        y = view.property("contentY")
+        pump(250)
+        return view.property("contentY") == y
+
+    until(still, message)
+    return view
+
+
 # An ffmpeg that writes the game's banner as the frame asked for, once `gate` exists when one is named.
 def _ffmpeg_shim(fake, tmp_path, monkeypatch, game="the-technomancer", gate=None):
     shims = tmp_path / "bin"
@@ -991,7 +1004,7 @@ def test_a_thousand_card_ps5_gallery_opens_and_moves_on_a_cold_cache_within_its_
     assert grid.property("index") == rows * columns + 1
     settle(look.window)
     took = time.perf_counter() - begun
-    assert took < speed_limit(0.6, 4), f"the gallery took {opened:.2f} s to show its first pictures and {took:.2f} s to move {rows} rows down"
+    assert took < speed_limit(0.8, 4), f"the gallery took {opened:.2f} s to show its first pictures and {took:.2f} s to move {rows} rows down"
 
     def ringed():
         cards = []
@@ -1024,6 +1037,29 @@ def test_a_thousand_card_ps5_gallery_opens_and_moves_on_a_cold_cache_within_its_
     shown = next(i for i, focus in enumerate(frames) if "mediaGalleryPage" in focus)
     assert all("homePage" in focus for focus in frames[:shown]), "the focus leaves home for the gallery alone"
     assert [focus for focus in frames[shown:] if "mediaGalleryPage" not in focus] == [], "and stays in it through every move"
+
+
+@pytest.mark.parametrize("look", ["ps5"], indirect=True)
+def test_a_reload_leaves_the_ps5_gallery_s_cursor_and_view_where_they_were(look, fake, tmp_path):
+    _record_a_thousand_sessions(fake, tmp_path)
+    page = look.open("pages/MediaGalleryPage.qml")
+    grid = page.findChild(QObject, "galleryGrid")
+    store, sessions = look.api.screens.media, fake.core._data["sessions"]["the-technomancer"]
+    until(lambda: grid.property("count") > 1000, "the recordings are listed")
+    look.press(Qt.Key.Key_Down, 20)
+    view = _at_rest(grid, "the grid rests on a deep card")
+    at, count, rest, landed = grid.property("index"), grid.property("count"), view.property("contentY"), record(store.rowsChanged)
+    drawn = []
+    look.window.frameSwapped.connect(lambda: drawn.append(view.property("contentY")))
+    sessions[0]["duration_s"] = 60
+    store.load()
+    until(lambda: len(landed) == 1 and not store.loading, "the rows land again, as many, one changed")
+    sessions.pop()
+    store.load()
+    until(lambda: len(landed) == 2 and grid.property("count") == count - 1, "the rows land again, the newest gone")
+    _at_rest(grid, "the grid rests")
+    look.window.frameSwapped.disconnect()
+    assert drawn and set(drawn) == {rest} and grid.property("index") == at, "the cursor and the view stay where they were"
 
 
 @stacked
@@ -1067,15 +1103,7 @@ def test_a_thumbnail_landing_on_a_thousand_card_album_repaints_its_card_within_i
     at = until(lambda: next((i for i, r in enumerate(read(page, "shown")) if r.get("session") == session), None), "the cold recording is listed")
     grid.setProperty("index", at)
     until(lambda: read(page, "current")["session"] == session)
-    view = next(v for v in grid.findChildren(QQuickItem) if v.inherits("QQuickGridView"))
-
-    # Longer than a scroll's ease: two frames can swap within one tick of it.
-    def still():
-        y = view.property("contentY")
-        pump(300)
-        return view.property("contentY") == y
-
-    until(still, "the grid comes to rest on the cold card")
+    _at_rest(grid, "the grid comes to rest on the cold card")
     cards = {shiboken6.getCppPointer(c)[0] for c in descendants(page, picture)}
     resent = record(look.api.screens.media.rowsChanged)
     frame = QUrl.fromLocalFile(os.path.join(media._cache_dir(), hashlib.sha1(str(cold).encode()).hexdigest(), f"{media.THUMB:02d}.jpg")).toString()

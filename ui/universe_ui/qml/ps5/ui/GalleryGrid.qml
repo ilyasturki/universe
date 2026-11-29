@@ -54,6 +54,19 @@ FocusScope {
         Theme.reveal(view, top, top + cellHeight + room, view.height);
     }
 
+    // A view handed a new model goes back to its top: this one stays where it was, or where it was easing to.
+    function place() {
+        var y = scrollMove.running ? scrollEase.targetValue : view.contentY;
+        view.model = model;
+        scrollEase.enabled = false;
+        view.contentY = y;
+        scrollEase.enabled = true;
+        scrollToCurrent();
+    }
+
+    onModelChanged: place()
+    Component.onCompleted: view.model = model
+
     onCountChanged: {
         if (index >= count)
             index = Math.max(0, count - 1);
@@ -123,18 +136,21 @@ FocusScope {
             height: grid.height
             cellWidth: grid.cellWidth + grid.gapX
             cellHeight: grid.pitchY
-            bottomMargin: grid.room
+            // The room below the last row, in the content the scrollbar spans.
+            footer: Item {
+                height: grid.room
+            }
             displayMarginBeginning: grid.room
             cacheBuffer: 0
             interactive: false
             keyNavigationEnabled: false
             highlightFollowsCurrentItem: false
             currentIndex: -1
-            model: grid.model
 
             Behavior on contentY {
                 id: scrollEase
                 NumberAnimation {
+                    id: scrollMove
                     duration: Theme.durScroll
                     easing.type: Easing.OutCubic
                 }
