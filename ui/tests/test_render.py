@@ -1039,23 +1039,30 @@ def test_a_thousand_card_ps5_gallery_opens_and_moves_on_a_cold_cache_within_its_
     assert [focus for focus in frames[shown:] if "mediaGalleryPage" not in focus] == [], "and stays in it through every move"
 
 
-@pytest.mark.parametrize("look", ["ps5"], indirect=True)
-def test_a_reload_leaves_the_ps5_gallery_s_cursor_and_view_where_they_were(look, fake, tmp_path):
+@pytest.mark.parametrize(
+    ("look", "source", "grid"),
+    [("ps5", "pages/MediaGalleryPage.qml", "galleryGrid"), ("switch2", "pages/AlbumPage.qml", "albumGrid"), ("switch2", "pages/NewsPage.qml", "newsGrid")],
+    indirect=["look"],
+    ids=["ps5-gallery", "switch2-album", "switch2-journal"],
+)
+def test_a_reload_leaves_a_card_grid_s_cursor_and_view_where_they_were(look, fake, tmp_path, source, grid):
     _record_a_thousand_sessions(fake, tmp_path)
-    page = look.open("pages/MediaGalleryPage.qml")
-    grid = page.findChild(QObject, "galleryGrid")
-    store, sessions = look.api.screens.media, fake.core._data["sessions"]["the-technomancer"]
-    until(lambda: grid.property("count") > 1000, "the recordings are listed")
+    page = look.open(source)
+    grid = page.findChild(QObject, grid)
+    store, sessions = page.property("store"), fake.core._data["sessions"]["the-technomancer"]
+    # The journal reads every game's sessions; the media timeline has no other read.
+    reload = store.loadAll if source.endswith("NewsPage.qml") else store.load
+    until(lambda: grid.property("count") > 1000, "the sessions are listed")
     look.press(Qt.Key.Key_Down, 20)
     view = _at_rest(grid, "the grid rests on a deep card")
     at, count, rest, landed = grid.property("index"), grid.property("count"), view.property("contentY"), record(store.rowsChanged)
     drawn = []
     look.window.frameSwapped.connect(lambda: drawn.append(view.property("contentY")))
     sessions[0]["duration_s"] = 60
-    store.load()
+    reload()
     until(lambda: len(landed) == 1 and not store.loading, "the rows land again, as many, one changed")
     sessions.pop()
-    store.load()
+    reload()
     until(lambda: len(landed) == 2 and grid.property("count") == count - 1, "the rows land again, the newest gone")
     _at_rest(grid, "the grid rests")
     look.window.frameSwapped.disconnect()

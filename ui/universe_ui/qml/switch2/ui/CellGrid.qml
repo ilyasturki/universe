@@ -45,6 +45,19 @@ FocusScope {
         Theme.reveal(view, top, top + cellHeight, view.height);
     }
 
+    // A view handed a new model goes back to its top: this one stays where it was, or where it was easing to.
+    function place() {
+        var y = scrollMove.running ? scrollEase.targetValue : view.contentY;
+        view.model = model;
+        scrollEase.enabled = false;
+        view.contentY = y;
+        scrollEase.enabled = true;
+        scrollToCurrent();
+    }
+
+    onModelChanged: place()
+    Component.onCompleted: view.model = model
+
     onCountChanged: {
         if (index >= count)
             index = Math.max(0, count - 1);
@@ -106,11 +119,12 @@ FocusScope {
             keyNavigationEnabled: false
             highlightFollowsCurrentItem: false
             currentIndex: -1
-            model: grid.model
 
             Behavior on contentY {
                 id: scrollEase
-                Ease {}
+                Ease {
+                    id: scrollMove
+                }
             }
 
             delegate: Loader {
