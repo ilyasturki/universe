@@ -1,8 +1,10 @@
+import contextlib
 import copy
 import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import threading
@@ -168,23 +170,53 @@ def test_a_gamescope_that_shows_nothing_is_stopped(gamescope, monkeypatch):
     assert host.run_session(gamescope.command, [], ready_s=0.1) == 1
 
 
-def test_a_lost_display_ends_the_launcher_at_once(gamescope, tmp_path):
+@pytest.mark.slow
+def test_a_lost_display_stops_the_paused_game_and_ends_the_launcher_with_0(gamescope, user_systemd, tmp_path):
+    import dbus
+
     if not shutil.which("Xvfb"):
         pytest.skip("needs Xvfb")
+    started, done = tmp_path / "game.pid", tmp_path / "done"
+    game = tmp_path / "game.sh"
+    game.write_text(f"#!/bin/sh\necho $$ > {started}\nexec sleep 600\n")
+    game.chmod(0o755)
+    bus = os.environ["DBUS_SESSION_BUS_ADDRESS"]
+    env = {**gamescope.env, "DBUS_SESSION_BUS_ADDRESS": bus, "QT_QPA_PLATFORM": "xcb", host.DONE_ENV: str(done)}
+    added = subprocess.run([os.environ["UNIVERSE_BIN"], "--json", "add", "--runner", "linux", str(game)], env=env, check=True, capture_output=True, text=True)
+    ident = json.loads(added.stdout)["result"]["id"]
+    Path(env["UNIVERSE_STATE_HOME"]).mkdir(exist_ok=True)
+    Path(env["UNIVERSE_STATE_HOME"], "onboarded").touch()
+    Path(env["UNIVERSE_CONFIG_HOME"]).mkdir(exist_ok=True)
+    Path(env["UNIVERSE_CONFIG_HOME"], "config.toml").write_text("schema = 2\n[launch]\ngamescope = false\n")
     server = subprocess.Popen(["Xvfb", "-displayfd", "1", "-nolisten", "tcp"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-    display = ":" + server.stdout.readline().decode().strip()
-    env = {**gamescope.env, "DISPLAY": display, "QT_QPA_PLATFORM": "xcb"}
-    up = tmp_path / "up.png"
-    ui = subprocess.Popen([str(LAUNCHER), "--windowed", "--no-gamepad", "--key-delay", "0", "--keys", f"Shot:{up}"], env=env, stderr=subprocess.DEVNULL)
+    env["DISPLAY"] = ":" + server.stdout.readline().decode().strip()
+    keys = f"Ready Expect:{ident} Return"
+    with open(tmp_path / "ui.log", "w") as log:
+        ui = subprocess.Popen([str(LAUNCHER), "--windowed", "--no-gamepad", "--key-delay", "0", "--keys", keys], env=env, stderr=log)
     try:
-        deadline = time.monotonic() + 10
-        while not up.exists() and ui.poll() is None and time.monotonic() < deadline:
+        deadline = time.monotonic() + 20
+        while not started.exists() and ui.poll() is None and time.monotonic() < deadline:
             time.sleep(0.02)
-        assert up.exists(), "the launcher came up on the display"
+        assert started.exists(), "the game runs: " + (tmp_path / "ui.log").read_text()
+        pid = int(started.read_text())
+        unit = next(e["unit"] for e in map(json.loads, user_systemd.read_text().splitlines()) if e["unit"].startswith("universe-game-"))
+        manager = dbus.bus.BusConnection(bus).get_object("org.freedesktop.systemd1", "/org/freedesktop/systemd1")
+        manager.FreezeUnit(unit, dbus_interface="org.freedesktop.systemd1.Manager")
     finally:
         server.kill()
         server.wait()
-    assert ui.wait(timeout=5) == 0, "out at once on the X error, with no destructors run"
+    try:
+        assert ui.wait(timeout=20) == 0, (tmp_path / "ui.log").read_text()
+    finally:
+        ui.kill()
+        with contextlib.suppress(ProcessLookupError):
+            os.kill(pid, signal.SIGKILL)
+    lines = map(json.loads, user_systemd.read_text().splitlines())
+    events = [{k: e[k] for k in ("frozen", "stop", "stop_post") if k in e} for e in lines if e["unit"] == unit]
+    assert [e["frozen"] for e in events if "frozen" in e] == [True, False], f"thawed on the way out: {events}"
+    assert "stop_post" in events[-1] and not any("stop" in e for e in events), f"stopped, not dropped as a frozen unit's stop: {events}"
+    assert not Path(f"/proc/{pid}").exists(), "the game is gone"
+    assert done.read_text() == "0", "the launcher says it left on purpose, with 0"
 
 
 WEDGE = """

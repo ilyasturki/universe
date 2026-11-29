@@ -8,6 +8,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 from typing import TYPE_CHECKING, NamedTuple, cast
@@ -27,6 +28,8 @@ READY_S = 30
 DEAD_NOTIFIER = "QSocketNotifier: Invalid socket"
 # Logged by the thread that frees a notifier it does not own, just before its fd closes.
 OFF_THREAD_NOTIFIER = "Socket notifiers cannot be enabled or disabled from another thread"
+# Logged by Qt's xcb plugin just before it exit(1)s.
+X_CONNECTION_BROKE = "The X11 connection broke"
 RESTARTS_ENV = "UNIVERSE_UI_RESTARTS"
 MAX_RESTARTS = 3
 # The core's nest::SESSION_ENV: the display manager started this gamescope, so quitting logs out.
@@ -171,6 +174,31 @@ def quit_on_signals(app, on_signal=None):
 
 
 _io_error_handlers = []
+_leaving = threading.Lock()
+_before_leaving = []
+
+
+def before_leaving_with_the_display(fn):
+    _before_leaving.append(fn)
+
+
+def leave_with_the_display():
+    """Out with 0 from whichever thread lost the display first, once `before_leaving_with_the_display`'s have run; the others wait for it."""
+    if not _leaving.acquire(blocking=False):
+        threading.Event().wait()
+    log = logging.getLogger("universe.host")
+    log.info("the X display went away: quitting")
+    # A session's gamescope that died is started again.
+    if not os.environ.get(SESSION_ENV):
+        mark_done(0)
+    for fn in _before_leaving:
+        try:
+            fn()
+        except Exception:
+            log.exception("on the way out")
+    with contextlib.suppress(OSError, ValueError):
+        sys.stderr.flush()
+    os._exit(0)
 
 
 def exit_with_the_display():
@@ -180,8 +208,7 @@ def exit_with_the_display():
         return
 
     def gone(display):
-        logging.getLogger("universe.host").info("the X display went away: quitting")
-        os._exit(0)
+        leave_with_the_display()
         return 0
 
     # Xlib's default exits from whichever thread hit the error, the render thread's included, racing Qt's own shutdown into a heap corruption.
@@ -210,6 +237,8 @@ def restart_when_wedged(argv):
                 relaunch(argv)
         elif OFF_THREAD_NOTIFIER in message:
             print_native_stack()
+        elif message.startswith(X_CONNECTION_BROKE):
+            leave_with_the_display()
 
     _message_handlers.append(handle)
     qInstallMessageHandler(handle)
@@ -501,6 +530,12 @@ def run(argv=None):
         return 0
     if not args.fake and not args.overlay:
         client.adoptScope()
+
+    def stop_the_game():
+        if client.currentSession and not args.overlay:
+            client.stopNow()
+
+    before_leaving_with_the_display(stop_the_game)
     api = Api(
         client,
         fullscreen=args.fullscreen,
@@ -589,8 +624,7 @@ def run(argv=None):
     shiboken6.delete(engine)
     if gamepad is not None:
         gamepad.stop()
-    if client.currentSession and not args.overlay:
-        client.stopNow("")
+    stop_the_game()
     api.shutdown()
     mark_done(rc)
     return rc

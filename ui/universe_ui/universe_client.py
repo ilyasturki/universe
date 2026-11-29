@@ -375,8 +375,12 @@ class CoreClient(QObject):
         if not self._guarded(False, self._core.cancel_launch):
             QTimer.singleShot(CALL_OFF_RETRY_MS, self, lambda: self._call_off(ident))
 
-    def stopNow(self, session_id):
-        self._guarded(None, self._core.stop, session_id)
+    # No error signal: called on the way out, from whichever thread lost the display too.
+    def stopNow(self):
+        try:
+            self._call(self._core.stop, "")
+        except UniverseError as e:
+            log.warning("stop: %s", e.message)
 
     @Slot()
     def focusSession(self):

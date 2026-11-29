@@ -1,5 +1,6 @@
 """The user's systemd as the launcher drives it, a python-dbusmock template: a game's transient unit runs, a stop SIGTERMs its
-process group, ExecStopPost closes the session, and every start and stop-post lands in the `log` parameter's JSON lines."""
+process group, a freeze SIGSTOPs it, ExecStopPost closes the session, and every start, freeze, thaw and stop-post lands in the
+`log` parameter's JSON lines."""
 
 import contextlib
 import ctypes
@@ -90,7 +91,7 @@ def StartTransientUnit(self, name, _mode, properties, _aux):
         self.AddObject(path, UNIT_IFACE, {"Id": name, "ActiveState": "active"}, [])
         mockobject.objects[path].AddProperties(SERVICE_IFACE, {"ControlGroup": ""})
         self.units[name] = path
-        self.running[name] = {"proc": proc, "post": _argv(props, "ExecStopPost"), "env": env, "stop": None}
+        self.running[name] = {"proc": proc, "post": _argv(props, "ExecStopPost"), "env": env, "stop": None, "frozen": False}
         later(POLL_MS, _watch, self, name)
     _write(self, {"unit": name, "argv": argv, "env": env, "cwd": cwd, "pid": pid})
     later(1, _job_done, self, job_id, job, name)
@@ -141,6 +142,11 @@ def StopUnit(self, name, _mode):
     if unit is None:
         raise _no_such_unit(name)
     job_id, job = _job(self)
+    # systemd 260: "Cannot stop frozen unit", and the job reports success.
+    if unit["frozen"]:
+        _write(self, {"unit": str(name), "stop": "dropped"})
+        later(1, _job_done, self, job_id, job, str(name))
+        return job
     unit["stop"] = (job_id, job)
     mockobject.objects[self.units[str(name)]].UpdateProperties(UNIT_IFACE, {"ActiveState": "deactivating"})
     with contextlib.suppress(ProcessLookupError):
@@ -148,11 +154,21 @@ def StopUnit(self, name, _mode):
     return job
 
 
-@dbus.service.method(MAIN_IFACE, in_signature="s", out_signature="")
-def FreezeUnit(self, _name):
-    pass
+def _freeze(mock, name, on):
+    unit = mock.running.get(str(name))
+    if unit is None:
+        raise _no_such_unit(name)
+    with contextlib.suppress(ProcessLookupError):
+        os.killpg(unit["proc"].pid, signal.SIGSTOP if on else signal.SIGCONT)
+    unit["frozen"] = on
+    _write(mock, {"unit": str(name), "frozen": on})
 
 
 @dbus.service.method(MAIN_IFACE, in_signature="s", out_signature="")
-def ThawUnit(self, _name):
-    pass
+def FreezeUnit(self, name):
+    _freeze(self, name, True)
+
+
+@dbus.service.method(MAIN_IFACE, in_signature="s", out_signature="")
+def ThawUnit(self, name):
+    _freeze(self, name, False)
