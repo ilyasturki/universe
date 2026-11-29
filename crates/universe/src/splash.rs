@@ -154,7 +154,13 @@ pub fn run(image: Option<&Path>, cmd: &[String]) -> i32 {
     if let Ok(s) = show(poster.as_ref()).inspect_err(|e| eprintln!("splash: no window: {e}")) {
         std::thread::spawn(move || serve(s));
     }
-    match Command::new(program).args(args).env_remove(DISPLAY_FILE_ENV).status() {
+    let mut game = Command::new(program);
+    game.args(args).env_remove(DISPLAY_FILE_ENV);
+    // gamescope sets WAYLAND_DISPLAY only under --expose-wayland, and libwayland falls back to the desktop's wayland-0 without one.
+    if std::env::var_os("WAYLAND_DISPLAY").is_none() {
+        game.env("WAYLAND_DISPLAY", "");
+    }
+    match game.status() {
         Ok(status) => status.code().unwrap_or_else(|| 128 + status.signal().unwrap_or(0)),
         Err(e) => {
             eprintln!("splash: {program}: {e}");
@@ -194,9 +200,16 @@ mod tests {
         std::env::set_var("DISPLAY", ":1023");
         std::env::set_var("GAMESCOPE_WAYLAND_DISPLAY", "gamescope-7");
         std::env::set_var(DISPLAY_FILE_ENV, &file);
-        let cmd = ["sh".to_string(), "-c".into(), format!("echo \"${{{DISPLAY_FILE_ENV}:-unset}}\" > {}", seen.display())];
+        std::env::remove_var("WAYLAND_DISPLAY");
+        // libwayland's own fallback for an unset WAYLAND_DISPLAY.
+        let cmd = ["sh".to_string(), "-c".into(), format!("echo \"${{{DISPLAY_FILE_ENV}:-unset}} ${{WAYLAND_DISPLAY-wayland-0}}.\" > {}", seen.display())];
         assert_eq!(run(None, &cmd), 0);
         assert_eq!(std::fs::read_to_string(&file).unwrap(), "DISPLAY=:1023\nGAMESCOPE_WAYLAND_DISPLAY=gamescope-7\n");
-        assert_eq!(std::fs::read_to_string(&seen).unwrap().trim(), "unset", "the game never sees it");
+        assert_eq!(std::fs::read_to_string(&seen).unwrap().trim(), "unset .", "the game never sees it, nor a Wayland display gamescope did not expose");
+        std::env::set_var("WAYLAND_DISPLAY", "gamescope-7");
+        let code = run(None, &cmd);
+        std::env::remove_var("WAYLAND_DISPLAY");
+        assert_eq!(code, 0);
+        assert_eq!(std::fs::read_to_string(&seen).unwrap().trim(), "unset gamescope-7.", "--expose-wayland's own display");
     }
 }

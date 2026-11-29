@@ -71,15 +71,20 @@ fn prop<T: TryFrom<OwnedVariant>>(props: &[(String, OwnedVariant)], name: &str) 
 }
 
 async fn run_game(conn: zbus::Connection, units: Shared, name: String, props: Vec<(String, OwnedVariant)>) {
-    let env: Vec<String> = prop(&props, "Environment").unwrap_or_default();
-    let env: Vec<(String, String)> = env.iter().filter_map(|kv| kv.split_once('=')).map(|(k, v)| (k.into(), v.into())).collect();
+    // The user manager's own environment, as GNOME imports it: the unit's Environment over it, its UnsetEnvironment out of it.
+    let mut env: BTreeMap<String, String> = BTreeMap::from([("WAYLAND_DISPLAY".to_string(), "wayland-0".to_string())]);
+    let set: Vec<String> = prop(&props, "Environment").unwrap_or_default();
+    env.extend(set.iter().filter_map(|kv| kv.split_once('=')).map(|(k, v)| (k.to_string(), v.to_string())));
+    for key in prop::<Vec<String>>(&props, "UnsetEnvironment").unwrap_or_default() {
+        env.remove(&key);
+    }
     let cwd: Option<String> = prop(&props, "WorkingDirectory");
     let exec = |key| prop::<Vec<(String, Vec<String>, bool)>>(&props, key).and_then(|e| e.into_iter().next()).map(|(_, argv, _)| argv);
     let argv = exec("ExecStart").unwrap();
     let mut cmd = tokio::process::Command::new(&argv[0]);
     cmd.args(&argv[1..])
         .env_clear()
-        .envs(env.iter().cloned())
+        .envs(&env)
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
@@ -113,7 +118,7 @@ async fn run_game(conn: zbus::Connection, units: Shared, name: String, props: Ve
         let out = tokio::process::Command::new(&post[0])
             .args(&post[1..])
             .env_clear()
-            .envs(env.iter().cloned())
+            .envs(&env)
             .env("EXIT_CODE", code)
             .env("EXIT_STATUS", why)
             .output()
@@ -403,7 +408,9 @@ fn hud_limit_and_filter_changed_in_game_last_the_session_and_leave_the_settings_
     // No mangoapp on PATH: its control queue is the machine's, read by every mangoapp the user runs.
     let mangohud = stub(&stubs, "mangohud", "exec \"$@\"");
     stub(&stubs, "journalctl", "exit 0");
-    let game = stub(root, "game.sh", &format!("exec {} 600", which("sleep").display()));
+    let wayland = root.join("wayland");
+    // libwayland's own fallback for an unset WAYLAND_DISPLAY.
+    let game = stub(root, "game.sh", &format!("echo \"${{WAYLAND_DISPLAY-wayland-0}}.\" > {}\nexec {} 600", wayland.display(), which("sleep").display()));
     let Some(gamescope) = Gamescope::start() else { return };
     let Some(bus) = testbus::Bus::start() else { return };
     for (var, sub) in [("UNIVERSE_DATA_HOME", "data"), ("UNIVERSE_CONFIG_HOME", "config"), ("UNIVERSE_STATE_HOME", "state"), ("UNIVERSE_CACHE_HOME", "cache")] {
@@ -467,6 +474,8 @@ fn hud_limit_and_filter_changed_in_game_last_the_session_and_leave_the_settings_
         assert_eq!(gamescope.filter(), (None, None), "the launcher's gamescope keeps the filter it was started with");
 
         let pid = until("the game runs", || units.lock().unwrap().loaded.get(&unit).and_then(|u| u.pid)).await;
+        let seen = until("the game says which Wayland display it opens", || std::fs::read_to_string(&wayland).ok().filter(|s| s.ends_with(".\n"))).await;
+        assert_eq!(seen, ".\n", "gamescope exposes no Wayland display here, so none, never the desktop's");
         if universe::nest::in_unit(&std::fs::read_to_string(format!("/proc/{pid}/cgroup")).unwrap(), &unit) {
             let (window, dock) = (gamescope.focusable(pid), gamescope.window());
             gamescope.minimize(window);

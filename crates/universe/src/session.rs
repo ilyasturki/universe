@@ -868,8 +868,16 @@ impl Core {
             let vars: String = env.iter().map(|(k, v)| format!("{k}={v}\n")).collect();
             std::fs::write(log_dir.join("launch.txt"), format!("{}\n\n{vars}", plan.command_line()))?;
         }
-        // gamescope strips WAYLAND_DISPLAY from its child, but a --user unit inherits the manager's, and Qt connects there before DISPLAY.
-        let unset_env = if env.contains_key("WAYLAND_DISPLAY") { vec![] } else { vec!["WAYLAND_DISPLAY".to_string()] };
+        // A --user unit inherits the manager's WAYLAND_DISPLAY, and libwayland falls back to wayland-0 without one: empty, it connects nowhere.
+        // The game's own gamescope takes any WAYLAND_DISPLAY, empty too, for a Wayland desktop to nest in; splash gives the game its empty one.
+        let mut unset_env = vec![];
+        if !env.contains_key("WAYLAND_DISPLAY") {
+            if plan.gamescope {
+                unset_env.push("WAYLAND_DISPLAY".to_string());
+            } else {
+                env.insert("WAYLAND_DISPLAY".into(), String::new());
+            }
+        }
         let spec = UnitSpec {
             name: current.unit.clone(),
             description: format!("Universe: {}", r.game.title),
