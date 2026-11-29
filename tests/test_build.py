@@ -132,7 +132,8 @@ def test_the_build_jobs_save_keeps_every_rust_dependency_build():
 
     def dependency_builds(*installables):
         show = subprocess.run(["nix", "derivation", "show", "-r", *installables], cwd=ROOT, check=True, capture_output=True, text=True)
-        drvs = json.loads(show.stdout)["derivations"]
+        shown = json.loads(show.stdout)
+        drvs = shown.get("derivations", shown)
         return {path for path, drv in drvs.items() if "CRANE_BUILD_DEPS_ONLY" in drv["env"]}
 
     read = dependency_builds(".#checks.x86_64-linux.core-test", ".#checks.x86_64-linux.rust-lint", *(t for t in linked if t != ".#rust-deps"))
