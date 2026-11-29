@@ -193,24 +193,27 @@ def test_a_lost_display_stops_the_paused_game_and_ends_the_launcher_with_0(games
     keys = f"Ready Expect:{ident} Return"
     with open(tmp_path / "ui.log", "w") as log:
         ui = subprocess.Popen([str(LAUNCHER), "--windowed", "--no-gamepad", "--key-delay", "0", "--keys", keys], env=env, stderr=log)
+    pid = None
     try:
-        deadline = time.monotonic() + 20
-        while not started.exists() and ui.poll() is None and time.monotonic() < deadline:
-            time.sleep(0.02)
-        assert started.exists(), "the game runs: " + (tmp_path / "ui.log").read_text()
-        pid = int(started.read_text())
-        unit = next(e["unit"] for e in map(json.loads, user_systemd.read_text().splitlines()) if e["unit"].startswith("universe-game-"))
-        manager = dbus.bus.BusConnection(bus).get_object("org.freedesktop.systemd1", "/org/freedesktop/systemd1")
-        manager.FreezeUnit(unit, dbus_interface="org.freedesktop.systemd1.Manager")
-    finally:
-        server.kill()
-        server.wait()
-    try:
+        try:
+            deadline = time.monotonic() + 20
+            while not started.exists() and ui.poll() is None and time.monotonic() < deadline:
+                time.sleep(0.02)
+            assert started.exists(), "the game runs: " + (tmp_path / "ui.log").read_text()
+            pid = int(started.read_text())
+            unit = next(e["unit"] for e in map(json.loads, user_systemd.read_text().splitlines()) if e["unit"].startswith("universe-game-"))
+            manager = dbus.bus.BusConnection(bus).get_object("org.freedesktop.systemd1", "/org/freedesktop/systemd1")
+            manager.FreezeUnit(unit, dbus_interface="org.freedesktop.systemd1.Manager")
+        finally:
+            server.kill()
+            server.wait()
         assert ui.wait(timeout=20) == 0, (tmp_path / "ui.log").read_text()
     finally:
         ui.kill()
-        with contextlib.suppress(ProcessLookupError):
-            os.kill(pid, signal.SIGKILL)
+        ui.wait()
+        if pid is not None:
+            with contextlib.suppress(ProcessLookupError):
+                os.kill(pid, signal.SIGKILL)
     lines = map(json.loads, user_systemd.read_text().splitlines())
     events = [{k: e[k] for k in ("frozen", "stop", "stop_post") if k in e} for e in lines if e["unit"] == unit]
     assert [e["frozen"] for e in events if "frozen" in e] == [True, False], f"thawed on the way out: {events}"
