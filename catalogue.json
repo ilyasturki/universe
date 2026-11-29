@@ -91,6 +91,36 @@
    "kind": "emulator",
    "name": "Azahar"
   },
+  "banjorecomp": {
+   "builds": [
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "tar.gz",
+       "program": "BanjoRecompiled",
+       "sha256": "a34a4d361221171ea638e0165301fff817c53b9cd46167c5affd37867cfc7ad0",
+       "size": 8380240,
+       "url": "https://github.com/BanjoRecomp/BanjoRecomp/releases/download/v1.0.2/BanjoRecompiled-v1.0.2-Linux-X64.tar.gz"
+      },
+      {
+       "arch": "aarch64",
+       "format": "tar.gz",
+       "program": "BanjoRecompiled",
+       "sha256": "53515be8bc453bc32ed8cbc72e3cd06350ab4a28bd94b0aa6499d4b963a83757",
+       "size": 8414426,
+       "url": "https://github.com/BanjoRecomp/BanjoRecomp/releases/download/v1.0.2/BanjoRecompiled-v1.0.2-Linux-ARM64.tar.gz"
+      }
+     ],
+     "channel": "stable",
+     "date": "2026-07-31T19:43:17Z",
+     "version": "1.0.2"
+    }
+   ],
+   "homepage": "https://github.com/BanjoRecomp/BanjoRecomp",
+   "kind": "emulator",
+   "name": "Banjo: Recompiled"
+  },
   "butler": {
    "bin": "butler",
    "builds": [
@@ -288,6 +318,58 @@
    "homepage": "https://github.com/imLinguin/comet",
    "kind": "tool",
    "name": "comet"
+  },
+  "dinoplanetrecomp": {
+   "builds": [
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "tar.gz",
+       "program": "DinosaurPlanetRecompiled",
+       "sha256": "8a370cff9bfaacc4af0da9f729b5910f341d41942899cef4ce64aa7d8a4c03a2",
+       "size": 9605207,
+       "url": "https://github.com/DinosaurPlanetRecomp/dino-recomp/releases/download/v0.3.0/DinosaurPlanetRecompiled-v0.3.0-Linux-x64.tar.gz"
+      }
+     ],
+     "channel": "stable",
+     "date": "2026-05-31T00:23:46Z",
+     "version": "0.3.0"
+    },
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "tar.gz",
+       "program": "DinosaurPlanetRecompiled",
+       "sha256": "a99b5dab8990864ef7c51413f502bf846169cd827c5e4a12fb1feb9d34d1b9e2",
+       "size": 9743833,
+       "url": "https://github.com/DinosaurPlanetRecomp/dino-recomp/releases/download/v0.2.0/DinosaurPlanetRecompiled-v0.2.0-Linux-x64.tar.gz"
+      }
+     ],
+     "channel": "stable",
+     "date": "2025-12-06T23:11:13Z",
+     "version": "0.2.0"
+    },
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "tar.gz",
+       "program": "DinosaurPlanetRecompiled",
+       "sha256": "a847715800259f89e209515a0f1d43ed28a54d975aa2f235faa74fa2dc497470",
+       "size": 9722029,
+       "url": "https://github.com/DinosaurPlanetRecomp/dino-recomp/releases/download/v0.1.2/DinosaurPlanetRecompiled-v0.1.2-Linux-x64.tar.gz"
+      }
+     ],
+     "channel": "stable",
+     "date": "2025-09-25T00:01:29Z",
+     "version": "0.1.2"
+    }
+   ],
+   "homepage": "https://github.com/DinosaurPlanetRecomp/dino-recomp",
+   "kind": "emulator",
+   "name": "Dinosaur Planet: Recompiled"
   },
   "dosbox": {
    "builds": [
@@ -574,6 +656,27 @@
       {
        "arch": "x86_64",
        "format": "tar.gz",
+       "sha256": "d02ff775a640943edbdea1d9b65b0f112e9e590eb317909ab7f0388a166cdeb2",
+       "size": 598704504,
+       "url": "https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-15/GE-Proton11-15-x86_64.tar.gz"
+      },
+      {
+       "arch": "aarch64",
+       "format": "tar.gz",
+       "sha256": "c8aa74e4e6e5d374f3af60123b72eeadf981b5a4216b2d21a1c5b44b507a313f",
+       "size": 682432048,
+       "url": "https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-15/GE-Proton11-15-aarch64.tar.gz"
+      }
+     ],
+     "channel": "stable",
+     "date": "2026-11-29T05:11:58Z",
+     "version": "GE-Proton11-15"
+    },
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "tar.gz",
        "sha256": "26bcea3324b68dee68bf6b9b005f4425cdb9c29872e126d790df5abfebe332a8",
        "size": 598620532,
        "url": "https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-14/GE-Proton11-14-x86_64.tar.gz"
@@ -673,27 +776,6 @@
      "channel": "stable",
      "date": "2026-10-19T06:21:57Z",
      "version": "GE-Proton11-10"
-    },
-    {
-     "assets": [
-      {
-       "arch": "x86_64",
-       "format": "tar.gz",
-       "sha256": "b2cf4a632a70ec321cdb9904fa396a2a45d4061129f9fdc89d8a27ea5ceeb9d6",
-       "size": 564697280,
-       "url": "https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-9/GE-Proton11-9-x86_64.tar.gz"
-      },
-      {
-       "arch": "aarch64",
-       "format": "tar.gz",
-       "sha256": "948957ea8929b8a1b444c8b9278f87b7cba0006ccfee51cd551ab69555c34265",
-       "size": 647938895,
-       "url": "https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-9/GE-Proton11-9-aarch64.tar.gz"
-      }
-     ],
-     "channel": "stable",
-     "date": "2026-10-14T00:14:59Z",
-     "version": "GE-Proton11-9"
     }
    ],
    "family": "proton-ge",
@@ -964,6 +1046,63 @@
    "homepage": "https://github.com/mtkennerly/ludusavi",
    "kind": "tool",
    "name": "ludusavi"
+  },
+  "mariokart64recomp": {
+   "builds": [
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "zip",
+       "program": "MarioKart64Recompiled",
+       "sha256": "46d4c34f755111daa460c64d34c1e97a932a3406995936ae1f059453a4fba819",
+       "size": 13126507,
+       "tarball": "MarioKart64Recompiled.tar.gz",
+       "url": "https://github.com/sonicdcer/MarioKart64Recomp/releases/download/v0.9.2/MarioKart64Recompiled-v0.9.2-Linux-X64-Release.zip"
+      },
+      {
+       "arch": "aarch64",
+       "format": "zip",
+       "program": "MarioKart64Recompiled",
+       "sha256": "c0ba8b08f7c31510871433ffd3e23ce8f07de77a31b15a66a0ccfb5a26386afa",
+       "size": 13173429,
+       "tarball": "MarioKart64Recompiled.tar.gz",
+       "url": "https://github.com/sonicdcer/MarioKart64Recomp/releases/download/v0.9.2/MarioKart64Recompiled-v0.9.2-Linux-ARM64-Release.zip"
+      }
+     ],
+     "channel": "stable",
+     "date": "2026-02-13T17:30:04Z",
+     "version": "0.9.2"
+    },
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "zip",
+       "program": "MarioKart64Recompiled",
+       "sha256": "99c92f2e6b76b5ece5784852c1ec7bc25472d05bef8b0b6ac0332ef80c9c9988",
+       "size": 13126628,
+       "tarball": "MarioKart64Recompiled.tar.gz",
+       "url": "https://github.com/sonicdcer/MarioKart64Recomp/releases/download/v0.9.1/MarioKart64Recompiled-v0.9.1-Linux-X64-Release.zip"
+      },
+      {
+       "arch": "aarch64",
+       "format": "zip",
+       "program": "MarioKart64Recompiled",
+       "sha256": "d2f9d161df827a2d7f95abb560a2b851ab869c3f02e274965e60dacfd31d26b7",
+       "size": 13190986,
+       "tarball": "MarioKart64Recompiled.tar.gz",
+       "url": "https://github.com/sonicdcer/MarioKart64Recomp/releases/download/v0.9.1/MarioKart64Recompiled-v0.9.1-Linux-ARM64-Release.zip"
+      }
+     ],
+     "channel": "stable",
+     "date": "2025-08-17T20:39:37Z",
+     "version": "0.9.1"
+    }
+   ],
+   "homepage": "https://github.com/sonicdcer/MarioKart64Recomp",
+   "kind": "emulator",
+   "name": "MarioKart 64: Recompiled"
   },
   "melonds": {
    "builds": [
@@ -1426,6 +1565,20 @@
       {
        "arch": "x86_64",
        "format": "appimage",
+       "sha256": "5cc85ad0937a99f558893772ba52ab416c858f89aa53e620ad2a4fd78383165f",
+       "size": 83444012,
+       "url": "https://github.com/RPCS3/rpcs3-binaries-linux/releases/download/build-3707d20f22124ab1b43098b1561754fb84436561/rpcs3-v0.0.43-20669-3707d20f_linux64.AppImage"
+      }
+     ],
+     "channel": "rolling",
+     "date": "2026-11-29T10:13:32Z",
+     "version": "0.0.43-20669-3707d20f"
+    },
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "appimage",
        "sha256": "0db97e2f6f9ce98fc24e3bd49415f0b66b5400936ec87f38da59ea829fbae6b3",
        "size": 83194108,
        "url": "https://github.com/RPCS3/rpcs3-binaries-linux/releases/download/build-6ecaa5607ad51159291a82ba78d54fae2fcb8f35/rpcs3-v0.0.43-20664-6ecaa560_linux64.AppImage"
@@ -1490,20 +1643,6 @@
      "channel": "rolling",
      "date": "2026-11-23T14:08:37Z",
      "version": "0.0.43-20645-0ba0a70b"
-    },
-    {
-     "assets": [
-      {
-       "arch": "x86_64",
-       "format": "appimage",
-       "sha256": "740e05347a811e5dff370c68ebf1231052daff61a2808809eede3ebd436e26b5",
-       "size": 82540884,
-       "url": "https://github.com/RPCS3/rpcs3-binaries-linux/releases/download/build-3bfac607760d39dcdbe77eb137ab6dbb723b3b36/rpcs3-v0.0.43-20644-3bfac607_linux64.AppImage"
-      }
-     ],
-     "channel": "rolling",
-     "date": "2026-11-21T14:27:34Z",
-     "version": "0.0.43-20644-3bfac607"
     }
    ],
    "homepage": "https://github.com/RPCS3/rpcs3-binaries-linux",
@@ -1738,6 +1877,88 @@
    "kind": "emulator",
    "name": "Snes9x"
   },
+  "starfox64recomp": {
+   "builds": [
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "zip",
+       "program": "Starfox64Recompiled",
+       "sha256": "e74932bd0edb6186a015dabaa87b6b24af3d3b5511ff3b0293a2c3331840cdf0",
+       "size": 13806756,
+       "tarball": "Starfox64Recompiled.tar.gz",
+       "url": "https://github.com/sonicdcer/Starfox64Recomp/releases/download/1.0.3/Starfox64Recompiled-v1.0.3-Linux-X64-Release.zip"
+      },
+      {
+       "arch": "aarch64",
+       "format": "zip",
+       "program": "Starfox64Recompiled",
+       "sha256": "85408daa5ceac1fc208a744b0a35fb316c417d62c709761aceb242353fb2a1c0",
+       "size": 14074262,
+       "tarball": "Starfox64Recompiled.tar.gz",
+       "url": "https://github.com/sonicdcer/Starfox64Recomp/releases/download/1.0.3/Starfox64Recompiled-v1.0.3-Linux-ARM64-Release.zip"
+      }
+     ],
+     "channel": "stable",
+     "date": "2025-12-30T04:13:00Z",
+     "version": "1.0.3"
+    },
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "zip",
+       "program": "Starfox64Recompiled",
+       "sha256": "6e137c524fb905fc4ef9a5070d162460a111d7832cb3160743d653d9d3d860cc",
+       "size": 13802893,
+       "tarball": "Starfox64Recompiled.tar.gz",
+       "url": "https://github.com/sonicdcer/Starfox64Recomp/releases/download/1.0.2/Starfox64Recompiled-v1.0.2-Linux-X64-Release.zip"
+      },
+      {
+       "arch": "aarch64",
+       "format": "zip",
+       "program": "Starfox64Recompiled",
+       "sha256": "1709165f26869f9f333312ea6af5ca56dd9c0da30a9747fff3571093c390d494",
+       "size": 14067715,
+       "tarball": "Starfox64Recompiled.tar.gz",
+       "url": "https://github.com/sonicdcer/Starfox64Recomp/releases/download/1.0.2/Starfox64Recompiled-v1.0.2-Linux-ARM64-Release.zip"
+      }
+     ],
+     "channel": "stable",
+     "date": "2025-12-25T17:36:18Z",
+     "version": "1.0.2"
+    },
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "zip",
+       "program": "Starfox64Recompiled",
+       "sha256": "a79c05c5aafa4806dc9a924ed793e011f7dac06a91fd15908aa6e4fc04204139",
+       "size": 13775797,
+       "tarball": "Starfox64Recompiled.tar.gz",
+       "url": "https://github.com/sonicdcer/Starfox64Recomp/releases/download/1.0.1/Starfox64Recompiled-v1.0.1-Linux-X64-Release.zip"
+      },
+      {
+       "arch": "aarch64",
+       "format": "zip",
+       "program": "Starfox64Recompiled",
+       "sha256": "9e09377ebfbe703fd04e57aa48606a178bbbead12f2d4270100562dfb0a82c45",
+       "size": 14044717,
+       "tarball": "Starfox64Recompiled.tar.gz",
+       "url": "https://github.com/sonicdcer/Starfox64Recomp/releases/download/1.0.1/Starfox64Recompiled-v1.0.1-Linux-ARM64-Release.zip"
+      }
+     ],
+     "channel": "stable",
+     "date": "2025-12-25T08:45:52Z",
+     "version": "1.0.1"
+    }
+   ],
+   "homepage": "https://github.com/sonicdcer/Starfox64Recomp",
+   "kind": "emulator",
+   "name": "Starfox 64: Recompiled"
+  },
   "umu-proton": {
    "builds": [
     {
@@ -1862,21 +2083,21 @@
       {
        "arch": "x86_64",
        "format": "appimage",
-       "sha256": "f030770939fb121dd78cf6ccf2e8b99818ed57def262e898968e5fb5dfbcf9bb",
-       "size": 90219363,
+       "sha256": "e3b77c52889753ce978d3554691552d3a3f0ea13bdff5856f3e9e67d66b2bb92",
+       "size": 90800035,
        "url": "https://github.com/Vita3K/Vita3K/releases/download/continuous/Vita3K-x86_64.AppImage"
       },
       {
        "arch": "aarch64",
        "format": "appimage",
-       "sha256": "ddfe981fbf9bbc8f5e41b31caaf263905f913dcd7aedbd4b51231aed60813751",
-       "size": 90699845,
+       "sha256": "843623ba52b352a9a148e5c6e0f33b4d4142b32d2207743336ca167d80ea348f",
+       "size": 91263554,
        "url": "https://github.com/Vita3K/Vita3K/releases/download/continuous/Vita3K-aarch64.AppImage"
       }
      ],
      "channel": "rolling",
-     "date": "2026-11-28T08:57:30Z",
-     "version": "2026.11.28"
+     "date": "2026-11-29T03:36:36Z",
+     "version": "2026.11.29"
     }
    ],
    "homepage": "https://github.com/Vita3K/Vita3K",
@@ -2106,8 +2327,90 @@
    "homepage": "https://github.com/xemu-project/xemu",
    "kind": "emulator",
    "name": "xemu"
+  },
+  "zelda64recomp": {
+   "builds": [
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "zip",
+       "program": "Zelda64Recompiled",
+       "sha256": "de8b19cdb4e3ad0c10fd6d8127f7a6cc2a9eba106d89c753439178b718887c42",
+       "size": 18638525,
+       "tarball": "Zelda64Recompiled.tar.gz",
+       "url": "https://github.com/Zelda64Recomp/Zelda64Recomp/releases/download/v1.2.2/Zelda64Recompiled-v1.2.2-Linux-X64.zip"
+      },
+      {
+       "arch": "aarch64",
+       "format": "zip",
+       "program": "Zelda64Recompiled",
+       "sha256": "2e49b96aced578363065e1764ca96eaa5590cb6f7e80efd10e8ce1a08462b933",
+       "size": 19228944,
+       "tarball": "Zelda64Recompiled.tar.gz",
+       "url": "https://github.com/Zelda64Recomp/Zelda64Recomp/releases/download/v1.2.2/Zelda64Recompiled-v1.2.2-Linux-ARM64.zip"
+      }
+     ],
+     "channel": "stable",
+     "date": "2025-08-27T00:58:35Z",
+     "version": "1.2.2"
+    },
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "zip",
+       "program": "Zelda64Recompiled",
+       "sha256": "6b6b8b904a44ab89c389747273b6d90e908608909c546654608b82bd348d4a73",
+       "size": 18638400,
+       "tarball": "Zelda64Recompiled.tar.gz",
+       "url": "https://github.com/Zelda64Recomp/Zelda64Recomp/releases/download/v1.2.1/Zelda64Recompiled-v1.2.1-Linux-X64.zip"
+      },
+      {
+       "arch": "aarch64",
+       "format": "zip",
+       "program": "Zelda64Recompiled",
+       "sha256": "703846b5ae9cda1307b2c8304fc25902b2e26ff1bd10890994022ecd750d396a",
+       "size": 19229345,
+       "tarball": "Zelda64Recompiled.tar.gz",
+       "url": "https://github.com/Zelda64Recomp/Zelda64Recomp/releases/download/v1.2.1/Zelda64Recompiled-v1.2.1-Linux-ARM64.zip"
+      }
+     ],
+     "channel": "stable",
+     "date": "2025-08-18T22:23:16Z",
+     "version": "1.2.1"
+    },
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "zip",
+       "program": "Zelda64Recompiled",
+       "sha256": "80111d3166c0fdbfaa6434f9dca71a407068f6d51788c618425ed8f641ae4f4f",
+       "size": 18602327,
+       "tarball": "Zelda64Recompiled.tar.gz",
+       "url": "https://github.com/Zelda64Recomp/Zelda64Recomp/releases/download/v1.2.0/Zelda64Recompiled-v1.2.0-Linux-X64.zip"
+      },
+      {
+       "arch": "aarch64",
+       "format": "zip",
+       "program": "Zelda64Recompiled",
+       "sha256": "6a8e3958096a8bc2a1fa0af589d37512f024f7085ce5259aa13e5c111814ae80",
+       "size": 19193728,
+       "tarball": "Zelda64Recompiled.tar.gz",
+       "url": "https://github.com/Zelda64Recomp/Zelda64Recomp/releases/download/v1.2.0/Zelda64Recompiled-v1.2.0-Linux-ARM64.zip"
+      }
+     ],
+     "channel": "stable",
+     "date": "2025-05-04T16:12:44Z",
+     "version": "1.2.0"
+    }
+   ],
+   "homepage": "https://github.com/Zelda64Recomp/Zelda64Recomp",
+   "kind": "emulator",
+   "name": "Zelda 64: Recompiled"
   }
  },
- "generated_at": "2026-11-28T14:22:30Z",
+ "generated_at": "2026-11-29T14:25:48Z",
  "schema": 1
 }
