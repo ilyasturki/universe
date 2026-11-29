@@ -583,6 +583,15 @@ FocusScope {
                     detail: "WAVs named ok.wav, tick.wav, boot.wav… replace the bundled ones."
                 },
                 {
+                    label: "Home screen music",
+                    key: "home_music",
+                    type: "bool",
+                    action: "home-music",
+                    value: api.theme.homeMusic,
+                    display: "",
+                    detail: ""
+                },
+                {
                     heading: true,
                     part: true,
                     label: "Startup",
@@ -852,6 +861,9 @@ FocusScope {
             rows.edit(row, function (path) {
                 api.theme.soundsPath = path;
             });
+        } else if (row.action === "home-music") {
+            Sound.play("select");
+            api.theme.homeMusic = !row.value;
         } else if (row.action === "boot") {
             Sound.play("select");
             api.theme.bootIntro = !row.value;

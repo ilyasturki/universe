@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- The PS5 look has new synthesized menu sounds and a background track on its home screen. Turn off **Home screen music** under Settings › **Appearance** › **Sounds**.
+
 ## [0.0.18] - 2026-11-28
 
 ### Added

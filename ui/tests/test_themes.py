@@ -170,8 +170,9 @@ def test_a_look_s_generator_writes_its_shipped_sounds_again(name, tmp_path):
     if os.environ.get("UNIVERSE_TEST_PACKAGER"):
         pytest.skip("another libm may round a sample the other way")
     sounds = (host.QML_DIR / next(t["entry"] for t in THEMES if t["id"] == name)).parent / "assets" / "sounds"
-    shutil.copy(sounds / "generate.py", tmp_path)
-    subprocess.run([sys.executable, "-I", str(tmp_path / "generate.py")], check=True, capture_output=True)
+    for script in sounds.glob("*.py"):
+        shutil.copy(script, tmp_path)
+    subprocess.run([sys.executable, "-E", "-s", str(tmp_path / "generate.py")], check=True, capture_output=True)
     made = sorted(p.name for p in tmp_path.glob("*.wav"))
     assert made == sorted(p.name for p in sounds.glob("*.wav"))
     assert [n for n in made if (tmp_path / n).read_bytes() != (sounds / n).read_bytes()] == []

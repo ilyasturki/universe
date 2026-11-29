@@ -1,4 +1,5 @@
 import QtQuick
+import QtMultimedia
 import "../core" as Base
 import "core"
 import "sound"
@@ -34,6 +35,7 @@ FocusScope {
             push("pages/ChangelogPage.qml", {
                 fresh: true
             });
+        started = true;
     }
 
     // The startup animation done: the home builds itself up from black, as back from a game, or comes in at once after a skip.
@@ -75,6 +77,7 @@ FocusScope {
     readonly property ListModel stack: ListModel {}
     readonly property int depth: stack.count
     readonly property bool onHome: depth === 0
+    property bool started: false
     property bool launching: false
     readonly property bool modal: dialog.open || sheet.open || popup.open || folder.open || launching
     readonly property var session: api.universe.currentSession
@@ -89,6 +92,46 @@ FocusScope {
     readonly property var hints: dialog.open ? dialog.hints : sheet.open ? sheet.hints : popup.open ? popup.hints : folder.open ? folder.hints : launching ? [] : !onHome && topPage ? topPage.hints : home.hints
     // The console shows no button hints: the strip comes up only over what it never had, a pick's △ for all games among them.
     readonly property bool stripShown: !launching && !dialog.open && (popup.open ? popup.alt !== "" : sheet.open || folder.open || (!onHome && topPage !== null && topPage.strip === true))
+
+    MediaPlayer {
+        id: homeMusic
+
+        readonly property bool musicEnabled: api.theme.homeMusic
+        // Qt needs an audio renderer to advance an audio-only stream.
+        readonly property bool shouldPlay: musicEnabled && (audioOutput !== null || audioBufferOutput !== null)
+            && root.started && root.onHome && home.visible && home.activeFocus && !root.modal && !api.boot.running
+            && api.focus.active && root.Window.active && root.Window.visibility !== Window.Hidden && root.Window.visibility !== Window.Minimized
+            && api.home.shown === "launcher" && !api.home.open && !api.home.loading && !api.home.pending
+        readonly property MediaDevices devices: MediaDevices {}
+        readonly property AudioOutput sound: AudioOutput {
+            device: homeMusic.devices.defaultAudioOutput
+            volume: 0.28
+            muted: !homeMusic.shouldPlay || api.home.muted
+        }
+
+        objectName: "homeMusic"
+        loops: MediaPlayer.Infinite
+        audioOutput: devices.audioOutputs.length > 0 ? sound : null
+
+        function syncPlayback() {
+            if (!musicEnabled)
+                source = "";
+            else if (shouldPlay) {
+                if (source.toString() === "")
+                    source = Qt.resolvedUrl("assets/sounds/home-music.wav");
+                else if (mediaStatus !== MediaPlayer.LoadingMedia)
+                    play();
+            } else if (playbackState === MediaPlayer.PlayingState)
+                pause();
+        }
+
+        onMusicEnabledChanged: syncPlayback()
+        onShouldPlayChanged: syncPlayback()
+        onMediaStatusChanged: {
+            if (mediaStatus === MediaPlayer.LoadedMedia)
+                syncPlayback();
+        }
+    }
 
     function push(source, args) {
         stack.append({

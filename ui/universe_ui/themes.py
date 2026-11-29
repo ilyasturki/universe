@@ -50,6 +50,7 @@ DEFAULT = "reprise"
 ALIASES = {"universe": "reprise"}
 MEMORY_KEY = "theme"
 BOOT_KEY = "bootIntro"
+HOME_MUSIC_KEY = "ps5HomeMusic"
 # What an installed theme cannot name: it draws in the main window alone, and the host's own pill shows the volume over a game.
 INSTALLED = {"overlay": "", "osd": "ui/VolumePill.qml", "frame": False, "ground": "#000000", "accent": "#ffffff", "unlocked": "ACHIEVEMENT UNLOCKED"}
 
@@ -84,6 +85,7 @@ class ThemeSelector(QObject):
     fontChanged = Signal()
     soundsChanged = Signal()
     bootChanged = Signal()
+    homeMusicChanged = Signal()
 
     # installed: the core's `themes()`, read again by rescan().
     def __init__(self, memory, initial="", parent=None, installed=None):
@@ -226,6 +228,14 @@ class ThemeSelector(QObject):
             self._memory.set(BOOT_KEY, bool(on))
             self.bootChanged.emit()
 
+    def _home_music(self):
+        return self._memory.get(HOME_MUSIC_KEY) is not False
+
+    def _set_home_music(self, on):
+        if bool(on) != self._home_music():
+            self._memory.set(HOME_MUSIC_KEY, bool(on))
+            self.homeMusicChanged.emit()
+
     themes = Property(list, lambda self: [dict(t) for t in self._themes], notify=listChanged)
     affiliation = Property(str, lambda self: AFFILIATION, constant=True)
     trademarks = Property(str, lambda self: TRADEMARKS, constant=True)
@@ -250,3 +260,4 @@ class ThemeSelector(QObject):
     soundFiles = Property("QVariantMap", _sound_files, notify=soundsChanged)
     # The startup animation, every look's: on until ui-memory.json's bootIntro says false.
     bootIntro = Property(bool, _boot, _set_boot, notify=bootChanged)
+    homeMusic = Property(bool, _home_music, _set_home_music, notify=homeMusicChanged)

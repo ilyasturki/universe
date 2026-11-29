@@ -2,9 +2,11 @@ import json
 import shutil
 
 import pytest
-from looks import Look, invoke
+from looks import FocusTrace, Look, invoke
 from looks import read as value
+from looks import settle as draw_frame
 from PySide6.QtCore import Q_ARG, QMetaObject, QObject, Qt, QUrl
+from PySide6.QtMultimedia import QAudioBufferOutput, QMediaPlayer
 from PySide6.QtQml import QQmlComponent, qmlEngine
 from PySide6.QtQuick import QQuickItem
 from PySide6.QtTest import QTest
@@ -45,6 +47,74 @@ def sections(page):
 
 def focused_row(page):
     return next((value(rows, "currentRow") for rows in page.findChildren(QQuickItem, "settingsRows") if rows.property("cursorShown")), None)
+
+
+def test_home_screen_music_pauses_and_its_setting_persists(ps5, tmp_path):
+    window, root, _warnings = ps5
+    home = root.findChild(QQuickItem, "homePage")
+    player = root.findChild(QMediaPlayer, "homeMusic")
+    output = QAudioBufferOutput(player)
+    player.setAudioBufferOutput(output)
+    playing = QMediaPlayer.PlaybackState.PlayingState
+    paused = QMediaPlayer.PlaybackState.PausedState
+
+    def open_settings():
+        if home.property("zone") == "rail":
+            click(window, Qt.Key.Key_Up)
+        click(window, Qt.Key.Key_Right, 3 - home.property("barIndex"))
+        click(window, Qt.Key.Key_Return)
+        page = until(lambda: root.property("topPage"), "Settings opened from home")
+        assert page.objectName() == "settingsPage"
+        until(lambda: page.property("activeFocus"))
+        return page
+
+    def vertical(delta):
+        click(window, Qt.Key.Key_Up if delta < 0 else Qt.Key.Key_Down, abs(delta))
+
+    def open_music():
+        page = open_settings()
+        appearance = [s["id"] for s in value(page, "sections")].index("themes")
+        vertical(appearance - page.property("section"))
+        click(window, Qt.Key.Key_Return)
+        part, row = next(
+            (i, j)
+            for i, group in enumerate(value(page, "parts"))
+            for j, entry in enumerate(r for r in group["rows"] if not r.get("heading"))
+            if entry.get("key") == "home_music"
+        )
+        vertical(part)
+        click(window, Qt.Key.Key_Right)
+        vertical(row)
+        until(lambda: (focused_row(page) or {}).get("key") == "home_music")
+        return page
+
+    until(lambda: player.playbackState() == playing and player.hasAudio() and player.position() > 0, "music plays on home by default")
+    trace = FocusTrace(window)
+    open_settings()
+    until(lambda: player.playbackState() == paused, "Settings pauses music")
+    position = player.position()
+    draw_frame(window)
+    assert player.position() == position > 0
+    click(window, Qt.Key.Key_Escape)
+    until(lambda: player.playbackState() == playing, "home resumes music")
+    assert player.position() >= position
+    until(lambda: player.position() > position, "the resumed clock advances")
+    assert trace.stop().foreign("homePage", "settingsPage") == []
+
+    page = open_music()
+    assert focused_row(page)["value"] is True
+    click(window, Qt.Key.Key_Return)
+    assert json.loads((tmp_path / "memory.json").read_text())["ps5HomeMusic"] is False
+    click(window, Qt.Key.Key_Escape, 3)
+    until(lambda: root.property("onHome") and home.property("activeFocus"))
+    assert player.source().isEmpty() and player.playbackState() == QMediaPlayer.PlaybackState.StoppedState
+
+    page = open_music()
+    assert focused_row(page)["value"] is False
+    click(window, Qt.Key.Key_Return)
+    assert focused_row(page)["value"] is True and player.source().isEmpty()
+    click(window, Qt.Key.Key_Escape, 3)
+    until(lambda: player.playbackState() == playing and player.position() > 0, "music plays on home again")
 
 
 def test_a_section_that_is_one_page_opens_it_straight_away(ps5):

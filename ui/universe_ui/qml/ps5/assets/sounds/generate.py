@@ -1,10 +1,13 @@
 import math
 import os
 import random
-import struct
+import sys
 import wave
+from array import array
+from itertools import chain
 
-RATE = 44100
+from compose import RATE, music
+
 OUT = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -21,7 +24,6 @@ def tone(freq, ms, gain=0.5, attack=0.002, curve=2.2, sweep=0.0, harmonics=((1, 
     return out
 
 
-# Band-passed noise under a rise-and-fall envelope: the Control Center's breath.
 def whoosh(ms, gain=0.5, low=500.0, high=2400.0, peak=0.4, seed=5):
     rng = random.Random(seed)
     n = int(RATE * ms / 1000)
@@ -47,55 +49,212 @@ def mix(*parts):
     return buf
 
 
-def write(name, samples):
-    peak = max(1e-06, *(abs(s) for s in samples))
-    k = 0.85 / peak if peak > 0.85 else 1.0
+def write(name, *channels):
+    peak = max(abs(s) for channel in channels for s in channel)
+    scale = min(1.0, 0.85 / peak) * 32767
+    pcm = array("h", (int(s * scale) for s in chain.from_iterable(zip(*channels, strict=True))))
+    if sys.byteorder != "little":
+        pcm.byteswap()
     with wave.open(os.path.join(OUT, name + ".wav"), "wb") as w:
-        w.setnchannels(1)
-        w.setsampwidth(2)
-        w.setframerate(RATE)
-        w.writeframes(b"".join(struct.pack("<h", int(max(-1, min(1, s * k)) * 32767)) for s in samples))
+        w.setparams((len(channels), 2, RATE, 0, "NONE", "not compressed"))
+        w.writeframes(pcm.tobytes())
 
 
 def at(ms):
     return int(RATE * ms / 1000)
 
 
-SOUNDS = {
-    "tick": tone(1480, 34, gain=0.26, attack=0.0015, curve=4.2, harmonics=((1, 1.0), (2.01, 0.18))),
-    "type": tone(1250, 24, gain=0.2, attack=0.001, curve=4.6),
-    "edge": tone(310, 60, gain=0.24, curve=3.6, harmonics=((1, 1.0), (2, 0.2))),
-    "ok": mix(
-        (0, tone(659, 120, gain=0.36, curve=3.0, harmonics=((1, 1.0), (2, 0.28), (3, 0.08)))),
-        (at(18), tone(988, 140, gain=0.2, curve=3.2, harmonics=((1, 1.0), (2, 0.15)))),
+def resonances(length, voices, stereo=False):
+    left = [0.0] * at(length)
+    right = left.copy() if stereo else left
+    for start, hz, gain, attack, decay, *space in voices:
+        phase, pan = space or (0.0, 0.0)
+        offset = at(start)
+        fade_at = max(0, len(left) - at(30))
+        decay_step = math.exp(-1000 / (decay * RATE))
+        attack_samples = max(1, at(attack))
+        advance = math.tau * hz / RATE
+        envelope = 1.0
+        for i in range(offset, len(left)):
+            elapsed = i - offset
+            if elapsed < attack_samples:
+                level = math.sin(math.pi * elapsed / (2 * attack_samples)) ** 2
+            else:
+                level = envelope
+                envelope *= decay_step
+            if i > fade_at:
+                level *= (len(left) - 1 - i) / (len(left) - fade_at)
+            value = gain * level * math.sin(advance * elapsed + phase)
+            if stereo:
+                left[i] += value * (1 - pan)
+                right[i] += value * (1 + pan)
+            else:
+                left[i] += value
+    return (left, right) if stereo else (left,)
+
+
+# Partial onset, Hz, gain, attack and decay in ms; stereo takes add phase and pan.
+RINGS = {
+    "type": (
+        125,
+        (
+            (0, 703, 0.095, 8, 17),
+            (1, 1414, 0.026, 7, 10),
+            (4, 203, 0.013, 12, 25),
+            (3, 1180, 0.010, 12, 15),
+        ),
     ),
-    "select": mix((0, tone(880, 70, gain=0.3, curve=3.2)), (at(36), tone(1319, 90, gain=0.22, curve=3.0))),
-    "back": mix((0, tone(740, 90, gain=0.3, curve=3.0, sweep=-0.1)), (at(34), tone(554, 110, gain=0.22, curve=3.0))),
-    "open": mix(
-        (0, tone(587, 90, gain=0.24, curve=3.0)), (at(40), tone(880, 130, gain=0.2, curve=2.8)), (0, whoosh(220, gain=0.12, low=900, high=3200, peak=0.3))
+    "edge": (
+        660,
+        (
+            (0, 416, 0.091, 45, 79),
+            (13, 312, 0.069, 59, 122),
+            (29, 156, 0.038, 73, 118),
+            (20, 234, 0.027, 89, 112),
+            (29, 208, 0.028, 66, 125),
+            (35, 104, 0.012, 90, 139),
+            (46, 935, 0.011, 34, 111),
+            (16, 2801, 0.008, 29, 23),
+        ),
     ),
-    "panel": mix((0, whoosh(420, gain=0.5, low=380, high=2600, peak=0.32)), (at(60), tone(1175, 220, gain=0.08, curve=3.4))),
-    "home": mix(
-        (0, tone(784, 140, gain=0.28, curve=2.8, harmonics=((1, 1.0), (2, 0.2)))),
-        (at(90), tone(1175, 220, gain=0.24, curve=2.6, harmonics=((1, 1.0), (2, 0.15)))),
+    "ok": (
+        750,
+        (
+            (0, 220, 0.049, 78, 124),
+            (3, 262, 0.044, 88, 112),
+            (6, 659, 0.059, 106, 100),
+            (2, 785, 0.052, 87, 108),
+            (39, 223, 0.021, 146, 139),
+            (48, 268, 0.017, 126, 159),
+            (97, 787, 0.009, 116, 248),
+            (119, 661, 0.009, 110, 234),
+        ),
     ),
-    "launch": mix(
+    "select": (
+        260,
+        (
+            (0, 436, 0.062, 9, 19),
+            (2, 536, 0.026, 7, 18),
+            (17, 490, 0.024, 8, 27),
+            (64, 838, 0.124, 12, 24),
+            (70, 912, 0.026, 9, 14),
+            (71, 750, 0.019, 11, 17),
+            (75, 462, 0.014, 21, 47),
+        ),
+    ),
+    "back": (
+        940,
+        (
+            (0, 556, 0.065, 91, 194),
+            (0, 467, 0.055, 82, 185),
+            (13, 187, 0.042, 71, 210),
+            (18, 156, 0.065, 153, 196),
+            (63, 559.1, 0.019, 63, 189),
+            (117, 468.9, 0.017, 110, 227),
+            (144, 190, 0.020, 139, 156),
+        ),
+    ),
+    "open": (
+        600,
+        (
+            (0, 468, 0.093, 15, 39),
+            (0, 624, 0.085, 16, 57),
+            (2, 936, 0.025, 20, 63),
+            (9, 700, 0.020, 17, 90),
+            (4, 2517, 0.015, 15, 54),
+            (12, 1884, 0.012, 14, 56),
+            (32, 312, 0.037, 92, 113),
+            (45, 233, 0.032, 78, 135),
+            (46, 415, 0.018, 87, 109),
+            (92, 350, 0.008, 120, 110),
+        ),
+    ),
+    "panel": (
+        830,
+        (
+            (0, 349, 0.061, 117, 174),
+            (1, 156, 0.049, 97, 177),
+            (0, 468, 0.045, 96, 206),
+            (9, 937, 0.039, 48, 136),
+            (13, 312, 0.026, 62, 155),
+            (26, 699, 0.036, 120, 138),
+            (50, 1882, 0.015, 79, 51),
+            (44, 713, 0.015, 119, 171),
+            (84, 952, 0.021, 148, 111),
+            (138, 234, 0.032, 207, 178),
+        ),
+    ),
+    "home": (
+        1980,
+        (
+            (0, 233, 0.071, 203, 426),
+            (4, 175, 0.051, 173, 594),
+            (0, 350, 0.052, 142, 356),
+            (8, 468, 0.051, 123, 379),
+            (10, 117, 0.041, 269, 636),
+            (12, 263, 0.017, 164, 283),
+            (19, 935, 0.013, 107, 256),
+            (330, 177, 0.022, 181, 492),
+            (376, 699, 0.026, 206, 414),
+            (394, 58, 0.014, 273, 483),
+            (630, 352, 0.018, 191, 368),
+        ),
+    ),
+    "boot": (
+        3150,
+        (
+            (0, 58, 0.024, 202, 305),
+            (0, 117, 0.047, 302, 395),
+            (0, 175, 0.069, 312, 487),
+            (0, 233, 0.074, 353, 819),
+            (40, 349, 0.078, 453, 720),
+            (7, 277, 0.019, 221, 599),
+            (180, 466, 0.045, 170, 920),
+            (230, 930, 0.023, 135, 307),
+            (335, 262, 0.061, 141, 652),
+            (375, 523, 0.039, 135, 529),
+            (376, 696, 0.043, 162, 688),
+            (394, 700, 0.025, 154, 626),
+            (420, 1047, 0.028, 104, 443),
+            (471, 1397, 0.016, 96, 534),
+            (758, 294, 0.031, 152, 662),
+            (785, 587, 0.055, 162, 886),
+            (815, 588.3, 0.027, 153, 809),
+            (833, 1175, 0.038, 127, 739),
+        ),
+    ),
+}
+
+
+def navigation():
+    return resonances(
+        204,
+        (
+            (7, 352, 0.154, 35, 35, 1.1, 0),
+            (39, 697, 0.068, 42, 24, 0.9, 0.42),
+            (6, 523, 0.012, 27, 41, 0, -0.4),
+            (8, 176, 0.011, 38, 52, 0, 0.55),
+            (43, 352, 0.077, 22, 42, 2.3, -0.65),
+            (66, 697, 0.029, 18, 37, 0, -0.9),
+            (84, 1215, 0.002, 23, 40, 0, 0.3),
+            (84, 1924, 0.003, 23, 40, 0, 0.3),
+        ),
+        stereo=True,
+    )
+
+
+def launch():
+    return mix(
         (0, whoosh(700, gain=0.3, low=300, high=2000, peak=0.45)),
         (at(40), tone(523, 420, gain=0.2, curve=2.2, harmonics=((1, 1.0), (2, 0.25)))),
         (at(160), tone(784, 460, gain=0.18, curve=2.0, harmonics=((1, 1.0), (2, 0.2)))),
         (at(300), tone(1047, 520, gain=0.16, curve=1.9)),
-    ),
-    # On Boot.qml's beats: the breath rises under the warp to the brake (900 ms), the notes climb from the punch to the opening (1350 ms).
-    "boot": mix(
-        (0, whoosh(1000, gain=0.12, low=240, high=1400, peak=0.9, seed=9)),
-        (at(905), tone(392, 1400, gain=0.11, attack=0.08, curve=3.4, harmonics=((1, 1.0), (2, 0.18)))),
-        (at(1053), tone(587, 1250, gain=0.09, attack=0.06, curve=3.4, harmonics=((1, 1.0), (2, 0.12)))),
-        (at(1201), tone(784, 1100, gain=0.08, attack=0.05, curve=3.3)),
-        (at(1350), tone(1175, 950, gain=0.05, attack=0.04, curve=3.2)),
-    ),
-}
+    )
+
 
 if __name__ == "__main__":
-    for name, samples in SOUNDS.items():
-        write(name, samples)
-        print(name, f"{len(samples) / RATE * 1000:.0f} ms")
+    write("tick", *navigation())
+    write("launch", launch())
+    for name, (length, voices) in RINGS.items():
+        write(name, *resonances(length, voices))
+    write("home-music", *music())

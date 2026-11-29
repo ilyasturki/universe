@@ -284,3 +284,12 @@ kind = "still"
 keys = "E E E Wait:3 F F F Wait:4 Shot:"
 alt = "The Stats tab on All time: the hours, games, days and sessions, a bar per month, and the games ranked by time"
 fake = true
+
+[[take]]
+name = "ps5-appearance-sounds"
+look = "ps5"
+size = "1920x1080"
+kind = "still"
+keys = "Wait:5 Up Right Right Right Click:1342,63 Click:1560,63 Wait:3 Down Down Down Down Down Down Down Right Wait:3 Down Down Right Down Wait:4 Shot:"
+alt = "Appearance in the PS5 look, with Home screen music on"
+fake = true

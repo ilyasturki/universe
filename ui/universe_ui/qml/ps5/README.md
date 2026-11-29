@@ -14,7 +14,8 @@ files are google/fonts' with the vertical metrics set to Source Sans 3's (ascent
 whose line box every layout was measured with. Source Sans 3 Light and Semibold set a text with
 Greek or Cyrillic, which Hind lacks. Settings › Appearance › Font takes a pair you own instead
 (`api.theme.fontPath` and `boldFontPath`, stored as `ps5Font` and `ps5FontBold`); one file alone
-sets both weights. The sounds are synthesized by `assets/sounds/generate.py`.
+sets both weights. `python assets/sounds/generate.py` rebuilds the bundled effects and home music
+without recordings or third-party libraries.
 
 ## The screens
 
