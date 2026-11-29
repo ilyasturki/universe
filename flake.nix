@@ -871,6 +871,8 @@
         env = checkEnv // {
           UNIVERSE_TEST_LUDUSAVI = "1";
           UNIVERSE_TEST_DISPLAY = "1";
+          # `nix develop --command` leaves its own TMPDIR behind, so pytest's keep-the-last-3-runs cleanup needs a root outside it
+          PYTEST_DEBUG_TEMPROOT = "/tmp";
         };
         shellHook = ''
           export UNIVERSE_MODULES_PATH="$PWD/modules"
