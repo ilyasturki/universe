@@ -12,6 +12,7 @@ Item {
     property real progress: -1
     property real cornerRadius: Math.round(Theme.dp(Theme.radiusTile) * Math.min(width, height) / Theme.dp(Theme.tileSize))
     property bool outlineShown: true
+    readonly property real titleScale: Theme.dp(Theme.tileSize) > 0 ? Math.min(width, height) / Theme.dp(Theme.tileSize) : 1
 
     readonly property bool empty: game === null || game === undefined
 
@@ -126,8 +127,9 @@ Item {
         }
 
         Label {
+            objectName: "tileTitle"
             anchors.centerIn: parent
-            width: parent.width - Theme.dp(40)
+            width: parent.width - Math.round(Theme.dp(40) * tile.titleScale)
             visible: !tile.empty && tile.shown === "none"
             text: tile.empty ? "" : tile.game.title
             color: Theme.artInk
@@ -136,7 +138,7 @@ Item {
             maximumLineCount: 4
             elide: Text.ElideRight
             font.weight: Font.Bold
-            font.pixelSize: Theme.dp(34)
+            font.pixelSize: Math.round(Math.max(Theme.dp(9), Theme.dp(34) * tile.titleScale))
         }
     }
 

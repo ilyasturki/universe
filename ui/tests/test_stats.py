@@ -101,6 +101,21 @@ def test_a_hidden_game_ranks_with_its_cover_or_the_looks_placeholder(look, fake)
 
 
 @pytest.mark.parametrize("look", ["switch2"], indirect=True)
+def test_a_ranked_game_without_art_keeps_its_title_inside_its_tile(look, fake):
+    title = "Mount & Blade II: Bannerlord"
+    fake.set("cyberpunk-2077", "hidden", True)
+    fake.set("cyberpunk-2077", "title", title)
+    played_today(fake, ("cyberpunk-2077", 120))
+    page = look.open("pages/UserPage.qml")
+    until(lambda: ranked(page)[:1] == ["cyberpunk-2077"], "the hidden game ranks first")
+    row = next(r for r in descendants(look.window.contentItem(), "rankedGame") if r.property("game").property("id") == "cyberpunk-2077")
+    label = descendants(row, "tileTitle")[0]
+    tile = label.parentItem().parentItem()
+    until(lambda: label.property("text") == title and label.property("visible"), "the placeholder draws the title")
+    assert label.property("contentWidth") <= tile.property("width") and label.property("contentHeight") <= tile.property("height")
+
+
+@pytest.mark.parametrize("look", ["switch2"], indirect=True)
 def test_the_switch2_avatar_opens_play_activity_whose_tabs_step_periods_and_a_opens_play_records(look, played):
     root = look.root
     look.home()
