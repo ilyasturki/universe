@@ -21,7 +21,8 @@ from universe_ui import host
 LAUNCHER = Path(sys.executable).with_name("universe-ui")
 
 # What the real gamescope does with the launcher, as far as the host can tell: FAKE_GAMESCOPE picks how the launcher inside
-# fares (`up` then exits 7, `quits` with 3 on purpose, `crashes` until FAKE_CRASHES runs, `dies` before it is up, `hangs`).
+# fares (`up` then exits 7, `quits` with 3 on purpose, `crashes` until FAKE_CRASHES runs, `dies` before it is up, `hangs`,
+# `orphans` dies first and leaves the launcher inside to quit with 0).
 GAMESCOPE = r"""#!/usr/bin/env bash
 [ "$FAKE_GAMESCOPE" = hangs ] && exec sleep 30
 log="$FAKE_GAMESCOPE_LOG"
@@ -39,6 +40,7 @@ case "$FAKE_GAMESCOPE" in
   crashes) touch "$UNIVERSE_HOST_READY"
     [ "$(wc -l < "$log/launchers")" -gt "${FAKE_CRASHES:-99}" ] && echo 0 > "$UNIVERSE_HOST_DONE"; exit 0;;
   dies) exit 1;;
+  orphans) sh -c 'echo $$ > "$UNIVERSE_HOST_READY"; sleep 0.5; echo 0 > "$UNIVERSE_HOST_DONE"' & sleep 0.2; exit 137;;
 esac
 """
 
@@ -89,6 +91,8 @@ def test_fullscreen_hands_the_screen_to_gamescope_or_falls_back_to_the_desktop(g
     assert run.libraries == ["/nix/store/pipewire/lib"], "the launcher inside gets back the library path for pipewire"
     run = gamescope("quits")
     assert run.code == 3, "gamescope exits 0 whatever the launcher quit with"
+    run = gamescope("orphans")
+    assert run.code == 0, "a gamescope that crashed is waited past, for the launcher inside to say how it left"
     assert run.gamescopes[0]["own"] == "drm" and run.gamescopes[0]["session"] == "0", "straight on the screen, yet no session"
     run = gamescope("dies", "--quit-after", "100")
     assert (run.code, len(run.gamescopes)) == (0, 1), "the launcher opened on the desktop and quit there"

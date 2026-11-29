@@ -2,6 +2,7 @@ import argparse
 import contextlib
 import logging
 import os
+import select
 import shutil
 import signal
 import socket
@@ -39,6 +40,8 @@ DONE_ENV = "UNIVERSE_HOST_DONE"
 # As ChimeraOS's gamescope-session: that many runs in a row shorter than SHORT_S end the session.
 SHORT_RUNS = 5
 SHORT_S = 60
+# The launcher's stop of a frozen game on its way out: thaw, the game's SIGTERMs and grace, then the stop job.
+LEAVE_S = 30
 
 
 def parse_args(argv):
@@ -361,6 +364,8 @@ def gamescope_once(command, argv, ready_s=READY_S, extra_env=None):
                 log.warning("gamescope exited (%s) before the launcher came up", code)
             return Run(up=False, stopped=bool(stopping), code=code, done=None)
         code = proc.wait()
+        # A gamescope that crashed is gone before the launcher inside, which still stops the game and says how it left.
+        wait_for_launcher(ready, LEAVE_S)
         try:
             own_code = int(done.read_text())
         except (OSError, ValueError):
@@ -371,6 +376,15 @@ def gamescope_once(command, argv, ready_s=READY_S, extra_env=None):
         done.unlink(missing_ok=True)
         for sig, handler in previous.items():
             signal.signal(sig, handler)
+
+
+def wait_for_launcher(ready, wait_s):
+    with contextlib.suppress(OSError, ValueError):
+        pidfd = os.pidfd_open(int(ready.read_text()))
+        try:
+            select.select([pidfd], [], [], wait_s)
+        finally:
+            os.close(pidfd)
 
 
 def run_in_gamescope(command, argv, ready_s=READY_S):
@@ -416,7 +430,7 @@ def mark_ready():
     path = os.environ.pop(READY_ENV, "")
     if path:
         with contextlib.suppress(OSError):
-            Path(path).touch()
+            Path(path).write_text(str(os.getpid()))
 
 
 # Left in the environment: a launcher that restarts in place still says it quit.
