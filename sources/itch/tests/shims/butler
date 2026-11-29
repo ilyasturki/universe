@@ -38,6 +38,8 @@ if args[0] == "configure":
     sys.exit(0)
 
 db = sqlite3.connect(args[args.index("--dbpath") + 1])
+db.execute("PRAGMA synchronous=OFF")
+db.execute("PRAGMA journal_mode=MEMORY")
 db.execute("CREATE TABLE IF NOT EXISTS profiles (id INTEGER PRIMARY KEY, api_key TEXT, last_connected TEXT, user_id INTEGER)")
 db.execute("CREATE TABLE IF NOT EXISTS download_keys (id INTEGER PRIMARY KEY, game_id INTEGER)")
 if key := load().get("api_key"):
