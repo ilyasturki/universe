@@ -181,14 +181,17 @@
       ];
 
       craneLib = crane.mkLib pkgs;
+      cargoSetupHook = builtins.readFile (
+        pkgs.path + "/pkgs/build-support/rust/hooks/cargo-setup-hook.sh"
+      );
       # The dependency builds see only the manifests and the lock of this tree: a source edit leaves them cached
       rustCommon = {
         inherit version;
         src = rustSrc;
         cargoVendorDir = craneLib.vendorCargoDeps { cargoLock = ./Cargo.lock; };
         strictDeps = true;
-        # Set by nixpkgs' cargo hook, which crane leaves out: rustls' aws-lc-sys and rusqlite's libsqlite3-sys link the system libraries instead of building their own
-        env = {
+        # What nixpkgs' cargo hook, which crane leaves out, sets: rustls' aws-lc-sys and rusqlite's libsqlite3-sys link the system libraries. An older nixpkgs (nixos-26.05) sets neither, and its aws-lc has no Rust bindings to link
+        env = lib.filterAttrs (name: _: lib.hasInfix "export ${name}=" cargoSetupHook) {
           AWS_LC_SYS_USE_SYSTEM = "1";
           LIBSQLITE3_SYS_USE_PKG_CONFIG = "1";
         };
