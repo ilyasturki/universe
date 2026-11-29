@@ -98,10 +98,7 @@ FocusScope {
 
         readonly property bool musicEnabled: api.theme.homeMusic
         // Qt needs an audio renderer to advance an audio-only stream.
-        readonly property bool shouldPlay: musicEnabled && (audioOutput !== null || audioBufferOutput !== null)
-            && root.started && root.onHome && home.visible && home.activeFocus && !root.modal && !api.boot.running
-            && api.focus.active && root.Window.active && root.Window.visibility !== Window.Hidden && root.Window.visibility !== Window.Minimized
-            && api.home.shown === "launcher" && !api.home.open && !api.home.loading && !api.home.pending
+        readonly property bool shouldPlay: musicEnabled && (audioOutput !== null || audioBufferOutput !== null) && root.started && root.onHome && home.visible && home.activeFocus && !root.modal && !api.boot.running && api.focus.active && root.Window.active && root.Window.visibility !== Window.Hidden && root.Window.visibility !== Window.Minimized && api.home.shown === "launcher" && !api.home.open && !api.home.loading && !api.home.pending
         readonly property MediaDevices devices: MediaDevices {}
         readonly property AudioOutput sound: AudioOutput {
             device: homeMusic.devices.defaultAudioOutput
