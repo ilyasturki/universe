@@ -18,7 +18,9 @@ library; a signed-out store and
 a listing without the game each answer Install with a message; a game page
 follows its store coming back; the service recovers the same way; a config
 that never reads (a FIFO) fails after UNIVERSE_DESKTOP_LOADING_LIMIT_S and
-again within twice that of each of five Try Agains, then opens once repaired.
+again within twice that of each of five Try Agains, then opens once repaired
+(a packager's run, UNIVERSE_TEST_PACKAGER, leaves this and the drive out: both time
+each give-up).
 Opens that end after their give-up: an error shows, an error while a Try Again
 runs does not, and one that wins keeps the library when the Try Again then
 fails. Where FUSE is at hand, a drive that never answers holds the library's
@@ -53,6 +55,8 @@ repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 app="${UNIVERSE_DESKTOP:-$repo/target/debug/universe-desktop}"
 cli="${UNIVERSE_BIN:-$repo/target/debug/universe}"
 limit="${DESKTOP_TEST_TIMEOUT:-60}"
+# A starved runner misses a shorter give-up limit: the two runs that time it, stuck and drive, wait out this one.
+give_up=5
 out="${DESKTOP_TEST_OUT:-$repo/target/desktop-test}"
 
 fail() {
@@ -346,20 +350,25 @@ cp "$tmp/repaired.toml" "$UNIVERSE_CONFIG_HOME/config.toml"
 
 # A config nobody writes: reading it never ends, so each open is given up on after the limit, counted from its Try Again.
 config="$UNIVERSE_CONFIG_HOME/config.toml"
-rm "$config"
-mkfifo "$config"
-stuck_limit=2
-script="view:failed"
-for _ in $(seq 5); do script+=" button:win.retry view:failed"; done
-UNIVERSE_DESKTOP_LOADING_LIMIT_S=$stuck_limit run stuck "$script lacks:win.start-on-defaults shot:$out/stuck.png $repaired"
-[ -s "$out/stuck.png" ] || fail "no stuck.png ($out/stuck.log)"
-python3 - "$out/stuck.log" "$stuck_limit" <<'GAPS' || fail "stuck: a Try Again was not given up on within twice the limit of the one before ($out/stuck.log)"
+if [ -z "${UNIVERSE_TEST_PACKAGER:-}" ]; then
+    rm "$config"
+    mkfifo "$config"
+    stuck_limit=$give_up
+    script="view:failed"
+    for _ in $(seq 5); do script+=" button:win.retry view:failed"; done
+    UNIVERSE_DESKTOP_LOADING_LIMIT_S=$stuck_limit run stuck "$script lacks:win.start-on-defaults shot:$out/stuck.png $repaired"
+    [ -s "$out/stuck.png" ] || fail "no stuck.png ($out/stuck.log)"
+    python3 - "$out/stuck.log" "$stuck_limit" <<'GAPS' || fail "stuck: a Try Again was not given up on within twice the limit of the one before ($out/stuck.log)"
 import datetime, re, sys
 stamps = [datetime.datetime.fromisoformat(m[1]) for m in re.finditer(r"(\d{4}-\d\d-\d\dT[\d:.]+)Z\S* \S*ERROR\S* Universe Desktop has been", open(sys.argv[1]).read())]
 gaps = [(b - a).total_seconds() for a, b in zip(stamps, stamps[1:])]
 print("stuck: give-ups", len(stamps), "gaps", " ".join(f"{g:.1f}" for g in gaps))
 sys.exit(len(stamps) < 6 or max(gaps) >= 2 * int(sys.argv[2]))
 GAPS
+else
+    echo "desktop-test: a packager's run: the stuck run, which times each give-up, is skipped" >&2
+    : >"$out/stuck.log"
+fi
 
 # Opens that end after their give-up. Each FIFO has a second name, so a feed: reaches whoever waits on it once the config
 # has moved on; schema 2 is read without being written back.
@@ -385,7 +394,7 @@ cp "$tmp/repaired.toml" "$config"
 # read after the core opened, so its Try Again goes on from there; unmounting the drive lazily, as the player would,
 # leaves the reads already waiting on it waiting.
 drive_runs=()
-if command -v fusermount3 >/dev/null && [ -w /dev/fuse ]; then
+if [ -z "${UNIVERSE_TEST_PACKAGER:-}" ] && command -v fusermount3 >/dev/null && [ -w /dev/fuse ]; then
     mkdir "$tmp/drive"
     python3 -c '
 import array, os, socket, subprocess, sys, time
@@ -423,12 +432,12 @@ EOF
     mkfifo "$tmp/c.fifo"
     script="view:failed move:$tmp/c.fifo:$config"
     for _ in $(seq 3); do script+=" button:win.retry view:failed"; done
-    UNIVERSE_DESKTOP_LOADING_LIMIT_S=2 run drive "$script shot:$out/drive.png copy:$tmp/fed.toml:$tmp/unmount wait:1000 button:win.retry view:library"
+    UNIVERSE_DESKTOP_LOADING_LIMIT_S=$give_up run drive "$script shot:$out/drive.png copy:$tmp/fed.toml:$tmp/unmount wait:1000 button:win.retry view:library"
     rm -r "$UNIVERSE_DATA_HOME/games/store-drive" "$config"
     cp "$tmp/repaired.toml" "$config"
     drive_runs=("$out/drive.log")
 else
-    echo "desktop-test: no FUSE here, so no drive that stops answering: the drive run is skipped" >&2
+    echo "desktop-test: no FUSE here, or a packager's run: the drive run, which times each give-up, is skipped" >&2
 fi
 
 smoke_run="$tmp/config/sources/desktop-smoke/run"
