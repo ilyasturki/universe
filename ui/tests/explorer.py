@@ -36,6 +36,8 @@ HOME_WITHIN = 6
 PER_REGION = 10
 # Suspects of B never getting home walked again, at most: each costs a new window.
 CONFIRMED = 15
+# The share of the budget the walk may use: the rest is the judge's, which replays each suspect from a new window.
+WALK_SHARE = 0.75
 # Tries of a button in a region that found no page earlier ones had: the button is worked out there.
 SATURATED = 6
 # Longer text is an excerpt, cut on purpose.
@@ -186,6 +188,8 @@ class Explorer:
         self.by_region = {}
         self.active = {}
         self.last = None
+        self.spent = {}
+        self.complete = False
         self._slot_errors = []
         self._quits = []
         self._launches = []
@@ -352,7 +356,11 @@ class Explorer:
         before = self.current
         errors = len(self._slot_errors)
         self._launches.clear()
+        began = time.monotonic()
         self.press(key)
+        spent = self.spent.setdefault(before.page, [0, 0.0])
+        spent[0] += 1
+        spent[1] = round(spent[1] + time.monotonic() - began, 1)
         if self._launches:
             before.edges[key] = "launch:" + self._launches[0]
             self.open()
@@ -483,7 +491,7 @@ class Explorer:
             self.current = self.origin = self.record([])
             self.depth = {}
             failed = {}
-            while self.steps < self.presses and time.monotonic() - self.started < self.budget_s:
+            while self.steps < self.presses and time.monotonic() - self.started < self.budget_s * WALK_SHARE:
                 goal, key = self.next_goal(failed)
                 if goal is None:
                     break
@@ -501,7 +509,7 @@ class Explorer:
                 self.look.close()
             for look in self.retired:
                 look.engine = None
-        self.write()
+            self.write()
         return self.findings
 
     def judge(self):
@@ -545,6 +553,10 @@ class Explorer:
             if cycles or (not s.untried() and s.key not in reach):
                 suspects.setdefault(s.region, s)
         for s in list(suspects.values())[:CONFIRMED]:
+            if time.monotonic() - self.started >= self.budget_s:
+                detail = "the budget ran out before B from here was walked again"
+                self.findings.append({"kind": "unexplored", "state": s.key, "page": s.page, "path": s.path, "detail": detail})
+                continue
             if self.b_home(s) is None:
                 self.findings.append(
                     {"kind": "b-never-home", "state": s.key, "page": s.page, "path": s.path, "detail": f"B {HOME_WITHIN} times from here never reaches home"}
@@ -562,7 +574,8 @@ class Explorer:
             "steps": self.steps,
             "resets": self.resets,
             "seconds": round(time.monotonic() - self.started, 1),
-            "complete": getattr(self, "complete", False),
+            "spent": self.spent,
+            "complete": self.complete,
             "mismatches": self.mismatches,
             "discovered": self.discovered,
             "states": [
