@@ -1,7 +1,11 @@
 use std::path::{Path, PathBuf};
 
+/// The player's own XDG dir, where other programs keep their files: the UI points `$XDG_CACHE_HOME` into a profile for Qt, and hands the player's on as `UNIVERSE_HOST_XDG_CACHE_HOME`.
 pub fn xdg(var: &str, fallback: &str) -> PathBuf {
-    std::env::var_os(var).map(PathBuf::from).filter(|p| p.is_absolute()).unwrap_or_else(|| home().join(fallback))
+    [format!("UNIVERSE_HOST_{var}"), var.to_string()]
+        .iter()
+        .find_map(|v| std::env::var_os(v).map(PathBuf::from).filter(|p| p.is_absolute()))
+        .unwrap_or_else(|| home().join(fallback))
 }
 
 #[cfg(test)]
@@ -252,6 +256,17 @@ mod tests {
         std::env::set_var("XDG_DATA_DIRS", "/a/share:/b/share:/a/share:");
         std::env::remove_var("UNIVERSE_MODULES_PATH");
         assert_eq!(system_module_dirs(), [PathBuf::from("/a/share/universe/modules"), PathBuf::from("/b/share/universe/modules")]);
+    }
+
+    #[test]
+    fn the_players_xdg_dir_outlasts_the_one_the_ui_points_qt_at() {
+        let env = test_env();
+        let sealed = env.path().join("profile-cache");
+        std::env::set_var("UNIVERSE_HOST_XDG_CACHE_HOME", env.path().join("home/.cache"));
+        std::env::set_var("XDG_CACHE_HOME", &sealed);
+        std::env::set_var("UNIVERSE_CACHE_HOME", &sealed);
+        assert_eq!(xdg("XDG_CACHE_HOME", ".cache"), env.path().join("home/.cache"), "other programs' files are read where the player keeps them");
+        assert_eq!(cache_home(), sealed, "Universe's own stay in the profile");
     }
 
     #[test]

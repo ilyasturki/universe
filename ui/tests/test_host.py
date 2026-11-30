@@ -436,7 +436,7 @@ def test_a_thousand_game_library_opens_on_home_within_its_budget(tmp_path, fixtu
         "QT_QPA_PLATFORM": "offscreen",
         "PYTHONPATH": os.pathsep.join(sys.path),
         "HOME": str(tmp_path),
-        "XDG_CACHE_HOME": str(tmp_path / "cache"),
+        "UNIVERSE_CACHE_HOME": str(tmp_path / "cache"),
         "UNIVERSE_FAKE_LIBRARY": str(tmp_path / "library.json"),
     }
     argv = ["--fake", "--no-gamepad", "--size", "1280x720", "--key-delay", "0", "--key-gap", "10", "--keys", "Ready Mark:home Quit", "--quit-after", "60000"]
@@ -448,3 +448,36 @@ def test_a_thousand_game_library_opens_on_home_within_its_budget(tmp_path, fixtu
     assert run.returncode == 0 and marks, run.stderr
     took = float(marks[0]) - started
     assert took < speed_limit(5, 15), f"home took {took:.2f} s"
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("sealed", [True, False])
+def test_the_ui_keeps_qts_cache_in_the_profile_when_one_is_set(tmp_path, fixture_art, sealed):
+    outside = {name: tmp_path / name for name in ("xdg-cache", "xdg-data", "xdg-state", "xdg-config")}
+    for path in [*outside.values(), tmp_path / "home" / ".cache", tmp_path / "profile-cache" / "universe"]:
+        path.mkdir(parents=True, exist_ok=True)
+    painted = Path(os.environ["XDG_CACHE_HOME"]) / "universe" / "fake-art"
+    shutil.copytree(painted, (tmp_path / "profile-cache" if sealed else outside["xdg-cache"]) / "universe" / "fake-art", dirs_exist_ok=True)
+    env = {
+        **{k: v for k, v in os.environ.items() if not k.startswith("UNIVERSE_") or k.startswith("UNIVERSE_TEST_")},
+        "QT_QPA_PLATFORM": "offscreen",
+        "PYTHONPATH": os.pathsep.join(sys.path),
+        "HOME": str(tmp_path / "home"),
+        "XDG_CACHE_HOME": str(outside["xdg-cache"]),
+        "XDG_DATA_HOME": str(outside["xdg-data"]),
+        "XDG_STATE_HOME": str(outside["xdg-state"]),
+        "XDG_CONFIG_HOME": str(outside["xdg-config"]),
+    }
+    if sealed:
+        env["UNIVERSE_CACHE_HOME"] = str(tmp_path / "profile-cache")
+    argv = ["--fake", "--no-gamepad", "--size", "1280x720", "--key-delay", "0", "--keys", "Ready Quit", "--quit-after", "60000"]
+    run = subprocess.run(
+        [sys.executable, "-c", "from universe_ui import host; host.main()", *argv], env=env, capture_output=True, text=True, timeout=90, check=False
+    )
+    assert run.returncode == 0, run.stderr
+    home = tmp_path / "profile-cache" if sealed else outside["xdg-cache"]
+    assert any((home / "universe" / "universe-ui" / "qmlcache").iterdir()), "Qt compiled the UI's QML and kept it"
+    if sealed:
+        # The core reads other programs' files under the data and state homes, so those stay the player's; Qt writes nothing there.
+        stray = [p for d in ("xdg-cache", "xdg-data", "xdg-state") for p in outside[d].rglob("*")] + list((tmp_path / "home" / ".cache").rglob("*"))
+        assert not stray, f"the UI wrote outside its profile: {stray}"

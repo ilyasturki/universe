@@ -473,9 +473,18 @@ def create_overlay(engine, size):
     return window
 
 
+def seal_qt_cache():
+    profile = os.environ.get("UNIVERSE_CACHE_HOME")
+    if profile:
+        # Qt's and fontconfig's caches follow XDG_CACHE_HOME; the core still reads other programs' files in the player's own (paths::xdg).
+        os.environ.setdefault("UNIVERSE_HOST_XDG_CACHE_HOME", os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"))
+        os.environ["XDG_CACHE_HOME"] = profile
+
+
 def run(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     args = parse_args(argv)
+    seal_qt_cache()
     os.environ.setdefault("QT_FORCE_STDERR_LOGGING", "1")
     # With a desktop file name set, Qt's portal app-id registration warns when the process already has one.
     os.environ.setdefault("QT_LOGGING_RULES", "qt.multimedia.ffmpeg.info=false;qt.qpa.services.warning=false")
