@@ -262,7 +262,7 @@ mod tests {
     fn the_players_xdg_dir_outlasts_the_one_the_ui_points_qt_at() {
         let env = test_env();
         let sealed = env.path().join("profile-cache");
-        std::env::set_var("UNIVERSE_HOST_XDG_CACHE_HOME", env.path().join("home/.cache"));
+        std::env::set_var(format!("UNIVERSE_HOST_{}", "XDG_CACHE_HOME"), env.path().join("home/.cache"));
         std::env::set_var("XDG_CACHE_HOME", &sealed);
         std::env::set_var("UNIVERSE_CACHE_HOME", &sealed);
         assert_eq!(xdg("XDG_CACHE_HOME", ".cache"), env.path().join("home/.cache"), "other programs' files are read where the player keeps them");
