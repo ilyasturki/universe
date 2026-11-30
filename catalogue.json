@@ -7,6 +7,20 @@
       {
        "arch": "x86_64",
        "format": "appimage",
+       "sha256": "da8c528b4af8a992a32e9dc1f388ba9a796b2d7fc481c53bd39533e049e099d1",
+       "size": 135604728,
+       "url": "https://github.com/azahar-emu/azahar/releases/download/2127.1/azahar.AppImage"
+      }
+     ],
+     "channel": "stable",
+     "date": "2026-11-29T21:38:39Z",
+     "version": "2127.1"
+    },
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "appimage",
        "sha256": "496501b49b6b90b474047bb70de218e704e3681e42884e015be40001efb99442",
        "size": 135604728,
        "url": "https://github.com/azahar-emu/azahar/releases/download/2127.0.1/azahar.AppImage"
@@ -71,20 +85,6 @@
      "channel": "stable",
      "date": "2026-09-11T22:58:29Z",
      "version": "2126.1.1"
-    },
-    {
-     "assets": [
-      {
-       "arch": "x86_64",
-       "format": "appimage",
-       "sha256": "056cca821a4880f58a5ddc50adfb37daf8e25275ac35709799c0d8cd3ef29072",
-       "size": 103660024,
-       "url": "https://github.com/azahar-emu/azahar/releases/download/2126.1/azahar.AppImage"
-      }
-     ],
-     "channel": "stable",
-     "date": "2026-09-09T17:26:51Z",
-     "version": "2126.1"
     }
    ],
    "homepage": "https://github.com/azahar-emu/azahar",
@@ -1565,6 +1565,20 @@
       {
        "arch": "x86_64",
        "format": "appimage",
+       "sha256": "5783a7b254a60165c0334e8cdeaa75b1df6c1e15a62b5def9b23aa7075bb5600",
+       "size": 83860536,
+       "url": "https://github.com/RPCS3/rpcs3-binaries-linux/releases/download/build-46be76f751026674bd5dd0b0842ab9d9656c5538/rpcs3-v0.0.43-20680-46be76f7_linux64.AppImage"
+      }
+     ],
+     "channel": "rolling",
+     "date": "2026-11-30T10:44:17Z",
+     "version": "0.0.43-20680-46be76f7"
+    },
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "appimage",
        "sha256": "5cc85ad0937a99f558893772ba52ab416c858f89aa53e620ad2a4fd78383165f",
        "size": 83444012,
        "url": "https://github.com/RPCS3/rpcs3-binaries-linux/releases/download/build-3707d20f22124ab1b43098b1561754fb84436561/rpcs3-v0.0.43-20669-3707d20f_linux64.AppImage"
@@ -1629,20 +1643,6 @@
      "channel": "rolling",
      "date": "2026-11-24T13:12:21Z",
      "version": "0.0.43-20661-34ce3f70"
-    },
-    {
-     "assets": [
-      {
-       "arch": "x86_64",
-       "format": "appimage",
-       "sha256": "84ae6d65b746e86e2e22d819d06ab63ac6a48c0998d7f826f8fc169c6852406e",
-       "size": 83311458,
-       "url": "https://github.com/RPCS3/rpcs3-binaries-linux/releases/download/build-0ba0a70b549ff1377f1a93a22c8703a129d123b8/rpcs3-v0.0.43-20645-0ba0a70b_linux64.AppImage"
-      }
-     ],
-     "channel": "rolling",
-     "date": "2026-11-23T14:08:37Z",
-     "version": "0.0.43-20645-0ba0a70b"
     }
    ],
    "homepage": "https://github.com/RPCS3/rpcs3-binaries-linux",
@@ -2083,21 +2083,21 @@
       {
        "arch": "x86_64",
        "format": "appimage",
-       "sha256": "e3b77c52889753ce978d3554691552d3a3f0ea13bdff5856f3e9e67d66b2bb92",
-       "size": 90800035,
+       "sha256": "5dea80a8a1ac3fd1079bc6b888de7ecdec38a51b72a025197eaa17e7fa06777c",
+       "size": 90834696,
        "url": "https://github.com/Vita3K/Vita3K/releases/download/continuous/Vita3K-x86_64.AppImage"
       },
       {
        "arch": "aarch64",
        "format": "appimage",
-       "sha256": "843623ba52b352a9a148e5c6e0f33b4d4142b32d2207743336ca167d80ea348f",
-       "size": 91263554,
+       "sha256": "46bb9d2dce154dcd669c347baa6f964ff4bfc103fb63ffb41ad97d62050c5bb1",
+       "size": 91301961,
        "url": "https://github.com/Vita3K/Vita3K/releases/download/continuous/Vita3K-aarch64.AppImage"
       }
      ],
      "channel": "rolling",
-     "date": "2026-11-29T03:36:36Z",
-     "version": "2026.11.29"
+     "date": "2026-11-30T15:34:44Z",
+     "version": "2026.11.30"
     }
    ],
    "homepage": "https://github.com/Vita3K/Vita3K",
@@ -2106,6 +2106,20 @@
   },
   "wine": {
    "builds": [
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "tar.xz",
+       "sha256": "fc14d129e6c8944b2f0bfe92740ca114ddfd4c6c4b513703fb7eff6b050fcfc8",
+       "size": 100666540,
+       "url": "https://github.com/Kron4ek/Wine-Builds/releases/download/11.23/wine-11.23-staging-amd64-wow64.tar.xz"
+      }
+     ],
+     "channel": "stable",
+     "date": "2026-11-29T18:23:06Z",
+     "version": "11.23"
+    },
     {
      "assets": [
       {
@@ -2175,20 +2189,6 @@
      "channel": "stable",
      "date": "2026-09-19T18:30:25Z",
      "version": "11.18"
-    },
-    {
-     "assets": [
-      {
-       "arch": "x86_64",
-       "format": "tar.xz",
-       "sha256": "278d80f3073f1a81386baafb41b83638d89eedaffb640f31599855145ed4fd7b",
-       "size": 102748616,
-       "url": "https://github.com/Kron4ek/Wine-Builds/releases/download/11.17/wine-11.17-staging-amd64-wow64.tar.xz"
-      }
-     ],
-     "channel": "stable",
-     "date": "2026-09-05T14:39:53Z",
-     "version": "11.17"
     }
    ],
    "homepage": "https://github.com/Kron4ek/Wine-Builds",
@@ -2411,6 +2411,6 @@
    "name": "Zelda 64: Recompiled"
   }
  },
- "generated_at": "2026-11-29T14:25:48Z",
+ "generated_at": "2026-11-30T17:11:51Z",
  "schema": 1
 }
