@@ -478,6 +478,7 @@ def test_the_ui_keeps_qts_cache_in_the_profile_when_one_is_set(tmp_path, fixture
     home = tmp_path / "profile-cache" if sealed else outside["xdg-cache"]
     assert any((home / "universe" / "universe-ui" / "qmlcache").iterdir()), "Qt compiled the UI's QML and kept it"
     if sealed:
-        # The core reads other programs' files under the data and state homes, so those stay the player's; Qt writes nothing there.
-        stray = [p for d in ("xdg-cache", "xdg-data", "xdg-state") for p in outside[d].rglob("*")] + list((tmp_path / "home" / ".cache").rglob("*"))
+        # libpulse's cookie is the one file left in the player's config home: the pulse server this process authenticates to reads it there.
+        written = [p for p in tmp_path.rglob("*") if p.is_file() and not p.is_relative_to(tmp_path / "profile-cache")]
+        stray = [p for p in written if p != outside["xdg-config"] / "pulse" / "cookie"]
         assert not stray, f"the UI wrote outside its profile: {stray}"
