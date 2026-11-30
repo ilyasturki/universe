@@ -1058,6 +1058,24 @@ mod tests {
         );
         let (_, args) = host_gamescope(&cfg, None, None, false).unwrap();
         assert!(!args.contains(&"--mangoapp".to_string()), "no mangoapp installed: gamescope would respawn it forever");
+        assert!(!args.contains(&"--prefer-vk-device".to_string()), "the sealed machine has no GPU to steer to");
+    }
+
+    #[test]
+    fn a_hybrid_host_steers_gamescope_to_its_discrete_gpu_until_the_setting_is_off() {
+        let env = crate::paths::test_env();
+        let drm = env.path().join("sys/class/drm");
+        crate::gpu::write_card(&drm, "card0", "0000:03:00.0", (0x1002, 0x744c), 17_163_091_968, false);
+        crate::gpu::write_card(&drm, "card1", "0000:17:00.0", (0x1002, 0x164e), 536_870_912, true);
+        let bin = env.path().join("gamescope");
+        std::fs::write(&bin, b"#!/bin/sh\n").unwrap();
+        let mut cfg = Config::default();
+        cfg.launch.gamescope_bin = bin.to_string_lossy().into();
+        let (_, args) = host_gamescope(&cfg, None, None, false).unwrap();
+        assert_eq!(args[args.len() - 2..], ["--prefer-vk-device", "1002:744c"]);
+        cfg.launch.discrete_gpu = false;
+        let (_, args) = host_gamescope(&cfg, None, None, false).unwrap();
+        assert!(!args.contains(&"--prefer-vk-device".to_string()));
     }
 
     #[test]

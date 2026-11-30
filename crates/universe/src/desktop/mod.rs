@@ -126,10 +126,8 @@ fn x11_reachable() -> bool {
     x11_display().is_some()
 }
 
-const DRM_DIR: &str = "/sys/class/drm";
-
 /// Every cabled connector, sorted, and whether the display server drives it: `card1-DP-1` is `DP-1`.
-fn drm_outputs(dir: &str) -> Vec<(String, bool)> {
+fn drm_outputs(dir: &std::path::Path) -> Vec<(String, bool)> {
     let Ok(rd) = std::fs::read_dir(dir) else { return vec![] };
     let mut outputs: Vec<(String, bool)> = rd
         .flatten()
@@ -150,13 +148,13 @@ fn drm_outputs(dir: &str) -> Vec<(String, bool)> {
 }
 
 pub fn connected_outputs() -> Vec<String> {
-    drm_outputs(DRM_DIR).into_iter().map(|(name, _)| name).collect()
+    drm_outputs(&crate::gpu::drm_dir()).into_iter().map(|(name, _)| name).collect()
 }
 
 /// The connectors something is drawn on — what a recorder or a screenshot can name. Cabled ones when the sysfs
 /// flag leaves none, so a driver that lies still gets a screen rather than nothing.
 pub fn active_outputs() -> Vec<String> {
-    lit_or_cabled(drm_outputs(DRM_DIR))
+    lit_or_cabled(drm_outputs(&crate::gpu::drm_dir()))
 }
 
 fn lit_or_cabled(outputs: Vec<(String, bool)>) -> Vec<String> {
@@ -241,7 +239,7 @@ impl drm::control::Device for Card {}
 
 /// The connector's mode with its rate, asked of the card that owns it (`card1-DP-1` in sysfs): any compositor's, X11's too.
 fn drm_mode(screen: &str) -> Option<crate::gamescope::Mode> {
-    let rd = std::fs::read_dir(DRM_DIR).ok()?;
+    let rd = std::fs::read_dir(crate::gpu::drm_dir()).ok()?;
     for e in rd.flatten() {
         let name = e.file_name().to_string_lossy().to_string();
         let Some((card, connector)) = name.split_once('-') else { continue };
@@ -685,11 +683,11 @@ mod tests {
         connector("card1-HDMI-A-1", "connected", Some("enabled"));
         connector("card1-DP-2", "disconnected", Some("disabled"));
         connector("card0-DP-3", "connected", None);
-        let outputs = drm_outputs(dir.path().to_str().unwrap());
+        let outputs = drm_outputs(dir.path());
         assert_eq!(outputs, vec![("DP-1".into(), false), ("DP-3".into(), true), ("HDMI-A-1".into(), true)]);
         assert_eq!(lit_or_cabled(outputs), vec!["DP-3", "HDMI-A-1"], "the dark cable is left out");
         assert_eq!(lit_or_cabled(vec![("DP-1".into(), false)]), vec!["DP-1"], "nothing lit: the cabled one stands");
-        assert!(drm_outputs("/nope/at/all").is_empty());
+        assert!(drm_outputs(std::path::Path::new("/nope/at/all")).is_empty());
     }
 
     #[test]

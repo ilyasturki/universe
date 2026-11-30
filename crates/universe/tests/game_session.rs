@@ -416,7 +416,7 @@ fn hud_limit_and_filter_changed_in_game_last_the_session_and_leave_the_settings_
     for (var, sub) in [("UNIVERSE_DATA_HOME", "data"), ("UNIVERSE_CONFIG_HOME", "config"), ("UNIVERSE_STATE_HOME", "state"), ("UNIVERSE_CACHE_HOME", "cache")] {
         std::env::set_var(var, root.join(sub));
     }
-    for (var, sub) in [("UNIVERSE_MODULES_PATH", "modules"), ("UNIVERSE_SOURCES_PATH", "sources"), ("XDG_RUNTIME_DIR", "run")] {
+    for (var, sub) in [("UNIVERSE_MODULES_PATH", "modules"), ("UNIVERSE_SOURCES_PATH", "sources"), ("UNIVERSE_DRM_DIR", "drm"), ("XDG_RUNTIME_DIR", "run")] {
         std::fs::create_dir_all(root.join(sub)).unwrap();
         std::env::set_var(var, root.join(sub));
     }

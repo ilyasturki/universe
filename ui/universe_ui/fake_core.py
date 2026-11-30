@@ -251,10 +251,14 @@ class X11Cards:
         return None
 
 
+def _drm_dir():
+    return Path(os.environ.get("UNIVERSE_DRM_DIR", "/sys/class/drm"))
+
+
 def connected_outputs():
     """Connector names from DRM sysfs, sorted, as the core picks its screen."""
     names = []
-    for entry in Path("/sys/class/drm").glob("card*-*"):
+    for entry in _drm_dir().glob("card*-*"):
         try:
             if (entry / "status").read_text().strip() == "connected":
                 names.append(entry.name.split("-", 1)[1])
@@ -304,7 +308,7 @@ def _mutter_current_mode(screen):
 
 
 def _drm_preferred_mode(screen):
-    for entry in Path("/sys/class/drm").glob(f"card*-{screen}"):
+    for entry in _drm_dir().glob(f"card*-{screen}"):
         try:
             first = (entry / "modes").read_text().split("\n", 1)[0].strip()
             w, h = (int(v) for v in first.split("x"))

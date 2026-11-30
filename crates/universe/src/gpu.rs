@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 use serde::Serialize;
@@ -203,16 +203,43 @@ fn offload_of(cards: &[Card]) -> Option<Offload> {
     Some(Offload { vk_device: format!("{:04x}:{:04x}", best.vendor_id, best.device_id), env: env.into_iter().map(|(k, v)| (k.to_string(), v)).collect() })
 }
 
+/// `UNIVERSE_DRM_DIR` stands in for the machine's DRM class directory (its cards and connectors); a unit-test build without it sees none.
+pub(crate) fn drm_dir() -> PathBuf {
+    let fallback = if cfg!(test) { "/nonexistent/drm" } else { "/sys/class/drm" };
+    std::env::var_os("UNIVERSE_DRM_DIR").map_or_else(|| fallback.into(), PathBuf::from)
+}
+
+/// Read once per process; a unit-test build reads at each call, every test having its own root.
+fn once<T: 'static>(cell: &'static OnceLock<Option<T>>, read: impl FnOnce() -> Option<T>) -> Option<&'static T> {
+    if cfg!(test) {
+        return Box::leak(Box::new(read())).as_ref();
+    }
+    cell.get_or_init(read).as_ref()
+}
+
 /// `None` when sysfs shows no card of a known vendor.
 pub fn detected() -> Option<&'static Gpu> {
     static GPU: OnceLock<Option<Gpu>> = OnceLock::new();
-    GPU.get_or_init(|| pick(cards(Path::new("/sys/class/drm")))).as_ref()
+    once(&GPU, || pick(cards(&drm_dir())))
 }
 
 /// `None` off a hybrid machine: one GPU, or the display's is already the strongest.
 pub fn offload() -> Option<&'static Offload> {
     static OFFLOAD: OnceLock<Option<Offload>> = OnceLock::new();
-    OFFLOAD.get_or_init(|| offload_of(&cards(Path::new("/sys/class/drm")))).as_ref()
+    once(&OFFLOAD, || offload_of(&cards(&drm_dir())))
+}
+
+/// A card as sysfs lays it out under `drm`: `cardN/device` links to the PCI slot's directory.
+#[cfg(test)]
+pub(crate) fn write_card(drm: &Path, n: &str, slot: &str, (vendor, device): (u16, u16), vram: u64, boot_vga: bool) {
+    let pci = drm.join("pci").join(slot);
+    std::fs::create_dir_all(&pci).unwrap();
+    std::fs::write(pci.join("vendor"), format!("0x{vendor:04x}\n")).unwrap();
+    std::fs::write(pci.join("device"), format!("0x{device:04x}\n")).unwrap();
+    std::fs::write(pci.join("mem_info_vram_total"), format!("{vram}\n")).unwrap();
+    std::fs::write(pci.join("boot_vga"), if boot_vga { "1\n" } else { "0\n" }).unwrap();
+    std::fs::create_dir_all(drm.join(n)).unwrap();
+    std::os::unix::fs::symlink(&pci, drm.join(n).join("device")).unwrap();
 }
 
 #[cfg(test)]

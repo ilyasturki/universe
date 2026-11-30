@@ -34,11 +34,18 @@ SCRIPT = "Await PadHold:B Wait:6 PadRelease:B Press:guide Unpress:guide Await Pa
 
 
 def render_node():
-    for card in sorted(Path("/sys/class/drm").glob("card[0-9]*")):
-        if (card / "device/boot_vga").is_file() and (card / "device/boot_vga").read_text().strip() == "1":
-            nodes = sorted((card / "device/drm").glob("renderD*"))
-            if nodes:
-                return f"/dev/dri/{nodes[-1].name}"
+    """The strongest card's: a hybrid's firmware display GPU is its iGPU, which a windowed launcher cannot draw on under headless sway."""
+
+    def vram(card):
+        try:
+            return int((card / "device/mem_info_vram_total").read_text())
+        except (OSError, ValueError):
+            return 0
+
+    for card in sorted(Path("/sys/class/drm").glob("card[0-9]*"), key=vram, reverse=True):
+        nodes = sorted((card / "device/drm").glob("renderD*"))
+        if nodes:
+            return f"/dev/dri/{nodes[-1].name}"
     return None
 
 

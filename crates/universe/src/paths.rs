@@ -32,6 +32,7 @@ pub(crate) fn test_env() -> TestEnv {
         ("UNIVERSE_CACHE_HOME", "cache"),
         ("UNIVERSE_MODULES_PATH", "modules"),
         ("UNIVERSE_SOURCES_PATH", "sources"),
+        ("UNIVERSE_DRM_DIR", "sys/class/drm"),
         ("HOME", "home"),
         ("XDG_DATA_HOME", "home/.local/share"),
         ("XDG_CONFIG_HOME", "home/.config"),
@@ -79,8 +80,15 @@ fn universe_home(var: &str, xdg_var: &str, fallback: &str) -> PathBuf {
 }
 
 /// What a profile sets: each reaches the units a launch starts, whose manager would hand them its own XDG dirs.
-pub const PROFILE_VARS: [&str; 6] =
-    ["UNIVERSE_DATA_HOME", "UNIVERSE_CONFIG_HOME", "UNIVERSE_STATE_HOME", "UNIVERSE_CACHE_HOME", "UNIVERSE_MODULES_PATH", "UNIVERSE_SOURCES_PATH"];
+pub const PROFILE_VARS: [&str; 7] = [
+    "UNIVERSE_DATA_HOME",
+    "UNIVERSE_CONFIG_HOME",
+    "UNIVERSE_STATE_HOME",
+    "UNIVERSE_CACHE_HOME",
+    "UNIVERSE_MODULES_PATH",
+    "UNIVERSE_SOURCES_PATH",
+    "UNIVERSE_DRM_DIR",
+];
 
 pub fn data_home() -> PathBuf {
     universe_home("UNIVERSE_DATA_HOME", "XDG_DATA_HOME", ".local/share")
