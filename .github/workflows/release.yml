@@ -86,7 +86,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       # 22.04's own Python is 3.10
-      - uses: astral-sh/setup-uv@v10.3.3
+      - uses: astral-sh/setup-uv@v10.4.0
       - run: uv venv --seed --python 3.11 "$RUNNER_TEMP/py"
       - uses: actions/download-artifact@v8
         with:
