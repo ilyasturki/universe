@@ -656,6 +656,27 @@
       {
        "arch": "x86_64",
        "format": "tar.gz",
+       "sha256": "dc417e33fe61216e69bae03bea13cc0dba6296909c4ebfd8b165ce62f01cdf6d",
+       "size": 598727793,
+       "url": "https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-16/GE-Proton11-16-x86_64.tar.gz"
+      },
+      {
+       "arch": "aarch64",
+       "format": "tar.gz",
+       "sha256": "1e775fa903e002382917c9a05ca6d396b6d32770a5c2bb5b4457883063f3b032",
+       "size": 682489250,
+       "url": "https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-16/GE-Proton11-16-aarch64.tar.gz"
+      }
+     ],
+     "channel": "stable",
+     "date": "2026-12-01T01:15:25Z",
+     "version": "GE-Proton11-16"
+    },
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "tar.gz",
        "sha256": "d02ff775a640943edbdea1d9b65b0f112e9e590eb317909ab7f0388a166cdeb2",
        "size": 598704504,
        "url": "https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-15/GE-Proton11-15-x86_64.tar.gz"
@@ -755,27 +776,6 @@
      "channel": "stable",
      "date": "2026-10-19T18:20:53Z",
      "version": "GE-Proton11-11"
-    },
-    {
-     "assets": [
-      {
-       "arch": "x86_64",
-       "format": "tar.gz",
-       "sha256": "3c26ee96735ce9f42de018db4f82ab33e275f19150d6cea25ea7937b7f2530dd",
-       "size": 566144788,
-       "url": "https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-10/GE-Proton11-10-x86_64.tar.gz"
-      },
-      {
-       "arch": "aarch64",
-       "format": "tar.gz",
-       "sha256": "0d27025f4903299e31251d83eaa6981b8f0a96218108a735a43651f047db0dcc",
-       "size": 648016707,
-       "url": "https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-10/GE-Proton11-10-aarch64.tar.gz"
-      }
-     ],
-     "channel": "stable",
-     "date": "2026-10-19T06:21:57Z",
-     "version": "GE-Proton11-10"
     }
    ],
    "family": "proton-ge",
@@ -786,6 +786,20 @@
   "gogdl": {
    "bin": "gogdl",
    "builds": [
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "binary",
+       "sha256": "685d550ee0ccc509e368da375822a44226206ffe39c5ed1bb8967014aab3dd2c",
+       "size": 986614,
+       "url": "https://github.com/Heroic-Games-Launcher/heroic-gogdl/releases/download/v1.4.1/gogdl_linux_x86_64"
+      }
+     ],
+     "channel": "stable",
+     "date": "2026-11-30T20:33:14Z",
+     "version": "1.4.1"
+    },
     {
      "assets": [
       {
@@ -869,6 +883,36 @@
        "arch": "x86_64",
        "format": "tar.gz",
        "program": "kyty_emulator",
+       "sha256": "7f777e3ff3087807aa95d2c1145b95a5f0da669a87dc5368c3d8300be1217b0c",
+       "size": 43006951,
+       "url": "https://github.com/KytyPS5/KytyPS5/releases/download/KytyPS5-2026-11-30-86a5da1/KytyPS5-2026-11-30-86a5da1-Linux-x86_64.tar.gz"
+      }
+     ],
+     "channel": "stable",
+     "date": "2026-11-30T19:21:57Z",
+     "version": "2026-11-30-86a5da1"
+    },
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "tar.gz",
+       "program": "kyty_emulator",
+       "sha256": "3dbc5bd04046534b2de7064b28e36d9a47c84304c836c24db4ae99d617f77e79",
+       "size": 42998100,
+       "url": "https://github.com/KytyPS5/KytyPS5/releases/download/KytyPS5-2026-11-30-8b857b3/KytyPS5-2026-11-30-8b857b3-Linux-x86_64.tar.gz"
+      }
+     ],
+     "channel": "stable",
+     "date": "2026-11-30T18:46:20Z",
+     "version": "2026-11-30-8b857b3"
+    },
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "tar.gz",
+       "program": "kyty_emulator",
        "sha256": "382538a88da20a2b24b9aaa3ba6d910f731df7a1d8962ec7e3b91490191a9109",
        "size": 43001946,
        "url": "https://github.com/KytyPS5/KytyPS5/releases/download/KytyPS5-2026-11-26-61db2f8/KytyPS5-2026-11-26-61db2f8-Linux-x86_64.tar.gz"
@@ -922,36 +966,6 @@
      "channel": "stable",
      "date": "2026-11-25T02:00:50Z",
      "version": "2026-11-25-3057d08"
-    },
-    {
-     "assets": [
-      {
-       "arch": "x86_64",
-       "format": "tar.gz",
-       "program": "kyty_emulator",
-       "sha256": "7646d4aa1dc2862a724b2627fabe0e71161d57cd72af1a62bd8a4f12933c53a6",
-       "size": 42277649,
-       "url": "https://github.com/KytyPS5/KytyPS5/releases/download/KytyPS5-2026-11-24-96842fe/KytyPS5-2026-11-24-96842fe-Linux-x86_64.tar.gz"
-      }
-     ],
-     "channel": "stable",
-     "date": "2026-11-24T15:03:06Z",
-     "version": "2026-11-24-96842fe"
-    },
-    {
-     "assets": [
-      {
-       "arch": "x86_64",
-       "format": "tar.gz",
-       "program": "kyty_emulator",
-       "sha256": "390f4c3cf6015271e04d339a17b1dfd71aadac0d553b7c9886579d8b642786c5",
-       "size": 42279566,
-       "url": "https://github.com/KytyPS5/KytyPS5/releases/download/KytyPS5-2026-11-23-4e90654/KytyPS5-2026-11-23-4e90654-Linux-x86_64.tar.gz"
-      }
-     ],
-     "channel": "stable",
-     "date": "2026-11-23T19:09:05Z",
-     "version": "2026-11-23-4e90654"
     }
    ],
    "homepage": "https://github.com/KytyPS5/KytyPS5",
@@ -1565,6 +1579,20 @@
       {
        "arch": "x86_64",
        "format": "appimage",
+       "sha256": "25fab3765de1439149494921db6bf0bc228aff56ddb45ee89bdacd776fef1ce1",
+       "size": 83000661,
+       "url": "https://github.com/RPCS3/rpcs3-binaries-linux/releases/download/build-26c0f450b42c28a9fe745fdfe8ff4246543a36c5/rpcs3-v0.0.44-20683-26c0f450_linux64.AppImage"
+      }
+     ],
+     "channel": "rolling",
+     "date": "2026-12-01T11:31:13Z",
+     "version": "0.0.44-20683-26c0f450"
+    },
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "appimage",
        "sha256": "5783a7b254a60165c0334e8cdeaa75b1df6c1e15a62b5def9b23aa7075bb5600",
        "size": 83860536,
        "url": "https://github.com/RPCS3/rpcs3-binaries-linux/releases/download/build-46be76f751026674bd5dd0b0842ab9d9656c5538/rpcs3-v0.0.43-20680-46be76f7_linux64.AppImage"
@@ -1629,20 +1657,6 @@
      "channel": "rolling",
      "date": "2026-11-24T18:57:57Z",
      "version": "0.0.43-20662-d264e2f1"
-    },
-    {
-     "assets": [
-      {
-       "arch": "x86_64",
-       "format": "appimage",
-       "sha256": "3f43c2e94a4697e79aad2ca8d18b77c12239e848d0b11a3aed2ab6a69e82350a",
-       "size": 82505175,
-       "url": "https://github.com/RPCS3/rpcs3-binaries-linux/releases/download/build-34ce3f70eb4fa84bd3d4a39ef6af3d0bd1d869f8/rpcs3-v0.0.43-20661-34ce3f70_linux64.AppImage"
-      }
-     ],
-     "channel": "rolling",
-     "date": "2026-11-24T13:12:21Z",
-     "version": "0.0.43-20661-34ce3f70"
     }
    ],
    "homepage": "https://github.com/RPCS3/rpcs3-binaries-linux",
@@ -1748,6 +1762,21 @@
   },
   "sharpemu": {
    "builds": [
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "tar.gz",
+       "program": "SharpEmu",
+       "sha256": "fffdf8744670b7bf8477ee28af18c909a95fb4ac355a7784f6570ab59f70c070",
+       "size": 80276639,
+       "url": "https://github.com/sharpemu/sharpemu/releases/download/v0.0.8-release.2/sharpemu-0.0.8-release.2-linux-x64.tar.gz"
+      }
+     ],
+     "channel": "stable",
+     "date": "2026-11-30T20:56:55Z",
+     "version": "0.0.8-release.2"
+    },
     {
      "assets": [
       {
@@ -2083,21 +2112,21 @@
       {
        "arch": "x86_64",
        "format": "appimage",
-       "sha256": "5dea80a8a1ac3fd1079bc6b888de7ecdec38a51b72a025197eaa17e7fa06777c",
-       "size": 90834696,
+       "sha256": "8a3ae1cdb85a1ea36d3188469364e596984dae98ef8feb1548a21ac5b2593397",
+       "size": 90849621,
        "url": "https://github.com/Vita3K/Vita3K/releases/download/continuous/Vita3K-x86_64.AppImage"
       },
       {
        "arch": "aarch64",
        "format": "appimage",
-       "sha256": "46bb9d2dce154dcd669c347baa6f964ff4bfc103fb63ffb41ad97d62050c5bb1",
-       "size": 91301961,
+       "sha256": "178e117009619ea4792657be461f30db25f419be4999eb2b770c4c8cc01db4f1",
+       "size": 91311801,
        "url": "https://github.com/Vita3K/Vita3K/releases/download/continuous/Vita3K-aarch64.AppImage"
       }
      ],
      "channel": "rolling",
-     "date": "2026-11-30T15:34:44Z",
-     "version": "2026.11.30"
+     "date": "2026-12-01T16:09:42Z",
+     "version": "2026.12.01"
     }
    ],
    "homepage": "https://github.com/Vita3K/Vita3K",
@@ -2411,6 +2440,6 @@
    "name": "Zelda 64: Recompiled"
   }
  },
- "generated_at": "2026-11-30T17:11:51Z",
+ "generated_at": "2026-12-02T00:02:47Z",
  "schema": 1
 }
