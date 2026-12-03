@@ -2112,21 +2112,21 @@
       {
        "arch": "x86_64",
        "format": "appimage",
-       "sha256": "8a3ae1cdb85a1ea36d3188469364e596984dae98ef8feb1548a21ac5b2593397",
-       "size": 90849621,
+       "sha256": "f3d59997b9a453bdcb0acc57aa690084e6b1d618170dc88c345dbfd5ad84abee",
+       "size": 90897496,
        "url": "https://github.com/Vita3K/Vita3K/releases/download/continuous/Vita3K-x86_64.AppImage"
       },
       {
        "arch": "aarch64",
        "format": "appimage",
-       "sha256": "178e117009619ea4792657be461f30db25f419be4999eb2b770c4c8cc01db4f1",
-       "size": 91311801,
+       "sha256": "dcd253d1fa8b2ae1ce181b71326489e5241efb5bd8f67a176cfe0b0c5d8afc06",
+       "size": 91364833,
        "url": "https://github.com/Vita3K/Vita3K/releases/download/continuous/Vita3K-aarch64.AppImage"
       }
      ],
      "channel": "rolling",
-     "date": "2026-12-01T16:09:42Z",
-     "version": "2026.12.01"
+     "date": "2026-12-02T23:51:12Z",
+     "version": "2026.12.02"
     }
    ],
    "homepage": "https://github.com/Vita3K/Vita3K",
@@ -2440,6 +2440,6 @@
    "name": "Zelda 64: Recompiled"
   }
  },
- "generated_at": "2026-12-02T00:02:47Z",
+ "generated_at": "2026-12-03T05:20:33Z",
  "schema": 1
 }
