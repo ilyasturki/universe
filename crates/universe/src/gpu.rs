@@ -223,6 +223,12 @@ pub fn detected() -> Option<&'static Gpu> {
     once(&GPU, || pick(cards(&drm_dir())))
 }
 
+pub fn render_node() -> Option<String> {
+    let cards = cards(&drm_dir());
+    let drawing = || cards.iter().filter(|c| !c.render.is_empty());
+    strongest(drawing()).or_else(|| drawing().next()).map(|c| format!("/dev/dri/{}", c.render))
+}
+
 /// `None` off a hybrid machine: one GPU, or the display's is already the strongest.
 pub fn offload() -> Option<&'static Offload> {
     static OFFLOAD: OnceLock<Option<Offload>> = OnceLock::new();

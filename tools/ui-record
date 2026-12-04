@@ -13,7 +13,7 @@ the leading black trimmed. KEYs are the `--keys` phases (Wait, Wait:N, Right, Re
   UNIVERSE_UI_SIZE          the window (default 1920x1080)
   UNIVERSE_UI_GAP           ms between keys (default 500)
   UNIVERSE_RECORD_SCALE     rendered at N times the size, OUT scaled back (default 2)
-  UNIVERSE_RECORD_NODE      the render node (default the boot GPU's)
+  UNIVERSE_RECORD_NODE      the render node (default the GPU a game would get)
   UNIVERSE_RECORD_GAMESCOPE 1: the UI fullscreen in its own gamescope, as on a desktop, so a game
                             it launches runs there and HOME opens over it. The take plays on a copy
                             of the profile, modules off; the game's sound and the volume keys go to
@@ -41,12 +41,8 @@ node=${UNIVERSE_RECORD_NODE:-}
 gamescope=${UNIVERSE_RECORD_GAMESCOPE:-}
 audio=${UNIVERSE_RECORD_AUDIO:-}
 if [ -z "$node" ]; then
-    for card in /sys/class/drm/card[0-9]*; do
-        [ "$(cat "$card/device/boot_vga" 2>/dev/null)" = 1 ] || continue
-        for render in "$card"/device/drm/renderD*; do node=/dev/dri/${render##*/}; done
-    done
+    node=$("${UNIVERSE_BIN:?run through just}" render-node) || { echo "ui-record: no GPU to render on; set UNIVERSE_RECORD_NODE" >&2; exit 1; }
 fi
-[ -n "$node" ] || { echo "ui-record: no boot GPU found; set UNIVERSE_RECORD_NODE" >&2; exit 1; }
 w=${size%x*}
 h=${size#*x}
 

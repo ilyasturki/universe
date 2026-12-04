@@ -31,6 +31,44 @@ alt = "Moving along the row"
 """
 
 
+def test_the_recorder_renders_on_the_gpu_a_game_would_get_whichever_the_machine_booted_on(tmp_path):
+    asked = tmp_path / "node"
+    shims = tmp_path / "bin"
+    shims.mkdir()
+    sway = shims / "sway"
+    sway.write_text(f'#!{shutil.which("bash")}\necho "$WLR_RENDER_DRM_DEVICE" >{asked}\nexit 1\n')
+    sway.chmod(0o755)
+
+    def card(drm, name, render, vendor, vram, boot_vga):
+        device = tmp_path / drm / name / "device"
+        (device / "drm" / render).mkdir(parents=True)
+        for file, value in (("vendor", vendor), ("mem_info_vram_total", vram), ("boot_vga", boot_vga)):
+            (device / file).write_text(f"{value}\n")
+
+    def node(drm, **env):
+        asked.unlink(missing_ok=True)
+        env = {
+            **os.environ,
+            "UNIVERSE_DRM_DIR": str(tmp_path / drm),
+            "UI_BIN": "unused",
+            "PATH": f"{shims}:{os.environ['PATH']}",
+            "TMPDIR": str(tmp_path),
+            **env,
+        }
+        for var in ("UNIVERSE_RECORD_GAMESCOPE", "UNIVERSE_RECORD_AUDIO"):
+            env.pop(var, None)
+        done = subprocess.run(["bash", str(REPO / "tools/ui-record"), str(tmp_path / "out.mp4")], env=env, capture_output=True, text=True, check=False)
+        assert asked.exists(), done.stderr
+        return asked.read_text().strip()
+
+    card("hybrid", "card0", "renderD201", "0x1002", 21458059264, 0)
+    card("hybrid", "card1", "renderD200", "0x1002", 536870912, 1)
+    card("virtual", "card0", "renderD202", "0x1af4", 0, 1)
+    assert node("hybrid", UNIVERSE_RECORD_NODE="") == "/dev/dri/renderD201"
+    assert node("virtual", UNIVERSE_RECORD_NODE="") == "/dev/dri/renderD202", "a lone card, whoever made it"
+    assert node("hybrid", UNIVERSE_RECORD_NODE="/dev/dri/renderD209") == "/dev/dri/renderD209"
+
+
 def docs_media(root, *args):
     done = subprocess.run([sys.executable, str(TOOL), "--root", str(root), *args], capture_output=True, text=True, check=False)
     return done.returncode, done.stdout + done.stderr

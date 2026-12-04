@@ -416,6 +416,9 @@ pub enum Cmd {
         #[arg(default_value = "")]
         screen: String,
     },
+    /// The render node of the GPU games draw on (tools/ui-record's, the GPU tests')
+    #[command(name = "render-node", hide = true)]
+    RenderNode,
     /// The overlay's unit over a game in its own gamescope: universe-ui, then the pads' macros if it goes before the game
     #[command(hide = true)]
     Overlay {
@@ -1224,6 +1227,10 @@ pub async fn run(cli: Cli) -> anyhow::Result<()> {
         Cmd::Generate { dir, markdown: true } => return generate_markdown(dir),
         Cmd::Generate { dir, markdown: false } => return generate(dir),
         Cmd::LaunchKeys => return launch_keys(json),
+        Cmd::RenderNode => {
+            println!("{}", crate::gpu::render_node().ok_or_else(|| anyhow::anyhow!("no GPU with a render node"))?);
+            return Ok(());
+        }
         Cmd::Splash { image, cmd } => std::process::exit(crate::splash::run(image.as_deref(), cmd)),
         Cmd::KeepAwake { reason } => return keep_awake(reason).await,
         Cmd::NestShot { path, overlays } => return nest_shot(path, *overlays),
@@ -2400,6 +2407,7 @@ pub async fn run(cli: Cli) -> anyhow::Result<()> {
         | Cmd::Generate { .. }
         | Cmd::Splash { .. }
         | Cmd::LaunchKeys
+        | Cmd::RenderNode
         | Cmd::KeepAwake { .. }
         | Cmd::NestShot { .. }
         | Cmd::DesktopShot { .. }
