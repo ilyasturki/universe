@@ -883,6 +883,21 @@
        "arch": "x86_64",
        "format": "tar.gz",
        "program": "kyty_emulator",
+       "sha256": "7587680a2eb97ab91e5a6fb66173252ff26b38dc78bc993a9787356ab92dfd25",
+       "size": 43008610,
+       "url": "https://github.com/KytyPS5/KytyPS5/releases/download/KytyPS5-2026-12-04-d3e3251/KytyPS5-2026-12-04-d3e3251-Linux-x86_64.tar.gz"
+      }
+     ],
+     "channel": "stable",
+     "date": "2026-12-04T01:23:55Z",
+     "version": "2026-12-04-d3e3251"
+    },
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "tar.gz",
+       "program": "kyty_emulator",
        "sha256": "7f777e3ff3087807aa95d2c1145b95a5f0da669a87dc5368c3d8300be1217b0c",
        "size": 43006951,
        "url": "https://github.com/KytyPS5/KytyPS5/releases/download/KytyPS5-2026-11-30-86a5da1/KytyPS5-2026-11-30-86a5da1-Linux-x86_64.tar.gz"
@@ -951,21 +966,6 @@
      "channel": "stable",
      "date": "2026-11-26T19:46:21Z",
      "version": "2026-11-26-9cbaf94"
-    },
-    {
-     "assets": [
-      {
-       "arch": "x86_64",
-       "format": "tar.gz",
-       "program": "kyty_emulator",
-       "sha256": "09ac78f14013cc71d8b728f3b2393972100f9687c9b7149038cad6772d89aa40",
-       "size": 42995173,
-       "url": "https://github.com/KytyPS5/KytyPS5/releases/download/KytyPS5-2026-11-25-3057d08/KytyPS5-2026-11-25-3057d08-Linux-x86_64.tar.gz"
-      }
-     ],
-     "channel": "stable",
-     "date": "2026-11-25T02:00:50Z",
-     "version": "2026-11-25-3057d08"
     }
    ],
    "homepage": "https://github.com/KytyPS5/KytyPS5",
@@ -1579,6 +1579,20 @@
       {
        "arch": "x86_64",
        "format": "appimage",
+       "sha256": "272b85c8b8fb1c636db709dfbc6c02c4b07e04920e8f1c5d68f8ec47c5fdebdd",
+       "size": 83008882,
+       "url": "https://github.com/RPCS3/rpcs3-binaries-linux/releases/download/build-67d376314e61f6505b59cbe63734dacbac8528b4/rpcs3-v0.0.44-20684-67d37631_linux64.AppImage"
+      }
+     ],
+     "channel": "rolling",
+     "date": "2026-12-03T14:05:32Z",
+     "version": "0.0.44-20684-67d37631"
+    },
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "appimage",
        "sha256": "25fab3765de1439149494921db6bf0bc228aff56ddb45ee89bdacd776fef1ce1",
        "size": 83000661,
        "url": "https://github.com/RPCS3/rpcs3-binaries-linux/releases/download/build-26c0f450b42c28a9fe745fdfe8ff4246543a36c5/rpcs3-v0.0.44-20683-26c0f450_linux64.AppImage"
@@ -1643,20 +1657,6 @@
      "channel": "rolling",
      "date": "2026-11-25T19:41:55Z",
      "version": "0.0.43-20663-0ca5eb0e"
-    },
-    {
-     "assets": [
-      {
-       "arch": "x86_64",
-       "format": "appimage",
-       "sha256": "0db740940745a265c40ca71f29e6a1c44a3d9d9b1b137c49b6d303a27b08aa5a",
-       "size": 83192203,
-       "url": "https://github.com/RPCS3/rpcs3-binaries-linux/releases/download/build-d264e2f19ff82d8313474549a8e78ae8f03b8060/rpcs3-v0.0.43-20662-d264e2f1_linux64.AppImage"
-      }
-     ],
-     "channel": "rolling",
-     "date": "2026-11-24T18:57:57Z",
-     "version": "0.0.43-20662-d264e2f1"
     }
    ],
    "homepage": "https://github.com/RPCS3/rpcs3-binaries-linux",
@@ -2112,21 +2112,21 @@
       {
        "arch": "x86_64",
        "format": "appimage",
-       "sha256": "f3d59997b9a453bdcb0acc57aa690084e6b1d618170dc88c345dbfd5ad84abee",
-       "size": 90897496,
+       "sha256": "7a85ca0074bf85483a2b964afa835478bca3f44157756a909fafb1f7cf70788d",
+       "size": 90935103,
        "url": "https://github.com/Vita3K/Vita3K/releases/download/continuous/Vita3K-x86_64.AppImage"
       },
       {
        "arch": "aarch64",
        "format": "appimage",
-       "sha256": "dcd253d1fa8b2ae1ce181b71326489e5241efb5bd8f67a176cfe0b0c5d8afc06",
-       "size": 91364833,
+       "sha256": "cbd70ecead1d6ac5a345afdbaf28dfc3e12a6fcf42ba4c76a1590288cbe6fbdf",
+       "size": 91375382,
        "url": "https://github.com/Vita3K/Vita3K/releases/download/continuous/Vita3K-aarch64.AppImage"
       }
      ],
      "channel": "rolling",
-     "date": "2026-12-02T23:51:12Z",
-     "version": "2026.12.02"
+     "date": "2026-12-04T03:06:00Z",
+     "version": "2026.12.04"
     }
    ],
    "homepage": "https://github.com/Vita3K/Vita3K",
@@ -2440,6 +2440,6 @@
    "name": "Zelda 64: Recompiled"
   }
  },
- "generated_at": "2026-12-03T05:20:33Z",
+ "generated_at": "2026-12-04T06:10:38Z",
  "schema": 1
 }
