@@ -11,8 +11,9 @@ login session and install helper under /etc and /usr), `universe --version`
 naming VERSION, the CLI finding the shipped modules and sources, doctor,
 Universe Desktop where the tarball has it and the distro's GTK runs it, the UI
 offscreen on the fake library and on the real core, each shot not blank (in
-DISTRO_OUT, default ./release-smoke), then install.sh --uninstall leaving
-nothing behind.
+DISTRO_OUT, default ./release-smoke), install.sh run again with libva-drm
+moved away and stopping on it, then install.sh --uninstall leaving nothing
+behind.
 
 As a user other than root with a passwordless sudo, where `tools/ci-deps user`
 set things up (`just release-smoke`, release.yml's smoke job). Needs the
@@ -102,6 +103,16 @@ PY
 }
 ui ui-fake --fake
 ui ui-core
+
+echo "── a host without libva"
+va="$(ldd "$lib"/venv/lib/python*/site-packages/PySide6/QtMultimedia.abi3.so | awk '$1 == "libva-drm.so.2" { print $3 }')"
+sudo mv "$va" "$va.hidden"
+status=0
+"$dist/install.sh" > "$work/lacking.log" 2>&1 || status=$?
+sudo mv "$va.hidden" "$va"
+[ "$status" != 0 ] && grep -q "libva-drm\.so\.2" "$work/lacking.log" \
+    || { cat "$work/lacking.log" >&2; echo "release-smoke: install.sh went on (exit $status) or never named libva-drm.so.2" >&2; exit 1; }
+echo "install.sh stops, naming libva-drm.so.2"
 
 echo "── uninstall"
 "$dist/install.sh" --uninstall

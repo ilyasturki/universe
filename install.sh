@@ -205,6 +205,82 @@ fi
 say "installing the UI's Python packages into $venv (PySide6 is large the first time)"
 pip install "$dist"/wheels/*.whl
 pip install --force-reinstall --no-deps "$dist"/wheels/*.whl
+"$venv/bin/python" - <<'PY' || exit 1
+import glob, importlib.util, os, subprocess, sys
+
+# the Qt files the UI loads; the wheels' others (WebEngine, SQL drivers, the GTK theme) want libraries it never needs
+LOADED = """
+    Qt{Core,Gui,Qml,Quick,Multimedia,Test}.abi3.so
+    Qt/plugins/platforms/libq{xcb,wayland,offscreen}*.so
+    Qt/plugins/{xcbglintegrations,wayland-decoration-client,wayland-graphics-integration-client,wayland-shell-integration,multimedia,imageformats}/*.so
+    Qt/qml/{QtQml,QtQuick,QtMultimedia,Qt5Compat}/**/*.so
+"""
+# library: its package on Debian and Ubuntu, Fedora, Arch
+PACKAGES = {
+    "libEGL.so.1": "libegl1 libglvnd-egl libglvnd",
+    "libGL.so.1": "libgl1 libglvnd-glx libglvnd",
+    "libX11-xcb.so.1": "libx11-xcb1 libX11-xcb libx11",
+    "libX11.so.6": "libx11-6 libX11 libx11",
+    "libXext.so.6": "libxext6 libXext libxext",
+    "libXrandr.so.2": "libxrandr2 libXrandr libxrandr",
+    "libbrotlicommon.so.1": "libbrotli1 libbrotli brotli",
+    "libbrotlidec.so.1": "libbrotli1 libbrotli brotli",
+    "libdbus-1.so.3": "libdbus-1-3 dbus-libs dbus",
+    "libdrm.so.2": "libdrm2 libdrm libdrm",
+    "libfontconfig.so.1": "libfontconfig1 fontconfig fontconfig",
+    "libfreetype.so.6": "libfreetype6 freetype freetype2",
+    "libglib-2.0.so.0": "libglib2.0-0 glib2 glib2",
+    "libgssapi_krb5.so.2": "libgssapi-krb5-2 krb5-libs krb5",
+    "libgthread-2.0.so.0": "libglib2.0-0 glib2 glib2",
+    "libpulse.so.0": "libpulse0 pulseaudio-libs libpulse",
+    "libva-drm.so.2": "libva-drm2 libva libva",
+    "libva.so.2": "libva2 libva libva",
+    "libwayland-client.so.0": "libwayland-client0 libwayland-client wayland",
+    "libwayland-cursor.so.0": "libwayland-cursor0 libwayland-cursor wayland",
+    "libwayland-egl.so.1": "libwayland-egl1 libwayland-egl wayland",
+    "libxcb-cursor.so.0": "libxcb-cursor0 xcb-util-cursor xcb-util-cursor",
+    "libxcb-glx.so.0": "libxcb-glx0 libxcb libxcb",
+    "libxcb-icccm.so.4": "libxcb-icccm4 xcb-util-wm xcb-util-wm",
+    "libxcb-image.so.0": "libxcb-image0 xcb-util-image xcb-util-image",
+    "libxcb-keysyms.so.1": "libxcb-keysyms1 xcb-util-keysyms xcb-util-keysyms",
+    "libxcb-randr.so.0": "libxcb-randr0 libxcb libxcb",
+    "libxcb-render-util.so.0": "libxcb-render-util0 xcb-util-renderutil xcb-util-renderutil",
+    "libxcb-render.so.0": "libxcb-render0 libxcb libxcb",
+    "libxcb-shape.so.0": "libxcb-shape0 libxcb libxcb",
+    "libxcb-shm.so.0": "libxcb-shm0 libxcb libxcb",
+    "libxcb-sync.so.1": "libxcb-sync1 libxcb libxcb",
+    "libxcb-util.so.1": "libxcb-util1 xcb-util xcb-util",
+    "libxcb-xfixes.so.0": "libxcb-xfixes0 libxcb libxcb",
+    "libxcb-xkb.so.1": "libxcb-xkb1 libxcb libxcb",
+    "libxcb.so.1": "libxcb1 libxcb libxcb",
+    "libxkbcommon-x11.so.0": "libxkbcommon-x11-0 libxkbcommon-x11 libxkbcommon-x11",
+    "libxkbcommon.so.0": "libxkbcommon0 libxkbcommon libxkbcommon",
+}
+
+
+def expand(pattern):
+    head, brace, rest = pattern.partition("{")
+    if not brace:
+        return [pattern]
+    inside, _, tail = rest.partition("}")
+    return [p for one in inside.split(",") for p in expand(head + one + tail)]
+
+
+qt = importlib.util.find_spec("PySide6").submodule_search_locations[0]
+files = sorted({f for line in LOADED.split() for p in expand(line) for f in glob.glob(os.path.join(qt, p), recursive=True)})
+resolved = subprocess.run(["ldd", *files], capture_output=True, text=True).stdout
+missing = sorted({line.split()[0] for line in resolved.splitlines() if "=> not found" in line})
+if not missing:
+    sys.exit()
+said = [f"install.sh: the UI's Qt cannot load without {', '.join(missing)}: install what ships them, then run install.sh again"]
+for column, (distro, command) in enumerate((("Debian, Ubuntu", "apt install"), ("Fedora", "dnf install"), ("Arch", "pacman -S"))):
+    packages = sorted({PACKAGES[lib].split()[column] for lib in missing if lib in PACKAGES})
+    if packages:
+        said.append(f"  {distro}: sudo {command} {' '.join(packages)}")
+if unknown := [lib for lib in missing if lib not in PACKAGES]:
+    said.append(f"  search your distribution's packages for {', '.join(unknown)}")
+sys.exit("\n".join(said))
+PY
 if ! "$venv/bin/python" -c 'import xkbcommon' 2>/dev/null && ! pip install xkbcommon 2>/dev/null; then
     say "note: xkbcommon did not build (it needs libxkbcommon's headers and a C compiler); the on-screen keyboard shows qwerty"
 fi

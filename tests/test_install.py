@@ -1,0 +1,69 @@
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).parent.parent
+
+
+def script(path: Path, body: str):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f"#!/bin/sh\n{body}\n")
+    path.chmod(0o755)
+
+
+def release_tree(dist: Path):
+    script(dist / "bin/universe", "exit 0")
+    for kind in ("modules", "sources"):
+        (dist / "share/universe" / kind).mkdir(parents=True)
+    (dist / "share/applications").mkdir()
+    (dist / "share/applications/universe-ui.desktop").write_text("[Desktop Entry]\nExec=universe-ui\n")
+    (dist / "wheels").mkdir()
+    shutil.copy(ROOT / "install.sh", dist)
+
+
+def test_install_stops_on_a_host_without_a_library_the_ui_loads(tmp_path):
+    dist, prefix, site, shims, lacking = (tmp_path / name for name in ("dist", "prefix", "site", "shims", "lacking"))
+    release_tree(dist)
+    for wheel_file in (
+        "__init__.py",
+        "QtQuick.abi3.so",
+        "Qt/plugins/platforms/libqxcb.so",
+        "Qt/qml/QtMultimedia/deep/libquickmultimediaplugin.so",
+        "Qt/plugins/sqldrivers/libqsqlpsql.so",
+    ):
+        path = site / "PySide6" / wheel_file
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch()
+    # pip has nothing to fetch; the rest is a real Python seeing the stand-in wheels
+    script(prefix / "lib/universe/venv/bin/python", f'[ "$1" != -m ] || exit 0\nPYTHONPATH="{site}" exec "{sys.executable}" "$@"')
+    # `lacking` holds the host's missing libraries, one "file library" a line
+    script(
+        shims / "ldd",
+        f"""for file; do
+    echo "$file:"
+    while read -r name lib; do [ "${{file##*/}}" != "$name" ] || printf '\\t%s => not found\\n' "$lib"; done < "{lacking}"
+done""",
+    )
+    script(shims / "sudo", "exit 1")
+    env = {**os.environ, "HOME": str(tmp_path), "PATH": f"{shims}:{os.environ['PATH']}"}
+
+    def install():
+        return subprocess.run([dist / "install.sh", "--prefix", prefix], check=False, env=env, capture_output=True, text=True)
+
+    unused = "libqsqlpsql.so libpq.so.5\n"
+    lacking.write_text(f"libquickmultimediaplugin.so libva.so.2\nQtQuick.abi3.so libva-drm.so.2\nlibqxcb.so libnewer.so.9\n{unused}")
+    run = install()
+
+    assert run.returncode != 0, run.stdout
+    for said in ("libva.so.2", "libva-drm.so.2", "libnewer.so.9", "apt install libva-drm2 libva2\n", "dnf install libva\n", "pacman -S libva\n"):
+        assert said in run.stderr
+    assert "libpq" not in run.stderr, "a plugin the UI never loads asks nothing of the host"
+    assert not (prefix / "bin/universe-ui").exists()
+
+    lacking.write_text(unused)
+    run = install()
+
+    assert run.returncode == 0, run.stderr
+    assert (prefix / "bin/universe-ui").exists()
