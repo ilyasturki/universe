@@ -786,6 +786,7 @@
           (pyEnv uiPy)
           pkgs.ruff
           pkgs.pyright
+          pkgs.python3Packages.vermin
           pkgs.biome
           pkgs.nixfmt
           pkgs.actionlint
@@ -827,6 +828,7 @@
             sqlite
             ruff
             pyright
+            python3Packages.vermin
             biome
             nixfmt
             actionlint

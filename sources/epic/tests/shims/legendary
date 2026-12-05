@@ -154,7 +154,7 @@ elif verb == "launch":
 elif verb == "sync-saves":
     # legendary 0.21.1's cli.sync_saves over a folder standing in for the cloud (SHIM_CLOUD): the newest mtime is each side's date.
     import shutil
-    from datetime import UTC, datetime
+    from datetime import datetime, timezone
 
     if not rest or rest[0].startswith("-"):
         err("shim: sync-saves without an app name syncs every installed game")
@@ -180,7 +180,7 @@ elif verb == "sync-saves":
         return max((p.stat().st_mtime for p in folder.rglob("*") if p.is_file()), default=0) if folder.is_dir() else 0
 
     def date(stamp):
-        return datetime.fromtimestamp(stamp, UTC).strftime("%Y-%m-%d %H:%M:%S") if stamp else "N/A"
+        return datetime.fromtimestamp(stamp, timezone.utc).strftime("%Y-%m-%d %H:%M:%S") if stamp else "N/A"
 
     def replace(src, dest):
         shutil.rmtree(dest, ignore_errors=True)

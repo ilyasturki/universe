@@ -79,6 +79,9 @@ def parse_rfc3339(s):
     s = (s or "").strip()
     if not s:
         return None
+    # Python 3.10's fromisoformat takes no Z, no +0000 and no nanoseconds (the core's)
+    s = re.sub(r"(\.\d{6})\d+", r"\1", s)
+    s = re.sub(r"(T[\d:.]+[+-]\d\d)(\d\d)$", r"\1:\2", re.sub(r"Z$", "+00:00", s))
     try:
         d = datetime.fromisoformat(s)
     except ValueError:

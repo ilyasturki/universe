@@ -279,7 +279,11 @@ def test_info_reports_the_build_size_and_the_disk(env, run):
     assert code == 1, "an itch.io id is a number"
 
 
-def test_the_launch_target_follows_the_itch_apps_pick(src, env, tmp_path):
+# no tomllib: Python 3.10, whose system python3 runs the hooks on Ubuntu 22.04
+@pytest.mark.parametrize("toml", ["tomllib", "none"])
+def test_the_launch_target_follows_the_itch_apps_pick(src, env, tmp_path, monkeypatch, toml):
+    if toml == "none":
+        monkeypatch.setattr(src, "tomllib", None)
     game = tmp_path / "g"
     (game / "bin").mkdir(parents=True)
     (game / "bin" / "Game.exe").write_bytes(b"x" * 10)
@@ -287,7 +291,11 @@ def test_the_launch_target_follows_the_itch_apps_pick(src, env, tmp_path):
     (game / "Small.exe").write_bytes(b"x" * 5)
     (game / "unins000.exe").write_bytes(b"x" * 9999)
     assert src.launch_target(str(game), "windows") == "Big.exe", "the shallowest, the biggest, no uninstaller"
-    (game / ".itch.toml").write_text('[[actions]]\nname = "play"\npath = "bin/Game.exe"\n')
+    (game / ".itch.toml").write_text(
+        '# written for the itch app\n[[prereqs]]\nname = "vcredist"\n\n'
+        '[[actions]]\nname = "play"\npath = "Small.exe"\nplatform = \'linux\'\n\n'
+        '[[actions]] # Windows\nname = "play"\nargs = ["--fullscreen"]\npath = "bin/\\u0047ame.exe" # escaped\n\n[actions.sandbox]\npath = "Big.exe"\n'
+    )
     assert src.launch_target(str(game), "windows") == "bin/Game.exe", "the manifest's action wins"
     assert src.launch_target(str(tmp_path / "missing"), "linux") is None
 

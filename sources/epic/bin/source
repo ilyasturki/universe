@@ -19,7 +19,7 @@ import threading
 import time
 import urllib.parse
 import urllib.request
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 LOGIN_URL = (
@@ -847,7 +847,7 @@ def anticheat_env(game_dir):
 
 
 def now_iso():
-    return datetime.now(UTC).astimezone().isoformat(timespec="seconds")
+    return datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
 
 
 def game_context():
@@ -961,7 +961,7 @@ def latest_mtime(folder):
 
 
 def utc_date(mtime):
-    return datetime.fromtimestamp(mtime, UTC).strftime(SAVE_DATE)
+    return datetime.fromtimestamp(mtime, timezone.utc).strftime(SAVE_DATE)
 
 
 def newer(date, than):

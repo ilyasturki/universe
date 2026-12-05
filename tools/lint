@@ -30,9 +30,16 @@ lint_rust() {
     cargo clippy --workspace --all-targets -- -D warnings || rc=1
     return $rc
 }
+# The hooks run on the system's python3, Ubuntu 22.04's 3.10 the oldest: vermin rejects newer syntax and stdlib names
+lint_hook_floor() {
+    local hooks
+    mapfile -t hooks < <(grep -ls '^#!.*python' modules/*/bin/* sources/*/bin/* || true; printf '%s\n' modules/*/bin/*.py)
+    vermin --no-config-file --no-tips --violations --eval-annotations -t=3.10- "${hooks[@]}"
+}
 lint_python() {
     local rc=0
     ruff check || rc=1
+    lint_hook_floor || rc=1
     pyright || rc=1
     mapfile -t scripts < <(python_scripts)
     [ ${#scripts[@]} -eq 0 ] || pyright "${scripts[@]}" || rc=1

@@ -600,7 +600,7 @@ def release_year(app):
         with contextlib.suppress(TypeError, ValueError, OverflowError, OSError):
             stamp = int(get(common, key) or 0)
             if stamp > 0:
-                return datetime.datetime.fromtimestamp(stamp, tz=datetime.UTC).year
+                return datetime.datetime.fromtimestamp(stamp, tz=datetime.timezone.utc).year
     return None
 
 
@@ -982,7 +982,7 @@ def rarities(appid):
 
 
 def stamp(seconds):
-    return datetime.datetime.fromtimestamp(seconds, tz=datetime.UTC).isoformat()
+    return datetime.datetime.fromtimestamp(seconds, tz=datetime.timezone.utc).isoformat()
 
 
 def cmd_achievements(settings, args):

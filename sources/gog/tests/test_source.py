@@ -783,7 +783,7 @@ def hooks(src, env, monkeypatch, tmp_path):
     monkeypatch.setenv("GAME_ID", "mini-metro")
     monkeypatch.setenv("SOURCE_GAME_ID", "1434554947")
     monkeypatch.setenv("SESSION_ID", "20260924-200000")
-    monkeypatch.setenv("SESSION_STARTED_AT", "2026-09-24T20:00:00+02:00")
+    monkeypatch.setenv("SESSION_STARTED_AT", "2026-09-24T20:00:00.123456789+02:00")
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "xdg"))
     monkeypatch.setenv("UNIVERSE_BIN", "/nix/bin/universe")
     auth = tmp_path / "auth" / "auth.json"

@@ -20,7 +20,7 @@ import urllib.parse
 import urllib.request
 import zlib
 from concurrent.futures import ThreadPoolExecutor
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 AUTH_URL = "https://auth.gog.com/auth?client_id=46899977096215655&redirect_uri=https%3A%2F%2Fembed.gog.com%2Fon_login_success%3Forigin%3Dclient&response_type=code&layout=client2"
@@ -1125,7 +1125,7 @@ def wants_comet(settings):
 
 
 def now_iso():
-    return datetime.now(UTC).astimezone().isoformat(timespec="seconds")
+    return datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
 
 
 def game_context():
@@ -1503,11 +1503,14 @@ def unlocked_rows(db):
 
 
 def parse_time(value):
+    # Python 3.10's fromisoformat takes no Z, no +0000 (comet's) and no nanoseconds (the core's)
+    value = re.sub(r"(\.\d{6})\d+", r"\1", value)
+    value = re.sub(r"(T[\d:.]+[+-]\d\d)(\d\d)$", r"\1:\2", re.sub(r"Z$", "+00:00", value))
     try:
         at = datetime.fromisoformat(value)
     except ValueError:
         return None
-    return at if at.tzinfo else at.replace(tzinfo=UTC)
+    return at if at.tzinfo else at.replace(tzinfo=timezone.utc)
 
 
 def report_unlock(row, at):
@@ -1559,7 +1562,7 @@ def hook_post_launch(settings):
             if first and started is not None and not fresh:
                 continue
             # The time is the game's own: one that sends 0 lands in 1970, yet the key only appeared now.
-            report_unlock(row, row["unlock_time"] if fresh or started is None else datetime.now(UTC).isoformat(timespec="seconds"))
+            report_unlock(row, row["unlock_time"] if fresh or started is None else datetime.now(timezone.utc).isoformat(timespec="seconds"))
         if rows is not None:
             first = False
         time.sleep(WATCH_INTERVAL_S)

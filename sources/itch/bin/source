@@ -11,10 +11,14 @@ import subprocess
 import sys
 import threading
 import time
-import tomllib
 import urllib.parse
 import urllib.request
 from pathlib import Path
+
+try:
+    import tomllib  # novermin
+except ImportError:  # Python 3.10, Ubuntu 22.04's
+    tomllib = None
 
 KEYS_URL = "https://itch.io/user/settings/api-keys"
 SEARCH_URL = "https://api.itch.io/search/games?query={query}"
@@ -281,11 +285,24 @@ def pick_upload(uploads, preferred):
     return candidates[0][1] if candidates else None
 
 
+def manifest_actions(text):
+    if tomllib:
+        return tomllib.loads(text).get("actions") or []
+    actions, table = [], None
+    for line in map(str.strip, text.splitlines()):
+        if line.startswith("["):
+            table = {} if line.split("#")[0].strip() == "[[actions]]" else None
+            if table is not None:
+                actions.append(table)
+        elif table is not None and (m := re.match(r"""(\w+)\s*=\s*("(?:[^"\\]|\\.)*"|'[^']*')""", line)):
+            table[m[1]] = m[2][1:-1] if m[2].startswith("'") else json.loads(m[2])
+    return actions
+
+
 def manifest_target(folder, platform):
     try:
-        with open(Path(folder) / ".itch.toml", "rb") as f:
-            actions = tomllib.load(f).get("actions") or []
-    except (OSError, tomllib.TOMLDecodeError):
+        actions = manifest_actions((Path(folder) / ".itch.toml").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
         return None
     for action in actions:
         path = action.get("path") if isinstance(action, dict) else None
