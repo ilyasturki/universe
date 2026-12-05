@@ -1579,6 +1579,20 @@
       {
        "arch": "x86_64",
        "format": "appimage",
+       "sha256": "d68656e1ac4d4100a4bc422927cc0b8fd353d47af5cc799fa8cbe41676b62fc4",
+       "size": 83002108,
+       "url": "https://github.com/RPCS3/rpcs3-binaries-linux/releases/download/build-07fc5bc0117c754782df3bf52bb89802b9e55d75/rpcs3-v0.0.44-20690-07fc5bc0_linux64.AppImage"
+      }
+     ],
+     "channel": "rolling",
+     "date": "2026-12-05T14:22:41Z",
+     "version": "0.0.44-20690-07fc5bc0"
+    },
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "appimage",
        "sha256": "272b85c8b8fb1c636db709dfbc6c02c4b07e04920e8f1c5d68f8ec47c5fdebdd",
        "size": 83008882,
        "url": "https://github.com/RPCS3/rpcs3-binaries-linux/releases/download/build-67d376314e61f6505b59cbe63734dacbac8528b4/rpcs3-v0.0.44-20684-67d37631_linux64.AppImage"
@@ -1643,20 +1657,6 @@
      "channel": "rolling",
      "date": "2026-11-28T04:27:34Z",
      "version": "0.0.43-20664-6ecaa560"
-    },
-    {
-     "assets": [
-      {
-       "arch": "x86_64",
-       "format": "appimage",
-       "sha256": "efba6a20ab8d33edec07c68f46e1f22c43ba95e2bf301c4489bcd6f4c4359bf1",
-       "size": 83192415,
-       "url": "https://github.com/RPCS3/rpcs3-binaries-linux/releases/download/build-0ca5eb0efe50ec4e8aa07892ab86d57842246eb4/rpcs3-v0.0.43-20663-0ca5eb0e_linux64.AppImage"
-      }
-     ],
-     "channel": "rolling",
-     "date": "2026-11-25T19:41:55Z",
-     "version": "0.0.43-20663-0ca5eb0e"
     }
    ],
    "homepage": "https://github.com/RPCS3/rpcs3-binaries-linux",
@@ -1768,6 +1768,21 @@
        "arch": "x86_64",
        "format": "tar.gz",
        "program": "SharpEmu",
+       "sha256": "b2dfa425e4f3b6c84655ec85dd4363127eb27881f3650442df82d33e7f870195",
+       "size": 89283300,
+       "url": "https://github.com/sharpemu/sharpemu/releases/download/v0.0.9-violet/sharpemu-0.0.9-violet-linux-x64.tar.gz"
+      }
+     ],
+     "channel": "stable",
+     "date": "2026-12-04T21:24:17Z",
+     "version": "0.0.9-violet"
+    },
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "tar.gz",
+       "program": "SharpEmu",
        "sha256": "fffdf8744670b7bf8477ee28af18c909a95fb4ac355a7784f6570ab59f70c070",
        "size": 80276639,
        "url": "https://github.com/sharpemu/sharpemu/releases/download/v0.0.8-release.2/sharpemu-0.0.8-release.2-linux-x64.tar.gz"
@@ -1836,21 +1851,6 @@
      "channel": "stable",
      "date": "2026-10-08T22:58:53Z",
      "version": "0.0.5-nexus-release.2"
-    },
-    {
-     "assets": [
-      {
-       "arch": "x86_64",
-       "format": "tar.gz",
-       "program": "SharpEmu",
-       "sha256": "af9e7dbc3605c32b81b8031109e429fba721dad6c5c6522568f9ab34d92d4d1e",
-       "size": 61909199,
-       "url": "https://github.com/sharpemu/sharpemu/releases/download/v0.0.5-nexus/sharpemu-0.0.5-nexus-linux-x64.tar.gz"
-      }
-     ],
-     "channel": "stable",
-     "date": "2026-10-03T02:20:42Z",
-     "version": "0.0.5-nexus"
     }
    ],
    "homepage": "https://github.com/sharpemu/sharpemu",
@@ -2112,21 +2112,21 @@
       {
        "arch": "x86_64",
        "format": "appimage",
-       "sha256": "7a85ca0074bf85483a2b964afa835478bca3f44157756a909fafb1f7cf70788d",
-       "size": 90935103,
+       "sha256": "e2fea2cddc9179e346e5f32a3d44e33faade84d5f43f61f2380ad6bd4ac6ac07",
+       "size": 90904235,
        "url": "https://github.com/Vita3K/Vita3K/releases/download/continuous/Vita3K-x86_64.AppImage"
       },
       {
        "arch": "aarch64",
        "format": "appimage",
-       "sha256": "cbd70ecead1d6ac5a345afdbaf28dfc3e12a6fcf42ba4c76a1590288cbe6fbdf",
-       "size": 91375382,
+       "sha256": "6b58b0f60b589aa8705a1cb73ea837e0eb940fad8cc8ba95b9c4e059a5caece7",
+       "size": 91376483,
        "url": "https://github.com/Vita3K/Vita3K/releases/download/continuous/Vita3K-aarch64.AppImage"
       }
      ],
      "channel": "rolling",
-     "date": "2026-12-04T03:06:00Z",
-     "version": "2026.12.04"
+     "date": "2026-12-05T14:13:40Z",
+     "version": "2026.12.05"
     }
    ],
    "homepage": "https://github.com/Vita3K/Vita3K",
@@ -2440,6 +2440,6 @@
    "name": "Zelda 64: Recompiled"
   }
  },
- "generated_at": "2026-12-04T06:10:38Z",
+ "generated_at": "2026-12-05T14:33:14Z",
  "schema": 1
 }
