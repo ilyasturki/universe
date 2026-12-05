@@ -30,7 +30,7 @@ sudo dnf install universe universe-desktop
 
 ## SteamOS, Bazzite and other distributions
 
-The installer puts Universe in `~/.local`. It needs Python 3.11 to 3.14, and SDL3 for your controller: SteamOS 3.8 and Bazzite have it, Ubuntu 24.04 and older don't.
+The installer puts Universe in `~/.local`. It needs Python 3.11 to 3.15, and SDL3 for your controller: SteamOS 3.8 and Bazzite have it, Ubuntu 24.04 and older don't.
 
 Universe Big Screen also uses system libraries that most desktops already have, such as libva for video and the Wayland and X11 client libraries. When one is missing, the installer stops, names it and gives the package to install on Debian, Ubuntu, Fedora and Arch. Install it, then run the installer again.
 

@@ -16,7 +16,8 @@ and the uhid load under /etc, and tools/rpm-check to install the RPMs and their
 build dependencies. `desktops` adds what
 tools/desktop-smoke starts (Arch only: Ubuntu has no niri). `user` is only
 what a release needs to install and run (tools/release-smoke): Python, the
-libraries Qt loads, fonts and sudo, no compiler.
+libraries Qt loads, fonts and sudo, no compiler. Bazzite takes `user`
+alone and installs nothing: its image is what its users run.
 USAGE
 }
 
@@ -62,12 +63,19 @@ case "$ID" in
         apt-get install -y -qq "${run[@]}" "${build[@]}" > /dev/null
         ;;
     fedora)
-        run=(sudo diffutils findutils python3 python3.14 tzdata libxkbcommon-x11 mesa-libGL mesa-libEGL fontconfig dbus-libs pulseaudio-libs glib2 krb5-libs
+        run=(sudo diffutils findutils python3 tzdata libxkbcommon-x11 mesa-libGL mesa-libEGL fontconfig dbus-libs pulseaudio-libs glib2 krb5-libs
             libwayland-cursor libwayland-egl libXrandr
             xcb-util-cursor xcb-util-keysyms xcb-util-wm libva dejavu-sans-fonts dbus-daemon util-linux)
         build=(rpm-build gcc rust cargo python3-devel git tar zstd scdoc libxkbcommon-devel gtk4-devel libadwaita-devel blueprint-compiler xorg-x11-server-Xvfb pipewire pipewire-utils wireplumber)
         [ "$mode" != user ] || build=()
         dnf install -y -q "${run[@]}" "${build[@]}" > /dev/null
+        ;;
+    bazzite)
+        [ "$mode" = user ] || { echo "ci-deps: Bazzite takes no packages, only user" >&2; exit 2; }
+        # /home and /usr/local point into /var, which only a booted system's tmpfiles fills
+        mkdir -p /var/home /var/usrlocal
+        # pam_limits cannot raise memlock past a rootless container's, so runuser and sudo open no session
+        rm -f /etc/security/limits.d/memlock.conf
         ;;
     *) echo "ci-deps: no package list for $ID" >&2; exit 2 ;;
 esac

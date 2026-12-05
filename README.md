@@ -26,7 +26,7 @@ paru -S universe universe-desktop
 sudo dnf copr enable ilyasturki/universe
 sudo dnf install universe universe-desktop
 
-# SteamOS, Bazzite and others: under ~/.local, with Python 3.11 to 3.14
+# SteamOS, Bazzite and others: under ~/.local, with Python 3.11 to 3.15
 curl -fsSL https://github.com/ilyasturki/universe/releases/latest/download/install.sh | sh
 
 # From a checkout, with cargo

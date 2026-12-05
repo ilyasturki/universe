@@ -10,7 +10,8 @@ DISTRO (arch, arch-desktops, ubuntu, ubuntu-22.04, fedora), on a copy of the
 checkout, the way CI does: `tools/container arch-desktops tools/desktop-smoke sway`,
 `tools/container fedora tools/distro-check`. DISTRO-user (arch-user,
 ubuntu-user, ubuntu-22.04-user, fedora-user) has no compiler, only what a
-release needs to run (`tools/ci-deps user`).
+release needs to run (`tools/ci-deps user`). bazzite-user is Bazzite's own
+stable image (10 GB) with nothing installed.
 
   - the image, the distro plus tools/ci-deps, is built on first use
     (localhost/universe-ci-DISTRO; --rebuild refreshes it)
@@ -43,6 +44,7 @@ case "${distro%-user}" in
     ubuntu) base=docker.io/library/ubuntu:24.04 ;;
     ubuntu-22.04) base=docker.io/library/ubuntu:22.04 ;;
     fedora) base=docker.io/library/fedora:latest ;;
+    bazzite) base=ghcr.io/ublue-os/bazzite-gnome:stable ;;
     *) echo "container: unknown distro '$distro'" >&2; exit 2 ;;
 esac
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
