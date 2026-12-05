@@ -44,6 +44,27 @@
     <color type="primary" scheme_preference="dark">#c64600</color>
   </branding>
   <releases>
+    <release version="0.0.19" date="2026-12-05">
+      <description>
+        <p>Added</p>
+        <ul>
+          <li>The PS5 look has new menu sounds and soft music on its home screen, all synthesized for Universe. The music stops when you leave the home screen, and <em>Home screen music</em> under Settings › <em>Appearance</em> › <em>Sounds</em> turns it off.</li>
+        </ul>
+        <p>Changed</p>
+        <ul>
+          <li>The PS5 look's <em>Media Gallery</em> opens at once and scrolls smoothly however many screenshots, recordings and journal entries it holds, and stays where you were when a new capture arrives instead of jumping back to the top.</li>
+        </ul>
+        <p>Fixed</p>
+        <ul>
+          <li>A game played inside gamescope, its own or Big Screen's, stays in it instead of opening its window on the desktop. When Big Screen's window or its gamescope closes, or that gamescope crashes, the game ends too, even while <em>Pause on HOME</em> has it frozen.</li>
+          <li>The Switch 2 look's <em>Album</em> and <em>Journal</em> stay where you were when a new capture or entry arrives, instead of jumping back to the top.</li>
+          <li>A hidden game you played ranks in the stats with its cover in every look, and <em>A</em> on it opens its records.</li>
+          <li>In the Switch 2 look's <em>Play Activity</em>, a ranked game with no artwork fits its title inside its small tile.</li>
+          <li>Big Screen quits cleanly after one of its screens hit an error, instead of crashing on the way out, and the page saying Universe's core could not open no longer stays over Home once it opens.</li>
+          <li><code>universe extension ls</code> lists a theme from <code>~/.config/universe/themes/</code> as installed and <code>local</code>.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.0.18" date="2026-11-28">
       <description>
         <p>Added</p>

@@ -1,10 +1,24 @@
 # Changelog
 
-## [Unreleased]
+## [0.0.19] - 2026-12-05
 
 ### Added
 
-- The PS5 look has new synthesized menu sounds and a background track on its home screen. Turn off **Home screen music** under Settings › **Appearance** › **Sounds**.
+- The PS5 look has new menu sounds and soft music on its home screen, all synthesized for Universe. The music stops when you leave the home screen, and **Home screen music** under Settings › **Appearance** › **Sounds** turns it off.
+  ![Appearance in the PS5 look, with Home screen music on](https://github.com/ilyasturki/universe/releases/download/v0.0.19/ps5-appearance-sounds.webp)
+
+### Changed
+
+- The PS5 look's **Media Gallery** opens at once and scrolls smoothly however many screenshots, recordings and journal entries it holds, and stays where you were when a new capture arrives instead of jumping back to the top.
+
+### Fixed
+
+- A game played inside gamescope, its own or Big Screen's, stays in it instead of opening its window on the desktop. When Big Screen's window or its gamescope closes, or that gamescope crashes, the game ends too, even while **Pause on HOME** has it frozen.
+- The Switch 2 look's **Album** and **Journal** stay where you were when a new capture or entry arrives, instead of jumping back to the top.
+- A hidden game you played ranks in the stats with its cover in every look, and **A** on it opens its records.
+- In the Switch 2 look's **Play Activity**, a ranked game with no artwork fits its title inside its small tile.
+- Big Screen quits cleanly after one of its screens hit an error, instead of crashing on the way out, and the page saying Universe's core could not open no longer stays over Home once it opens.
+- `universe extension ls` lists a theme from `~/.config/universe/themes/` as installed and `local`.
 
 ## [0.0.18] - 2026-11-28
 
@@ -557,6 +571,7 @@
 
 - The search row on the Reprise look's store page.
 
+[0.0.19]: https://github.com/ilyasturki/universe/compare/v0.0.18...v0.0.19
 [0.0.18]: https://github.com/ilyasturki/universe/compare/v0.0.17...v0.0.18
 [0.0.17]: https://github.com/ilyasturki/universe/compare/v0.0.16...v0.0.17
 [0.0.16]: https://github.com/ilyasturki/universe/compare/v0.0.15...v0.0.16
