@@ -205,7 +205,7 @@ fi
 say "installing the UI's Python packages into $venv (PySide6 is large the first time)"
 pip install "$dist"/wheels/*.whl
 pip install --force-reinstall --no-deps "$dist"/wheels/*.whl
-"$venv/bin/python" - <<'PY' || exit 1
+"$venv/bin/python" - <<'PY'
 import glob, importlib.util, os, subprocess, sys
 
 # the Qt files the UI loads; the wheels' others (WebEngine, SQL drivers, the GTK theme) want libraries it never needs
