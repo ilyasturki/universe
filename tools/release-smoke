@@ -157,7 +157,8 @@ ui ui-fake --fake
 ui ui-core
 
 echo "── a host without libva"
-va="$(ldd "$lib"/venv/lib/python*/site-packages/PySide6/QtMultimedia.abi3.so | awk '$1 == "libva-drm.so.2" { print $3 }')"
+qt="$("$lib/venv/bin/python" -c 'import importlib.util; print(importlib.util.find_spec("PySide6").submodule_search_locations[0])')"
+va="$(ldd "$qt/QtMultimedia.abi3.so" | awk '$1 == "libva-drm.so.2" { print $3 }')"
 sudo mv "$va" "$va.hidden"
 status=0
 "$dist/install.sh" > "$work/lacking.log" 2>&1 || status=$?
