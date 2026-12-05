@@ -1,0 +1,11 @@
+{
+  "version": "0.0.19",
+  "takes": {
+    "ps5-appearance-sounds": {
+      "hash": "89d79e5137dd",
+      "files": [
+        "ps5-appearance-sounds.webp"
+      ]
+    }
+  }
+}
