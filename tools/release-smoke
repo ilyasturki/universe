@@ -8,8 +8,9 @@ usage: tools/release-smoke TARBALL VERSION
 What a user of the release tarball goes through: TARBALL extracted, its
 install.sh run into a fresh HOME (and through sudo, its udev rule, uhid load,
 login session and install helper under /etc and /usr), `universe --version`
-naming VERSION, the CLI finding the shipped modules and sources, doctor,
-Universe Desktop where the tarball has it and the distro's GTK runs it, the UI
+naming VERSION, the CLI finding the shipped modules and sources and their
+status hooks passing, doctor, every Python hook's imports under the system's
+python3, Universe Desktop where the tarball has it and the distro's GTK runs it, the UI
 offscreen on the fake library and on the real core, each shot not blank (in
 DISTRO_OUT, default ./release-smoke), install.sh run again with libva-drm
 moved away and stopping on it, then install.sh --uninstall leaving nothing
@@ -58,7 +59,13 @@ echo "$said"
 read -r _ built _ <<< "$said"
 [ "$built" = "$version" ] || { echo "release-smoke: the release says it is $built, not $version" >&2; exit 1; }
 universe module ls --json > "$work/modules.json"
-universe source ls --json > "$work/sources.json"
+universe source ls --json > "$work/sources.json" 2> "$work/sources.err" || { cat "$work/sources.err" >&2; exit 1; }
+cat "$work/sources.err" >&2
+# listing runs each enabled store's status hook, whose failure the core only logs
+if grep -qE ' status failed \(|Traceback \(most recent' "$work/sources.err"; then
+    echo "release-smoke: a store's status hook failed" >&2
+    exit 1
+fi
 universe doctor --json > "$work/doctor.json" || true
 "$lib/venv/bin/python" - "$work" "$lib" <<'PY'
 import json, sys
@@ -67,10 +74,55 @@ for kind, want in (("modules", {"capture", "journal", "screenshot"}), ("sources"
     found = {m["id"]: m["dir"] for m in json.load(open(f"{work}/{kind}.json"))}
     assert want <= set(found), f"{kind}: {sorted(found)}"
     assert all(d.startswith(lib) for d in found.values()), f"{kind} outside the install: {found}"
+gog = next(s for s in json.load(open(f"{work}/sources.json")) if s["id"] == "gog")
+assert gog["enabled"] and gog["available"], f"gog's status hook did not run: {gog}"
 checks = json.load(open(f"{work}/doctor.json"))
 assert checks and all({"check", "ok", "fix"} <= set(c) for c in checks), checks
 for c in checks:
     print("ok  " if c["ok"] else "--  ", c["label"], "" if c["ok"] else f"({c['detail']})")
+PY
+
+echo "── hooks"
+# env python3, the hooks' shebang: the system's, not the interpreter install.sh picked
+python3 -V
+python3 -I -B - "$lib" <<'PY'
+import ast, pathlib, runpy, subprocess, sys
+
+def imports(node):
+    for child in ast.iter_child_nodes(node):
+        if isinstance(child, ast.Try) and any(h.type and "ImportError" in ast.dump(h.type) for h in child.handlers):
+            continue
+        if isinstance(child, (ast.Import, ast.ImportFrom)):
+            yield ast.unparse(child)
+        else:
+            yield from imports(child)
+
+lib = pathlib.Path(sys.argv[1])
+hooks = [p for p in sorted([*lib.glob("modules/*/bin/*"), *lib.glob("sources/*/bin/*")])
+         if p.is_file() and (p.suffix == ".py" or b"python" in p.read_bytes().split(b"\n", 1)[0])]
+assert hooks, f"no Python hook under {lib}"
+failed = []
+for path in hooks:
+    # the imports alone: several hooks act as soon as they are run
+    try:
+        compile(path.read_bytes(), str(path), "exec")
+        code = "\n".join(["import sys", "sys.path.insert(0, sys.argv[1])", *imports(ast.parse(path.read_bytes()))])
+    except SyntaxError as e:
+        failed.append(f"{path.relative_to(lib)}: {e}")
+        continue
+    ran = subprocess.run([sys.executable, "-I", "-B", "-c", code, str(path.parent)], capture_output=True, text=True)
+    if ran.returncode:
+        failed.append(f"{path.relative_to(lib)}: {ran.stderr.strip().splitlines()[-1]}")
+if failed:
+    sys.exit("release-smoke: hooks that do not import:\n" + "\n".join(failed))
+print(f"{len(hooks)} Python hooks import")
+
+# the core writes nanoseconds, comet writes +0000
+for hook, parser in (("modules/journal/bin/_common.py", "parse_rfc3339"), ("sources/gog/bin/source", "parse_time")):
+    sys.path.insert(0, str((lib / hook).parent))
+    parse = runpy.run_path(str(lib / hook), run_name="smoke")[parser]
+    for stamp in ("2026-09-24T20:00:00.123456789+02:00", "2026-09-24T18:30:00+0000", "2026-09-24T18:30:00Z"):
+        assert parse(stamp), f"{hook}: {parser} does not read {stamp}"
 PY
 
 echo "── desktop"
