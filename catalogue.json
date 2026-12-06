@@ -656,6 +656,27 @@
       {
        "arch": "x86_64",
        "format": "tar.gz",
+       "sha256": "2ea856b78585da26858095001c2f41daae4b418c024d26aa752e7b260fe94c78",
+       "size": 598770705,
+       "url": "https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-17/GE-Proton11-17-x86_64.tar.gz"
+      },
+      {
+       "arch": "aarch64",
+       "format": "tar.gz",
+       "sha256": "7e1db4ebbea58f0240652703c58ec32d9c6dc57f9650a2670906295f3d917bcc",
+       "size": 682545996,
+       "url": "https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-17/GE-Proton11-17-aarch64.tar.gz"
+      }
+     ],
+     "channel": "stable",
+     "date": "2026-12-06T08:13:18Z",
+     "version": "GE-Proton11-17"
+    },
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "tar.gz",
        "sha256": "dc417e33fe61216e69bae03bea13cc0dba6296909c4ebfd8b165ce62f01cdf6d",
        "size": 598727793,
        "url": "https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-16/GE-Proton11-16-x86_64.tar.gz"
@@ -755,27 +776,6 @@
      "channel": "stable",
      "date": "2026-11-03T07:19:38Z",
      "version": "GE-Proton11-12"
-    },
-    {
-     "assets": [
-      {
-       "arch": "x86_64",
-       "format": "tar.gz",
-       "sha256": "aa85986cada5709aa8bbfa8add7f3bfb925cbe15710c98995898d308ff2ca3c1",
-       "size": 564789552,
-       "url": "https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-11/GE-Proton11-11-x86_64.tar.gz"
-      },
-      {
-       "arch": "aarch64",
-       "format": "tar.gz",
-       "sha256": "c70eb3cc1c48a4cf1719d643c86fc069060fc6a1fecb490ec03295f2f7541ad1",
-       "size": 648071663,
-       "url": "https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-11/GE-Proton11-11-aarch64.tar.gz"
-      }
-     ],
-     "channel": "stable",
-     "date": "2026-10-19T18:20:53Z",
-     "version": "GE-Proton11-11"
     }
    ],
    "family": "proton-ge",
@@ -1579,6 +1579,20 @@
       {
        "arch": "x86_64",
        "format": "appimage",
+       "sha256": "4aec33559bbefb69c0d1bfb937bc1d54ca530a3a4644f50ea17704beb8a4516b",
+       "size": 83872481,
+       "url": "https://github.com/RPCS3/rpcs3-binaries-linux/releases/download/build-ee50b804ac62483b452daa1e6df80ffed1e72c99/rpcs3-v0.0.44-20691-ee50b804_linux64.AppImage"
+      }
+     ],
+     "channel": "rolling",
+     "date": "2026-12-05T15:52:22Z",
+     "version": "0.0.44-20691-ee50b804"
+    },
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "appimage",
        "sha256": "d68656e1ac4d4100a4bc422927cc0b8fd353d47af5cc799fa8cbe41676b62fc4",
        "size": 83002108,
        "url": "https://github.com/RPCS3/rpcs3-binaries-linux/releases/download/build-07fc5bc0117c754782df3bf52bb89802b9e55d75/rpcs3-v0.0.44-20690-07fc5bc0_linux64.AppImage"
@@ -1643,20 +1657,6 @@
      "channel": "rolling",
      "date": "2026-11-29T10:13:32Z",
      "version": "0.0.43-20669-3707d20f"
-    },
-    {
-     "assets": [
-      {
-       "arch": "x86_64",
-       "format": "appimage",
-       "sha256": "0db97e2f6f9ce98fc24e3bd49415f0b66b5400936ec87f38da59ea829fbae6b3",
-       "size": 83194108,
-       "url": "https://github.com/RPCS3/rpcs3-binaries-linux/releases/download/build-6ecaa5607ad51159291a82ba78d54fae2fcb8f35/rpcs3-v0.0.43-20664-6ecaa560_linux64.AppImage"
-      }
-     ],
-     "channel": "rolling",
-     "date": "2026-11-28T04:27:34Z",
-     "version": "0.0.43-20664-6ecaa560"
     }
    ],
    "homepage": "https://github.com/RPCS3/rpcs3-binaries-linux",
@@ -2112,21 +2112,21 @@
       {
        "arch": "x86_64",
        "format": "appimage",
-       "sha256": "e2fea2cddc9179e346e5f32a3d44e33faade84d5f43f61f2380ad6bd4ac6ac07",
-       "size": 90904235,
+       "sha256": "f3dc1dd53aa3dbb4d4bc8739b05a71f499c945de5a169264f9078f86fac07046",
+       "size": 90920427,
        "url": "https://github.com/Vita3K/Vita3K/releases/download/continuous/Vita3K-x86_64.AppImage"
       },
       {
        "arch": "aarch64",
        "format": "appimage",
-       "sha256": "6b58b0f60b589aa8705a1cb73ea837e0eb940fad8cc8ba95b9c4e059a5caece7",
-       "size": 91376483,
+       "sha256": "f83a95650d932bf8f5da01bb4791b325fe7c1b3dae8e63be85843c5af6fbdccc",
+       "size": 91381125,
        "url": "https://github.com/Vita3K/Vita3K/releases/download/continuous/Vita3K-aarch64.AppImage"
       }
      ],
      "channel": "rolling",
-     "date": "2026-12-05T14:13:40Z",
-     "version": "2026.12.05"
+     "date": "2026-12-06T12:33:43Z",
+     "version": "2026.12.06"
     }
    ],
    "homepage": "https://github.com/Vita3K/Vita3K",
@@ -2231,6 +2231,27 @@
       {
        "arch": "x86_64",
        "format": "appimage",
+       "sha256": "99f620d51e95d757348665073acdcb7c6ab41119322841a23f0379203016479f",
+       "size": 17983992,
+       "url": "https://github.com/xemu-project/xemu/releases/download/v0.8.140/xemu-0.8.140-x86_64.AppImage"
+      },
+      {
+       "arch": "aarch64",
+       "format": "appimage",
+       "sha256": "0bbd10478ec5f69ebb5d1d2444f3c50777ab1da1c0af1a060773babb4d90c4d6",
+       "size": 16734728,
+       "url": "https://github.com/xemu-project/xemu/releases/download/v0.8.140/xemu-0.8.140-aarch64.AppImage"
+      }
+     ],
+     "channel": "stable",
+     "date": "2026-12-05T23:09:03Z",
+     "version": "0.8.140"
+    },
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "appimage",
        "sha256": "220282aacf09b30b35c55ba900a774fb6940c70deca1408bc70a4c9cc67c322f",
        "size": 17971704,
        "url": "https://github.com/xemu-project/xemu/releases/download/v0.8.139/xemu-0.8.139-x86_64.AppImage"
@@ -2330,27 +2351,6 @@
      "channel": "stable",
      "date": "2026-05-20T00:30:44Z",
      "version": "0.8.135"
-    },
-    {
-     "assets": [
-      {
-       "arch": "x86_64",
-       "format": "appimage",
-       "sha256": "3c05a06730fa77cef8fecf2e48933db295fa263ef41c0b8e7739795091ba5c18",
-       "size": 16574968,
-       "url": "https://github.com/xemu-project/xemu/releases/download/v0.8.134/xemu-0.8.134-x86_64.AppImage"
-      },
-      {
-       "arch": "aarch64",
-       "format": "appimage",
-       "sha256": "21ca0e5a75cdde0db0debf709f844c1189e59c606b20ee247fc8c36d5bc624ce",
-       "size": 15804936,
-       "url": "https://github.com/xemu-project/xemu/releases/download/v0.8.134/xemu-0.8.134-aarch64.AppImage"
-      }
-     ],
-     "channel": "stable",
-     "date": "2026-02-26T03:29:59Z",
-     "version": "0.8.134"
     }
    ],
    "homepage": "https://github.com/xemu-project/xemu",
@@ -2440,6 +2440,6 @@
    "name": "Zelda 64: Recompiled"
   }
  },
- "generated_at": "2026-12-05T14:33:14Z",
+ "generated_at": "2026-12-06T14:33:27Z",
  "schema": 1
 }
