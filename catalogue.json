@@ -1277,6 +1277,27 @@
       {
        "arch": "x86_64",
        "format": "appimage",
+       "sha256": "3246e24f7eac5f53f19022bda9e75f59acce7e8c2f71ef1bf3718a20e3668ef7",
+       "size": 60940026,
+       "url": "https://github.com/hrydgard/ppsspp/releases/download/v2.0/PPSSPP-v2.0-anylinux-x86_64.AppImage"
+      },
+      {
+       "arch": "aarch64",
+       "format": "appimage",
+       "sha256": "994ab3a104e15b383ed9cd9882ef069b5c70b5276eb3268b5599ab2c3a8e3324",
+       "size": 60875810,
+       "url": "https://github.com/hrydgard/ppsspp/releases/download/v2.0/PPSSPP-v2.0-anylinux-aarch64.AppImage"
+      }
+     ],
+     "channel": "stable",
+     "date": "2026-12-09T13:58:58Z",
+     "version": "2.0"
+    },
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "appimage",
        "sha256": "661c098e6b7f7610171a57b7c533ce8bba6f2312b71e76d61e850461973eba21",
        "size": 50689748,
        "url": "https://github.com/hrydgard/ppsspp/releases/download/v1.20.4/PPSSPP-v1.20.4-anylinux-x86_64.AppImage"
@@ -1579,6 +1600,20 @@
       {
        "arch": "x86_64",
        "format": "appimage",
+       "sha256": "f80b1febaff70f60c8b1fb5be8ab21e2ceb88a883679fd475d59d692e8bd8d1e",
+       "size": 83863199,
+       "url": "https://github.com/RPCS3/rpcs3-binaries-linux/releases/download/build-10714e5f6158ae72c1cd444dda3d524ce29b156b/rpcs3-v0.0.44-20699-10714e5f_linux64.AppImage"
+      }
+     ],
+     "channel": "rolling",
+     "date": "2026-12-09T15:27:12Z",
+     "version": "0.0.44-20699-10714e5f"
+    },
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "appimage",
        "sha256": "292bd6aade490c8a3aba84e588bf9b5d272a8bf0c852e30fe4205fc85134ccdf",
        "size": 83909343,
        "url": "https://github.com/RPCS3/rpcs3-binaries-linux/releases/download/build-b42e424bfda29b12c35a9f7f704d5a4edb304e01/rpcs3-v0.0.44-20697-b42e424b_linux64.AppImage"
@@ -1643,20 +1678,6 @@
      "channel": "rolling",
      "date": "2026-12-03T14:05:32Z",
      "version": "0.0.44-20684-67d37631"
-    },
-    {
-     "assets": [
-      {
-       "arch": "x86_64",
-       "format": "appimage",
-       "sha256": "25fab3765de1439149494921db6bf0bc228aff56ddb45ee89bdacd776fef1ce1",
-       "size": 83000661,
-       "url": "https://github.com/RPCS3/rpcs3-binaries-linux/releases/download/build-26c0f450b42c28a9fe745fdfe8ff4246543a36c5/rpcs3-v0.0.44-20683-26c0f450_linux64.AppImage"
-      }
-     ],
-     "channel": "rolling",
-     "date": "2026-12-01T11:31:13Z",
-     "version": "0.0.44-20683-26c0f450"
     }
    ],
    "homepage": "https://github.com/RPCS3/rpcs3-binaries-linux",
@@ -2112,21 +2133,21 @@
       {
        "arch": "x86_64",
        "format": "appimage",
-       "sha256": "8d3c211357421b68c733149ce576bc0cc60cecec3aef2e213a60d2aaf0db0c20",
-       "size": 90941331,
+       "sha256": "c008a18191f6c3735e33bae73e77248237c5e3c53683de4a8857de57b586a0d8",
+       "size": 90941359,
        "url": "https://github.com/Vita3K/Vita3K/releases/download/continuous/Vita3K-x86_64.AppImage"
       },
       {
        "arch": "aarch64",
        "format": "appimage",
-       "sha256": "74aa6ec98ea274cbef443a091197adb630b76678b445e5ed686372accf888755",
-       "size": 91403465,
+       "sha256": "1aec201cc3e0fc6c37b39c5670839663decd646eb090466b2d6b0dd63b1d25dc",
+       "size": 91402698,
        "url": "https://github.com/Vita3K/Vita3K/releases/download/continuous/Vita3K-aarch64.AppImage"
       }
      ],
      "channel": "rolling",
-     "date": "2026-12-08T16:14:01Z",
-     "version": "2026.12.08"
+     "date": "2026-12-09T02:08:50Z",
+     "version": "2026.12.09"
     }
    ],
    "homepage": "https://github.com/Vita3K/Vita3K",
@@ -2440,6 +2461,6 @@
    "name": "Zelda 64: Recompiled"
   }
  },
- "generated_at": "2026-12-08T16:56:36Z",
+ "generated_at": "2026-12-09T19:09:47Z",
  "schema": 1
 }
