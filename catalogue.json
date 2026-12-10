@@ -1600,6 +1600,20 @@
       {
        "arch": "x86_64",
        "format": "appimage",
+       "sha256": "cc909abb22212567910f169816b6cfbeee79f8c902da32ee04239f58af80e352",
+       "size": 83977297,
+       "url": "https://github.com/RPCS3/rpcs3-binaries-linux/releases/download/build-33afa21ffc9df88724b54fe610661dff569353ef/rpcs3-v0.0.44-20769-33afa21f_linux64.AppImage"
+      }
+     ],
+     "channel": "rolling",
+     "date": "2026-12-10T13:14:06Z",
+     "version": "0.0.44-20769-33afa21f"
+    },
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "appimage",
        "sha256": "f80b1febaff70f60c8b1fb5be8ab21e2ceb88a883679fd475d59d692e8bd8d1e",
        "size": 83863199,
        "url": "https://github.com/RPCS3/rpcs3-binaries-linux/releases/download/build-10714e5f6158ae72c1cd444dda3d524ce29b156b/rpcs3-v0.0.44-20699-10714e5f_linux64.AppImage"
@@ -1664,20 +1678,6 @@
      "channel": "rolling",
      "date": "2026-12-05T14:22:41Z",
      "version": "0.0.44-20690-07fc5bc0"
-    },
-    {
-     "assets": [
-      {
-       "arch": "x86_64",
-       "format": "appimage",
-       "sha256": "272b85c8b8fb1c636db709dfbc6c02c4b07e04920e8f1c5d68f8ec47c5fdebdd",
-       "size": 83008882,
-       "url": "https://github.com/RPCS3/rpcs3-binaries-linux/releases/download/build-67d376314e61f6505b59cbe63734dacbac8528b4/rpcs3-v0.0.44-20684-67d37631_linux64.AppImage"
-      }
-     ],
-     "channel": "rolling",
-     "date": "2026-12-03T14:05:32Z",
-     "version": "0.0.44-20684-67d37631"
     }
    ],
    "homepage": "https://github.com/RPCS3/rpcs3-binaries-linux",
@@ -2133,21 +2133,21 @@
       {
        "arch": "x86_64",
        "format": "appimage",
-       "sha256": "c008a18191f6c3735e33bae73e77248237c5e3c53683de4a8857de57b586a0d8",
-       "size": 90941359,
+       "sha256": "557c84951c6a633ee9d0283cf9a759c1cdaa1234e35bf6c6eeaf79bc0687f0e6",
+       "size": 90942990,
        "url": "https://github.com/Vita3K/Vita3K/releases/download/continuous/Vita3K-x86_64.AppImage"
       },
       {
        "arch": "aarch64",
        "format": "appimage",
-       "sha256": "1aec201cc3e0fc6c37b39c5670839663decd646eb090466b2d6b0dd63b1d25dc",
-       "size": 91402698,
+       "sha256": "f95c117153d7046c0df050dd7aa9e8cc3bdcfba6634c1b90e00e6886b2818226",
+       "size": 91402895,
        "url": "https://github.com/Vita3K/Vita3K/releases/download/continuous/Vita3K-aarch64.AppImage"
       }
      ],
      "channel": "rolling",
-     "date": "2026-12-09T02:08:50Z",
-     "version": "2026.12.09"
+     "date": "2026-12-10T02:44:49Z",
+     "version": "2026.12.10"
     }
    ],
    "homepage": "https://github.com/Vita3K/Vita3K",
@@ -2461,6 +2461,6 @@
    "name": "Zelda 64: Recompiled"
   }
  },
- "generated_at": "2026-12-09T19:09:47Z",
+ "generated_at": "2026-12-10T21:04:09Z",
  "schema": 1
 }
