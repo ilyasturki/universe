@@ -656,6 +656,27 @@
       {
        "arch": "x86_64",
        "format": "tar.gz",
+       "sha256": "126ce7ac065fed9a239e1190e518d065db92ddd62ef37adbb07d4c4f77a221ce",
+       "size": 598890723,
+       "url": "https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-18/GE-Proton11-18-x86_64.tar.gz"
+      },
+      {
+       "arch": "aarch64",
+       "format": "tar.gz",
+       "sha256": "88a494f9043ea62763ec28d2a3316538a6d691d12d1c1831ed502f3ea7edb09c",
+       "size": 682715622,
+       "url": "https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-18/GE-Proton11-18-aarch64.tar.gz"
+      }
+     ],
+     "channel": "stable",
+     "date": "2026-12-12T09:47:29Z",
+     "version": "GE-Proton11-18"
+    },
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "tar.gz",
        "sha256": "2ea856b78585da26858095001c2f41daae4b418c024d26aa752e7b260fe94c78",
        "size": 598770705,
        "url": "https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-17/GE-Proton11-17-x86_64.tar.gz"
@@ -755,27 +776,6 @@
      "channel": "stable",
      "date": "2026-11-23T03:10:43Z",
      "version": "GE-Proton11-13"
-    },
-    {
-     "assets": [
-      {
-       "arch": "x86_64",
-       "format": "tar.gz",
-       "sha256": "0595159e417c3dbbfb7cc3ae0d3ed15a617cc607aa23ef756ea79029d7af5d70",
-       "size": 566859228,
-       "url": "https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-12/GE-Proton11-12-x86_64.tar.gz"
-      },
-      {
-       "arch": "aarch64",
-       "format": "tar.gz",
-       "sha256": "cbf85e13a6a500cb6747881620b061faccf3c93e05e2102c6b5e992d5aa44c78",
-       "size": 650286473,
-       "url": "https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-12/GE-Proton11-12-aarch64.tar.gz"
-      }
-     ],
-     "channel": "stable",
-     "date": "2026-11-03T07:19:38Z",
-     "version": "GE-Proton11-12"
     }
    ],
    "family": "proton-ge",
@@ -2133,21 +2133,21 @@
       {
        "arch": "x86_64",
        "format": "appimage",
-       "sha256": "414b8c7b5c26271fbfcd5a4a6deab40cdccec5c17ea0465e37058fd3424202d5",
-       "size": 90966700,
+       "sha256": "705f3862c8c74cadcd4b7506f2576664202793be703a1d56b1c513886b1a6aa6",
+       "size": 90987303,
        "url": "https://github.com/Vita3K/Vita3K/releases/download/continuous/Vita3K-x86_64.AppImage"
       },
       {
        "arch": "aarch64",
        "format": "appimage",
-       "sha256": "52967a2ae200955f842ed3c77fcaf2f883f1500d341895c1b75f6f329be1e2cc",
-       "size": 91417529,
+       "sha256": "81e5528e4f85621ed2a6dbea2a33ff18d5ca4bae78a5a4155d163d4fa5a894ce",
+       "size": 91438831,
        "url": "https://github.com/Vita3K/Vita3K/releases/download/continuous/Vita3K-aarch64.AppImage"
       }
      ],
      "channel": "rolling",
-     "date": "2026-12-11T13:19:43Z",
-     "version": "2026.12.11"
+     "date": "2026-12-12T16:00:00Z",
+     "version": "2026.12.12"
     }
    ],
    "homepage": "https://github.com/Vita3K/Vita3K",
@@ -2461,6 +2461,6 @@
    "name": "Zelda 64: Recompiled"
   }
  },
- "generated_at": "2026-12-11T22:10:29Z",
+ "generated_at": "2026-12-12T20:54:25Z",
  "schema": 1
 }
