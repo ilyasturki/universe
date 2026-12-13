@@ -52,7 +52,10 @@ jobs:
           [ -n "$REF" ] || { echo "::error::no v* tag to publish"; exit 1; }
           git checkout --quiet "$REF"
           echo "publishing $REF ($(git rev-parse --short HEAD))"
+      # Installer 3.25.0 breaks cache-nix-action's store merge: https://github.com/nix-community/cache-nix-action/issues/372
       - uses: DeterminateSystems/nix-installer-action@v23
+        with:
+          source-tag: v3.24.5
       - uses: nix-community/cache-nix-action/restore@v7
         with:
           primary-key: nix-build-${{ github.sha }}

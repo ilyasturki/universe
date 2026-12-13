@@ -9,7 +9,10 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
+      # Installer 3.25.0 breaks cache-nix-action's store merge: https://github.com/nix-community/cache-nix-action/issues/372
       - uses: DeterminateSystems/nix-installer-action@v23
+        with:
+          source-tag: v3.24.5
       # main's last store from ci.yml's build job: magic-nix-cache served none of the core, rebuilt each night
       - uses: nix-community/cache-nix-action/restore@v7
         with:

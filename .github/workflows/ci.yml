@@ -8,7 +8,10 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
+      # Installer 3.25.0 breaks cache-nix-action's store merge: https://github.com/nix-community/cache-nix-action/issues/372
       - uses: DeterminateSystems/nix-installer-action@v23
+        with:
+          source-tag: v3.24.5
       # Restore only, as the build job's store: magic-nix-cache's upload stalled this job 14 and 28 min
       - uses: nix-community/cache-nix-action/restore@v7
         with:
@@ -22,7 +25,10 @@ jobs:
       actions: write
     steps:
       - uses: actions/checkout@v7
+      # Installer 3.25.0 breaks cache-nix-action's store merge: https://github.com/nix-community/cache-nix-action/issues/372
       - uses: DeterminateSystems/nix-installer-action@v23
+        with:
+          source-tag: v3.24.5
       # The Rust derivations are slow cold (~9 min for the core's two); a push that touches no Rust finds them in the last run's store, one that does finds their dependency builds there.
       # One cache entry for the store: magic-nix-cache's per-path calls get throttled by the Actions cache.
       - id: nix-cache
@@ -58,7 +64,10 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
+      # Installer 3.25.0 breaks cache-nix-action's store merge: https://github.com/nix-community/cache-nix-action/issues/372
       - uses: DeterminateSystems/nix-installer-action@v23
+        with:
+          source-tag: v3.24.5
       # Restore only: the build job's save is the one entry per commit
       - uses: nix-community/cache-nix-action/restore@v7
         with:
@@ -70,7 +79,10 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
+      # Installer 3.25.0 breaks cache-nix-action's store merge: https://github.com/nix-community/cache-nix-action/issues/372
       - uses: DeterminateSystems/nix-installer-action@v23
+        with:
+          source-tag: v3.24.5
       - uses: nix-community/cache-nix-action/restore@v7
         with:
           primary-key: nix-build-${{ github.sha }}
