@@ -1368,6 +1368,35 @@
       {
        "arch": "x86_64",
        "format": "tar.xz",
+       "sha256": "d43555b50bf333244bd3c637287301a86703f8f8591d6e9dc37323be9bb1e34b",
+       "size": 359486672,
+       "url": "https://github.com/CachyOS/proton-cachyos/releases/download/cachyos-11.0-20261203-slr/proton-cachyos-11.0-20261203-slr-x86_64.tar.xz"
+      },
+      {
+       "arch": "x86_64",
+       "format": "tar.xz",
+       "sha256": "f351a2cb295b81ec602ada0bf56343da823c49bd8562c9680362f7058ee892e2",
+       "size": 359042732,
+       "url": "https://github.com/CachyOS/proton-cachyos/releases/download/cachyos-11.0-20261203-slr/proton-cachyos-11.0-20261203-slr-x86_64_v3.tar.xz",
+       "variant": "x86_64_v3"
+      },
+      {
+       "arch": "aarch64",
+       "format": "tar.xz",
+       "sha256": "91e65e1d1f467b689cf23bb3167628a136eabdc7c785080f003f64a8f03b2819",
+       "size": 373019460,
+       "url": "https://github.com/CachyOS/proton-cachyos/releases/download/cachyos-11.0-20261203-slr/proton-cachyos-11.0-20261203-slr-arm64.tar.xz"
+      }
+     ],
+     "channel": "stable",
+     "date": "2026-12-13T20:00:07Z",
+     "version": "proton-cachyos-11.0-20261203-slr"
+    },
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "tar.xz",
        "sha256": "35e16eab636724e3ed7aa8e2dbc33eb8e102e0c63bbc28b5a39af544c75d5bd3",
        "size": 347335620,
        "url": "https://github.com/CachyOS/proton-cachyos/releases/download/cachyos-11.0-20261015-slr/proton-cachyos-11.0-20261015-slr-x86_64.tar.xz"
@@ -1507,35 +1536,6 @@
      "channel": "stable",
      "date": "2026-07-12T13:17:12Z",
      "version": "proton-cachyos-11.0-20260702-slr"
-    },
-    {
-     "assets": [
-      {
-       "arch": "x86_64",
-       "format": "tar.xz",
-       "sha256": "a82db47048b4f324c2d5132ef260976eb21ffb29754015291522b344ace66538",
-       "size": 336271376,
-       "url": "https://github.com/CachyOS/proton-cachyos/releases/download/cachyos-11.0-20260602-slr/proton-cachyos-11.0-20260602-slr-x86_64.tar.xz"
-      },
-      {
-       "arch": "x86_64",
-       "format": "tar.xz",
-       "sha256": "1d99931d3ce2514da77e64938a71bca899ed4f0788e57b64f126770671e0a662",
-       "size": 336213900,
-       "url": "https://github.com/CachyOS/proton-cachyos/releases/download/cachyos-11.0-20260602-slr/proton-cachyos-11.0-20260602-slr-x86_64_v3.tar.xz",
-       "variant": "x86_64_v3"
-      },
-      {
-       "arch": "aarch64",
-       "format": "tar.xz",
-       "sha256": "3a07faf87219461e850a6d61f0581e5ee7acc44c8a6221fbb54a8506af1b23c9",
-       "size": 335691924,
-       "url": "https://github.com/CachyOS/proton-cachyos/releases/download/cachyos-11.0-20260602-slr/proton-cachyos-11.0-20260602-slr-arm64.tar.xz"
-      }
-     ],
-     "channel": "stable",
-     "date": "2026-06-18T23:33:18Z",
-     "version": "proton-cachyos-11.0-20260602-slr"
     }
    ],
    "family": "proton-cachyos",
@@ -2133,21 +2133,21 @@
       {
        "arch": "x86_64",
        "format": "appimage",
-       "sha256": "705f3862c8c74cadcd4b7506f2576664202793be703a1d56b1c513886b1a6aa6",
-       "size": 90987303,
+       "sha256": "060cbed42ab4efc1704f6a6b64ee93f8ed76c1c5c510bb7f7f13e22d3617cdf3",
+       "size": 91044887,
        "url": "https://github.com/Vita3K/Vita3K/releases/download/continuous/Vita3K-x86_64.AppImage"
       },
       {
        "arch": "aarch64",
        "format": "appimage",
-       "sha256": "81e5528e4f85621ed2a6dbea2a33ff18d5ca4bae78a5a4155d163d4fa5a894ce",
-       "size": 91438831,
+       "sha256": "6e7d89bbeb9301861eda6fb37aacc249f8ae8cc3d356e411a44beb4c118d4f8c",
+       "size": 91472643,
        "url": "https://github.com/Vita3K/Vita3K/releases/download/continuous/Vita3K-aarch64.AppImage"
       }
      ],
      "channel": "rolling",
-     "date": "2026-12-12T16:00:00Z",
-     "version": "2026.12.12"
+     "date": "2026-12-13T13:14:56Z",
+     "version": "2026.12.13"
     }
    ],
    "homepage": "https://github.com/Vita3K/Vita3K",
@@ -2461,6 +2461,6 @@
    "name": "Zelda 64: Recompiled"
   }
  },
- "generated_at": "2026-12-12T20:54:25Z",
+ "generated_at": "2026-12-13T20:06:29Z",
  "schema": 1
 }
