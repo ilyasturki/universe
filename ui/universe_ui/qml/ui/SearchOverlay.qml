@@ -525,6 +525,7 @@ FocusScope {
             height: implicitHeight
             keyHeight: Theme.dp(52)
             keyGap: Theme.dp(9)
+            visible: sheet.y + y < overlay.height
 
             onCharEntered: function (value) {
                 Sound.type();

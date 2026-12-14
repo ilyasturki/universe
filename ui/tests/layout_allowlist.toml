@@ -5,12 +5,6 @@ kind = "occluded"
 item = "TopBar/Item/Label"
 reason = "The focused top-bar label (Search, Settings, Power) hangs into the games rail, whose tiles paint over it."
 
-[[reprise]]
-kind = "overshoot"
-screen = "page:StatsPage"
-item = "statsChart/Item/Rectangle"
-reason = "Every chart bar is first drawn taller than its chart, then shrinks to its share."
-
 [[switch2]]
 kind = "text-over-text"
 screen = "page:AchievementsPage"
