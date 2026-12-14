@@ -17,8 +17,8 @@ QtObject {
         return Math.round(v * t.vscale);
     }
     // The text size the player picked, as a factor on every text of the look.
-    readonly property real textScale: api.theme.textScale
-    readonly property bool contrast: api.theme.highContrast
+    readonly property real textScale: typeof api === "undefined" ? 1 : api.theme.textScale
+    readonly property bool contrast: typeof api === "undefined" ? false : api.theme.highContrast
     // A font size: dp, scaled by the text size.
     function sp(v) {
         return Math.round(v * t.vscale * t.textScale);
