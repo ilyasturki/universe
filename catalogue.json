@@ -7,6 +7,20 @@
       {
        "arch": "x86_64",
        "format": "appimage",
+       "sha256": "0338235f2391744ec4ce11b624e5d4b1ff59b344175f91d5e7d7c2c65fd59641",
+       "size": 135600632,
+       "url": "https://github.com/azahar-emu/azahar/releases/download/2127.1.1/azahar.AppImage"
+      }
+     ],
+     "channel": "stable",
+     "date": "2026-12-14T00:16:18Z",
+     "version": "2127.1.1"
+    },
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "appimage",
        "sha256": "da8c528b4af8a992a32e9dc1f388ba9a796b2d7fc481c53bd39533e049e099d1",
        "size": 135604728,
        "url": "https://github.com/azahar-emu/azahar/releases/download/2127.1/azahar.AppImage"
@@ -71,20 +85,6 @@
      "channel": "stable",
      "date": "2026-09-20T23:13:07Z",
      "version": "2126.1.2"
-    },
-    {
-     "assets": [
-      {
-       "arch": "x86_64",
-       "format": "appimage",
-       "sha256": "e445dabc18fe7665867e24a18a78e24e133261a9cc320fae6a4a45bd2e7c4783",
-       "size": 103660024,
-       "url": "https://github.com/azahar-emu/azahar/releases/download/2126.1.1/azahar.AppImage"
-      }
-     ],
-     "channel": "stable",
-     "date": "2026-09-11T22:58:29Z",
-     "version": "2126.1.1"
     }
    ],
    "homepage": "https://github.com/azahar-emu/azahar",
@@ -656,6 +656,27 @@
       {
        "arch": "x86_64",
        "format": "tar.gz",
+       "sha256": "84f8a906b3bf0597489050ddc709f205ba13668debeb412e26c921675b877f9f",
+       "size": 599002993,
+       "url": "https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-19/GE-Proton11-19-x86_64.tar.gz"
+      },
+      {
+       "arch": "aarch64",
+       "format": "tar.gz",
+       "sha256": "edc336d5538bec08a13a60a308ddf6b4062c0a39e5b5c01da627f44c08bf5a71",
+       "size": 682739098,
+       "url": "https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-19/GE-Proton11-19-aarch64.tar.gz"
+      }
+     ],
+     "channel": "stable",
+     "date": "2026-12-14T19:26:15Z",
+     "version": "GE-Proton11-19"
+    },
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "tar.gz",
        "sha256": "126ce7ac065fed9a239e1190e518d065db92ddd62ef37adbb07d4c4f77a221ce",
        "size": 598890723,
        "url": "https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-18/GE-Proton11-18-x86_64.tar.gz"
@@ -755,27 +776,6 @@
      "channel": "stable",
      "date": "2026-11-23T10:19:36Z",
      "version": "GE-Proton11-14"
-    },
-    {
-     "assets": [
-      {
-       "arch": "x86_64",
-       "format": "tar.gz",
-       "sha256": "2761e8efec78e37f12812269d6157c3dd52f8bfed34568a2d4fcac3ca1b9ff22",
-       "size": 598647969,
-       "url": "https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-13/GE-Proton11-13-x86_64.tar.gz"
-      },
-      {
-       "arch": "aarch64",
-       "format": "tar.gz",
-       "sha256": "40948339dcfa2b3e01ffef316b37539166f1257d700a50f51e5e13c0cd1889c7",
-       "size": 682451489,
-       "url": "https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-13/GE-Proton11-13-aarch64.tar.gz"
-      }
-     ],
-     "channel": "stable",
-     "date": "2026-11-23T03:10:43Z",
-     "version": "GE-Proton11-13"
     }
    ],
    "family": "proton-ge",
@@ -2133,21 +2133,21 @@
       {
        "arch": "x86_64",
        "format": "appimage",
-       "sha256": "060cbed42ab4efc1704f6a6b64ee93f8ed76c1c5c510bb7f7f13e22d3617cdf3",
-       "size": 91044887,
+       "sha256": "4421c61457aac3100753d9dfaf0d6474904c5a1083540aac555eee38dfbb3d05",
+       "size": 91073837,
        "url": "https://github.com/Vita3K/Vita3K/releases/download/continuous/Vita3K-x86_64.AppImage"
       },
       {
        "arch": "aarch64",
        "format": "appimage",
-       "sha256": "6e7d89bbeb9301861eda6fb37aacc249f8ae8cc3d356e411a44beb4c118d4f8c",
-       "size": 91472643,
+       "sha256": "4efd49a7da19effe909d6246eb3b4473224ccb4325a92ef04125e2aca22b0851",
+       "size": 91498752,
        "url": "https://github.com/Vita3K/Vita3K/releases/download/continuous/Vita3K-aarch64.AppImage"
       }
      ],
      "channel": "rolling",
-     "date": "2026-12-13T13:14:56Z",
-     "version": "2026.12.13"
+     "date": "2026-12-14T15:14:37Z",
+     "version": "2026.12.14"
     }
    ],
    "homepage": "https://github.com/Vita3K/Vita3K",
@@ -2461,6 +2461,6 @@
    "name": "Zelda 64: Recompiled"
   }
  },
- "generated_at": "2026-12-13T20:06:29Z",
+ "generated_at": "2026-12-14T23:00:00Z",
  "schema": 1
 }
