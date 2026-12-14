@@ -8,8 +8,11 @@ usage: install.sh [--prefix DIR] [--version vX.Y.Z] [--uninstall]
 
   --prefix DIR   install under DIR (default ~/.local)
   --version TAG  the release to download (default the latest)
-  --uninstall    remove what an install put under DIR; config, library and
-                 recordings stay
+  --uninstall    remove what an install put under DIR, and Universe Big Screen
+                 from Steam's library; config, library and recordings stay
+
+On a Steam Deck it adds Universe Big Screen to Steam's library, ready in Game
+Mode, unless Steam is open: it then says how to finish (universe steam add).
 
 Run from a release tarball it installs that tarball; from a git checkout it
 builds the checkout (cargo needed); piped from curl it downloads the release.
@@ -132,6 +135,10 @@ install_helper() {
 
 if [ "$uninstall" = 1 ]; then
     [ -d "$lib" ] || die "nothing installed under $prefix"
+    if [ -x "$prefix/bin/universe" ]; then
+        "$prefix/bin/universe" steam remove >/dev/null 2>&1 \
+            || say "note: Universe Big Screen may still be in Steam's library (Steam was open, or a shortcuts file did not read): in Steam, right-click it, then Manage, then Remove non-Steam game from your library"
+    fi
     remove_installed
     rm -rf "$lib"
     if [ -f "$rules" ] || [ -f "$load" ]; then
