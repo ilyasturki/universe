@@ -325,4 +325,7 @@ def test_the_controller_page_sets_the_light_of_a_pad_that_has_one(look, api, fak
     assert api.screens.controller.setValue(index("controller.light.brightness"), "25%")
     until(lambda: watcher.commands[-1:] == [{"cmd": "light", "id": "event30", "color": "ff0080", "brightness": 25}])
     api.screens.controller.setCurrent("event31")
-    until(lambda: any(r.get("key") == "walk" for r in rows()) and not any(str(r.get("key")).startswith("controller.light.") for r in rows()), "none for a pad without a lightbar")
+    until(
+        lambda: any(r.get("key") == "walk" for r in rows()) and not any(str(r.get("key")).startswith("controller.light.") for r in rows()),
+        "none for a pad without a lightbar",
+    )

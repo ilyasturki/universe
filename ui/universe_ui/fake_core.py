@@ -126,7 +126,17 @@ CHANNELS = (
 CONFIG = {
     "components": {"auto_update": True, "catalogue": ""},
     "extensions": {"index": ""},
-    "controller": {"enabled": True, "hold_ms": 600, "home_summons": True, "volume_step": 2, "axes": {}, "buttons": {}, "layout": {}, "light": {}, "macros": None},
+    "controller": {
+        "enabled": True,
+        "hold_ms": 600,
+        "home_summons": True,
+        "volume_step": 2,
+        "axes": {},
+        "buttons": {},
+        "layout": {},
+        "light": {},
+        "macros": None,
+    },
     "desktop": {"hide_cursor": True, "cursor_extension": "", "keep_awake": True, "profile": "auto", "whats_new": True},
     "keys": {"prefer_sgdb": False, "sgdb": "", "sgdb_file": "~/.config/steamgriddb/api_key"},
     "system": {"tdp": "", "gpu": "", "refresh": "", "fan": ""},
