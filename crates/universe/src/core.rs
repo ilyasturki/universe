@@ -788,11 +788,13 @@ impl Core {
     /// the module's `[applies]` takes.
     async fn modules_with_hook(&self, cfg: &Config, game: Option<&Game>, hook: &str) -> Vec<Module> {
         let kind = game.map(Game::runner_kind);
+        let runner = game.map(Game::runner_id);
         self.modules
             .read()
             .await
             .iter()
             .filter(|m| m.active() && m.hook(hook).is_some() && kind.is_none_or(|k| m.manifest.applies.takes(k)))
+            .filter(|m| runner.as_ref().is_none_or(|r| m.manifest.applies.takes_runner(r)))
             .filter(|m| m.merged_settings(cfg, game).get("enabled").and_then(|v| v.as_bool()).unwrap_or(true))
             .cloned()
             .collect()
@@ -4029,6 +4031,21 @@ echo 'not json'"#,
         )
         .unwrap();
         assert!(matches!(open().await.achievements("sample", false).await, Err(Error::Unavailable(_))));
+    }
+
+    #[tokio::test]
+    async fn a_provider_naming_a_runner_serves_only_that_runners_games() {
+        let dir = provider_sandbox("echo '{\"key\":\"1\"}'");
+        let toml = dir.path().join("modules/trophies/module.toml");
+        let ours = core_runner_of_sample().await;
+        std::fs::write(&toml, format!("api = 2\nid = \"trophies\"\n[applies]\nrunners = [\"{ours}\"]\n[hooks]\nachievements = \"bin/list\"\n")).unwrap();
+        assert_eq!(open().await.achievements("sample", false).await.unwrap()["total"], 1);
+        std::fs::write(&toml, "api = 2\nid = \"trophies\"\n[applies]\nrunners = [\"rpcs3-not-this\"]\n[hooks]\nachievements = \"bin/list\"\n").unwrap();
+        assert!(matches!(open().await.achievements("sample", true).await, Err(Error::Unavailable(_))));
+    }
+
+    async fn core_runner_of_sample() -> String {
+        open().await.get("sample").await.unwrap().game.runner_id().to_string()
     }
 
     #[tokio::test]

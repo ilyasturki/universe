@@ -28,9 +28,15 @@ pub struct Manifest {
 pub struct Applies {
     /// Runner kinds (`emulator`, `proton`, `wine`, `linux`); empty takes every game.
     pub runner_kinds: Vec<String>,
+    /// Canonical runner ids (`rpcs3`, `dolphin`); empty takes every runner.
+    pub runners: Vec<String>,
 }
 
 impl Applies {
+    pub fn takes_runner(&self, runner: &str) -> bool {
+        self.runners.is_empty() || self.runners.iter().any(|r| r == runner)
+    }
+
     pub fn takes(&self, runner_kind: &str) -> bool {
         self.runner_kinds.is_empty() || self.runner_kinds.iter().any(|k| k == runner_kind)
     }
