@@ -2645,7 +2645,7 @@ async fn controller(core: Core, action: ControllerCmd, json: bool) -> anyhow::Re
                 Some(l) => format!("{id}: #{} at {}%", l.hex(), l.percent),
                 None => format!("{id}: back to the pad's own colour at its next connect"),
             };
-            outcome(json, true, said, &serde_json::json!({"id": id, "color": light.map(|l| l.hex()), "brightness": light.map(|l| l.percent)}))?;
+            outcome(json, true, said, serde_json::json!({"id": id, "color": light.map(|l| l.hex()), "brightness": light.map(|l| l.percent)}))?;
         }
         ControllerCmd::Reconnect { id } => {
             let outcomes = core.controller_reconnect(&id).await?;
