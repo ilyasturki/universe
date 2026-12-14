@@ -8,6 +8,7 @@ from PySide6.QtCore import QObject, QProcess, Qt, QTimer, Signal, Slot
 log = logging.getLogger("universe.stream")
 RESTART_MS = 2000
 RESTART_MAX_MS = 30000
+KILL_WAIT_MS = 5000
 
 
 class Stream(QObject):
@@ -69,7 +70,7 @@ class Stream(QObject):
         process.terminate()
         if not process.waitForFinished(2000):
             process.kill()
-            process.waitForFinished(1000)
+            process.waitForFinished(KILL_WAIT_MS)
 
 
 class FakeStream(QObject):
@@ -116,6 +117,8 @@ class Streamed(QObject):
         self._restart.timeout.connect(self.start)
 
     def start(self):
+        if self._closed:
+            return False
         if self._stream is not None:
             return True
         stream = self._client.stream(self._kind)
@@ -123,7 +126,6 @@ class Streamed(QObject):
         if not stream.start():
             stream.deleteLater()
             return False
-        self._closed = False
         self._stream = stream
         if self._scanning:
             stream.send({"cmd": "scan", "on": True})

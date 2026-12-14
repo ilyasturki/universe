@@ -47,6 +47,7 @@ FRAME_WIDTH = 640
 # The frame standing for the recording: about a fifth in, past the launch and the menus.
 THUMB = 3
 WORKERS = 2
+KILL_WAIT_MS = 5000
 # The core makes thumbnails in the background; the lists look for them this often while any is missing.
 THUMB_POLL_MS = 400
 # One watch event emits libraryChanged, recordingFiled and entryWritten in a row: one reload serves them.
@@ -135,6 +136,7 @@ class RecordingsList(QObject):
         self._map_out = None
         self._queue = []
         self._running = {}
+        self._closed = False
         self._all = False
         # None until the first frame says whether the GPU decodes: VAAPI takes a quarter of the time and memory.
         self._hw = None
@@ -255,7 +257,7 @@ class RecordingsList(QObject):
             self._queue.append(job)
 
     def _pump(self):
-        while self._queue and len(self._running) < WORKERS:
+        while self._queue and len(self._running) < WORKERS and not self._closed:
             job = self._queue.pop(0)
             frames = self._frames.get(job[0])
             if job in self._running or frames is None or frames.duration <= 0 or not os.path.exists(frames.path):
@@ -298,7 +300,7 @@ class RecordingsList(QObject):
     def _stop(self, job, proc):
         proc.finished.disconnect()
         proc.kill()
-        proc.waitForFinished(1000)
+        proc.waitForFinished(KILL_WAIT_MS)
         self._finish(job, proc)
 
     def _kill(self, session=None):
@@ -307,6 +309,7 @@ class RecordingsList(QObject):
                 self._stop(job, proc)
 
     def shutdown(self):
+        self._closed = True
         self._queue.clear()
         self._kill()
 

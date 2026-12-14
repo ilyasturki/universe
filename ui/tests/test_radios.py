@@ -1,5 +1,7 @@
+from pathlib import Path
+
 import pytest
-from uitest import record, until
+from uitest import pump, record, until
 
 from universe_ui.fake_radios import KEYBOARD_PASSKEY, PASSWORD
 
@@ -260,3 +262,29 @@ def test_a_stream_that_ends_starts_again(api, fake, monkeypatch):
     wifi._received({"event": "off", "code": 1})
     assert wifi._stream is None
     until(lambda: wifi._stream is not None and wifi._stream is not first)
+
+
+def test_the_watch_child_ends_with_the_screen_and_none_starts_after(api, monkeypatch, tmp_path):
+    from universe_ui.screens.stream import Stream
+
+    started = tmp_path / "started"
+    shim = tmp_path / "universe"
+    shim.write_text(f"#!/bin/sh\necho $$ >> {started}\nexec sleep 30\n")
+    shim.chmod(0o755)
+    monkeypatch.setenv("UNIVERSE_BIN", str(shim))
+    monkeypatch.setattr(api.universe, "stream", lambda kind: Stream((kind, "watch", "--json"), api.universe))
+
+    def pids():
+        return [int(line) for line in started.read_text().split()] if started.exists() else []
+
+    wifi = api.screens.network
+    wifi.start()
+    until(pids, "the watch child starts")
+    (child,) = pids()
+    api.shutdown()
+    stat = Path(f"/proc/{child}/stat")
+    assert not stat.exists() or stat.read_text().split()[2] == "Z", "the child ends with the app"
+    assert wifi.start() is False
+    assert wifi.send({"cmd": "scan", "on": True}) is False
+    pump(200)
+    assert pids() == [child], "a shut-down screen starts no new child"
