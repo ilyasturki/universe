@@ -1,4 +1,5 @@
 import contextlib
+import functools
 import os
 from typing import Any
 
@@ -15,6 +16,7 @@ from PySide6.QtCore import (
     Signal,
     Slot,
 )
+from PySide6.QtGui import QImage
 from PySide6.QtQml import QmlElement
 
 from .qt import QVARIANT, Property
@@ -98,6 +100,19 @@ def file_url(path):
     return url
 
 
+@functools.lru_cache(maxsize=512)
+def _blank_left(link):
+    url = QUrl(link)
+    if not url.isLocalFile():
+        return 0.0
+    image = QImage(url.toLocalFile()).convertToFormat(QImage.Format.Format_Alpha8)
+    if image.isNull():
+        return 0.0
+    data, stride, width = bytes(image.constBits()), image.bytesPerLine(), image.width()
+    inked = (data[y * stride : y * stride + width].lstrip(b"\0") for y in range(image.height()))
+    return min((width - len(row) for row in inked if row), default=0) / width
+
+
 def _source_kind(value):
     if isinstance(value, dict):
         return str(value.get("kind") or value.get("id") or value.get("name") or "")
@@ -144,6 +159,7 @@ class GameAssets(QObject):
     banner = Property(QUrl, lambda self: self._urls["banner"], notify=changed)
     background = Property(QUrl, lambda self: self._urls["background"], notify=changed)
     logo = Property(QUrl, lambda self: self._urls["logo"], notify=changed)
+    logoInset = Property(float, lambda self: _blank_left(self._urls["logo"].toString()), notify=changed)
     wallpaper = Property(QUrl, lambda self: self._urls["wallpaper"], notify=changed)
     screenshotList = Property(list, lambda self: list(self._shots), notify=changed)
 

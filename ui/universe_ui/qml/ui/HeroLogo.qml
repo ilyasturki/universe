@@ -16,6 +16,9 @@ Item {
     implicitHeight: titleMode ? title.height : logoHeight
 
     CrossfadeImage {
+        objectName: "heroLogo"
+
+        x: -(root.game ? root.game.assets.logoInset : 0) * paintedWidth
         width: root.logoWidth
         height: root.logoHeight
         source: root.logoSource

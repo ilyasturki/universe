@@ -20,6 +20,7 @@ Item {
     // The incoming layer fades in on top; one already whole underneath (a swap undone midway) stays there as the top fades out.
     property bool aOnTop: false
     readonly property int status: (showA ? a : b).status
+    readonly property real paintedWidth: (showA ? a : b).paintedWidth
     // For the one swap that shows a first picture the cache already held: there at once, as a lone Image's would be.
     property bool instant: false
 

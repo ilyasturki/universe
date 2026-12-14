@@ -46,23 +46,29 @@ Item {
             width: Math.min(Theme.dp(700), hero.width * 0.45)
             height: Theme.dp(160)
 
-            Image {
-                id: logoImage
-                objectName: "heroLogo"
-                anchors.fill: parent
-                source: hero.logo
-                fillMode: Image.PreserveAspectFit
-                horizontalAlignment: Image.AlignLeft
-                verticalAlignment: Image.AlignBottom
-                asynchronous: true
-                smooth: true
-                mipmap: true
-                sourceSize.width: 900
-                opacity: status === Image.Ready ? 1.0 : 0.0
+            Item {
+                x: -(hero.game ? hero.game.assets.logoInset : 0) * logoImage.paintedWidth
+                width: parent.width
+                height: parent.height
 
-                Behavior on opacity {
-                    NumberAnimation {
-                        duration: Theme.durHero
+                Image {
+                    id: logoImage
+                    objectName: "heroLogo"
+                    anchors.fill: parent
+                    source: hero.logo
+                    fillMode: Image.PreserveAspectFit
+                    horizontalAlignment: Image.AlignLeft
+                    verticalAlignment: Image.AlignBottom
+                    asynchronous: true
+                    smooth: true
+                    mipmap: true
+                    sourceSize.width: 900
+                    opacity: status === Image.Ready ? 1.0 : 0.0
+
+                    Behavior on opacity {
+                        NumberAnimation {
+                            duration: Theme.durHero
+                        }
                     }
                 }
             }

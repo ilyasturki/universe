@@ -4,7 +4,8 @@ import explorer
 import layout
 import pytest
 import shiboken6
-from PySide6.QtCore import QCoreApplication, QEvent, QMetaObject, QUrl
+from PySide6.QtCore import QCoreApplication, QEvent, QMetaObject, Qt, QUrl
+from PySide6.QtGui import QImage, QPainter
 from PySide6.QtQuick import QQuickView
 from uitest import pump, until
 
@@ -216,3 +217,30 @@ Item {
 }
 """)
     assert [f for f in layout.check(view) if f.kind == "past-the-rule"] == []
+
+
+def test_a_hero_logo_whose_ink_starts_off_the_left_edge_of_the_lines_under_it_is_found(scene, tmp_path):
+    logo = QImage(100, 40, QImage.Format.Format_ARGB32)
+    logo.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(logo)
+    painter.fillRect(20, 5, 80, 30, Qt.GlobalColor.white)
+    painter.end()
+    path = tmp_path / "logo.png"
+    logo.save(str(path))
+
+    def page(shift):
+        return f"""
+import QtQuick
+
+Item {{
+    width: 400
+    height: 200
+
+    Image {{ objectName: "heroLogo"; x: {shift}; y: 20; width: 100; height: 40; source: "{QUrl.fromLocalFile(str(path)).toString()}"; fillMode: Image.PreserveAspectFit; horizontalAlignment: Image.AlignLeft }}
+    Text {{ objectName: "line"; x: 10; y: 80; font.pixelSize: 20; text: "Under the logo" }}
+}}
+"""
+
+    found = [f for f in layout.check(scene(page(10))) if f.kind == "misaligned"]
+    assert len(found) == 1 and "line" in found[0].items[1]
+    assert [f for f in layout.check(scene(page(-10))) if f.kind == "misaligned"] == []

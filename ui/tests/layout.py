@@ -1,6 +1,6 @@
 """The layout checker: walks a window's live QML item tree and reports what a player would call a broken screen.
 
-Kinds: off-screen, text-overflow, text-cut, text-cramped, past-the-rule, occluded, text-over-text, overshoot, weight. Geometry only: the items' own rectangles in scene
+Kinds: off-screen, text-overflow, text-cut, text-cramped, past-the-rule, misaligned, occluded, text-over-text, overshoot, weight. Geometry only: the items' own rectangles in scene
 coordinates, in paint order, so it needs no pixels and judges the same on the software scenegraph as on the GPU.
 """
 
@@ -9,11 +9,13 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from PySide6.QtCore import QElapsedTimer, QRectF, Qt
+from PySide6.QtCore import QElapsedTimer, QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPen
 from PySide6.QtQml import QQmlEngine, QQmlExpression
 from PySide6.QtQuick import QQuickItem
 from uitest import pump, type_name
+
+from universe_ui.models import _blank_left
 
 # Items fainter than this are not on screen.
 SEEN = 0.05
@@ -42,7 +44,12 @@ RULE_HEIGHT = 2.5
 RULE_SPAN = 0.7
 # A wrapped text whose lines sit closer than this share of its pixel size touches itself.
 CRAMPED = 1.1
-KINDS = ("off-screen", "text-overflow", "text-cut", "text-cramped", "past-the-rule", "occluded", "text-over-text", "overshoot", "weight")
+# A hero's logo draws its ink within this many pixels of the left edge of the texts and buttons under it, or it reads as misplaced.
+ALIGNED = 4.0
+# How far below a hero logo the lines it heads run, and how far from its ink one may start and still be taken as a line of the same column.
+COLUMN_DEPTH = 300
+COLUMN_REACH = 60
+KINDS = ("off-screen", "text-overflow", "text-cut", "text-cramped", "past-the-rule", "misaligned", "occluded", "text-over-text", "overshoot", "weight")
 # The weights a look draws its text in, by look: the PS5 is Light, with DemiBold or Bold for emphasis; the others are not held to one.
 WEIGHTS = {"ps5": {QFont.Weight.Light.value, QFont.Weight.DemiBold.value, QFont.Weight.Bold.value}}
 
@@ -234,6 +241,7 @@ def check(window, weights=None):
     found += _off_screen(tree)
     found += _text_boxes(tree)
     found += _past_the_rule(tree)
+    found += _misaligned(tree)
     found += _occlusion(tree)
     found += _text_over_text(tree)
     found += _overshoot(tree)
@@ -315,6 +323,36 @@ def _past_the_rule(tree):
         and not n.seen().isEmpty()
         and not _under_a_layer(n, _later(tree, n), window)
     ]
+
+
+def _logo_ink(n):
+    """Where a hero logo's ink starts: its painted picture, less the margin its file leaves transparent."""
+    item = n.item
+    painted = item.property("paintedWidth") or 0
+    align = int(QQmlExpression(QQmlEngine.contextForObject(item), item, "horizontalAlignment").evaluate()[0])
+    left = n.rect.x() if align == 1 else n.rect.right() - painted if align == 2 else n.rect.x() + (n.rect.width() - painted) / 2
+    return left + _blank_left(item.property("source").toString()) * painted
+
+
+def _misaligned(tree):
+    """A hero's logo whose ink starts off the left edge of the texts and buttons under it in its column: the margin its file leaves makes the title look indented."""
+    out = []
+    for logo in (n for n in tree.nodes if n.kind == "image" and "heroLogo" in n.name and not n.seen().isEmpty()):
+        ink = _logo_ink(logo)
+        pills = [n for n in tree.nodes if n.kind == "rect" and (n.item.property("radius") or 0) >= min(n.item.width(), n.item.height()) / 2 - 0.5]
+        # A button's label starts where its button's padding ends, not where the column does.
+        lines = pills + [n for n in tree.texts() if not any(p.rect.contains(n.rect) for p in pills)]
+        below = [n for n in lines if logo.rect.bottom() - SLACK <= n.rect.top() <= logo.rect.bottom() + COLUMN_DEPTH]
+        at = logo.parent
+        while at is not None and not any(_ancestor(at, n) for n in below):
+            at = at.parent
+        for n in (n for n in below if at is not None and _ancestor(at, n)):
+            edge = n.ink.left() if n.kind == "text" else n.item.parentItem().mapToScene(QPointF(n.item.x(), 0)).x()
+            if ALIGNED < abs(edge - ink) <= COLUMN_REACH:
+                out.append(
+                    Finding("misaligned", [logo.name, n.name], _tuple(logo.rect), f"the logo's ink starts at {ink:.0f}, the line under it at {edge:.0f}")
+                )
+    return out
 
 
 def _tuple(r):
