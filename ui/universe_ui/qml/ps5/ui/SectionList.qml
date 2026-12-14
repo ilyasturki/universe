@@ -15,7 +15,7 @@ FocusScope {
     signal escapedRight
     signal pointed
 
-    readonly property real rowHeight: Theme.dp(104)
+    readonly property real rowHeight: Theme.sp(104)
 
     function step(d) {
         var next = Sound.stepped(index, d, sections.length);

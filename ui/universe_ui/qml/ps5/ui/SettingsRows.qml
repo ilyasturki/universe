@@ -19,9 +19,9 @@ FocusScope {
     signal escapedDown
     signal pointed
 
-    readonly property real rowHeight: Theme.dp(98)
-    readonly property real headingHeight: Theme.dp(88)
-    readonly property real detailLine: Theme.dp(46)
+    readonly property real rowHeight: Theme.sp(98)
+    readonly property real headingHeight: Theme.sp(88)
+    readonly property real detailLine: Theme.sp(46)
     readonly property real inset: Theme.dp(16)
     // Row index → the height of a failed check's wrapped problem and fix, reported by the row once laid out.
     property var fixHeights: ({})
@@ -634,7 +634,7 @@ FocusScope {
                     Label {
                         visible: row.hasDetail && !row.explains
                         x: label.x
-                        y: rows.rowHeight - Theme.dp(18)
+                        y: rows.rowHeight - Theme.sp(18)
                         width: parent.width - x
                         height: rows.detailLine
                         verticalAlignment: Text.AlignTop
@@ -649,7 +649,7 @@ FocusScope {
                         objectName: "rowExplanation"
                         visible: row.explains
                         x: label.x
-                        y: rows.rowHeight - Theme.dp(18)
+                        y: rows.rowHeight - Theme.sp(18)
                         width: parent.width - x
                         spacing: Theme.dp(12)
 
