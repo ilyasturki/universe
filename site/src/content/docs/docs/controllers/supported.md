@@ -49,6 +49,14 @@ In emulators, a pad's gyro and touchpad need the pad opened to you too. `game-de
 
 Settings › [System check](/docs/settings/system-check/) checks the key-combo and gyro access under **Controller**, with a fix for each. It can't tell whether [Virtual pads](/docs/add-ons/virtual-pads/#when-the-emulator-lists-your-own-pads) will start.
 
+## The light
+
+A DualSense and a DualShock 4 have a lightbar. Pick its colour in Settings › [Controller](/docs/settings/controller/), or from a terminal: `universe controller light <id> pink --brightness 60`. `universe controller ls` shows each pad's id and light. `universe controller light <id> default` forgets the choice.
+
+Writing the light needs access that only root can give. The packages, the installer and the NixOS module add a udev rule for it, and Settings › [System check](/docs/settings/system-check/) shows a failing **Controller light** entry without it. Replug the pad after installing it.
+
+While Steam Input holds the pad, Steam sets the light itself and the colour you picked gives way to Steam's. Quit Steam, or turn Steam Input off for the pad, and replug it to get yours back.
+
 ## Battery levels
 
 In the Universe look, the batteries sit next to the clock: the machine's own, and one per pad whose charge Universe can read. A pad at 15% or less and not charging turns red, and a charging one carries a bolt. With several pads, each also gets a number, the player its lights show.
