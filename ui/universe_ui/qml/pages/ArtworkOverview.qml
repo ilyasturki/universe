@@ -181,6 +181,7 @@ FocusScope {
                     font.weight: Font.DemiBold
                     font.pixelSize: Theme.sp(17)
                     wrapMode: Text.WordWrap
+                    lineHeight: 1.15
                     maximumLineCount: 2
                     elide: Text.ElideRight
                 }
@@ -249,6 +250,7 @@ FocusScope {
                     font.weight: onRow && view.activeFocus && !view.onButton ? Font.DemiBold : Font.Medium
                     font.pixelSize: Theme.sp(22)
                     wrapMode: Text.WordWrap
+                    lineHeight: 1.15
                     maximumLineCount: 2
                     elide: Text.ElideRight
                 }

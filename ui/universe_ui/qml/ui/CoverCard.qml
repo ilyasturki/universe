@@ -200,6 +200,7 @@ Item {
                         font.pixelSize: Math.max(Theme.sp(13), parent.width * 0.1)
                         horizontalAlignment: Text.AlignHCenter
                         wrapMode: Text.WordWrap
+                        lineHeight: 1.15
                         maximumLineCount: 5
                         elide: Text.ElideRight
                     }

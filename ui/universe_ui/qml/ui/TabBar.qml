@@ -406,8 +406,6 @@ FocusScope {
         font.pixelSize: Theme.sp(30)
         fontSizeMode: Text.Fit
         minimumPixelSize: Theme.dp(16)
-        wrapMode: Text.WordWrap
-        maximumLineCount: 2
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight

@@ -88,7 +88,7 @@ class Finding:
 
 
 # Kinds added after the other looks were cleared: held only to the looks whose briefs have cleared them.
-HELD_TO = {"text-cramped": {"switch2", "ps5"}, "past-the-rule": {"switch2", "ps5"}}
+HELD_TO = {"text-cramped": {"reprise", "switch2", "ps5"}, "past-the-rule": {"reprise", "switch2", "ps5"}}
 ALLOWED = tomllib.loads(Path(__file__).with_name("layout_allowlist.toml").read_text())
 
 

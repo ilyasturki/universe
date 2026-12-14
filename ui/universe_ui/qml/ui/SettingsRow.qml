@@ -441,6 +441,7 @@ Item {
             width: parent.width
             text: row.entry.detail || ""
             wrapMode: Text.Wrap
+            lineHeight: 1.2
             color: row.focused ? row.onFocus : Theme.textSecondary
             font.family: Theme.sans
             font.pixelSize: Theme.sp(20)
@@ -452,6 +453,7 @@ Item {
             text: "<b>To fix:</b> " + row.esc(row.entry.fix || "")
             textFormat: Text.StyledText
             wrapMode: Text.Wrap
+            lineHeight: 1.2
             color: row.focused ? Theme.onLight : Theme.text
             font.family: Theme.sans
             font.pixelSize: Theme.sp(20)
