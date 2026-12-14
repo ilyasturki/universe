@@ -102,7 +102,12 @@ def scene(api, tmp_path):
 
 
 def test_each_kind_of_broken_layout_is_found_and_names_its_items(scene):
-    found = {(f.kind, name) for f in layout.check(scene(BROKEN)) for name in ("wide", "covered", "second", "bar", "edge", "squeezed", "late") if name in " ".join(f.items)}
+    found = {
+        (f.kind, name)
+        for f in layout.check(scene(BROKEN))
+        for name in ("wide", "covered", "second", "bar", "edge", "squeezed", "late")
+        if name in " ".join(f.items)
+    }
     assert found >= {
         ("text-overflow", "wide"),
         ("occluded", "covered"),
