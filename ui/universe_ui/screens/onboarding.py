@@ -294,7 +294,9 @@ class Onboarding(RowsForm):
         return [
             store
             for store in self._stores
-            if not store["signed_in"] and store["id"] in known and (known[store["id"]].get("enabled", True) or store["launcher"] and store["id"] not in SIGNLESS)
+            if not store["signed_in"]
+            and store["id"] in known
+            and (known[store["id"]].get("enabled", True) or (store["launcher"] and store["id"] not in SIGNLESS))
         ]
 
     def _plan(self, offline):
@@ -402,11 +404,21 @@ class Onboarding(RowsForm):
             started = self._login.source == store["id"] and bool(self._login.url)
             if started:
                 key, label, action = "code", words["enter"], "Enter"
-                detail = "Open the link or scan the code, sign in there, then type what it shows." if words["kind"] == "code" else "Open the link, copy your key, then type it here."
+                detail = (
+                    "Open the link or scan the code, sign in there, then type what it shows."
+                    if words["kind"] == "code"
+                    else "Open the link, copy your key, then type it here."
+                )
             else:
                 key, label, action = "link", (f"Sign in to {name}" if words["kind"] == "code" else f"Add your {name} API key"), words["go"]
                 detail = "Gives you a link, then a code to type here."
-            row = {**_row(name, key, label, "action", "", module=store["id"], detail=detail), "action": action, "display": "", "login": words["kind"], "prompt": words["prompt"]}
+            row = {
+                **_row(name, key, label, "action", "", module=store["id"], detail=detail),
+                "action": action,
+                "display": "",
+                "login": words["kind"],
+                "prompt": words["prompt"],
+            }
             entries.append((name, row, True))
         for ident in self._signed_in:
             source = self._source(ident)
@@ -755,7 +767,7 @@ class Onboarding(RowsForm):
     added = Property(bool, _added, notify=headChanged)
     finishing = Property(bool, lambda self: self._finishing, notify=stepChanged)
     # The step's answers are already ticked as they should be: the keyboard's Enter, on the focused Continue, takes them.
-    defaultsFit = Property(bool, lambda self: not self._loading and self._step_id() in ("games",), notify=stepChanged)
+    defaultsFit = Property(bool, lambda self: not self._loading and self._step_id() == "games", notify=stepChanged)
     nextLabel = Property(str, _next_label, notify=headChanged)
     last = Property(bool, _last, notify=stepChanged)
     looks = Property(list, lambda self: list(LOOKS), constant=True)

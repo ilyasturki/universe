@@ -589,7 +589,7 @@ def test_the_hints_name_one_key_for_each_action(look, empty_api, empty):
     def shown():
         return [(h["glyph"], h["label"]) for h in read(page, "hints") if h["glyph"]]
 
-    until(lambda: shown())
+    until(shown)
     hints = shown()
     assert len({label for _, label in hints}) == len(hints), "the same action is never offered on two keys"
     assert ("A", form.nextLabel) in hints and not [g for g, _ in hints if g == "X"], "Enter is Continue, and a keyboard has no X to say"
