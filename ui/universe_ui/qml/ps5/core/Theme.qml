@@ -29,6 +29,7 @@ QtObject {
     readonly property color groundLow: "#11141b"
     readonly property color glass: Qt.rgba(0.086, 0.094, 0.125, 0.86)
     readonly property color glassHigh: Qt.rgba(0.16, 0.17, 0.21, 0.92)
+    readonly property color glassModal: Qt.rgba(0.16, 0.17, 0.21, 0.98)
     readonly property color glassEdge: Qt.rgba(1, 1, 1, 0.07)
     readonly property color well: Qt.rgba(1, 1, 1, 0.06)
     readonly property color focusFill: Qt.rgba(1, 1, 1, 0.1)

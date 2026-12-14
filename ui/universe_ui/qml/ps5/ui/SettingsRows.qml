@@ -649,13 +649,13 @@ FocusScope {
                         objectName: "rowExplanation"
                         visible: row.explains
                         x: label.x
-                        y: rows.rowHeight - Theme.dp(12)
+                        y: rows.rowHeight - Theme.dp(18)
                         width: parent.width - x
                         spacing: Theme.dp(12)
 
                         function report() {
                             if (row.explains)
-                                rows.measured(index, height + Theme.dp(26));
+                                rows.measured(index, Math.max(rows.detailLine, height));
                         }
 
                         onHeightChanged: report()

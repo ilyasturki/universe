@@ -137,7 +137,7 @@ Item {
             Label {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.top: parent.bottom
-                anchors.topMargin: Theme.dp(10)
+                anchors.topMargin: Theme.dp(4)
                 text: modelData.label
                 opacity: icon.focused ? 1.0 : 0.0
                 font.pixelSize: Theme.dp(Theme.fontSmall)

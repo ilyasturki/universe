@@ -43,6 +43,7 @@ Item {
             text: root.keyName
             color: root.fill
             font.family: Theme.boldFamily
+            font.weight: Font.DemiBold
             font.pixelSize: root.unit * 0.5
         }
     }

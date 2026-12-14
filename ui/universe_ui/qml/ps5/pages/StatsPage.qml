@@ -166,7 +166,7 @@ FocusScope {
     GalleryTabs {
         id: tabs
         objectName: "statsTabs"
-        x: Theme.dp(Theme.edge) - Theme.dp(20)
+        x: Theme.dp(Theme.edge) - Theme.dp(28)
         y: header.height - Theme.dp(10)
         labels: page.periodNames
         current: Stats.PERIODS.indexOf(page.period)

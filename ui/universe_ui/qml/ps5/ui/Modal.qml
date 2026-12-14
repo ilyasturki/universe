@@ -59,7 +59,7 @@ FocusScope {
         anchors.centerIn: modal.carded ? parent : undefined
         anchors.fill: modal.carded ? undefined : parent
         radius: Theme.dp(Theme.radiusCard + 2)
-        color: modal.carded ? Theme.glassHigh : "transparent"
+        color: modal.carded ? Theme.glassModal : "transparent"
         border.width: modal.carded ? 1 : 0
         border.color: Theme.glassEdge
         // Fading out, it takes no finger: an A it sent would land on the page.

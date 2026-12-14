@@ -822,7 +822,7 @@ FocusScope {
             gradient: Gradient {
                 GradientStop {
                     position: 0.0
-                    color: Qt.rgba(0, 0, 0, 0)
+                    color: Qt.rgba(0, 0, 0, 0.45)
                 }
                 GradientStop {
                     position: 0.4

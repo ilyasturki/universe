@@ -1,5 +1,5 @@
 import pytest
-from looks import Look
+from looks import Look, call
 from looks import read as value
 from PySide6.QtCore import Q_ARG, QMetaObject, QObject, Qt
 from PySide6.QtTest import QTest
@@ -130,6 +130,12 @@ def test_the_play_log_lists_the_sessions_and_reads_one(ps5, api):
     until(lambda: store.count > 0 and len(value(page, "entries")) == store.count)
     entries = value(page, "entries")
     assert page.property("strip") is False
+    rows = until(lambda: page.findChild(QObject, "settingsRows"))
+    click(window, Qt.Key.Key_Down)
+    until(lambda: rows.property("cursorShown") and rows.property("index") == 1, "the cursor on the second session")
+    until(lambda: len({round(call(rows, "heightOf", i)) for i in range(len(entries))}) == 1, "the row under the cursor is as tall as the others, or the list jumps as it moves")
+    click(window, Qt.Key.Key_Up)
+    until(lambda: rows.property("index") == 0)
     crashed = {r["session"] for r in store.rows if r["bad"]}
     assert crashed and {e["icon"] for e in entries if e["session"] in crashed} == {"warning"}, "a crash wears a warning"
     click(window, Qt.Key.Key_Return)

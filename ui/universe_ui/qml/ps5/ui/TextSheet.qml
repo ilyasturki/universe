@@ -54,7 +54,7 @@ Modal {
 
     carded: false
     scrimColor: Theme.ground
-    scrimOpacity: 0.93
+    scrimOpacity: 1.0
     onOpenChanged: if (open)
         panel.built = true
 

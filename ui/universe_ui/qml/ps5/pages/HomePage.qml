@@ -1337,6 +1337,7 @@ FocusScope {
         id: chrome
 
         anchors.fill: parent
+        z: 1
         opacity: (page.deep ? 0.0 : 1.0) * page.chromeReveal
         visible: opacity > 0.01
 
