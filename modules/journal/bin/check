@@ -13,7 +13,7 @@ PROBE_TIMEOUT_S = 10
 
 
 def cli_signed_in(cli):
-    return providers.cli_signed_in(cli, PROBE_TIMEOUT_S)
+    return providers.cli_signed_in(cli, PROBE_TIMEOUT_S, probe=True)
 
 
 def main():

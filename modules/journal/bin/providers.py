@@ -307,6 +307,8 @@ class Cli:
     images: bool = False
     # Argv of a command whose exit code says whether the account is signed in; None when the CLI has none.
     signin: tuple = ()
+    # Without one, a one-word headless prompt: the CLI's own refusal tells a signed-out account.
+    probe: tuple = ()
 
     def signed_out_message(self):
         return f"{self.binary} is signed out: run {self.login}"
@@ -418,9 +420,17 @@ CLIS = {
     for c in (
         Cli("claude", "claude", "claude auth login", claude_build, claude_parse, images=True, signin=("claude", "auth", "status")),
         Cli("antigravity", "agy", "agy login", antigravity_build, antigravity_parse, signin=("agy", "login", "--status")),
-        Cli("grok", "grok", "grok login", grok_build, text_parse),
-        Cli("copilot", "copilot", "copilot login", copilot_build, text_parse, images=True),
-        Cli("vibe", "vibe", "vibe --setup", vibe_build, text_parse),
+        Cli("grok", "grok", "grok login", grok_build, text_parse, probe=("grok", "--no-auto-update", "-p", "Reply with ok.", "--output-format", "plain")),
+        Cli(
+            "copilot",
+            "copilot",
+            "copilot login",
+            copilot_build,
+            text_parse,
+            images=True,
+            probe=("copilot", "-p", "Reply with ok.", "-s", "--no-ask-user", "--no-auto-update"),
+        ),
+        Cli("vibe", "vibe", "vibe --setup", vibe_build, text_parse, probe=("vibe", "-p", "Reply with ok.", "--output", "text")),
     )
 }
 
@@ -481,12 +491,12 @@ def run_cli(cli, opts, system, brief, images, work_dir, heartbeat=None):
     raise Transient(last)
 
 
-def cli_signed_in(cli, timeout_s=APP_SERVER_TIMEOUT_S):
-    """(signed in, detail), None when the CLI has no check or cannot say."""
-    if not cli.signin:
+def cli_signed_in(cli, timeout_s=APP_SERVER_TIMEOUT_S, probe=False):
+    """(signed in, detail), None when the CLI has no check or cannot say. The probe costs a request: the doctor hook only."""
+    if not cli.signin and not (probe and cli.probe):
         return None, "no sign-in check"
     try:
-        res = subprocess.run(list(cli.signin), capture_output=True, text=True, timeout=timeout_s, stdin=subprocess.DEVNULL, check=False)
+        res = subprocess.run(list(cli.signin or cli.probe), capture_output=True, text=True, timeout=timeout_s, stdin=subprocess.DEVNULL, check=False)
     except (OSError, subprocess.TimeoutExpired) as e:
         return None, f"{cli.binary} gave no answer: {e}"
     if cli.provider == "claude":
@@ -495,6 +505,12 @@ def cli_signed_in(cli, timeout_s=APP_SERVER_TIMEOUT_S):
         except (ValueError, AttributeError):
             return None, f"{cli.binary} gave no answer"
         return (True, "signed in") if logged else (False, "signed out")
+    if not cli.signin:
+        if res.returncode == 0:
+            return True, "signed in"
+        if CLI_SIGNED_OUT_RE.search(f"{res.stdout}\n{res.stderr}"):
+            return False, "signed out"
+        return None, f"{cli.binary} refused the probe for another reason"
     return (True, "signed in") if res.returncode == 0 else (False, "signed out")
 
 
