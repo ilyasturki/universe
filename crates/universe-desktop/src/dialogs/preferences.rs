@@ -512,7 +512,7 @@ fn open_store(dialog: &adw::PreferencesDialog, source: &Value, connector: &str, 
                 dialog.add_toast(crate::dialogs::toast(text));
             }
         });
-        view.add_tail(&signin::account_group(source, say, reload));
+        view.add_tail(&signin::account_group(source, say, reload, false));
     }
     push_form(dialog, &text(source, "name"), view)
 }

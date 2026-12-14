@@ -38,7 +38,7 @@ fn unusable(via: &str, sources: &[Value]) -> Option<String> {
         return None;
     }
     match sources.iter().find(|s| s["id"] == via) {
-        None => Some(gettext("no {} source").replace("{}", via)),
+        None => Some(gettext("{} is not available here").replace("{}", via)),
         Some(s) if s["available"].as_bool() == Some(false) && s["incompatible"].as_str().is_some_and(|i| !i.is_empty()) => {
             s["incompatible"].as_str().map(String::from)
         }
@@ -68,7 +68,7 @@ fn blocked(via: &str, sources: &[Value], gog_scan_dirs: &str, gog_dirs: &[String
 }
 
 /// The pages of the setup, in order: only those with something to ask. Nothing to add and no store to sign in to ends on
-/// the three ways of bringing games in.
+/// the two ways of bringing games in.
 fn plan(tickable: bool, signable: bool, disks: bool) -> Vec<&'static str> {
     let mut steps = Vec::new();
     if tickable {
@@ -129,8 +129,8 @@ fn places(first_root: &str, root: &str, disks: &[Disk], home: &str) -> Vec<Place
     let on_disk = disks.iter().any(on);
     let first = if on_disk { first_root } else { root };
     let mut places = vec![Place {
-        label: if first.is_empty() { gettext("Default Folder") } else { tilde(first, home) },
-        detail: gettext("Where games install now"),
+        label: gettext("Default Folder"),
+        detail: if first.is_empty() { gettext("Where games install by default") } else { tilde(first, home) },
         dir: first.to_string(),
         in_use: !on_disk,
     }];
@@ -144,6 +144,15 @@ fn places(first_root: &str, root: &str, disks: &[Disk], home: &str) -> Vec<Place
         });
     }
     places
+}
+
+/// The line under a ticked launcher: its games, then where they go, or that they wait for a sign-in the setup offers.
+fn pick_detail(item: &Item, sources: &[Value]) -> String {
+    let games = if item.games > 0 { plural_games(item.games) } else { gettext("Signed in") };
+    match sources.iter().find(|s| s["id"] == item.via.as_str()).filter(|s| item.via != "steam" && signed_out(s)) {
+        Some(store) => gettext("{games}. They come in once you sign in to {store}.").replace("{games}", &games).replace("{store}", &text(store, "name")),
+        None => format!("{games}. {}", where_they_go(&item.via)),
+    }
 }
 
 /// What a launcher's games come in as, for the line under its name.
@@ -249,7 +258,7 @@ type PlaceRows = (adw::PreferencesGroup, Rc<RefCell<Vec<adw::ActionRow>>>);
 /// A load that reads itself again, held weakly by what it hands out.
 type Again = RefCell<Option<Weak<dyn Fn()>>>;
 
-/// The runners the library's games need that Universe installs: what the big screen's setup offers too.
+/// The game apps the library's games need that Universe installs: what the big screen's setup offers too.
 fn needed(listed: &[Value]) -> Vec<Value> {
     listed.iter().filter(|c| c["proposal"] == "install" && matches!(text(c, "kind").as_str(), "proton" | "wine" | "emulator")).cloned().collect()
 }
@@ -749,7 +758,7 @@ fn launcher_item(launcher: &Launcher, sources: &[Value], look: &Look, gog_scan: 
 fn page_for(this: &Rc<Onboarding>, step: &'static str) -> adw::NavigationPage {
     let page = match step {
         "games" => games_page(this),
-        "stores" => stores_page(this, this.look.borrow().signable(), "stores"),
+        "stores" => stores_page(this, this.look.borrow().signable()),
         "folders" => folders_page(this),
         _ => empty_page(this),
     };
@@ -765,15 +774,7 @@ fn games_page(this: &Rc<Onboarding>) -> adw::NavigationPage {
     let sources = this.look.borrow().sources.clone();
     for item in this.items.borrow().iter().filter(|i| i.found) {
         if item.tickable() {
-            let games = if item.games > 0 { plural_games(item.games) } else { gettext("Signed in") };
-            let signed_out = item.via != "steam" && sources.iter().any(|s| s["id"] == item.via.as_str() && s["logged_in"].as_bool() != Some(true));
-            let detail = if signed_out {
-                gettext("{games}. They come in once you sign in to {store}.")
-                    .replace("{games}", &games)
-                    .replace("{store}", &this.look.borrow().source_name(&item.via))
-            } else {
-                format!("{games}. {}", where_they_go(&item.via))
-            };
+            let detail = pick_detail(item, &sources);
             let row = adw::SwitchRow::builder().use_markup(false).title(&item.name).subtitle(&detail).active(item.picked).build();
             named(&row, &item.name, &detail);
             if !item.titles.is_empty() {
@@ -811,7 +812,7 @@ fn games_page(this: &Rc<Onboarding>) -> adw::NavigationPage {
 /// The runners the games need, each with Install (`components::act`, which asks first); read again as a component's job
 /// starts or ends and after an import brought games. Hidden while none is needed.
 fn runners_group(this: &Rc<Onboarding>) -> adw::PreferencesGroup {
-    let group = adw::PreferencesGroup::builder().title(gettext("Runners Your Games Need")).visible(false).build();
+    let group = adw::PreferencesGroup::builder().title(gettext("Game Apps Your Games Need")).visible(false).build();
     let rows: Rc<RefCell<Vec<adw::ActionRow>>> = Rc::default();
     let me: Rc<Again> = Rc::default();
     let (weak, again, win) = (group.downgrade(), me.clone(), this.win.clone());
@@ -904,49 +905,21 @@ async fn bring_in(via: &str, dir: &str, gog_dirs: Vec<String>, enable: bool) -> 
     .map_err(|e| e.to_string())
 }
 
-/// The stores to sign in to. Under "Sign In to a Store" every store that runs here is listed, a store that is off behind
-/// a switch that turns it on.
-fn stores_page(this: &Rc<Onboarding>, stores: Vec<Value>, tag: &'static str) -> adw::NavigationPage {
+/// The stores found on this machine that still ask for a sign-in, each with its account.
+fn stores_page(this: &Rc<Onboarding>, stores: Vec<Value>) -> adw::NavigationPage {
     let content = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(18).build();
     for source in &stores {
-        if source["enabled"].as_bool() == Some(true) {
-            content.append(&account(this, source));
-            continue;
-        }
-        let name = text(source, "name");
-        let group = adw::PreferencesGroup::builder().title(&name).build();
-        let switch = adw::SwitchRow::builder().title(gettext("Use {}").replace("{}", &name)).build();
-        group.add(&switch);
-        content.append(&group);
-        let (weak, source, slot) = (Rc::downgrade(this), source.clone(), content.clone());
-        switch.connect_active_notify(move |switch| {
-            let Some(this) = weak.upgrade().filter(|_| switch.is_active() && switch.is_sensitive()) else { return };
-            switch.set_sensitive(false);
-            let (weak, source, slot, group, switch) = (Rc::downgrade(&this), source.clone(), slot.clone(), group.clone(), switch.clone());
-            glib::spawn_future_local(async move {
-                let id = text(&source, "id");
-                let result = backend::pinned(move |core| async move { core.enable_source(&id, true).await }).await;
-                let Some(this) = weak.upgrade() else { return };
-                match result {
-                    Ok(()) => slot.insert_child_after(&account(&this, &source), Some(&group)),
-                    Err(e) => {
-                        switch.set_active(false);
-                        switch.set_sensitive(true);
-                        this.say(&e.to_string());
-                    }
-                }
-            });
-        });
+        content.append(&account(this, source));
     }
     let step = step(
-        tag,
+        "stores",
         &gettext("Stores"),
         &gettext("Your Stores"),
-        &gettext("Sign in to see and install the games you own."),
+        &gettext("Sign in to see and install the games you own. Optional: you can sign in later in Settings."),
         content.upcast_ref(),
-        &next_label(this.last(tag), this.ticked()),
+        &next_label(this.last("stores"), this.ticked()),
     );
-    this.buttons.borrow_mut().push((tag, step.button.clone()));
+    this.buttons.borrow_mut().push(("stores", step.button.clone()));
     step.page
 }
 
@@ -965,7 +938,7 @@ fn account(this: &Rc<Onboarding>, source: &Value) -> adw::PreferencesGroup {
             this.signed_in(&id);
         }
     });
-    let group = signin::account_group(source, say, signed_in);
+    let group = signin::account_group(source, say, signed_in, true);
     group.set_title(&name);
     group
 }
@@ -1035,15 +1008,18 @@ fn set_games_root(this: &Rc<Onboarding>, dir: String) {
     });
 }
 
-/// Nothing found: the three ways of bringing games in.
+fn ways() -> [(&'static str, String, String, &'static str); 2] {
+    [
+        ("file", gettext("Add a Game File"), gettext("A game or an emulator file on this machine, such as a .gba or .iso."), "document-open-symbolic"),
+        ("roms", gettext("Choose a ROM Folder"), gettext("Every game your emulators can play in that folder."), "folder-open-symbolic"),
+    ]
+}
+
+/// Nothing found: the two ways of bringing games in. A store is offered when its launcher is found, never here.
 fn empty_page(this: &Rc<Onboarding>) -> adw::NavigationPage {
     let content = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(12).build();
     let group = adw::PreferencesGroup::new();
-    for (way, title, detail, icon) in [
-        ("file", gettext("Add a Game File"), gettext("A game or an emulator file on this machine, such as a .gba or .iso."), "document-open-symbolic"),
-        ("roms", gettext("Choose a ROM Folder"), gettext("Every game your emulators can play in that folder."), "folder-open-symbolic"),
-        ("store", gettext("Sign In to a Store"), gettext("Steam, GOG, Epic Games or itch.io: the games you own."), "avatar-default-symbolic"),
-    ] {
+    for (way, title, detail, icon) in ways() {
         let row = crate::rows::plain(adw::ActionRow::builder().activatable(true).subtitle_lines(0).build(), &title, &detail);
         row.add_prefix(&gtk::Image::from_icon_name(icon));
         row.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
@@ -1080,10 +1056,7 @@ fn choose_way(this: &Rc<Onboarding>, way: &str) {
                 import_folder(&this, &path.to_string_lossy());
             });
         }
-        _ => {
-            let sources = this.look.borrow().sources.clone();
-            this.nav.push(&stores_page(this, sources, "all-stores"));
-        }
+        _ => {}
     }
 }
 
@@ -1130,7 +1103,7 @@ mod tests {
         assert_eq!(unusable("lutris", &sources), None, "an importer needs no store");
         assert_eq!(unusable("epic", &sources), None, "a store that is off is turned on");
         assert_eq!(unusable("steam", &sources).as_deref(), Some("needs steam"));
-        assert_eq!(unusable("itch", &sources).as_deref(), Some("no itch source"));
+        assert_eq!(unusable("itch", &sources).as_deref(), Some("itch is not available here"));
         assert!(signed_out(&sources[0]) && !signed_out(&sources[1]), "off is not signed out: adopting turns it on");
     }
 
@@ -1150,7 +1123,7 @@ mod tests {
         assert_eq!(plan(true, true, true), ["games", "stores", "folders"]);
         assert_eq!(plan(true, false, false), ["games"]);
         assert_eq!(plan(false, true, false), ["stores"]);
-        assert_eq!(plan(false, false, false), ["empty"], "nothing found gives the three choices");
+        assert_eq!(plan(false, false, false), ["empty"], "nothing found gives the two choices");
         assert_eq!(plan(false, false, true), ["folders", "empty"]);
     }
 
@@ -1173,9 +1146,49 @@ mod tests {
         let sd = Disk { dir: "/run/media/deck/SD".into(), label: "SD".into(), kind: "sd".into(), free: 100 << 30, total: 128 << 30 };
         let found = places("/home/me/Games", "/home/me/Games", std::slice::from_ref(&sd), "/home/me");
         assert_eq!(found.iter().map(|p| (p.dir.as_str(), p.in_use)).collect::<Vec<_>>(), [("/home/me/Games", true), ("/run/media/deck/SD/Games", false)]);
-        assert_eq!(found[0].label, "~/Games");
+        assert_eq!((found[0].label.as_str(), found[0].detail.as_str()), ("Default Folder", "~/Games"), "the role is the title, the path the detail");
+        assert_eq!((found[1].label.as_str(), found[1].detail.as_str()), ("SD Card · SD", "100 GB free of 128 GB"));
         let on_card = places("/home/me/Games", "/run/media/deck/SD/Games", &[sd], "/home/me");
         assert_eq!(on_card.iter().map(|p| (p.dir.as_str(), p.in_use)).collect::<Vec<_>>(), [("/home/me/Games", false), ("/run/media/deck/SD/Games", true)]);
+    }
+
+    #[test]
+    fn the_stores_page_offers_only_the_stores_found_here_that_ask_for_a_sign_in() {
+        let store = |id: &str, signed_in: bool| Store { id: id.into(), name: id.into(), signed_in, ..Store::default() };
+        let source = |id: &str, enabled: bool, available: bool| serde_json::json!({"id": id, "enabled": enabled, "available": available});
+        let look = Look {
+            stores: vec![store("gog", false), store("epic", true), store("itch", false), store("amazon", false), store("steam", false)],
+            sources: vec![
+                source("gog", true, true),
+                source("epic", true, true),
+                source("itch", false, true),
+                source("amazon", true, false),
+                source("itch2", true, true),
+            ],
+            config: serde_json::json!({"config_writable": true}),
+            ..Look::default()
+        };
+        let ids: Vec<String> = look.signable().iter().map(|s| text(s, "id")).collect();
+        assert_eq!(ids, ["gog"], "not a store signed in, off, missing its programs, unknown here or not found on this machine");
+    }
+
+    #[test]
+    fn a_launcher_promises_a_sign_in_only_when_its_store_is_one_the_setup_offers() {
+        let item = |via: &str| Item { via: via.into(), games: 2, ..Item::store(via, via, None) };
+        let sources = [
+            serde_json::json!({"id": "gog", "name": "GOG", "enabled": true, "available": true, "logged_in": false}),
+            serde_json::json!({"id": "epic", "name": "Epic Games", "enabled": false, "available": true, "logged_in": false}),
+            serde_json::json!({"id": "itch", "name": "itch.io", "enabled": true, "available": true, "logged_in": true}),
+        ];
+        assert!(pick_detail(&item("gog"), &sources).contains("sign in to GOG"));
+        assert!(!pick_detail(&item("epic"), &sources).contains("sign in"), "a store that is off has no sign-in here: adopting turns it on");
+        assert!(!pick_detail(&item("itch"), &sources).contains("sign in"));
+        assert!(!pick_detail(&item("lutris"), &sources).contains("sign in"));
+    }
+
+    #[test]
+    fn nothing_found_offers_only_ways_that_lead_somewhere() {
+        assert_eq!(ways().map(|w| w.0), ["file", "roms"], "a store is offered with its launcher, on the page that signs it in");
     }
 
     #[test]

@@ -515,7 +515,7 @@ sed -i "s|^    info)|    install) mkdir -p '$moved' \&\& printf '#!/bin/sh\\n' >
 run moved "action:win.open-game::store-smoke has:game.play"
 
 # The first-run setup: the pages that have something to ask, in order, ending on the library with its first game focused.
-# A home with no launcher and no store signed in gives the three choices; a signed-in store gives the games page.
+# A home with no launcher and no store signed in gives the two choices; a signed-in store gives the games page.
 config_was="$tmp/config-was-setup.toml"
 cp "$UNIVERSE_CONFIG_HOME/config.toml" "$config_was"
 : >"$tmp/no-mounts"
@@ -528,10 +528,32 @@ onboarding() {
     )
 }
 sed -i 's/^enabled = .*$/enabled = []/' "$UNIVERSE_CONFIG_HOME/config.toml"
-onboarding setup-empty "action:win.onboarding has:setup.choose::file has:setup.choose::roms has:setup.choose::store shot:$out/setup-empty.png action:setup.choose::store has:setup.continue shot:$out/setup-stores.png action:setup.close dialog:keep answer:skip view:library focus:game"
+onboarding setup-empty "action:win.onboarding has:setup.choose::file has:setup.choose::roms lacks:setup.choose::store shot:$out/setup-empty.png action:setup.close dialog:keep answer:skip view:library focus:game"
 cp "$config_was" "$UNIVERSE_CONFIG_HOME/config.toml"
 echo "No games came in." >"$tmp/came-in.txt"
 onboarding setup-found "action:win.onboarding has:setup.continue lacks:setup.choose::file shot:$out/setup-found.png button:setup.continue said:$tmp/came-in.txt view:library focus:game"
+# Heroic found and its store signed out and on: the one page offers that store (a stand-in for gog).
+mkdir -p "$tmp/home/.config/heroic" "$tmp/config/sources/gog"
+cat >"$tmp/config/sources/gog/source.toml" <<'EOF'
+api = 2
+id = "gog"
+name = "GOG"
+exe = "run"
+[login]
+hint = "Sign in at the link."
+EOF
+cat >"$tmp/config/sources/gog/run" <<'EOF'
+#!/bin/sh
+case "$1" in
+    status) echo '{"event":"logged_out"}' ;;
+esac
+echo '{"event":"done"}'
+EOF
+chmod +x "$tmp/config/sources/gog/run"
+sed -i 's/^enabled = .*$/enabled = ["gog"]/' "$UNIVERSE_CONFIG_HOME/config.toml"
+onboarding setup-stores "action:win.onboarding has:setup.continue lacks:setup.choose::file shot:$out/setup-stores.png button:setup.continue view:library focus:game"
+rm -rf "$tmp/home/.config/heroic" "$tmp/config/sources/gog"
+cp "$config_was" "$UNIVERSE_CONFIG_HOME/config.toml"
 sd=""
 for candidate in /dev/shm /run /mnt /media /lib /lib64 /bin /sbin; do
     [ -d "$candidate" ] && [ "$(df -B1 --output=size "$candidate" | tail -n 1)" -ge $((9 << 30)) ] && sd="$candidate" && break
@@ -547,7 +569,7 @@ else
 fi
 
 # Nothing on the private bus shows notifications, and GIO warns when a job's end sends one.
-if grep -E 'panicked at|CRITICAL|WARNING \*\*' "$out"/{app,service,recovery,service-recovery,stuck,late-error,late-stale,late-won,paused,refused,moved,setup-empty,setup-found}.log "${drive_runs[@]}" |
+if grep -E 'panicked at|CRITICAL|WARNING \*\*' "$out"/{app,service,recovery,service-recovery,stuck,late-error,late-stale,late-won,paused,refused,moved,setup-empty,setup-found,setup-stores}.log "${drive_runs[@]}" |
     grep -v 'unable to send notifications through org.freedesktop.Notifications'; then
     fail "the app emitted a panic or GTK warning"
 fi
