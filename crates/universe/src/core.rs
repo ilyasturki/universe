@@ -2055,6 +2055,27 @@ impl Core {
         self.reload_settings().await
     }
 
+    /// The lightbar of pad `id` (an event node of `controller ls`) set to `light`, or forgotten for `None`; saved under the pad's address so it
+    /// is put on again at each connect. Forgetting leaves the lightbar as it is until the pad reconnects.
+    pub async fn set_controller_light(&self, id: &str, light: Option<crate::controller::light::Light>) -> Result<()> {
+        use crate::controller::{light, watch};
+        let sysfs = watch::sysfs_dir();
+        let event = std::path::Path::new(id);
+        let bar = watch::lightbar_of(&sysfs, event).ok_or_else(|| Error::NotFound(format!("{id} has no light")))?;
+        let key =
+            light::key_of(&watch::uniq_of(&sysfs, event)).ok_or_else(|| Error::Unavailable(format!("{id} reports no address to keep its light under")))?;
+        if let Some(l) = light {
+            if !bar.writable() {
+                return Err(Error::Unavailable(format!(
+                    "{id}: the light is not writable by you: install Universe's udev rule (universe doctor says how), then replug the pad"
+                )));
+            }
+            bar.set(l).map_err(|e| Error::Io(format!("{id} light: {e}")))?;
+        }
+        Config::set_key(&paths::config_file(), &format!("controller.light.{key}"), &light.map(|l| l.stored()).unwrap_or_default())?;
+        self.reload_settings().await
+    }
+
     pub async fn doctor(&self) -> Vec<crate::doctor::Check> {
         let cfg = self.config.read().await.clone();
         let modules = self.modules.read().await.clone();

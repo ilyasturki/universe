@@ -855,6 +855,16 @@ pub enum ControllerCmd {
         #[arg(long)]
         walk: bool,
     },
+    /// Set a pad's lightbar (a DualSense or DualShock 4): kept for the pad and put on again at every connect
+    Light {
+        /// A pad's id from `controller ls`
+        id: String,
+        /// blue, red, green, pink, white, orange, yellow, purple, cyan, off or #rrggbb; `default` forgets the choice
+        colour: String,
+        /// Percent of the colour's full brightness
+        #[arg(long, default_value_t = 100, value_parser = clap::value_parser!(u8).range(0..=100))]
+        brightness: u8,
+    },
     /// Drop a Bluetooth pad's link and bring it back, then tell the running game's modules (a cable's pad has to be re-plugged)
     Reconnect {
         /// A pad's id from `controller ls`, or `all`
@@ -2526,6 +2536,14 @@ async fn controller(core: Core, action: ControllerCmd, json: bool) -> anyhow::Re
             }
             for d in &devices {
                 println!("{} {} · {} · {}", s(d, "id").dimmed(), s(d, "name").bold(), s(d, "family_name"), s(d, "bus"));
+                if d["light"].is_object() {
+                    println!(
+                        "light #{} at {}%{}",
+                        s(&d["light"], "color"),
+                        d["light"]["brightness"],
+                        if d["light"]["writable"] == true { "" } else { " (read only: see universe doctor)" }
+                    );
+                }
                 let family = s(d, "family");
                 let mut t = table(&["Button", "Code", "Press", "Hold"]);
                 let fam = controller::family_by_id(&family);
@@ -2613,6 +2631,21 @@ async fn controller(core: Core, action: ControllerCmd, json: bool) -> anyhow::Re
                 let views: Vec<&str> = ["hid", "sdl", "buttons"].into_iter().filter(|k| !p[*k].is_null()).collect();
                 println!("{} {} · {} · {} · {}", s(p, "id").dimmed(), s(&p["evdev"], "name").bold(), s(p, "family"), s(p, "driver"), views.join(" "));
             }
+        }
+        ControllerCmd::Light { id, colour, brightness } => {
+            let light = match colour.as_str() {
+                "default" => None,
+                c => Some(controller::light::Light {
+                    color: controller::light::parse_color(c).ok_or_else(|| anyhow::anyhow!("no colour '{c}': a palette name or #rrggbb"))?,
+                    percent: brightness,
+                }),
+            };
+            core.set_controller_light(&id, light).await?;
+            let said = match light {
+                Some(l) => format!("{id}: #{} at {}%", l.hex(), l.percent),
+                None => format!("{id}: back to the pad's own colour at its next connect"),
+            };
+            outcome(json, true, said, &serde_json::json!({"id": id, "color": light.map(|l| l.hex()), "brightness": light.map(|l| l.percent)}))?;
         }
         ControllerCmd::Reconnect { id } => {
             let outcomes = core.controller_reconnect(&id).await?;

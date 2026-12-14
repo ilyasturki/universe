@@ -1908,9 +1908,10 @@ written as `<key>.<name>` (`entry_key`), `""` removing it.
 
 | Rust | Python | CLI | Role |
 |---|---|---|---|
-| `controller_state()` | `controller_state()` | `universe controller ls` | `{enabled, hold_ms, volume_step (a percent, number), home_summons, layout: {family: positional or xbox}, families: [{id, name, slots: [{id, label, codes, extra}]}], macros: [Macro], presets: [{id, label, hold_only}]}` (`layout` is `[controller.layout]`); the CLI adds `devices`, the pads readable now with every slot's code or `bound: false` |
+| `controller_state()` | `controller_state()` | `universe controller ls` | `{enabled, hold_ms, volume_step (a percent, number), home_summons, layout: {family: positional or xbox}, families: [{id, name, slots: [{id, label, codes, extra}]}], macros: [Macro], presets: [{id, label, hold_only}], light_palette: [{id, label, color}], light_brightness: [percent]}` (`layout` is `[controller.layout]`; `light_palette` the colours a pad's light page offers, `color` as `rrggbb`); the CLI adds `devices`, the pads readable now with every slot's code or `bound: false` |
 | `controller_pads()` | `controller_pads()` | — | the `devices` list alone, in the shape `watch` announces; for a frontend whose watcher waits on the lock |
 | `controller::saved(path)` | `controller_unopened()` | — | module function: `{state, pads}`, `controller_state()` and `controller_pads()` with no core, from `config.toml`'s `[controller]`, read alone when the core refuses the rest of the file (defaults when it is no TOML). The failure page maps the pads with it |
+| `set_controller_light(id, color, brightness)` | `set_controller_light(id, color, brightness)` | `universe controller light <id> <colour> [--brightness N]` | the lightbar of the pad `id` (an event node of `controller ls`) set to `color`, a palette name (`blue red green pink white orange yellow purple cyan off`) or `#rrggbb`, at `brightness` percent of it, written to hid-playstation's LED files and kept in `[controller.light]` under the pad's address (its kernel uniq, the same over a cable) for the watcher to put on again at every connect; `None` forgets the choice (the pad keeps its colour until it reconnects). A pad without a lightbar is `NotFound`, LED files the user may not write are `Unavailable` (the udev rule is missing) |
 | `controller_reconnect(id)` | `controller_reconnect(id)` | `universe controller reconnect [id\|all]` | `[{id, name, bus, outcome}]` for the pad `id` (every pad for `all` or empty; an id no pad has is `NotFound`): a Bluetooth pad (its device `address`) is disconnected through BlueZ, then connected again for up to 5 s — `back`, or `asleep` when it switched itself off and waits for its PS or HOME button; a pad on a cable is `cable` (re-plugging one in software needs root: pull it out and back); `failed` when BlueZ cannot be asked. Then the running game's modules' `reconnect` hooks run, as `freeze` does |
 | `controller_record(id)` | — | `universe controller dump [id] [--walk]` | each pad shown (the one `id` names, else every one; none is `NotFound`) as `tests/pads` records it: `{id, pad, family, bus, driver, print, evdev: {name, vendor, product, version, keys, abs: {ABS_*: [min, max, fuzz, flat]}, ff}, hid: {descriptor}, source}` — `driver` the kernel driver of the device the node hangs off, `hid.descriptor` its HID report descriptor in hex (absent for a pad no HID driver reads, xpad's), `print` its family's face labels, `source` each part's `captured on <date>`; each available module's `pads` hook adds its view (the controls module: `sdl`, SDL3's). `--walk` (one pad) asks for each slot of its family, then each stick and trigger, and adds what the pad reported: `buttons` (slot → `BTN_…` or `ABS_…±`) and `axes` (role → `ABS_…`, `-` when it runs backwards); with `--json` each step's question is a `{walk, label}` line on stderr. The CLI prints one object for an `id`, else a list |
 | `set_controller_macro(macro)` | same | `universe controller bind <family> <button> <press\|hold> <action> [--keys K] [--command C]` | validates, replaces the macro with the same family, button and trigger |
@@ -1978,7 +1979,7 @@ real pad is connected, so the pad shown is the one with its own family and extra
 game, SDL or Proton reads the same node untouched), rescans every 2 s (hotplug, and pads
 InputPlumber hides by chmod 000 are dropped while hidden), and with `--json` speaks one object per
 line: out — `{"event":"ready"}`, `{"event":"device","id":"event30","name","family","family_name",
-"bus","vendor","product","slots":{"<slot>":{"code","bound"}},"axes":{"<role>":"ABS_Z"},"sdl":{"<slot>":"b3"},"sdl_axes":{"<role>":"a2"},"layout","printed_layout","address","battery","rumble"}`
+"bus","vendor","product","slots":{"<slot>":{"code","bound"}},"axes":{"<role>":"ABS_Z"},"sdl":{"<slot>":"b3"},"sdl_axes":{"<role>":"a2"},"layout","printed_layout","address","battery","rumble","light"}`
 (`layout` is `[controller.layout]`'s choice for the pad's family, empty when its print decides, and `printed_layout` the
 print's, `positional` for A on the right; `address` is BlueZ's for a pad on Bluetooth, empty on a cable;
 `axes` names the evdev axis behind `lx ly rx ry lt rt`, by the pad's shape — Z/RZ are triggers next
@@ -1987,7 +1988,7 @@ thrown backwards; `sdl`/`sdl_axes` number the same as SDL's Linux joystick does,
 axis; `battery {percent, charging}` when the watcher reads it itself, since the kernel keeps no
 supply for the pad — an 8BitDo's from byte 14 of its HID report, a Bluetooth pad's from the GATT
 Battery Service BlueZ reads (`org.bluez.Battery1`, an Xbox pad in BLE mode: no charging state, so
-`charging` false) — else null; `rumble` whether the node takes `FF_RUMBLE`), `gone {id}`, `button {id, slot, code, pressed}`,
+`charging` false) — else null; `rumble` whether the node takes `FF_RUMBLE`; `light` null unless hid-playstation gives the pad a lightbar (a DualSense's `rgb:indicator`, a DualShock 4's `red` `green` `blue` `global`), else `{writable, saved, can_save, color, brightness}`: `color` is `rrggbb` and `brightness` a percent, the saved ones when `[controller.light]` holds the pad's address, else what the pad reports; `writable` false when the udev rule that opens the LED files to the logged-in user is missing), `gone {id}`, `button {id, slot, code, pressed}`,
 `battery {id, percent, charging}` (on change, and when BlueZ's service turns up after the pad),
 `unknown {id, code}` (a key no slot owns), `macro {id, slot, trigger, action, keys, command}`,
 `hud {shown, title}` (after a `mangohud` fire: `shown` null when no game runs), `learned {family, slot, code, from}` or `learned {family, axis, code}`, `learn_timeout`, `waiting` / `busy` (the lock), `error
@@ -1996,7 +1997,7 @@ Battery Service BlueZ reads (`org.bluez.Battery1`, an Xbox pad in BLE mode: no c
 `resume`, `axes {on}` (stream the sticks and triggers: the page's test mode), `reload` (config
 changed), `learn {id, slot}` or `learn {id, axis}` (a role `lx ly rx ry lt rt`, taken from the axis
 held past 40 % for 150 ms, the furthest thrown when several: `ABS_Z`, or `ABS_Z-` when it went the other way; `except`, a list of
-axis names, keeps those from answering — the walk names the stick it has already placed), `cancel`, `rumble {id, ms?}` (a buzz of `ms`, 180 by default, at most 2000), `run {action, keys, command}` (fire an action as a
+axis names, keeps those from answering — the walk names the stick it has already placed), `cancel`, `rumble {id, ms?}` (a buzz of `ms`, 180 by default, at most 2000), `light {id, color?, brightness?}` (the lightbar set to a palette name or `#rrggbb` at a percent, 100 by default, kept under the pad's address and put on again at every connect; no `color` forgets the choice; answered by the pad's `device` line, or `error`), `run {action, keys, command}` (fire an action as a
 macro would — `mangohud`, `keys` with a combo, `screenshot`…: the launcher's home menu types
 through the watcher, the process that owns the key typist, and only once the game is thawed), `rescan`
 or `rescan {id}` (every pad, or the one, closed and opened again, and every event node passed over
@@ -2206,6 +2207,8 @@ home_summons = true                  # HOME pressed in another app brings Univer
 # paddle_p1 = ["BTN_GRIPR", "BTN_TRIGGER_HAPPY5"]
 # [controller.axes.8bitdo-pro-3]     # learned axes: a role's evdev axis, `-` when the pad reads it backwards
 # rx = "ABS_Z"
+# [controller.light]                 # a pad's lightbar by its address, as `universe controller light` writes it: "rrggbb/percent"
+# aa-bb-cc-00-11-22 = "ff0080/60"
 # [controller.layout]                # where A sits in Nintendo games, per model: "positional" (right) or "xbox" (bottom); absent: its print
 # 8bitdo-pro-3 = "xbox"
 # [[controller.macros]]              # {family, button, trigger, action} (`universe controller bind`); absent: the seeded workflow, `macros = []` none at all

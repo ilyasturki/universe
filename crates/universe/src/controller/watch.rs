@@ -13,6 +13,7 @@ use tokio::sync::{mpsc, Mutex};
 
 use super::engine::{Binding, Engine, Fire};
 use super::keys::{self, Source};
+use super::light::{self, Light, Lightbar};
 use super::volume::{self, Change, Level};
 use super::{axis_roles, detect_family, detect_family_on, resolve_slots, sdl_axis, sdl_element, shown_pads, steam_copy, ControllerConfig, Family};
 use crate::core::Core;
@@ -50,6 +51,11 @@ impl Out {
 /// Where the pads' event nodes are: `/dev/input`, or `UNIVERSE_INPUT_DIR` for a test handing the watcher nodes of its own.
 fn input_dir() -> PathBuf {
     std::env::var_os("UNIVERSE_INPUT_DIR").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/dev/input"))
+}
+
+/// `/sys`, or `UNIVERSE_SYSFS_DIR` for a test handing the watcher a tree of its own.
+pub fn sysfs_dir() -> PathBuf {
+    std::env::var_os("UNIVERSE_SYSFS_DIR").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/sys"))
 }
 
 pub fn lock_path() -> PathBuf {
@@ -182,6 +188,10 @@ struct Pad {
     axis_last: BTreeMap<&'static str, i32>,
     battery: Option<(u8, bool)>,
     rumble: bool,
+    lightbar: Option<Lightbar>,
+    /// the pad's key in `[controller.light]`
+    light_key: Option<String>,
+    saved_light: Option<Light>,
     /// BlueZ's address for the pad on Bluetooth, empty on a cable
     address: String,
     cmd: mpsc::Sender<PadCmd>,
@@ -198,6 +208,17 @@ fn battery_of(vendor: u16, report: &[u8]) -> Option<(u8, bool)> {
     Some((level, report[14] & 0x80 != 0 || level == 100))
 }
 
+/// The lightbar of the pad whose event node is `event`; None for a pad hid-playstation does not drive.
+pub fn lightbar_of(sysfs: &Path, event: &Path) -> Option<Lightbar> {
+    light::find(&device_of(sysfs, event)?)
+}
+
+/// The kernel's uniq of the pad whose event node is `event`: a Bluetooth pad's address, a DualSense's over its cable too.
+pub fn uniq_of(sysfs: &Path, event: &Path) -> String {
+    let Some(name) = event.file_name() else { return String::new() };
+    std::fs::read_to_string(sysfs.join("class/input").join(name).join("device/uniq")).map(|u| u.trim().to_string()).unwrap_or_default()
+}
+
 /// The hidraw nodes of the HID device an evdev node hangs off; none for a pad no HID driver reads (xpad's).
 pub fn hidraw_nodes(sysfs: &Path, event: &Path) -> Vec<PathBuf> {
     let Some(dir) = device_of(sysfs, event) else { return vec![] };
@@ -212,7 +233,7 @@ fn hidraw_of(path: &Path, vendor: u16) -> Option<AsyncFd<std::fs::File>> {
     if vendor != EIGHTBITDO {
         return None;
     }
-    let node = hidraw_nodes(Path::new("/sys"), path).into_iter().next()?;
+    let node = hidraw_nodes(&sysfs_dir(), path).into_iter().next()?;
     let fd = rustix::fs::open(node, rustix::fs::OFlags::RDONLY | rustix::fs::OFlags::NONBLOCK, rustix::fs::Mode::empty()).ok()?;
     // SAFETY: the File moves into the AsyncFd, so it stays open for its whole life.
     unsafe { AsyncFd::register(std::fs::File::from(fd)) }.ok()
@@ -294,6 +315,7 @@ impl Pad {
         self.roles = axis_roles(cfg, self.family, &self.axes);
         self.by_source = self.slots.iter().filter_map(|(s, src)| src.map(|src| (src, s.clone()))).collect();
         self.bindings = self.slots.keys().map(|s| (s.clone(), Binding::of(&cfg.macros_for(self.family.id, s)))).collect();
+        self.saved_light = self.light_key.as_ref().and_then(|k| cfg.light.get(k)).and_then(|t| Light::parse_stored(t));
         self.layout = cfg.layout.get(self.family.id).filter(|l| super::LAYOUTS.contains(&l.as_str())).cloned().unwrap_or_default();
     }
 
@@ -374,7 +396,32 @@ impl Pad {
             "layout": self.layout, "printed_layout": self.family.printed_layout(), "address": self.address,
             "battery": self.battery.map(|(percent, charging)| serde_json::json!({"percent": percent, "charging": charging})),
             "rumble": self.rumble,
+            "light": self.light_json(),
         })
+    }
+
+    /// null for a pad without a lightbar; else the colour and brightness it shows (the saved ones, else what it reports now)
+    fn light_json(&self) -> serde_json::Value {
+        let Some(bar) = &self.lightbar else { return serde_json::Value::Null };
+        let shown = self.saved_light.or_else(|| bar.read());
+        serde_json::json!({
+            "writable": bar.writable(),
+            "saved": self.saved_light.is_some(),
+            "can_save": self.light_key.is_some(),
+            "color": shown.map(|l| l.hex()),
+            "brightness": shown.map(|l| l.percent),
+        })
+    }
+
+    /// The saved light put on the pad again: a pad starts at its own colour on every connect.
+    fn apply_light(&self) {
+        let (Some(bar), Some(light)) = (&self.lightbar, self.saved_light) else { return };
+        if bar.read() == Some(light) {
+            return;
+        }
+        if let Err(e) = bar.set(light) {
+            tracing::warn!("light {}: {e}", self.id);
+        }
     }
 
     fn axis(&mut self, code: u16, value: i32) -> Vec<(Source, bool)> {
@@ -445,6 +492,8 @@ fn describe(dev: &Device) -> Caps {
 }
 
 fn pad_of(id: String, path: PathBuf, bus: String, c: Caps, cfg: &ControllerConfig, cmd: mpsc::Sender<PadCmd>) -> Pad {
+    let light_key = light::key_of(&c.uniq);
+    let lightbar = device_of(&sysfs_dir(), &path).and_then(|d| light::find(&d));
     let mut pad = Pad {
         id,
         path,
@@ -467,6 +516,9 @@ fn pad_of(id: String, path: PathBuf, bus: String, c: Caps, cfg: &ControllerConfi
         axis_last: BTreeMap::new(),
         battery: None,
         rumble: c.rumble,
+        lightbar,
+        light_key,
+        saved_light: None,
         cmd,
     };
     pad.resolve(cfg);
@@ -510,7 +562,7 @@ fn record_of(id: &str, path: &Path, dev: &Device) -> serde_json::Value {
         .get_absinfo()
         .map(|it| it.map(|(code, i)| (format!("{code:?}"), serde_json::json!([i.minimum(), i.maximum(), i.fuzz(), i.flat()]))).collect())
         .unwrap_or_default();
-    let device = device_of(Path::new("/sys"), path);
+    let device = device_of(&sysfs_dir(), path);
     let driver = device.as_ref().and_then(|d| std::fs::read_link(d.join("driver")).ok()).and_then(|l| l.file_name().map(|f| f.to_string_lossy().into_owned()));
     let descriptor = device.as_ref().and_then(|d| std::fs::read(d.join("report_descriptor")).ok()).filter(|d| !d.is_empty());
     let today = format!("captured on {}", chrono::Local::now().format("%Y-%m-%d"));
@@ -852,6 +904,7 @@ impl Watcher {
             // A pad read off hidraw (an 8BitDo's) tells its charging state, which BlueZ cannot: it is not asked twice.
             let address = (bus == "bluetooth" && hid.is_none()).then(|| dev.unique_name().map(str::to_string)).flatten();
             let pad = pad_of(id.clone(), path, bus, describe(&dev), &self.cfg, ctx);
+            pad.apply_light();
             pad_task(id.clone(), dev, hid, address, self.tx.clone(), crx);
             self.out.emit(pad.json());
             self.pads.insert(id, pad);
@@ -882,7 +935,7 @@ impl Watcher {
         if self.active.as_deref() == Some(id) {
             return;
         }
-        let Some(device) = self.pads.get(id).and_then(|p| device_of(Path::new("/sys"), &p.path)) else { return };
+        let Some(device) = self.pads.get(id).and_then(|p| device_of(&sysfs_dir(), &p.path)) else { return };
         match record_active(&active_pad_path(), &device) {
             Ok(()) => self.active = Some(id.to_string()),
             Err(e) => tracing::warn!("active pad: {e}"),
@@ -915,6 +968,7 @@ impl Watcher {
         self.engine.hold_ms = self.cfg.hold_ms;
         for pad in self.pads.values_mut() {
             pad.resolve(&self.cfg);
+            pad.apply_light();
             self.out.emit(pad.json());
         }
     }
@@ -1180,6 +1234,29 @@ impl Watcher {
                 self.learning = Some((id, learn, Instant::now()));
             }
             "cancel" => self.learning = None,
+            "light" => {
+                let id = v["id"].as_str().unwrap_or("").to_string();
+                let light = match v["color"].as_str() {
+                    None | Some("") => None,
+                    Some(c) => {
+                        let Some(color) = light::parse_color(c) else {
+                            return self.out.emit(serde_json::json!({"event": "error", "message": format!("light: no colour {c}")}));
+                        };
+                        let percent = v["brightness"].as_u64().map_or(100, |p| p.min(100) as u8);
+                        Some(Light { color, percent })
+                    }
+                };
+                match self.core.set_controller_light(&id, light).await {
+                    Ok(()) => {
+                        self.cfg = self.core.config.read().await.controller.clone();
+                        if let Some(pad) = self.pads.get_mut(&id) {
+                            pad.resolve(&self.cfg);
+                            return self.out.emit(pad.json());
+                        }
+                    }
+                    Err(e) => return self.out.emit(serde_json::json!({"event": "error", "message": e.to_string()})),
+                }
+            }
             "rumble" => {
                 if let Some(p) = self.pads.get(v["id"].as_str().unwrap_or("")) {
                     let ms = v["ms"].as_u64().map_or(RUMBLE_MS, |ms| ms.min(u64::from(RUMBLE_MAX_MS)) as u16);
@@ -1420,6 +1497,29 @@ mod tests {
             rumble: true,
         };
         pad_of("pad".into(), PathBuf::new(), "usb".into(), caps, &ControllerConfig::default(), cmd)
+    }
+
+    #[test]
+    fn a_pad_with_a_lightbar_gets_its_saved_light_back_on_connect() {
+        let leds = tempfile::tempdir().unwrap();
+        for (file, value) in [("multi_intensity", "0 0 255"), ("brightness", "255")] {
+            std::fs::write(leds.path().join(file), value).unwrap();
+        }
+        let cfg: ControllerConfig = toml::from_str("[light]\naa-bb-cc-00-11-22 = \"ff0080/60\"\n").unwrap();
+        let mut pad = xbox_pad();
+        assert_eq!(pad.json()["light"], serde_json::Value::Null, "no lightbar, no light");
+        pad.lightbar = Some(Lightbar::Multi(leds.path().to_path_buf()));
+        pad.light_key = light::key_of("AA:BB:CC:00:11:22");
+        pad.resolve(&ControllerConfig::default());
+        assert_eq!(pad.json()["light"]["saved"], false);
+        assert_eq!(pad.json()["light"]["color"], "0000ff", "the pad's own colour, as it reports it");
+        pad.apply_light();
+        assert_eq!(std::fs::read_to_string(leds.path().join("multi_intensity")).unwrap(), "0 0 255", "nothing saved, nothing written");
+        pad.resolve(&cfg);
+        pad.apply_light();
+        assert_eq!(std::fs::read_to_string(leds.path().join("multi_intensity")).unwrap(), "255 0 128");
+        let shown = pad.json()["light"].clone();
+        assert_eq!((shown["saved"].clone(), shown["color"].clone(), shown["brightness"].clone()), (true.into(), "ff0080".into(), 60.into()));
     }
 
     #[test]

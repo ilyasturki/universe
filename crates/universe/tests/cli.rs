@@ -3206,6 +3206,61 @@ mod steam_library {
         let said = |needle: &str| report["result"]["steps"].as_array().unwrap().iter().find(|s| s["message"].as_str().unwrap().contains(needle)).cloned();
         assert_eq!(said("Steam is running").expect("it says why nothing was added")["ok"], true, "waiting for Steam to close is not a failure");
         assert_eq!(said("1002").expect("it names the file that did not read")["ok"], false);
+
+/// A DualSense's sysfs as hid-playstation lays it out: the event node, its input device (with the pad's address) and the HID device the LEDs hang off.
+fn dualsense_sysfs(root: &std::path::Path, uniq: &str) -> std::path::PathBuf {
+    let hid = root.join("devices/pci0000:00/0003:054C:0CE6.0001");
+    let input = hid.join("input/input7");
+    let leds = hid.join("leds/input7:rgb:indicator");
+    std::fs::create_dir_all(input.join("event7")).unwrap();
+    std::fs::create_dir_all(&leds).unwrap();
+    std::fs::create_dir_all(root.join("class/input")).unwrap();
+    std::os::unix::fs::symlink(input.join("event7"), root.join("class/input/event7")).unwrap();
+    std::os::unix::fs::symlink(&input, input.join("event7/device")).unwrap();
+    std::os::unix::fs::symlink(&hid, input.join("device")).unwrap();
+    std::fs::write(input.join("uniq"), format!("{uniq}\n")).unwrap();
+    for (file, value) in [("multi_intensity", "0 0 255"), ("brightness", "255"), ("multi_index", "red green blue")] {
+        std::fs::write(leds.join(file), value).unwrap();
+    }
+    leds
+}
+
+#[test]
+fn a_pads_light_is_set_through_its_led_files_and_kept_under_its_address() {
+    let dir = tempfile::tempdir().unwrap();
+    let sys = dir.path().join("sys");
+    let leds = dualsense_sysfs(&sys, "AA:BB:CC:00:11:22");
+    let env = [("UNIVERSE_SYSFS_DIR", sys.to_str().unwrap())];
+    let read = |f: &str| std::fs::read_to_string(leds.join(f)).unwrap();
+    let config = || std::fs::read_to_string(dir.path().join("config/config.toml")).unwrap_or_default();
+
+    let out = universe(&dir, &["controller", "light", "event7", "pink", "--brightness", "60", "--json"], &env);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    assert_eq!((read("multi_intensity").as_str(), read("brightness").as_str()), ("255 0 128", "153"));
+    let saved: toml::Value = toml::from_str(&config()).unwrap();
+    assert_eq!(saved["controller"]["light"]["aa-bb-cc-00-11-22"].as_str(), Some("ff0080/60"), "kept by the pad's address, so a replug finds it");
+
+    let out = universe(&dir, &["controller", "light", "event7", "#102030"], &env);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    assert_eq!(read("multi_intensity"), "16 32 48");
+    assert!(config().contains("102030/100"), "{}", config());
+
+    for (args, why) in [(vec!["event7", "mauve"], "a colour that is no colour"), (vec!["event9", "red"], "a pad with no light")] {
+        let before = config();
+        let out = universe(&dir, &[&["controller", "light"], args.as_slice()].concat(), &env);
+        assert!(!out.status.success(), "{why}");
+        assert_eq!(config(), before, "{why}: nothing kept");
+    }
+
+    let out = universe(&dir, &["controller", "light", "event7", "default"], &env);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    assert!(!config().contains("aa-bb-cc"), "the choice is forgotten: {}", config());
+
+    std::fs::set_permissions(leds.join("multi_intensity"), std::os::unix::fs::PermissionsExt::from_mode(0o444)).unwrap();
+    let out = universe(&dir, &["controller", "light", "event7", "red"], &env);
+    if !rustix::process::geteuid().is_root() {
+        assert!(!out.status.success() && text(&out.stderr).contains("udev"), "a light the user may not write says so: {}", text(&out.stderr));
+        assert!(!config().contains("aa-bb-cc"), "and keeps nothing");
     }
 }
 

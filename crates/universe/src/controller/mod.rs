@@ -2,6 +2,7 @@
 
 pub mod engine;
 pub mod keys;
+pub mod light;
 pub mod volume;
 pub mod watch;
 
@@ -79,6 +80,8 @@ pub struct ControllerConfig {
     pub axes: BTreeMap<String, BTreeMap<String, String>>,
     /// family → where A sits in Nintendo games on that model (`LAYOUTS`); absent, where its print puts it
     pub layout: BTreeMap<String, String>,
+    /// pad key (`light::key_of`) → its lightbar as `light::Light::stored` writes it
+    pub light: BTreeMap<String, String>,
     /// absent: the seeded workflow; `macros = []` is none at all
     pub macros: Option<Vec<Macro>>,
 }
@@ -93,6 +96,7 @@ impl Default for ControllerConfig {
             buttons: BTreeMap::new(),
             axes: BTreeMap::new(),
             layout: BTreeMap::new(),
+            light: BTreeMap::new(),
             macros: None,
         }
     }
@@ -538,6 +542,8 @@ pub fn state_json(config: &ControllerConfig) -> serde_json::Value {
         "volume_step": config.volume_step,
         "home_summons": config.home_summons,
         "layout": config.layout,
+        "light_palette": light::PALETTE.iter().map(|(id, label, rgb)| serde_json::json!({"id": id, "label": label, "color": light::Light { color: *rgb, percent: 100 }.hex()})).collect::<Vec<_>>(),
+        "light_brightness": light::BRIGHTNESS,
         "families": families,
         "macros": config.macros(),
         "presets": PRESETS.iter().map(|p| serde_json::json!({"id": p.id, "label": p.label, "hold_only": p.hold_only})).collect::<Vec<_>>(),
