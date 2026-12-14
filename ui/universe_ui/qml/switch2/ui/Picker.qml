@@ -77,7 +77,7 @@ Modal {
     card.width: anchored ? Math.min(anchor.width + Theme.dp(14), Math.max(anchor.width / 2 + Theme.dp(14), longest.implicitWidth + inset * 2 + Theme.dp(130) + (hasIcons ? Theme.dp(70) : 0))) : Theme.dp(1000)
     card.height: list.height - picker.room * 2 + (anchored ? picker.pad * 2 : heading.height + Theme.dp(60))
     card.radius: anchored ? Theme.dp(22) : Theme.dp(16)
-    card.color: anchored ? "#f4f4f2" : Theme.dialog
+    card.color: anchored ? Theme.cardAnchored : Theme.dialog
 
     Keys.onPressed: function (event) {
         event.accepted = true;
@@ -109,7 +109,7 @@ Modal {
             anchors.margins: -Theme.dp(3 + index * 4)
             anchors.topMargin: -Theme.dp(index * 3)
             radius: picker.card.radius + Theme.dp(3 + index * 4)
-            color: Qt.rgba(0, 0, 0, 0.035)
+            color: Theme.layer
         }
     }
 
@@ -221,16 +221,16 @@ Modal {
                     width: picker.anchored ? Theme.dp(46) : Theme.dp(40)
                     height: width
                     radius: width / 2
-                    color: parent.chosen ? "#0a5fd6" : "transparent"
+                    color: parent.chosen ? Theme.chosen : "transparent"
                     border.width: Theme.dp(2)
-                    border.color: parent.chosen ? "#0a5fd6" : Theme.hairline
+                    border.color: parent.chosen ? Theme.chosen : Theme.hairline
 
                     Rectangle {
                         anchors.centerIn: parent
                         width: parent.width * 0.33
                         height: width
                         radius: width / 2
-                        color: "#ffffff"
+                        color: Theme.onArt
                         visible: parent.parent.chosen
                     }
                 }

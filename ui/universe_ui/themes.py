@@ -3,6 +3,7 @@ import os
 
 from PySide6.QtCore import QObject, QUrl, Signal, Slot
 
+from .appearance import SystemScheme
 from .qt import Property
 
 THEMES = [
@@ -17,6 +18,7 @@ THEMES = [
         "accent": "#5aa0ff",
         "detail": "Dark, cinematic: the game's art behind everything.",
         "unlocked": "ACHIEVEMENT UNLOCKED",
+        "schemes": ["dark"],
     },
     {
         "id": "switch2",
@@ -28,8 +30,11 @@ THEMES = [
         "frame": False,
         "ground": "#ebebeb",
         "accent": "#1656b9",
+        "dark_ground": "#1c1c1c",
+        "dark_accent": "#1ed1f9",
         "detail": "The Switch 2 HOME menu.",
         "unlocked": "ACHIEVEMENT UNLOCKED",
+        "schemes": ["light", "dark"],
     },
     {
         "id": "ps5",
@@ -42,6 +47,7 @@ THEMES = [
         "accent": "#3b8ff0",
         "detail": "The PS5 home screen: the game's world behind a row of tiles.",
         "unlocked": "TROPHY EARNED",
+        "schemes": ["dark"],
     },
 ]
 AFFILIATION = "Not affiliated with Nintendo or Sony"
@@ -52,8 +58,10 @@ ALIASES = {"universe": "reprise"}
 MEMORY_KEY = "theme"
 BOOT_KEY = "bootIntro"
 HOME_MUSIC_KEY = "ps5HomeMusic"
-# What an installed theme does not set itself: the Universe look's parts. It draws no frame bridge, which only a look that answers `covered()` can.
-INSTALLED = {"frame": False}
+# A look with both schemes lets the player pick one of these; System follows the computer.
+COLOR_MODES = ["system", "light", "dark"]
+# What an installed theme does not set itself: the Universe look's parts. It draws no frame bridge, which only a look that answers `covered()` can, and one dark scheme.
+INSTALLED = {"frame": False, "schemes": ["dark"]}
 
 log = logging.getLogger("universe.themes")
 
@@ -89,6 +97,7 @@ class ThemeSelector(QObject):
     soundsChanged = Signal()
     bootChanged = Signal()
     homeMusicChanged = Signal()
+    schemeChanged = Signal()
 
     # installed: the core's `themes()`, read again by rescan().
     def __init__(self, memory, initial="", parent=None, installed=None):
@@ -98,6 +107,7 @@ class ThemeSelector(QObject):
         self._themes = self._read()
         self._landing = ""
         self._notice = ""
+        self._system = None
         remembered = memory.get(MEMORY_KEY)
         current = None
         for ident in (initial, remembered):
@@ -125,6 +135,7 @@ class ThemeSelector(QObject):
             self._current = theme
             self._landing = landing
             self.changed.emit()
+            self.schemeChanged.emit()
             self.fontChanged.emit()
             self.soundsChanged.emit()
 
@@ -232,6 +243,39 @@ class ThemeSelector(QObject):
             return {}
         return {n[:-4].lower(): "file://" + os.path.join(folder, n) for n in names if n.lower().endswith(".wav")}
 
+    def _modes(self):
+        return COLOR_MODES if len(self._current["schemes"]) > 1 else []
+
+    def _color_mode(self):
+        if not self._modes():
+            return ""
+        mode = self._own("ColorMode")
+        return mode if mode in COLOR_MODES else "system"
+
+    def _set_color_mode(self, mode):
+        if mode not in self._modes() or mode == self._color_mode():
+            return
+        self._set_own("ColorMode", "" if mode == "system" else mode, self.schemeChanged)
+
+    def _follow(self):
+        if self._system is None:
+            self._system = SystemScheme(self)
+            self._system.changed.connect(self.schemeChanged)
+        return self._system
+
+    def _dark(self):
+        schemes = self._current["schemes"]
+        if len(schemes) < 2:
+            return schemes[0] == "dark"
+        mode = self._color_mode()
+        if mode == "system":
+            return self._follow().dark
+        return mode == "dark"
+
+    # The window's ground and the splash's accent in the scheme now drawn: a look with a dark scheme of its own names them as dark_*.
+    def _tone(self, key):
+        return self._current.get("dark_" + key, self._current[key]) if self._dark() else self._current[key]
+
     def _boot(self):
         return self._memory.get(BOOT_KEY) is not False
 
@@ -263,10 +307,15 @@ class ThemeSelector(QObject):
     osd = Property(str, lambda self: self._current["osd"], notify=changed)
     # Whether the look bridges the swap with the game's last frame; without it HOME need not wait for one.
     frame = Property(bool, lambda self: bool(self._current["frame"]), notify=changed)
-    ground = Property(str, lambda self: self._current["ground"], notify=changed)
-    accent = Property(str, lambda self: self._current["accent"], notify=changed)
+    ground = Property(str, lambda self: self._tone("ground"), notify=schemeChanged)
+    accent = Property(str, lambda self: self._tone("accent"), notify=schemeChanged)
     # The heading of the overlay's card for an achievement unlocked mid-game, in the look's own words.
     unlocked = Property(str, lambda self: self._current["unlocked"], notify=changed)
+    # Which of the system, light and dark schemes the look draws in; empty for a look that has one scheme only.
+    colorMode = Property(str, _color_mode, _set_color_mode, notify=schemeChanged)
+    colorModes = Property(list, _modes, notify=changed)
+    # Whether the look draws dark right now: its one scheme, its colorMode, or the computer's when that is system.
+    dark = Property(bool, _dark, notify=schemeChanged)
     fontPath = Property(str, _font, _set_font, notify=fontChanged)
     # The bold face's own file, for a look whose font comes as a pair (the PS5's SST Light and Bold); fontPath is the light one.
     boldFontPath = Property(str, _bold_font, _set_bold_font, notify=fontChanged)

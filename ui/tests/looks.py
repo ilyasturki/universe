@@ -399,3 +399,15 @@ def held_notices(engine):
     """Reads every message the look's Notices holds, shown then waiting, and empties it."""
     probe = _notices_probe(engine)
     return (lambda: call(probe, "held")), (lambda: call(probe, "clear"))
+
+
+def theme_of(engine, look):
+    """Reads the look's own Theme singleton, the one its pages bind to."""
+    core = Path(__file__).resolve().parents[1] / "universe_ui" / "qml" / look / "core"
+    component = QQmlComponent(engine, engine)
+    body = "function color(name) { return Theme[name].toString(); }"
+    component.setData(f'import QtQuick\nimport "{core.as_uri()}"\nQtObject {{ {body} }}'.encode(), QUrl("file:///theme.qml"))
+    probe = component.create()
+    assert probe is not None, [e.toString() for e in component.errors()]
+    engine.setObjectOwnership(probe, QQmlEngine.ObjectOwnership.CppOwnership)
+    return lambda name: call(probe, "color", name)

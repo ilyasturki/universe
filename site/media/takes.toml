@@ -317,3 +317,21 @@ Mark:end
 """
 segments = ["play..+2", "menu..end"]
 alt = "Dead Cells running, then HOME held: Switch 2 Quick Settings over it, the volume raised, and B closing them"
+
+[[take]]
+name = "settings-switch2-color-mode"
+look = "switch2"
+size = "1920x1080"
+kind = "still"
+keys = "Wait:5 Click:1205,840 Wait:3 Down Down Down Down Down Down Right Wait:2 Down Down Down Down Down Down Down Click:1200,793 Wait:4 Shot:"
+alt = "Appearance in the Switch 2 look with Dark chosen: Color mode's System, Light and Dark, and the screen already dark"
+fake = true
+
+[[take]]
+name = "look-switch2-dark"
+look = "switch2"
+size = "1920x1080"
+kind = "still"
+keys = "Wait:5 Click:1205,840 Wait:3 Down Down Down Down Down Down Right Wait:2 Down Down Down Down Down Down Down Click:1200,793 Wait:3 Esc Wait:2 Esc Wait:2 Up Wait:4 Shot:"
+alt = "The Switch 2 look in dark mode: the HOME menu on a dark ground"
+fake = true

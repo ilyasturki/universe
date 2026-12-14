@@ -575,7 +575,8 @@ FocusScope {
                     wraps: true,
                     display: "",
                     detail: api.theme.trademarks
-                },
+                }
+            ]).concat(colorModeRows()).concat([
                 {
                     heading: true,
                     label: "Font",
@@ -667,6 +668,37 @@ FocusScope {
                 }
             ];
         return [];
+    }
+
+    // The choice of System, Light or Dark, where the look has both schemes.
+    function colorModeRows() {
+        if (api.theme.colorModes.length === 0)
+            return [];
+        var details = {
+            system: "Follows the computer's light or dark setting.",
+            light: "Basic Light Mode.",
+            dark: "Basic Dark Mode."
+        };
+        var rows = [
+            {
+                heading: true,
+                label: "Color mode",
+                display: ""
+            }
+        ];
+        api.theme.colorModes.forEach(function (mode) {
+            rows.push({
+                label: mode.charAt(0).toUpperCase() + mode.slice(1),
+                type: "radio",
+                key: "color_mode",
+                value: mode === api.theme.colorMode,
+                action: "colormode",
+                mode: mode,
+                display: "",
+                detail: details[mode]
+            });
+        });
+        return rows;
     }
 
     function networkRows() {
@@ -1018,6 +1050,9 @@ FocusScope {
             rows.edit(row, function (path) {
                 api.theme.soundsPath = path;
             });
+        } else if (row.action === "colormode") {
+            Sound.play(row.value ? "edge" : "select");
+            api.theme.colorMode = row.mode;
         } else if (row.action === "boot") {
             Sound.play("select");
             api.theme.bootIntro = !row.value;

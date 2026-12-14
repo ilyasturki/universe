@@ -392,7 +392,7 @@ FocusScope {
                         radius: Theme.dp(Theme.radiusRow)
                         color: Theme.focusFill
                         border.width: Theme.dp(4)
-                        border.color: "#c7d2f4"
+                        border.color: Theme.heldEdge
                     }
 
                     FocusPill {
@@ -604,7 +604,7 @@ FocusScope {
                                 width: Theme.dp(16)
                                 height: width
                                 radius: width / 2
-                                color: "#ffffff"
+                                color: Theme.onArt
                                 visible: row.entry.value === true
                             }
                         }
@@ -661,7 +661,7 @@ FocusScope {
                                     anchors.fill: parent
                                     anchors.margins: Theme.dp(8)
                                     kind: row.entry.value === true ? "check" : "cross"
-                                    tint: "#ffffff"
+                                    tint: Theme.onArt
                                     stroke: 4.3
                                 }
                             }

@@ -36,11 +36,11 @@ Modal {
             label: "Select"
         }
     ]
-    readonly property color ink: "#ffffff"
-    readonly property color inkIdle: "#9a9a9c"
+    readonly property color ink: Theme.sheetInk
+    readonly property color inkIdle: Theme.sheetIdle
 
     carded: false
-    scrimColor: "#3e3e40"
+    scrimColor: Theme.sheetScrim
     scrimOpacity: 0.97
     onOpenChanged: if (open)
         panel.built = true

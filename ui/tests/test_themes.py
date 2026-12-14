@@ -6,8 +6,8 @@ import time
 from pathlib import Path
 
 import pytest
-from looks import LOOKS, Look, call, invoke, read, theme_rows
-from PySide6.QtCore import QUrl
+from looks import LOOKS, Look, call, invoke, read, theme_of, theme_rows
+from PySide6.QtCore import QObject, Qt, QUrl
 from uitest import until
 
 from universe_ui import host
@@ -64,6 +64,32 @@ def test_the_startup_animation_is_on_until_turned_off_for_every_look(app, fake, 
     api = Api(fake, memory_path=path, boot=True)
     assert api.boot.running is False, "the switch wins over a start that would play it"
     api.shutdown()
+
+
+def test_the_color_mode_is_the_choice_of_a_look_with_two_schemes(app, tmp_path):
+    memory = Memory(str(tmp_path / "memory.json"))
+    selector = ThemeSelector(memory, "switch2")
+    assert selector.colorModes == ["system", "light", "dark"] and selector.colorMode == "system"
+    assert selector.dark is False, "System is light where no desktop says otherwise"
+    seen = []
+    selector.schemeChanged.connect(lambda: seen.append((selector.colorMode, selector.dark, selector.ground)))
+    selector.colorMode = "dark"
+    assert (selector.dark, selector.ground, memory.get("switch2ColorMode")) == (True, "#1c1c1c", "dark")
+    selector.colorMode = "dark"
+    selector.colorMode = "sepia"
+    assert seen == [("dark", True, "#1c1c1c")], "a repeat or an unknown mode changes nothing"
+    assert ThemeSelector(memory, "switch2").colorMode == "dark"
+    selector.colorMode = "system"
+    assert memory.has("switch2ColorMode") is False and selector.colorMode == "system"
+    selector.colorMode = "light"
+    assert selector.set("ps5") is True
+    assert (selector.colorModes, selector.colorMode, selector.dark) == ([], "", True), "the PS5 has its one scheme"
+    selector.colorMode = "light"
+    assert selector.dark is True and memory.get("ps5ColorMode") is None
+    selector.set("reprise")
+    assert selector.dark is True
+    selector.set("switch2")
+    assert (selector.colorMode, selector.dark) == ("light", False), "each look keeps its own"
 
 
 def test_each_look_keeps_its_own_font(app, tmp_path):
@@ -397,3 +423,61 @@ def test_home_pressed_over_a_game_opens_an_installed_theme_s_overlay(api, fake, 
     finally:
         overlay.close()
         look.close()
+
+
+def test_the_color_mode_row_redraws_the_switch_2_look_live(api):
+    look = Look(api, "switch2")
+    page = look.settings("themes")
+    theme = theme_of(look.engine, "switch2")
+    light = {name: theme(name) for name in ("ground", "text", "card", "ringInner")}
+    window = look.window
+    assert window.color().name() == light["ground"]
+    modes = [r for r in theme_rows(page) if r.get("key") == "color_mode"]
+    assert [r["mode"] for r in modes] == ["system", "light", "dark"] and modes[0]["value"] is True
+
+    rows = page.findChild(QObject, "settingsRows")
+    look.press(Qt.Key.Key_Right)
+    until(lambda: page.property("zone") == "rows", "Right from the sections reaches the rows")
+
+    def choose(mode):
+        at = next(i for i, r in enumerate(theme_rows(page)) if r.get("mode") == mode)
+        step = Qt.Key.Key_Down if at > read(rows, "index") else Qt.Key.Key_Up
+        for _ in range(len(theme_rows(page))):
+            if read(rows, "index") == at:
+                break
+            look.press(step)
+        assert read(rows, "index") == at, "the arrows reach the row"
+        look.press(Qt.Key.Key_Return)
+
+    choose("dark")
+    until(lambda: api.theme.dark and theme("ground") != light["ground"], "Dark redraws the Theme at once")
+    assert window.color().name() == theme("ground")
+    assert all(theme(name) != was for name, was in light.items()), "the colours, and the focus ring's gap, all turn"
+    assert api.theme.colorMode == "dark" and [r["value"] for r in theme_rows(page) if r.get("key") == "color_mode"] == [False, False, True]
+    choose("light")
+    until(lambda: not api.theme.dark and theme("ground") == light["ground"], "Light brings the colours back")
+    choose("system")
+    assert api.theme.colorMode == "system"
+    look.close()
+
+
+def test_a_look_with_one_scheme_has_no_color_mode_row(api):
+    for name in ("reprise", "ps5"):
+        look = Look(api, name)
+        assert not [r for r in theme_rows(look.settings("themes")) if r.get("key") == "color_mode"], name
+        look.close()
+
+
+def test_no_page_of_the_switch_2_look_hard_codes_a_colour():
+    import re
+
+    literal = re.compile(r'"#[0-9a-fA-F]{3,8}"|Qt\.rgba\(\s*[\d.]+\s*,|"(?:white|black)"|Qt\.(?:darker|lighter)\(')
+    root = host.QML_DIR / "switch2"
+    offenders = [
+        f"{p.relative_to(root)}:{n}"
+        for p in root.rglob("*.qml")
+        if p.name != "Theme.qml"
+        for n, line in enumerate(p.read_text().splitlines(), 1)
+        if literal.search(line)
+    ]
+    assert offenders == [], "a colour a mode change must redraw lives in Theme.qml"

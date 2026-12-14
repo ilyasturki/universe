@@ -1,3 +1,4 @@
+import pytest
 from looks import invoke
 from uitest import until
 
@@ -28,6 +29,15 @@ def targets(search):
 
 def target(page, ident="", key="", module=""):
     return {"page": page, "id": ident, "key": key, "module": module}
+
+
+@pytest.mark.parametrize(("look", "found"), [("switch2", True), ("reprise", False), ("ps5", False)])
+def test_the_color_mode_is_found_only_where_a_look_has_one(api, fake, look, found):
+    api.theme.set(look)
+    search = indexed(api)
+    for query in ("color mode", "night"):
+        search.query = query
+        assert (target("themes", "", "color_mode") in targets(search)) is found, query
 
 
 def test_word_scores():

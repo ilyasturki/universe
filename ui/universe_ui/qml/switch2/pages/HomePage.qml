@@ -277,14 +277,14 @@ FocusScope {
                     width: Theme.dp(248)
                     height: Theme.dp(73)
                     radius: height / 2
-                    color: "#111111"
+                    color: Theme.stageCard
                     border.width: Theme.dp(3)
-                    border.color: "#ffffff"
+                    border.color: Theme.onArt
 
                     Label {
                         anchors.centerIn: parent
                         text: "Playing"
-                        color: "#ffffff"
+                        color: Theme.onArt
                         font.pixelSize: Theme.dp(34)
                     }
                 }
@@ -297,7 +297,7 @@ FocusScope {
                     radius: width / 2
                     color: Theme.disc
                     border.width: Theme.dp(3)
-                    border.color: "#ffffff"
+                    border.color: Theme.onArt
 
                     Image {
                         anchors.fill: parent

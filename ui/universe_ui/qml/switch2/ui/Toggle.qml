@@ -24,7 +24,7 @@ Rectangle {
         radius: width / 2
         anchors.verticalCenter: parent.verticalCenter
         x: root.on ? parent.width - width - Theme.dp(4) : Theme.dp(4)
-        color: "#ffffff"
+        color: Theme.onArt
 
         Behavior on x {
             Ease {

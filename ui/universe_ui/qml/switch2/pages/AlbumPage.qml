@@ -286,7 +286,7 @@ FocusScope {
                 id: body
                 anchors.fill: parent
                 radius: Theme.dp(4)
-                color: "#101010"
+                color: Theme.stagePanel
 
                 Image {
                     objectName: "albumPicture"
@@ -328,14 +328,14 @@ FocusScope {
                 visible: entry.kind === "recording"
                 width: durationText.implicitWidth + Theme.dp(20)
                 height: Theme.dp(38)
-                color: Qt.rgba(0, 0, 0, 0.6)
+                color: Theme.stageScrim
 
                 Label {
                     id: durationText
                     anchors.centerIn: parent
                     // The console's run-together units: 30sec, 5min, 1h10min
                     text: String(entry.durationText || "").replace(/^(\d+) h (\d+)$/, "$1h$2min").replace(/ min$/, "min").replace(/ s$/, "sec")
-                    color: "#ffffff"
+                    color: Theme.onArt
                     font.pixelSize: Theme.dp(Theme.fontSmall)
                 }
             }
@@ -347,7 +347,7 @@ FocusScope {
 
         anchors.fill: parent
         z: 10
-        color: "#000000"
+        color: Theme.stage
         opacity: page.viewing ? 1.0 : 0.0
         visible: opacity > 0.01
 
@@ -371,7 +371,7 @@ FocusScope {
             anchors.bottomMargin: Theme.dp(Theme.hintBarHeight) + Theme.dp(12)
             anchors.horizontalCenter: parent.horizontalCenter
             text: page.current ? page.current.gameTitle + " · " + page.current.dateText : ""
-            color: "#ffffff"
+            color: Theme.onArt
         }
 
         Block {

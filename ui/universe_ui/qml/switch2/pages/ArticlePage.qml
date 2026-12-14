@@ -436,7 +436,7 @@ FocusScope {
 
     Rectangle {
         anchors.fill: parent
-        color: "#000000"
+        color: Theme.stage
         opacity: page.lightbox ? 1.0 : 0.0
         visible: opacity > 0.01
         z: 5
@@ -460,7 +460,7 @@ FocusScope {
             anchors.bottom: parent.bottom
             anchors.margins: Theme.dp(40)
             text: (page.shotIndex + 1) + " / " + page.images.length
-            color: "#ffffff"
+            color: Theme.onArt
             font.pixelSize: Theme.dp(Theme.fontSmall)
         }
 

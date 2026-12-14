@@ -7,6 +7,14 @@ Deck's 1280×800) is 1728 wide in those units, not 1920: a column or a grid take
 page's and keeps the right margin it has at 1920 (`Theme.columnRight`), its tiles narrowing rather
 than running off the edge.
 
+Light and dark: every colour is a `Theme` binding through `pick(light, night)`, so `api.theme.dark` (the
+Color mode row in Settings › Appearance, `ui/appearance.py` for System) redraws the look live and no page holds
+a colour of its own (`test_no_page_of_the_switch_2_look_hard_codes_a_colour`). The dark palette is the console's Basic
+Dark Mode: its ground, bar, slot, text, selected-title and icon greys are measured from a HOME capture; the rest is
+derived from the light palette. What sits over art or a stage (the player, the launch screen, the pad panel) is the
+same in both modes, under the `onArt…` and `stage…` tokens. The focus ring's shader takes its colours as uniforms,
+so dark mode sets `ringInner` and recompiles nothing.
+
 Touch and the mouse go through `ui/Touch.qml` (a tap picks, a tap on what holds the cursor or on a
 `direct` item presses `action`, a long press on one with `menu` picks and presses +),
 `ui/Swipe.qml` (a drag scrolls the view it sits over, with a fling) and `ui/Block.qml` (a scrim or

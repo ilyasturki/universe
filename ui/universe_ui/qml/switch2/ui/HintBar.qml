@@ -48,7 +48,7 @@ Item {
                     width: Theme.dp(10)
                     height: Theme.dp(10)
                     radius: Theme.dp(1.5)
-                    color: index === 0 && parent.parent.connected ? "#00ae02" : "#b2b2b2"
+                    color: index === 0 && parent.parent.connected ? Theme.ledOn : Theme.ledOff
                 }
             }
         }
@@ -58,7 +58,7 @@ Item {
             width: parent.width
             height: parent.height
             kind: "gamepad"
-            tint: parent.connected ? "#242424" : bar.muted
+            tint: parent.connected ? Theme.padInk : bar.muted
         }
     }
 

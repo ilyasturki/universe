@@ -442,6 +442,17 @@ class SettingsSearch(QObject):
                 detail="The Universe mark when the launcher starts full screen.",
             )
         )
+        if any(len(t.get("schemes", ())) > 1 and t.get("current") for t in themes):
+            entries.append(
+                Entry(
+                    "Color mode",
+                    ["Appearance"],
+                    {"page": "themes", "id": "", "key": "color_mode", "module": ""},
+                    key="color_mode",
+                    detail="System, light or dark.",
+                    synonyms=["dark", "light", "system", "night", "scheme"],
+                )
+            )
         for theme in themes:
             entries.append(
                 Entry(

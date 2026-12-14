@@ -544,14 +544,14 @@ FocusScope {
                         z: 4
                         height: Theme.dp(64)
                         visible: inProgress
-                        color: Qt.rgba(0.176, 0.176, 0.176, 0.72)
+                        color: Theme.stageBand
 
                         Label {
                             x: Theme.dp(14)
                             y: Theme.dp(8)
                             width: parent.width - Theme.dp(28)
                             text: !g ? "" : g.busy ? g.status : "Paused"
-                            color: "#ffffff"
+                            color: Theme.onArt
                             elide: Text.ElideRight
                             font.pixelSize: Theme.dp(20)
                         }
@@ -563,13 +563,13 @@ FocusScope {
                             width: parent.width - Theme.dp(28)
                             height: Theme.dp(6)
                             radius: height / 2
-                            color: Qt.rgba(1, 1, 1, 0.35)
+                            color: Theme.stageTrack
 
                             Rectangle {
                                 width: parent.width * Math.min(1, fraction)
                                 height: parent.height
                                 radius: height / 2
-                                color: "#ffffff"
+                                color: Theme.onArt
 
                                 Behavior on width { Ease { duration: Theme.durQuick } }
                             }

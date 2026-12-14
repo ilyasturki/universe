@@ -366,7 +366,7 @@ Item {
             height: panel.keyH * 2 + panel.keyGap
             radius: Theme.dp(4)
             visible: !panel.numeric
-            color: "#e3e3e3"
+            color: Theme.keyDim
 
             Label {
                 anchors.centerIn: parent

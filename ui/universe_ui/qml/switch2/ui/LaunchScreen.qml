@@ -98,7 +98,7 @@ Item {
         id: frame
 
         anchors.fill: parent
-        color: "#000000"
+        color: Theme.stage
         opacity: 0.0
         visible: opacity > 0.001
     }

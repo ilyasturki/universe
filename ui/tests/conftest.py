@@ -36,6 +36,12 @@ def fast_clock(monkeypatch):
     monkeypatch.setattr(home, "POLL_MS", 30)
 
 
+@pytest.fixture(autouse=True)
+def no_desktop_portal(monkeypatch):
+    """The Switch 2 look's System mode asks the settings portal of the session bus: a test never reaches the desktop it runs on, whose scheme it would take."""
+    monkeypatch.setenv("DBUS_SESSION_BUS_ADDRESS", "unix:path=/nonexistent/session-bus")
+
+
 # A key posted and never delivered would make the next test's own press of that key count as the pad's.
 @pytest.fixture(autouse=True)
 def posted_keys_cleared():

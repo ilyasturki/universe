@@ -557,7 +557,7 @@ FocusScope {
         width: page.testing ? parent.width - Theme.dp(Theme.edgeMargin) * 2 : hairline.x - Theme.dp(60) - x
         height: page.testing ? parent.height - y - Theme.dp(Theme.hintBarHeight) - Theme.dp(30) : Theme.dp(560)
         radius: Theme.dp(12)
-        color: "#2d2d2d"
+        color: Theme.padPanel
 
         Behavior on x {
             Ease {}
@@ -599,7 +599,7 @@ FocusScope {
             anchors.margins: Theme.dp(24)
             width: Theme.dp(440)
             radius: Theme.dp(10)
-            color: "#242424"
+            color: Theme.padHistory
             visible: page.testing
 
             Label {
@@ -607,7 +607,7 @@ FocusScope {
                 x: Theme.dp(24)
                 y: Theme.dp(20)
                 text: "History"
-                color: "#9a9a9a"
+                color: Theme.padHistoryNote
                 font.pixelSize: Theme.dp(Theme.fontSmall)
             }
 
@@ -615,7 +615,7 @@ FocusScope {
                 anchors.centerIn: parent
                 visible: page.inputs.length === 0
                 text: page.controller.connected ? "Press anything on the pad" : "Connect a controller"
-                color: "#9a9a9a"
+                color: Theme.padHistoryNote
                 font.pixelSize: Theme.dp(Theme.fontSmall)
             }
 
@@ -633,14 +633,14 @@ FocusScope {
                     Rectangle {
                         readonly property bool newest: index === 0
                         readonly property var entry: modelData || ({})
-                        readonly property color ink: newest ? "#f2f2f2" : "#b0b0b0"
+                        readonly property color ink: newest ? Theme.padHistoryInk : Theme.padHistoryDim
                         // A gap under 30 ms is not a human's second press: the pad double-fired.
                         readonly property bool doubled: entry.dt !== null && entry.dt !== undefined && entry.dt < 30
 
                         width: parent.width
                         height: Theme.dp(50)
                         radius: Theme.dp(8)
-                        color: newest ? "#333333" : "transparent"
+                        color: newest ? Theme.padHistoryNewest : "transparent"
 
                         Base.PadGlyph {
                             id: glyph
@@ -670,7 +670,7 @@ FocusScope {
                             anchors.rightMargin: Theme.dp(12)
                             anchors.verticalCenter: parent.verticalCenter
                             text: entry.dt === null || entry.dt === undefined ? "" : "+" + entry.dt + " ms"
-                            color: parent.doubled ? Theme.barOrange : "#8a8a8a"
+                            color: parent.doubled ? Theme.barOrange : Theme.padHistoryGap
                             font.pixelSize: Theme.dp(Theme.fontSmall)
                         }
                     }

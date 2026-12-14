@@ -23,42 +23,91 @@ QtObject {
         flick.contentY = Math.max(low, Math.min(target, flick.originY + flick.contentHeight - height + flick.bottomMargin));
     }
 
-    readonly property color ground: "#ebebeb"
-    readonly property color bar: "#f2f3f1"
-    readonly property color slot: "#f2f2f2"
-    readonly property color card: "#fafafa"
-    readonly property color dialog: "#f2f2f2"
-    readonly property color focusFill: "#fcfcfc"
-    readonly property color hairline: "#b1b1b1"
-    readonly property color hairlineSoft: "#cbcbcb"
-    readonly property color scrim: Qt.rgba(0, 0, 0, 0.33)
-    readonly property color artShade: "#d8d8d8"
-    readonly property color artInk: "#4a4a4a"
-    readonly property color disc: "#ffffff"
-    readonly property color discEdge: "#dcdcdc"
-    readonly property color thumb: "#b8b8b8"
-    readonly property color scrollbar: "#c8c8c8"
-    readonly property color toggleOff: "#c4c4c4"
+    // The Switch 2's Basic Light and Basic Dark themes; the dark ground, dock and text are measured from the console's HOME screenshot.
+    readonly property bool dark: api.theme.dark
+    function pick(light, night) {
+        return t.dark ? night : light;
+    }
 
-    readonly property color text: "#111111"
-    readonly property color textSecondary: "#6d6d6d"
-    readonly property color textMuted: "#959595"
-    readonly property color textDisabled: "#b8b8b8"
-    readonly property color accent: "#1656b9"
-    readonly property color accentStrong: "#0060dc"
-    readonly property color accentInk: "#ffffff"
-    readonly property color glyphFill: "#1a1a1a"
-    readonly property color glyphInk: "#ffffff"
+    readonly property color ground: pick("#ebebeb", "#1c1c1c")
+    readonly property color bar: pick("#f2f3f1", "#2e2e2e")
+    readonly property color slot: pick("#f2f2f2", "#2e2e2e")
+    readonly property color card: pick("#fafafa", "#2e2e2e")
+    readonly property color dialog: pick("#f2f2f2", "#363636")
+    readonly property color focusFill: pick("#fcfcfc", "#3a3a3a")
+    readonly property color hairline: pick("#b1b1b1", "#4f4f4f")
+    readonly property color hairlineSoft: pick("#cbcbcb", "#3a3a3a")
+    readonly property color scrim: pick(Qt.rgba(0, 0, 0, 0.33), Qt.rgba(0, 0, 0, 0.55))
+    readonly property color artShade: pick("#d8d8d8", "#262626")
+    readonly property color artInk: pick("#4a4a4a", "#b0b0b0")
+    readonly property color disc: pick("#ffffff", "#3a3a3a")
+    readonly property color discEdge: pick("#dcdcdc", "#4a4a4a")
+    readonly property color thumb: pick("#b8b8b8", "#5a5a5a")
+    readonly property color scrollbar: pick("#c8c8c8", "#484848")
+    readonly property color toggleOff: pick("#c4c4c4", "#555555")
+    readonly property color cardAnchored: pick("#f4f4f2", "#3a3a3a")
+    readonly property color keyDim: pick("#e3e3e3", "#262626")
+    readonly property color bubble: pick("#fbfbfb", "#3a3a3a")
+    readonly property color wash: pick(Qt.rgba(0, 0, 0, 0.04), Qt.rgba(1, 1, 1, 0.05))
+    readonly property color washStrong: pick(Qt.rgba(0, 0, 0, 0.08), Qt.rgba(1, 1, 1, 0.1))
+    readonly property color layer: pick(Qt.rgba(0, 0, 0, 0.035), Qt.rgba(1, 1, 1, 0.05))
+    readonly property color heldEdge: pick("#c7d2f4", "#2a4a8c")
+    readonly property color ledOff: pick("#b2b2b2", "#5a5a5a")
+    readonly property color padInk: pick("#242424", "#e8e8e8")
+
+    readonly property color text: pick("#111111", "#ffffff")
+    readonly property color textSecondary: pick("#6d6d6d", "#a8a8a8")
+    readonly property color textMuted: pick("#959595", "#7d7d7d")
+    readonly property color textDisabled: pick("#b8b8b8", "#555555")
+    readonly property color accent: pick("#1656b9", "#1ed1f9")
+    readonly property color accentStrong: pick("#0060dc", "#0c7dff")
+    readonly property color accentInk: pick("#ffffff", "#001018")
+    readonly property color chosen: pick("#0a5fd6", "#0c7dff")
+    readonly property color glyphFill: pick("#1a1a1a", "#e6e6e6")
+    readonly property color glyphInk: pick("#ffffff", "#1c1c1c")
     readonly property color danger: "#e60012"
     readonly property color okGreen: "#3cbc3c"
+    readonly property color ledOn: "#00ae02"
 
     readonly property color barRed: "#e60012"
     readonly property color barOrange: "#e84a2e"
-    readonly property color barGreen: "#40960c"
-    readonly property color barBlue: "#2f6fd6"
+    readonly property color barGreen: pick("#40960c", "#4fb50f")
+    readonly property color barBlue: pick("#2f6fd6", "#4c8cf0")
     readonly property color barGrey: "#858689"
 
-    // The band's colours clockwise from its blue side, sampled from the Switch 2's HOME video
+    // Over art, a player or a photo, the same in both modes
+    readonly property color onArt: "#ffffff"
+    readonly property color onArtMuted: "#b0b0b0"
+    readonly property color onArtDim: "#6a6a6a"
+    readonly property color onArtGlyphInk: "#000000"
+    readonly property color stage: "#000000"
+    readonly property color stagePanel: "#101010"
+    readonly property color stageCard: "#111111"
+    readonly property color stageShot: "#1e1e1e"
+    readonly property color stageNote: "#8a8a8a"
+    readonly property color stageScrim: Qt.rgba(0, 0, 0, 0.55)
+    readonly property color stageScrimStrong: Qt.rgba(0, 0, 0, 0.7)
+    readonly property color stageClear: Qt.rgba(0, 0, 0, 0)
+    readonly property color stageTrack: Qt.rgba(1, 1, 1, 0.35)
+    readonly property color stageTrackDim: Qt.rgba(1, 1, 1, 0.2)
+    readonly property color stageStripe: Qt.rgba(1, 1, 1, 0.09)
+    readonly property color stageBand: Qt.rgba(0.176, 0.176, 0.176, 0.72)
+    readonly property color installTrack: "#948f8c"
+    readonly property color installFill: "#43a5ec"
+    // The pad's own dark panel on the Controllers page
+    readonly property color padPanel: "#2d2d2d"
+    readonly property color padHistory: "#242424"
+    readonly property color padHistoryNewest: "#333333"
+    readonly property color padHistoryInk: "#f2f2f2"
+    readonly property color padHistoryDim: "#b0b0b0"
+    readonly property color padHistoryNote: "#9a9a9a"
+    readonly property color padHistoryGap: "#8a8a8a"
+    // The text sheet is dark in both modes
+    readonly property color sheetInk: "#ffffff"
+    readonly property color sheetIdle: "#9a9a9c"
+    readonly property color sheetScrim: "#3e3e40"
+
+    // The band's colours clockwise from its blue side, sampled from the Switch 2's HOME video; the gap inside it is white in the light theme, black in the dark one.
     readonly property color ringBlue: "#037af7"
     readonly property color ringSky: "#5ea6fd"
     readonly property color ringCyan: "#b5f0fd"
@@ -66,7 +115,7 @@ QtObject {
     readonly property color ringLavender: "#bca9fa"
     readonly property color ringPink: "#fcd5eb"
     readonly property color ringDeep: "#1f90ff"
-    readonly property color ringInner: "#ffffff"
+    readonly property color ringInner: pick("#ffffff", "#000000")
 
     readonly property real radiusTile: 27
     readonly property real radiusRow: 6

@@ -203,7 +203,7 @@ FocusScope {
             Rectangle {
                 anchors.fill: parent
                 radius: Theme.software ? Theme.dp(8) : 0
-                color: "#1e1e1e"
+                color: Theme.stageShot
             }
 
             Image {
@@ -230,7 +230,7 @@ FocusScope {
                 anchors.centerIn: parent
                 visible: page.screenshots.length === 0 && String(page.fallbackArt) === ""
                 text: "No screenshots"
-                color: "#8a8a8a"
+                color: Theme.stageNote
             }
         }
 

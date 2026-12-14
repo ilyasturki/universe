@@ -8,7 +8,7 @@ Item {
     // The notch's centre, in the bubble's own x
     property real tipX: width / 2
     property real maxTextWidth: Theme.dp(760)
-    readonly property color face: "#fbfbfb"
+    readonly property color face: Theme.bubble
     readonly property real notch: Theme.dp(16)
 
     width: name.width + Theme.dp(84)
@@ -19,7 +19,7 @@ Item {
         anchors.margins: -Theme.dp(3)
         anchors.topMargin: -Theme.dp(1)
         radius: Theme.dp(19)
-        color: Qt.rgba(0, 0, 0, 0.04)
+        color: Theme.wash
     }
 
     Rectangle {
@@ -27,7 +27,7 @@ Item {
         anchors.topMargin: Theme.dp(2)
         anchors.bottomMargin: -Theme.dp(2)
         radius: Theme.dp(16)
-        color: Qt.rgba(0, 0, 0, 0.08)
+        color: Theme.washStrong
     }
 
     Rectangle {

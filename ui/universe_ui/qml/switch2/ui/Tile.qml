@@ -74,7 +74,7 @@ Item {
 
             Rectangle {
                 anchors.fill: parent
-                color: Qt.rgba(0, 0, 0, 0.7)
+                color: Theme.stageScrimStrong
             }
 
             Row {
@@ -91,7 +91,7 @@ Item {
                         width: band.stripe
                         height: stripes.height
                         rotation: 45
-                        color: Qt.rgba(1, 1, 1, 0.09)
+                        color: Theme.stageStripe
                     }
                 }
 
@@ -110,13 +110,13 @@ Item {
                 width: parent.width - 2 * x
                 height: Math.max(2, Math.round(parent.width * 6 / 384))
                 radius: height / 2
-                color: "#948f8c"
+                color: Theme.installTrack
 
                 Rectangle {
                     width: parent.width * Math.max(0, Math.min(1, tile.progress))
                     height: parent.height
                     radius: parent.radius
-                    color: "#43a5ec"
+                    color: Theme.installFill
                     visible: tile.progress >= 0
 
                     Behavior on width {

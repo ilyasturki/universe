@@ -222,7 +222,7 @@ FocusScope {
 
     Rectangle {
         anchors.fill: parent
-        color: "#000000"
+        color: Theme.stage
     }
 
     Grid {
@@ -276,7 +276,7 @@ FocusScope {
         Label {
             anchors.horizontalCenter: parent.horizontalCenter
             text: "This recording cannot be played."
-            color: "#ffffff"
+            color: Theme.onArt
         }
 
         Label {
@@ -284,7 +284,7 @@ FocusScope {
             width: page.width - Theme.dp(400)
             horizontalAlignment: Text.AlignHCenter
             text: page.row ? page.row.path : ""
-            color: "#b0b0b0"
+            color: Theme.onArtMuted
             elide: Text.ElideMiddle
             font.pixelSize: Theme.dp(Theme.fontSmall)
         }
@@ -295,7 +295,7 @@ FocusScope {
         width: Theme.dp(120)
         height: width
         radius: width / 2
-        color: Qt.rgba(0, 0, 0, 0.55)
+        color: Theme.stageScrim
         visible: !page.playing && !page.failed && !page.stopped
 
         Glyph {
@@ -304,7 +304,7 @@ FocusScope {
             width: Theme.dp(60)
             height: width
             kind: "play"
-            tint: "#ffffff"
+            tint: Theme.onArt
         }
     }
 
@@ -332,11 +332,11 @@ FocusScope {
             gradient: Gradient {
                 GradientStop {
                     position: 0.0
-                    color: Qt.rgba(0, 0, 0, 0.0)
+                    color: Theme.stageClear
                 }
                 GradientStop {
                     position: 1.0
-                    color: Qt.rgba(0, 0, 0, 0.7)
+                    color: Theme.stageScrimStrong
                 }
             }
         }
@@ -352,7 +352,7 @@ FocusScope {
             Rectangle {
                 anchors.fill: parent
                 radius: height / 2
-                color: Qt.rgba(1, 1, 1, 0.35)
+                color: Theme.stageTrack
             }
 
             Rectangle {
@@ -371,7 +371,7 @@ FocusScope {
                 width: Theme.dp(24)
                 height: width
                 radius: width / 2
-                color: "#ffffff"
+                color: Theme.onArt
                 scale: page.scrubbing ? 1.3 : 1.0
 
                 Behavior on scale {
@@ -393,9 +393,9 @@ FocusScope {
                 anchors.bottom: parent.top
                 anchors.bottomMargin: Theme.dp(26)
                 radius: Theme.dp(4)
-                color: "#101010"
+                color: Theme.stagePanel
                 border.width: Theme.dp(2)
-                border.color: "#ffffff"
+                border.color: Theme.onArt
                 opacity: page.scrubbing ? 1.0 : 0.0
                 visible: opacity > 0.01
 
@@ -420,13 +420,13 @@ FocusScope {
                     width: peekTime.implicitWidth + Theme.dp(20)
                     height: Theme.dp(34)
                     radius: Theme.dp(3)
-                    color: Qt.rgba(0, 0, 0, 0.7)
+                    color: Theme.stageScrimStrong
 
                     Label {
                         id: peekTime
                         anchors.centerIn: parent
                         text: Format.clockTime(page.shownPos / 1000)
-                        color: "#ffffff"
+                        color: Theme.onArt
                         font.pixelSize: Theme.dp(Theme.fontTiny)
                     }
                 }
@@ -437,7 +437,7 @@ FocusScope {
             anchors.right: bar.right
             y: bar.y + Theme.dp(20)
             text: Format.clockTime(page.shownPos / 1000) + "  /  " + Format.clockTime(page.duration / 1000)
-            color: "#ffffff"
+            color: Theme.onArt
             font.pixelSize: Theme.dp(Theme.fontTiny)
         }
 
@@ -446,10 +446,10 @@ FocusScope {
             anchors.right: parent.right
             y: footer.height - height + Theme.dp(4)
             hints: page.hints
-            ink: "#ffffff"
-            muted: "#6a6a6a"
-            glyphFill: "#ffffff"
-            glyphInk: "#000000"
+            ink: Theme.onArt
+            muted: Theme.onArtDim
+            glyphFill: Theme.onArt
+            glyphInk: Theme.onArtGlyphInk
         }
     }
 
@@ -458,7 +458,7 @@ FocusScope {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         height: Theme.dp(4)
-        color: Qt.rgba(1, 1, 1, 0.2)
+        color: Theme.stageTrackDim
         visible: !footer.shown && !page.stopped
 
         Rectangle {
