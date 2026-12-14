@@ -194,7 +194,10 @@ class Tree:
         if opacity < SEEN:
             return
         rect = item.mapRectToScene(QRectF(0, 0, item.width(), item.height()))
-        within = (within[0] or (item if item.objectName() in OVERLAYS or _type(item) == "ActionMenu" else None), within[1] or _type(item) == "Toast")
+        within = (
+            within[0] or (item if item.objectName() in OVERLAYS or _type(item) in ("ActionMenu", "Lightbox") else None),
+            within[1] or _type(item) == "Toast",
+        )
         kind = _kind(item)
         flick = item.inherits("QQuickFlickable")
         content = item.property("contentItem") if flick else None
@@ -506,7 +509,15 @@ def _overshoot(tree):
             continue
         p = n.parent.rect
         r = n.rect
-        if p.isEmpty() or _shadow(n) or _handle(n) or _grown(n) or _type(n.parent.item) == "Scrollbar" or (r.contains(p) and _bleeds(r, p)):
+        if (
+            not r.intersects(n.hard)
+            or p.isEmpty()
+            or _shadow(n)
+            or _handle(n)
+            or _grown(n)
+            or _type(n.parent.item) == "Scrollbar"
+            or (r.contains(p) and _bleeds(r, p))
+        ):
             continue
         if r.left() < p.left() - SLACK or r.right() > p.right() + SLACK or r.top() < p.top() - SLACK or r.bottom() > p.bottom() + SLACK:
             out.append(Finding("overshoot", [n.name, n.parent.name or _named(n.parent.item)], _tuple(r), f"drawn outside its parent {_tuple(p)}"))

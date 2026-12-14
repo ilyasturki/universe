@@ -57,6 +57,9 @@ Item {
     ActionMenu { Rectangle { x: 190; y: 15; width: 60; height: 30; color: "#303030" } }
     Text { x: 200; y: 60; font.pixelSize: 16; color: "white"; text: "Under a panel" }
     Item { objectName: "statsRecords"; Rectangle { x: 190; y: 55; width: 60; height: 30; color: "#303030" } }
+    Text { x: 200; y: 130; font.pixelSize: 16; color: "white"; text: "Under a lightbox" }
+    Lightbox { Rectangle { x: 190; y: 125; width: 150; height: 30; color: "#303030" } }
+    Item { x: 20; y: 240; width: 60; height: 20; clip: true; Rectangle { x: 80; width: 40; height: 20; color: "#3070ff" } }
     Rectangle { x: 10; y: 4; width: 380; height: 1; color: "#808080" }
     Flickable { x: 10; y: 6; width: 380; height: 8; contentHeight: 40; clip: true; Rectangle { y: 2; width: 80; height: 1; color: "#808080" } }
     Text { x: 100; y: 10; font.pixelSize: 10; text: "Past a scrolled rule" }
@@ -92,7 +95,8 @@ def scene(api, tmp_path):
     views = []
 
     def load(source):
-        (tmp_path / "ActionMenu.qml").write_text("import QtQuick\nItem {}\n")
+        for name in ("ActionMenu", "Lightbox"):
+            (tmp_path / f"{name}.qml").write_text("import QtQuick\nItem {}\n")
         path = tmp_path / f"scene{len(views)}.qml"
         path.write_text(source)
         view = QQuickView()
