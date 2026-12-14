@@ -26,6 +26,8 @@ LAYER = 0.85
 OPAQUE = 0.92
 # How long after a screen opens its arrival is judged: an animation that starts wrong shows in the first frames.
 ARRIVAL_MS = 400
+MIN_FRAMES = 10
+MAX_WAIT_MS = 3000
 # A fill fainter than this, drawn past an edge, is a shadow.
 SHADOW = 0.2
 # A fill this dense, drawn over a text, muddles it though it does not hide it.
@@ -394,11 +396,12 @@ def highlight(image, findings):
 
 def calm(window, max_ms=700, each=None):
     """Until the window stops changing, or it is clear something always moves; `each` hears every frame polled."""
-    prev, quiet = None, 0
+    prev, quiet, frames = None, 0, 0
     clock = QElapsedTimer()
     clock.start()
-    while clock.elapsed() < max_ms:
+    while clock.elapsed() < max_ms or (frames < MIN_FRAMES and clock.elapsed() < MAX_WAIT_MS):
         pump(50)
+        frames += 1
         if each and clock.elapsed() <= ARRIVAL_MS:
             each()
         cur = window.grabWindow().scaled(160, 90, Qt.AspectRatioMode.IgnoreAspectRatio)
