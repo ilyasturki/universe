@@ -14,6 +14,12 @@ Rectangle {
 
     signal picked
 
+    Accessible.role: Accessible.Button
+    Accessible.name: root.label
+    Accessible.focusable: true
+    Accessible.focused: root.focused
+    Accessible.onPressAction: root.picked()
+
     readonly property color ink: root.ghost ? Theme.text : Theme.onLight
 
     height: Theme.dp(78)

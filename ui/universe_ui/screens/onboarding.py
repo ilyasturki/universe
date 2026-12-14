@@ -384,7 +384,9 @@ class Onboarding(RowsForm):
         for store in self._signable():
             source = self._source(store["id"])
             name = store["name"]
-            entries.append((name, {**_static("logged_in", "Account", "Signed in" if (source or {}).get("logged_in") else "Signed out"), "module": store["id"]}, True))
+            entries.append(
+                (name, {**_static("logged_in", "Account", "Signed in" if (source or {}).get("logged_in") else "Signed out"), "module": store["id"]}, True)
+            )
             entries.extend((name, row, True) for row in login_rows(source, name))
         return entries
 

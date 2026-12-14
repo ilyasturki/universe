@@ -44,6 +44,13 @@ Item {
 
     opacity: entry.disabled === true && !focused ? 0.45 : 1.0
 
+    Accessible.role: entry.type === "bool" ? Accessible.CheckBox : info || entry.type === "static" ? Accessible.StaticText : Accessible.Button
+    Accessible.name: entry.label || ""
+    Accessible.description: [entry.display, entry.detail].filter(Boolean).join(". ")
+    Accessible.checked: entry.value === true
+    Accessible.focusable: !info
+    Accessible.focused: focused
+
     function esc(text) {
         return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }

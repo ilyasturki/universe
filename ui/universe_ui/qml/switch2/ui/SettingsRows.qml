@@ -306,6 +306,14 @@ FocusScope {
                 id: row
 
                 readonly property var entry: modelData
+
+                Accessible.role: entry.type === "bool" ? Accessible.CheckBox : info || entry.type === "static" ? Accessible.StaticText : Accessible.Button
+                Accessible.name: entry.label || ""
+                Accessible.description: [entry.display, entry.detail].filter(Boolean).join(". ")
+                Accessible.checked: entry.value === true
+                Accessible.focusable: !info
+                Accessible.focused: focused
+
                 readonly property bool heading: entry.heading === true
                 readonly property bool focused: rows.cursorShown && index === rows.index
                 readonly property bool disabled: entry.disabled === true

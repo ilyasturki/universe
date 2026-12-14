@@ -4,6 +4,7 @@ import threading
 import pytest
 from looks import SUBMIT, FocusTrace, Look, activate, focus_names, invoke, page_name, settle
 from PySide6.QtCore import QObject, Qt
+from PySide6.QtGui import QAccessible
 from uitest import index_of, record, until
 
 from universe_ui.fake_radios import PASSWORD
@@ -94,7 +95,9 @@ def test_only_the_stores_this_machine_holds_show(empty_api, empty):
     form.next()
     form.next()
     assert form.stepId == "stores"
-    assert {r["module"] for r in form.rows if r["key"] == "logged_in"} == {"gog", "steam"}, "Epic is off here and itch is found nowhere: both are left for Add a store"
+    assert {r["module"] for r in form.rows if r["key"] == "logged_in"} == {"gog", "steam"}, (
+        "Epic is off here and itch is found nowhere: both are left for Add a store"
+    )
     assert {(r["module"], r["key"]) for r in form.rows if r["module"] == "gog"} == {("gog", "logged_in"), ("gog", "link"), ("gog", "code")}
     kinds = {(r["module"], r["key"]): r["login"] for r in form.rows if r["key"] in ("link", "code")}
     assert kinds[("steam", "link")] == "key" and kinds[("gog", "code")] == "code", "worded from the store's own login table"
@@ -403,6 +406,45 @@ def test_the_picture_picked_sets_the_look(look, empty_api, empty):
     look.name = picked
     until(lambda: opened(look) and form.stepId == "look" and not form.loading, "the setup carries on in the look picked")
     assert empty_api.theme.takeLanding() == "", "not on Settings' Themes page"
+
+
+def accessible_nodes(iface):
+    nodes = [(iface.role(), iface.text(QAccessible.Text.Name), iface.state().invisible)]
+    for i in range(iface.childCount()):
+        if (child := iface.child(i)) is not None:
+            nodes += accessible_nodes(child)
+    return nodes
+
+
+def the_setup_as_read(window):
+    """What a screen reader finds under the setup page: the nodes of its subtree that are shown."""
+    root = QAccessible.queryAccessibleInterface(window)
+    for i in range(root.childCount()):
+        child = root.child(i)
+        if child is not None and child.text(QAccessible.Text.Name) == "First-run setup":
+            return [n for n in accessible_nodes(child) if not n[2]]
+    return []
+
+
+def test_every_setup_control_is_named_for_a_screen_reader(look, empty_api, empty):
+    QAccessible.setActive(True)
+    form = empty_api.screens.onboarding
+    until(lambda: opened(look) and not form.loading and form.stepId == "look")
+    named = {QAccessible.Role.Button, QAccessible.Role.CheckBox, QAccessible.Role.RadioButton, QAccessible.Role.Heading}
+    for step in ("look", "games"):
+        until(lambda step=step: form.stepId == step)
+        settle(look.window)
+        first = "Universe" if step == "look" else form.rows[0]["label"]
+        until(lambda first=first: first in {n[1] for n in the_setup_as_read(look.window)}, "the tree reads the step")
+        nodes = the_setup_as_read(look.window)
+        assert [n for n in nodes if n[0] in named and not n[1]] == [], "every control and the title says what it is"
+        shown = {n[1] for n in nodes}
+        if step == "look":
+            assert {"Universe", "Switch 2", "PS5"} <= shown
+        else:
+            assert {r["label"] for r in form.rows} <= shown, "a row is read by its label"
+        assert {"Continue", "Add games"} & shown and {"Back", "Skip setup", "Skip Setup"} & shown
+        look.press(Qt.Key.Key_I)
 
 
 def test_the_setup_ends_on_the_home_with_the_first_game_found(look, empty_api, empty):

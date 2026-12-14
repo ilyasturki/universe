@@ -9,6 +9,10 @@ FocusScope {
     id: page
 
     objectName: "onboardingPage"
+
+    Accessible.role: Accessible.Pane
+    Accessible.name: "First-run setup"
+    Accessible.description: page.form.loading ? "Looking at this machine" : page.form.title + ", step " + (page.form.step + 1) + " of " + page.form.steps.length
     focus: true
 
     property var args: ({})
@@ -292,6 +296,8 @@ FocusScope {
             Text {
                 width: parent.width
                 text: page.form.title
+                Accessible.role: Accessible.Heading
+                Accessible.name: text
                 color: Theme.text
                 font.family: Theme.sans
                 font.weight: Font.Bold

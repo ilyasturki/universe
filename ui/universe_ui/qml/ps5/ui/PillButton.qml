@@ -16,6 +16,12 @@ Item {
 
     signal picked
 
+    Accessible.role: Accessible.Button
+    Accessible.name: button.text
+    Accessible.focusable: true
+    Accessible.focused: button.focused
+    Accessible.onPressAction: button.picked()
+
     readonly property color ink: focused ? Theme.onLight : danger ? Theme.danger : Theme.text
 
     implicitHeight: Theme.dp(Theme.buttonHeight)

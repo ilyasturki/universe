@@ -10,6 +10,10 @@ FocusScope {
     id: page
 
     objectName: "onboardingPage"
+
+    Accessible.role: Accessible.Pane
+    Accessible.name: "First-run setup"
+    Accessible.description: page.form.loading ? "Looking at this machine" : page.form.title + ", step " + (page.form.step + 1) + " of " + page.form.steps.length
     property var shell: null
     property var args: ({})
     readonly property bool overlay: true
@@ -212,6 +216,8 @@ FocusScope {
             Label {
                 width: parent.width
                 text: page.form.title
+                Accessible.role: Accessible.Heading
+                Accessible.name: text
                 font.pixelSize: Theme.dp(Theme.fontTitle)
                 elide: Text.ElideRight
             }
@@ -323,6 +329,12 @@ FocusScope {
                     id: button
 
                     readonly property bool focused: nav.activeFocus && index === nav.index
+
+                    Accessible.role: Accessible.Button
+                    Accessible.name: modelData.label
+                    Accessible.focusable: true
+                    Accessible.focused: focused
+                    Accessible.onPressAction: index === 1 ? page.advance() : page.retreat()
 
                     x: index * width
                     width: nav.width / 2

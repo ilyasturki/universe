@@ -12,6 +12,10 @@ Item {
     height: Math.max(Theme.dp(74), head.height) + body.height + Theme.dp(8) * 2 + 2
     visible: source !== "" && login.source === source && (login.url !== "" || login.status !== "")
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Sign-in link"
+    Accessible.description: [card.login.status, card.login.url].filter(Boolean).join(". ")
+
     Rectangle {
         anchors.fill: parent
         radius: Theme.dp(24)
@@ -48,6 +52,8 @@ Item {
             width: card.qrSize
             height: width
             matrix: card.login.matrix
+            Accessible.role: Accessible.Graphic
+            Accessible.name: "QR code of the sign-in link"
             visible: card.login.url !== ""
         }
 
