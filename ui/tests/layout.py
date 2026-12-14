@@ -81,7 +81,7 @@ class Finding:
 
 
 # Kinds added after the other looks were cleared: held only to the looks whose briefs have cleared them.
-HELD_TO = {"text-cramped": {"switch2"}, "past-the-rule": {"switch2"}}
+HELD_TO = {"text-cramped": {"switch2", "ps5"}, "past-the-rule": {"switch2", "ps5"}}
 ALLOWED = tomllib.loads(Path(__file__).with_name("layout_allowlist.toml").read_text())
 
 
@@ -304,7 +304,7 @@ def _past_the_rule(tree):
     return [
         Finding("past-the-rule", [n.name], _tuple(n.ink), f"the text ends at {n.ink.right():.0f}, past the header rule's end at {edge:.0f}")
         for n in tree.texts()
-        if n.overlay is None and not n.toast and "hint" not in n.name.lower() and n.ink.right() > edge + SLACK and n.ink.left() < edge
+        if n.overlay is None and not n.toast and "hint" not in n.name.lower() and n.ink.right() > edge + SLACK and n.ink.left() < edge and not n.seen().isEmpty()
     ]
 
 

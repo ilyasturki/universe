@@ -156,3 +156,21 @@ Item {
     assert [f.kind for f in found] == ["weight"]
     assert "regular" in found[0].items[0]
     assert layout.check(view) == []
+
+
+def test_a_text_past_the_rule_that_a_clip_hides_is_not_a_finding(scene):
+    view = scene("""
+import QtQuick
+
+Item {
+    width: 400
+    height: 300
+
+    Rectangle { x: 10; y: 4; width: 300; height: 1; color: "#808080" }
+    Item {
+        x: 0; y: 40; width: 400; height: 50; clip: true
+        Text { objectName: "hidden"; x: 290; y: 120; font.pixelSize: 14; text: "Past the rule" }
+    }
+}
+""")
+    assert [f for f in layout.check(view) if f.kind == "past-the-rule"] == []
