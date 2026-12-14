@@ -2,3 +2,6 @@
 KERNEL=="uhid", TAG+="uaccess"
 KERNEL=="hidraw*", KERNELS=="*:0079:555[0-7].*", TAG+="uaccess"
 KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"
+# A Sony pad's lightbar: hid-playstation's LED files belong to root, and uaccess does not reach sysfs.
+ACTION=="add|change", SUBSYSTEM=="leds", KERNELS=="*:054C:*", KERNEL=="input*:rgb:indicator", RUN+="/bin/chmod a+w %S%p/brightness %S%p/multi_intensity"
+ACTION=="add|change", SUBSYSTEM=="leds", KERNELS=="*:054C:*", KERNEL=="input*:red|input*:green|input*:blue|input*:global", RUN+="/bin/chmod a+w %S%p/brightness"

@@ -9,7 +9,9 @@ let
   cfg = config.programs.universe;
   # uaccess only takes from a rule ahead of 73-seat-late.rules; services.udev.extraRules lands in 99-local.rules.
   rules = pkgs.writeTextDir "lib/udev/rules.d/70-universe.rules" (
-    builtins.readFile ../packaging/system/70-universe.rules
+    lib.replaceStrings [ "/bin/chmod" ] [ "${pkgs.coreutils}/bin/chmod" ] (
+      builtins.readFile ../packaging/system/70-universe.rules
+    )
   );
   # game-devices-udev-rules' files carry no number and would sort after 73-seat-late.rules: their uaccess would never apply.
   gameDevices = pkgs.runCommand "game-devices-udev-rules-uaccess" { } ''

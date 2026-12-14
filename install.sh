@@ -81,7 +81,7 @@ install_system_files() {
     if as_root sh -c 'install -Dm644 "$1" "$3" && install -Dm644 "$2" "$4" || exit 1
         udevadm control --reload 2>/dev/null
         modprobe uhid 2>/dev/null
-        udevadm trigger --action=change --subsystem-match=misc --subsystem-match=hidraw 2>/dev/null
+        udevadm trigger --action=change --subsystem-match=misc --subsystem-match=hidraw --subsystem-match=leds 2>/dev/null
         exit 0' sh "$lib/system/${rules##*/}" "$lib/system/${load##*/}" "$rules" "$load"; then
         return 0
     fi

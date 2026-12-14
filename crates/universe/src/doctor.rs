@@ -669,6 +669,9 @@ pub async fn run(config: &Config, modules: &[Module], sources: &[Source], shell:
             };
             push("pad-hidraw", "Controller extras (hidraw)", shut.is_empty(), detail, hidraw_fix(family), "controller");
         }
+        if let Some((ok, detail)) = light_check(&pads) {
+            push("pad-light", "Controller light", ok, detail, light_fix(family), "controller");
+        }
         if switch2_pro_unread(&usb_ids(sys), &pads) {
             push(
                 "switch2-pro",
@@ -741,6 +744,28 @@ fn unreadable_games() -> Vec<String> {
     out
 }
 
+/// None when no pad has a lightbar; else whether the user may write every one's LED files, and what to tell.
+fn light_check(pads: &[serde_json::Value]) -> Option<(bool, String)> {
+    let named = |p: &serde_json::Value| format!("{} ({})", p["name"].as_str().unwrap_or(""), p["id"].as_str().unwrap_or(""));
+    let bars: Vec<&serde_json::Value> = pads.iter().filter(|p| p["light"].is_object()).collect();
+    if bars.is_empty() {
+        return None;
+    }
+    let shut: Vec<String> = bars.iter().filter(|p| p["light"]["writable"] != true).map(|p| named(p)).collect();
+    Some(if shut.is_empty() {
+        (true, bars.iter().map(|p| format!("{}: writable", named(p))).collect::<Vec<_>>().join("; "))
+    } else {
+        (false, format!("not writable: {}. The colour cannot be changed", shut.join("; ")))
+    })
+}
+
+fn light_fix(family: Family) -> String {
+    match family {
+        Family::NixOs => "set programs.universe.controller.enable, which ships the udev rule that opens the light, then replug the pad".into(),
+        _ => "install Universe's 70-universe.rules into /etc/udev/rules.d (install.sh does), then replug the pad".into(),
+    }
+}
+
 fn hidraw_fix(family: Family) -> String {
     match family {
         Family::NixOs => {
@@ -783,6 +808,15 @@ fn desktop_state(desktop: Profile, configured: &str, session: bool) -> (bool, St
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_light_check_names_each_pad_whose_led_files_are_shut() {
+        let pad = |writable: serde_json::Value| serde_json::json!({"name": "DualSense", "id": "event7", "light": {"writable": writable}});
+        assert_eq!(light_check(&[serde_json::json!({"name": "Xbox", "id": "event3", "light": null})]), None, "no lightbar, no check");
+        assert_eq!(light_check(&[pad(true.into())]).map(|c| c.0), Some(true));
+        let (ok, detail) = light_check(&[pad(true.into()), pad(false.into())]).unwrap();
+        assert!(!ok && detail.contains("event7"), "{detail}");
+    }
     use std::os::unix::fs::PermissionsExt;
 
     fn module_with_check(dir: &std::path::Path, script: &str) -> Module {
