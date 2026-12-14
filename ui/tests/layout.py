@@ -246,7 +246,7 @@ def _text_boxes(tree):
     out = []
     for n in tree.texts():
         item = n.item
-        _, _, elide, wrap, cw, ch, need = _facts(item)
+        _, _, elide, wrap, cw, _, need = _facts(item)
         w, h = item.width(), item.height()
         if elide == ELIDE_NONE and wrap == 0 and cw > w + SLACK and w > 0:
             out.append(Finding("text-overflow", [n.name], _tuple(n.ink), f"content {cw:.0f} px wide in a box {w:.0f} px wide"))
