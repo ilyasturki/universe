@@ -3,15 +3,17 @@ import os
 from PySide6.QtCore import Signal, Slot
 
 from ..qt import Property
-from .settings import RowsForm, _add, _plural, _row, login_rows
+from .settings import RowsForm, _add, _plural, _row, login_words
 
 MEMORY_KEY = "onboarded"
 LOOKS = ("reprise", "switch2", "ps5")
 READ_ONLY_HOME_MANAGER = "Settings are managed by home-manager on this machine: change them in programs.universe.settings."
 READ_ONLY = "config.toml is read-only on this machine: make it writable to change settings here."
-NEEDED = "Runners your games need"
-NOT_YET = "not importable yet"
+NEEDED = "Needed to play some of these games"
+NOT_YET = "Not supported yet"
 IMPORTERS = ("lutris", "roms")
+# Their games come in from the files on this machine, signed in or not.
+SIGNLESS = ("steam",)
 RUNNING = ("queued", "importing")
 
 TITLES = {
@@ -25,9 +27,9 @@ TITLES = {
 }
 SUBTITLES = {
     "look": "You can change it later in Settings.",
-    "network": "Pick your Wi-Fi network, or plug in a cable. Your stores and the games' art need it.",
+    "network": "Pick a Wi-Fi network, or plug in a cable.",
     "games": "Found on this machine. Adding them moves nothing.",
-    "stores": "Sign in to see and install the games you own.",
+    "stores": "Optional: you can also sign in later, in Settings.",
     "folders": "New installs go here. Games already installed stay where they are.",
     "empty": "No games in the usual places. Add some yourself.",
     "adding": "They keep arriving on Home if you leave now.",
@@ -86,12 +88,12 @@ def _importable(launcher):
 def _unusable(source, via):
     """`(reason, why)` a launcher's games cannot go to the source that adopts them; empty when they can."""
     if source is None:
-        return "no_source", f"no {via} source"
+        return "no_source", "Not available on this machine"
     if source.get("available", True):
         return "", ""
     if source.get("incompatible"):
         return "incompatible", str(source["incompatible"])
-    return "missing", "needs " + ", ".join(source.get("missing") or ["its programs"])
+    return "missing", "Needs " + ", ".join(source.get("missing") or ["its programs"])
 
 
 def _shown(entries):
@@ -161,6 +163,7 @@ class Onboarding(RowsForm):
         self._home_manager = False
         self._scans = {}
         login.finished.connect(self._on_login)
+        login.changed.connect(lambda: self._refresh() if self._step_id() == "stores" else None)
         client.jobFinished.connect(self._on_job_finished)
         components.listingChanged.connect(lambda: self._refresh() if self._step_id() in ("games", "adding") else None)
         wifi.changed.connect(lambda: self._refresh() if self._step_id() == "network" else None)
@@ -282,7 +285,11 @@ class Onboarding(RowsForm):
     def _signable(self):
         """The stores found here that still ask for a sign-in."""
         known = {s["id"]: s for s in self._sources}
-        return [store for store in self._stores if not store["signed_in"] and store["id"] in known and known[store["id"]].get("enabled", True)]
+        return [
+            store
+            for store in self._stores
+            if not store["signed_in"] and store["id"] in known and (known[store["id"]].get("enabled", True) or store["launcher"] and store["id"] not in SIGNLESS)
+        ]
 
     def _plan(self, offline):
         steps = [] if self._client.onboarded() else ["look"]
@@ -375,30 +382,51 @@ class Onboarding(RowsForm):
     def _pick_detail(self, launcher):
         games = _plural(launcher["games"], "game") if launcher["games"] else "Signed in"
         source = self._source(launcher["via"])
-        if source is not None and launcher["via"] != "steam" and not source.get("logged_in"):
+        if source is not None and launcher["via"] not in SIGNLESS and not source.get("logged_in"):
             return f"{games}. They come in once you sign in to {source.get('name') or launcher['via']}."
         return f"{games}. {launcher['where']}"
 
     def _store_entries(self):
+        """One row a store, which leads through the sign-in: the link first, then the code it gives."""
         entries = []
         for store in self._signable():
             source = self._source(store["id"])
             name = store["name"]
-            entries.append(
-                (name, {**_static("logged_in", "Account", "Signed in" if (source or {}).get("logged_in") else "Signed out"), "module": store["id"]}, True)
-            )
-            entries.extend((name, row, True) for row in login_rows(source, name))
+            words = login_words(source)
+            started = self._login.source == store["id"] and bool(self._login.url)
+            if started:
+                key, label, action = "code", words["enter"], "Enter"
+                detail = "Open the link or scan the code, sign in there, then type what it shows." if words["kind"] == "code" else "Open the link, copy your key, then type it here."
+            else:
+                key, label, action = "link", (f"Sign in to {name}" if words["kind"] == "code" else f"Add your {name} API key"), words["go"]
+                detail = "Gives you a link, then a code to type here."
+            row = {**_row(name, key, label, "action", "", module=store["id"], detail=detail), "action": action, "display": "", "login": words["kind"], "prompt": words["prompt"]}
+            entries.append((name, row, True))
+        for ident in self._signed_in:
+            source = self._source(ident)
+            if source is not None:
+                name = source.get("name") or ident
+                entries.append((name, {**_static("signed_in", name, "Signed in"), "module": ident}, True))
         return entries
+
+    @Slot(str)
+    def signIn(self, ident):
+        """A store's sign-in starts: one that is off comes on first, as the games it holds would."""
+        source = self._source(ident)
+        if source is not None and not source.get("enabled", True) and self._writable:
+            self._client.enableSource(ident, True)
+            self._reread()
+        self._login.begin(ident)
 
     def _folder_entries(self):
         root = self._games_root()
         entries = []
         on_disk = next((d for d in self._disks if root == d["dir"] or root.startswith(d["dir"].rstrip("/") + "/")), None)
-        label = (root if on_disk is None else self._first_root).replace(os.path.expanduser("~"), "~", 1) or "Default folder"
+        folder = (root if on_disk is None else self._first_root).replace(os.path.expanduser("~"), "~", 1)
         if on_disk is None:
-            entries.append(("", {**_static("install_dir", label, "In use", "Where games install now"), "dir": root}, False))
+            entries.append(("", {**_static("install_dir", "Default folder", "In use", folder), "dir": root}, False))
         else:
-            row = _row("", "install_dir", label, "action", "", detail="Where games install now")
+            row = _row("", "install_dir", "Default folder", "action", "", detail=folder)
             entries.append(("", {**row, "via": "folder", "dir": self._first_root, "display": "Use", "action": "Use", "verb": True}, False))
         for disk in self._disks:
             target = os.path.join(disk["dir"], "Games")
@@ -466,7 +494,7 @@ class Onboarding(RowsForm):
         waiting = [(self._source(launcher["via"]) or {}).get("name", launcher["via"]) for launcher in self._launchers if launcher["state"] == "waiting"]
         parts = [f"{_plural(added, 'game')} added." if added else "No games came in."]
         if waiting:
-            parts.append(f"Sign in to {', '.join(waiting)} to bring in the rest.")
+            parts.append(f"Sign in from Add a store, on Home, to bring in {', '.join(waiting)}.")
         self.message.emit(" ".join(parts))
 
     @Slot()
@@ -719,6 +747,8 @@ class Onboarding(RowsForm):
     idle = Property(bool, _idle, notify=idleChanged)
     added = Property(bool, _added, notify=headChanged)
     finishing = Property(bool, lambda self: self._finishing, notify=stepChanged)
+    # The step's answers are already ticked as they should be: the keyboard's Enter, on the focused Continue, takes them.
+    defaultsFit = Property(bool, lambda self: not self._loading and self._step_id() in ("games",), notify=stepChanged)
     nextLabel = Property(str, _next_label, notify=headChanged)
     last = Property(bool, _last, notify=stepChanged)
     looks = Property(list, lambda self: list(LOOKS), constant=True)

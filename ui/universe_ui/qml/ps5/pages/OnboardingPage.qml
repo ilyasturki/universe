@@ -3,6 +3,7 @@ import "../core"
 import "../sound"
 import "../ui"
 import "../../ui" as Base
+import "../../ui/Hints.js" as Hints
 import "Forms.js" as Forms
 import "Radio.js" as Radio
 
@@ -34,18 +35,7 @@ FocusScope {
     readonly property var hints: {
         var row = rows.currentRow;
         var label = nav.activeFocus ? (nav.index === 1 ? nextLabel : backLabel) : picking ? "Use this look" : form.loading ? "" : !row || row.heading || row.type === "info" || row.type === "static" ? "OK" : row.type === "bool" ? "Toggle" : row.type === "action" ? row.action || "Select" : "Change";
-        return [
-            {
-                glyph: "B",
-                label: backLabel
-            },
-            nextLabel !== "" && {
-                glyph: "X",
-                label: nextLabel
-            }, label !== "" && {
-                glyph: "A",
-                label: label
-            }].filter(Boolean);
+        return Hints.setup(api.keys.mode === "pad", nav.activeFocus, nav.index === 1, label, backLabel, nextLabel, "BXA");
     }
 
     Component.onCompleted: form.load()
@@ -69,7 +59,7 @@ FocusScope {
         } else if (row.key === "link") {
             Sound.play("ok");
             page.source = row.module;
-            login.begin(row.module);
+            form.signIn(row.module);
         } else if (row.key === "code") {
             page.source = row.module;
             shell.prompt({
@@ -132,7 +122,7 @@ FocusScope {
     function settle() {
         rows.reset();
         nav.index = 1;
-        var target = picking ? looks : form.idle ? nav : rows;
+        var target = picking ? looks : form.idle || form.defaultsFit ? nav : rows;
         // The shell gives the page its focus back once the question over it closes.
         shell.modal ? target.focus = true : target.forceActiveFocus();
     }
@@ -294,8 +284,10 @@ FocusScope {
             accent: Theme.accent
             fontFamily: Theme.lightFamily
             onPicked: function (look) {
-                if (look === api.theme.current)
+                if (look === api.theme.current) {
+                    page.advance();
                     return;
+                }
                 Sound.play("ok");
                 page.form.pickLook(look);
                 api.theme.pick(look);

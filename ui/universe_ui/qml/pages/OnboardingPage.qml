@@ -2,6 +2,7 @@ import QtQuick
 import "../core"
 import "../sound"
 import "../ui"
+import "../ui/Hints.js" as Hints
 import "../ui/Wifi.js" as Wifi
 
 // First-run setup as a dialog over the launcher: one card list per step (found, stores, preferences, done) over a Back / Continue button pair.
@@ -31,19 +32,11 @@ FocusScope {
     readonly property string nextLabel: form.nextLabel
     readonly property bool picking: form.stepId === "look"
     readonly property string acceptLabel: nav.activeFocus ? (nav.index === 1 ? nextLabel : backLabel) : picking ? "Use this look" : form.loading ? "" : selectLabel(cards.currentRow)
-    readonly property var hints: prompts.open ? prompts.hints : editor.open ? editor.hints : confirm.open ? confirm.hints : [acceptLabel !== "" && {
-            glyph: "A",
-            label: acceptLabel,
-            dim: !nav.activeFocus && !cards.currentRow
-        },
-        {
-            glyph: "B",
-            label: backLabel
-        },
-        nextLabel !== "" && {
-            glyph: "X",
-            label: nextLabel
-        }].filter(Boolean)
+    readonly property var hints: prompts.open ? prompts.hints : editor.open ? editor.hints : confirm.open ? confirm.hints : Hints.setup(api.keys.mode === "pad", nav.activeFocus, nav.index === 1, acceptLabel, backLabel, nextLabel).map(function (h) {
+        return h.glyph === "A" && !nav.activeFocus && !cards.currentRow && !picking ? Object.assign(h, {
+            dim: true
+        }) : h;
+    })
 
     Component.onCompleted: form.load()
 
@@ -61,7 +54,7 @@ FocusScope {
         } else if (row.key === "link") {
             Sound.enter();
             page.source = row.module;
-            login.begin(row.module);
+            form.signIn(row.module);
         } else if (row.key === "code") {
             Sound.panel();
             page.source = row.module;
@@ -194,7 +187,7 @@ FocusScope {
         cards.reset();
         nav.index = 1;
         // Not forced: the machine may be read before the page has loaded, and the keys wait in the shell's hold until it is wired.
-        (picking ? looks : form.idle ? nav : cards).focus = true;
+        (picking ? looks : form.idle || form.defaultsFit ? nav : cards).focus = true;
     }
 
     Keys.onPressed: function (event) {
@@ -363,8 +356,10 @@ FocusScope {
             accent: Theme.accent
             fontFamily: Theme.sans
             onPicked: function (look) {
-                if (look === api.theme.current)
+                if (look === api.theme.current) {
+                    page.advance();
                     return;
+                }
                 Sound.enter();
                 page.form.pickLook(look);
                 api.theme.pick(look);
@@ -414,7 +409,8 @@ FocusScope {
                 }
 
                 PillButton {
-                    glyph: "X"
+                    glyph: api.keys.mode === "pad" ? "X" : nav.activeFocus && nav.index === 1 ? "A" : ""
+                    icon: ""
                     label: page.nextLabel
                     visible: page.nextLabel !== ""
                     enabled: !page.form.loading

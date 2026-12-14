@@ -75,7 +75,9 @@ DISK = {"kind": "sd", "label": "SD", "dir": "/run/media/player/SD", "free": 400 
 
 def test_the_steps_are_the_ones_this_machine_needs(empty_api, empty):
     form = loaded(empty_api.screens.onboarding)
-    assert steps_of(form) == ["look", "games"], "every store signed in: only the games found"
+    assert steps_of(form) == ["look", "games", "stores"], "Epic is found through Heroic and off: the setup offers it, since it promises its games"
+    empty.core._source("epic")["logged_in"] = True
+    assert steps_of(loaded(form)) == ["look", "games"], "every store found is signed in: only the games found"
     signed_out(empty)
     assert steps_of(loaded(form)) == ["look", "games", "stores"]
     empty.core._data["disks"] = [DISK]
@@ -95,18 +97,16 @@ def test_only_the_stores_this_machine_holds_show(empty_api, empty):
     form.next()
     form.next()
     assert form.stepId == "stores"
-    assert {r["module"] for r in form.rows if r["key"] == "logged_in"} == {"gog", "steam"}, (
-        "Epic is off here and itch is found nowhere: both are left for Add a store"
-    )
-    assert {(r["module"], r["key"]) for r in form.rows if r["module"] == "gog"} == {("gog", "logged_in"), ("gog", "link"), ("gog", "code")}
-    kinds = {(r["module"], r["key"]): r["login"] for r in form.rows if r["key"] in ("link", "code")}
-    assert kinds[("steam", "link")] == "key" and kinds[("gog", "code")] == "code", "worded from the store's own login table"
+    assert {r["module"] for r in form.rows} == {"gog", "epic", "steam"}, "itch is found nowhere: it is left for Add a store"
+    assert {(r["module"], r["key"]) for r in form.rows} == {("gog", "link"), ("epic", "link"), ("steam", "link")}, "one row a store"
+    assert {r["module"]: r["login"] for r in form.rows} == {"gog": "code", "epic": "code", "steam": "key"}, "worded from the store's own login table"
+    form.signIn("steam")
     login = empty_api.screens.login
-    login.begin("steam")
     assert login.status == empty.core._source("steam")["login"]["hint"]
 
 
 def test_the_games_found_are_ticked_and_come_in_on_the_last_step(empty_api, empty):
+    empty.core._source("epic")["logged_in"] = True
     form = loaded(empty_api.screens.onboarding)
     form.next()
     assert form.stepId == "games" and form.nextLabel == "Add games"
@@ -133,7 +133,7 @@ def test_what_waits_for_a_sign_in_is_said_when_the_setup_closes(empty_api, empty
     form.next()
     form.next()
     until(lambda: finished)
-    assert "Sign in to" in messages[-1][0], "Epic's games come in once signed in, and the setup says so"
+    assert "Add a store" in messages[-1][0], "what waits for a sign-in is told with the route Home has"
 
 
 def test_nothing_found_offers_three_choices(empty_api, empty):
@@ -173,7 +173,8 @@ def test_folders_are_asked_only_with_a_second_disk(empty_api, empty):
     assert form.runImport(1) is True
     assert empty.core.settings()["paths"]["games_root"] == "/run/media/player/SD/Games"
     assert [r["type"] for r in form.rows] == ["action", "static"], "the one picked is the one in use"
-    assert form.rows[0]["label"].startswith("/mnt/games"), "the way back is the folder it was"
+    assert form.rows[0]["detail"].startswith("/mnt/games"), "the way back is the folder it was, shown as its path under a name"
+    assert form.rows[0]["label"] == "Default folder"
 
 
 def test_an_import_still_running_leaves_the_rest_of_the_setup_usable(empty_api, empty):
@@ -450,9 +451,12 @@ def test_every_setup_control_is_named_for_a_screen_reader(look, empty_api, empty
 def test_the_setup_ends_on_the_home_with_the_first_game_found(look, empty_api, empty):
     form = empty_api.screens.onboarding
     until(lambda: opened(look) and not form.loading and form.stepId == "look")
+    empty.core._source("epic")["logged_in"] = True
+    form.load()
+    until(lambda: not form.loading and steps_of(form) == ["look", "games"])
     look.press(Qt.Key.Key_I)
-    until(lambda: form.stepId == "games" and focused(look, "setupRows"))
-    look.press(Qt.Key.Key_I)
+    until(lambda: form.stepId == "games" and focused(look, "setupNav"), "the games are ticked: Enter, on Continue, takes them")
+    look.press(Qt.Key.Key_Return)
     until(lambda: not opened(look) and empty.onboarded() is True, "Add games ends the setup")
     page = look.home()
     until(

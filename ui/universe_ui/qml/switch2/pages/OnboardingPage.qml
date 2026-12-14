@@ -60,7 +60,7 @@ FocusScope {
         } else if (row.key === "link") {
             Sound.play("ok");
             page.source = row.module;
-            login.begin(row.module);
+            form.signIn(row.module);
         } else if (row.key === "code") {
             page.source = row.module;
             shell.prompt({
@@ -121,7 +121,7 @@ FocusScope {
     function settle() {
         rows.reset();
         nav.index = 1;
-        var target = picking ? looks : form.idle ? nav : rows;
+        var target = picking ? looks : form.idle || form.defaultsFit ? nav : rows;
         // The shell gives the page its focus back once the question over it closes.
         shell.modal ? target.focus = true : target.forceActiveFocus();
     }
@@ -274,8 +274,10 @@ FocusScope {
             accent: Theme.accent
             fontFamily: Theme.sans
             onPicked: function (look) {
-                if (look === api.theme.current)
+                if (look === api.theme.current) {
+                    page.advance();
                     return;
+                }
                 Sound.play("ok");
                 page.form.pickLook(look);
                 api.theme.pick(look);
@@ -320,7 +322,7 @@ FocusScope {
                         label: page.backLabel
                     },
                     {
-                        glyph: "X",
+                        glyph: api.keys.mode === "pad" ? "X" : nav.activeFocus && nav.index === 1 ? "A" : "",
                         label: page.nextLabel
                     }
                 ]
@@ -362,6 +364,7 @@ FocusScope {
 
                         HintGlyph {
                             anchors.verticalCenter: parent.verticalCenter
+                            visible: modelData.glyph !== ""
                             glyph: modelData.glyph
                             unit: Theme.dp(36)
                         }
