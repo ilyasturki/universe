@@ -2785,36 +2785,76 @@ impl Core {
     }
 
     /// `{source, fetched_at, total, unlocked, items}` from the game's cache; through its source's `achievements`
-    /// verb when `refresh`, or when there is no cache yet.
+    /// verb, else an enabled module's `achievements` hook, when `refresh` or when there is no cache yet.
     pub async fn achievements(&self, id: &str, refresh: bool) -> Result<serde_json::Value> {
-        use crate::achievements::{self as ach, Achievement, Cache};
+        use crate::achievements::{self as ach, Cache};
         let r = self.get(id).await?;
         let path = ach::path(&r.game);
         let cached = ach::read(&path);
         if let (Some(c), false) = (&cached, refresh) {
             return Ok(c.to_json());
         }
-        let capable = self.sources.read().await.iter().any(|s| s.id() == r.game.source.kind && s.can("achievements"));
-        if !capable || r.game.source.id.is_empty() {
+        let Some((provider, items)) = self.fetch_achievements(&r).await? else {
             return match cached {
                 Some(c) if !refresh => Ok(c.to_json()),
-                _ => Err(Error::Unavailable(format!("{}: no source lists its achievements", r.game.title))),
+                _ => Err(Error::Unavailable(format!("{}: no source or module lists its achievements", r.game.title))),
             };
-        }
-        let m = self.source(&r.game.source.kind).await?;
-        let events = self.run_verb(&m, "achievements", std::slice::from_ref(&r.game.source.id), None).await?;
-        let items = events
-            .into_iter()
-            .filter_map(|e| if let SourceEvent::Achievement(a) = e { serde_json::from_value::<Achievement>(serde_json::Value::Object(a)).ok() } else { None })
-            .filter(|a| !a.key.is_empty())
-            .map(|a| Achievement { unlocked_at: ach::normalized_time(&a.unlocked_at), ..a })
-            .collect();
-        let fresh = Cache { source: m.id().into(), fetched_at: chrono::Local::now().to_rfc3339(), items, ..Default::default() };
+        };
+        let fresh = Cache { source: provider, fetched_at: chrono::Local::now().to_rfc3339(), items, ..Default::default() };
         // Read again: an unlock a hook filed while the store answered must not be lost.
         let cache = ach::read(&path).map(|c| c.refreshed(fresh.clone())).unwrap_or(fresh);
         ach::write(&path, &cache)?;
         self.reload_game(&r.game.id).await?;
         Ok(cache.to_json())
+    }
+
+    /// The game's list from its source's `achievements` verb, else from an enabled module's `achievements` hook (one line of
+    /// the Achievement JSON each, as the verb prints them); the provider's id with it, `None` when neither can.
+    async fn fetch_achievements(&self, r: &Resolved) -> Result<Option<(String, Vec<crate::achievements::Achievement>)>> {
+        use crate::achievements::{self as ach, Achievement};
+        let from_event = |a: serde_json::Map<String, serde_json::Value>| serde_json::from_value::<Achievement>(serde_json::Value::Object(a)).ok();
+        let mut events = Vec::new();
+        let provider;
+        let capable = self.sources.read().await.iter().any(|s| s.id() == r.game.source.kind && s.can("achievements"));
+        if capable && !r.game.source.id.is_empty() {
+            let m = self.source(&r.game.source.kind).await?;
+            provider = m.id().to_string();
+            for e in self.run_verb(&m, "achievements", std::slice::from_ref(&r.game.source.id), None).await? {
+                if let SourceEvent::Achievement(a) = e {
+                    events.extend(from_event(a));
+                }
+            }
+        } else {
+            let cfg = self.config.read().await.clone();
+            let Some(m) = self.modules_with_hook(&cfg, Some(&r.game), "achievements").await.into_iter().next() else { return Ok(None) };
+            provider = m.id().to_string();
+            let h = Hooker::Module(m);
+            let env = self.module_env(&h, Some(&r.game), &cfg, &self.hook_env_base(r));
+            let out = modules::run_lines(&h, "achievements", &env, |_| {}).await?;
+            if out.status != 0 {
+                return Err(Error::Io(format!("{provider}: {}", out.stderr.trim().lines().last().unwrap_or("the achievements hook failed"))));
+            }
+            for line in out.stdout.lines() {
+                if let Ok(serde_json::Value::Object(a)) = serde_json::from_str(line) {
+                    if a.get("event").and_then(|e| e.as_str()).is_none_or(|e| e == "achievement") {
+                        events.extend(from_event(a));
+                    }
+                }
+            }
+        }
+        let items = events.into_iter().filter(|a| !a.key.is_empty()).map(|a| Achievement { unlocked_at: ach::normalized_time(&a.unlocked_at), ..a }).collect();
+        Ok(Some((provider, items)))
+    }
+
+    /// After a session: the cache of a game a module lists the achievements of, from what the session earned.
+    pub(crate) async fn refresh_provided_achievements(&self, r: &Resolved) {
+        let cfg = self.config.read().await.clone();
+        let sourced = self.sources.read().await.iter().any(|s| s.id() == r.game.source.kind && s.can("achievements")) && !r.game.source.id.is_empty();
+        if !sourced && !self.modules_with_hook(&cfg, Some(&r.game), "achievements").await.is_empty() {
+            if let Err(e) = self.achievements(&r.game.id, true).await {
+                tracing::warn!("{}: achievements: {e}", r.game.id);
+            }
+        }
     }
 
     /// An unlock a session saw, filed ahead of the store's own list; false when the cache had it already.
@@ -3895,6 +3935,59 @@ cloud-saves) [ "$2" = 1 ] || exit 3
         assert_eq!(core.achievements("old", false).await.unwrap()["unlocked"], 1, "a cache stands on its own");
         assert!(matches!(core.achievements("old", true).await, Err(Error::Unavailable(_))), "a refresh has nowhere to go");
         assert!(matches!(core.achievements_replay("old", None).await, Err(Error::Invalid(_))), "no game running, no one to show it");
+    }
+
+    /// `journal_sandbox`'s game, with a `trophies` module whose `achievements` hook runs `body`.
+    fn provider_sandbox(body: &str) -> crate::paths::TestEnv {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = journal_sandbox("stub");
+        std::fs::write(dir.path().join("config/config.toml"), "[modules]\nenabled = [\"trophies\"]\n[sources]\nenabled = []\n").unwrap();
+        let m = dir.path().join("modules/trophies");
+        std::fs::create_dir_all(m.join("bin")).unwrap();
+        std::fs::write(m.join("module.toml"), "api = 2\nid = \"trophies\"\nname = \"Trophies\"\n[hooks]\nachievements = \"bin/list\"\n").unwrap();
+        std::fs::write(m.join("bin/list"), format!("#!/bin/sh\n{body}\n")).unwrap();
+        std::fs::set_permissions(m.join("bin/list"), std::fs::Permissions::from_mode(0o755)).unwrap();
+        dir
+    }
+
+    #[tokio::test]
+    async fn a_module_lists_the_achievements_of_a_game_no_store_has_with_their_grades() {
+        let _dir = provider_sandbox(
+            r#"echo "{\"key\":\"1\",\"name\":\"$GAME_TITLE\",\"grade\":\"Platinum\",\"unlocked_at\":\"2026-10-01T12:00:00+0000\"}"
+echo '{"event":"achievement","key":"2","name":"Two","grade":"bronze"}'
+echo '{"event":"achievement","key":"3","name":"Three","grade":"diamond"}'
+echo '{"event":"achievement","name":"no key"}'
+echo 'not json'"#,
+        );
+        let core = open().await;
+        let list = core.achievements("sample", false).await.unwrap();
+        assert_eq!((list["source"].as_str(), list["total"].as_u64(), list["unlocked"].as_u64()), (Some("trophies"), Some(3), Some(1)));
+        let grades: Vec<_> = list["items"].as_array().unwrap().iter().map(|a| a["grade"].as_str().map(String::from)).collect();
+        assert_eq!(grades, [Some("platinum".into()), Some("bronze".into()), None], "a grade is one of four, any case; another reads as none");
+        assert_eq!(list["items"][0]["name"], "Sample", "the hook runs as a game's hook does");
+        assert_eq!(list["items"][0]["unlocked_at"], "2026-10-01T12:00:00+00:00");
+        assert_eq!(core.get("sample").await.unwrap().to_json()["achievements"], serde_json::json!({"total": 3, "unlocked": 1}));
+    }
+
+    #[tokio::test]
+    async fn a_session_ends_with_the_providers_list_filed_and_a_failing_provider_keeps_the_old_one() {
+        let dir = provider_sandbox(r#"echo '{"key":"1","name":"One","unlocked_at":"2026-10-01T12:00:00+00:00"}'"#);
+        let core = open().await;
+        let r = core.get("sample").await.unwrap();
+        core.refresh_provided_achievements(&r).await;
+        assert_eq!(core.get("sample").await.unwrap().to_json()["achievements"], serde_json::json!({"total": 1, "unlocked": 1}), "filed without being asked");
+
+        std::fs::write(dir.path().join("modules/trophies/bin/list"), "#!/bin/sh\necho 'no profile' >&2\nexit 1\n").unwrap();
+        let err = core.achievements("sample", true).await.unwrap_err().to_string();
+        assert!(err.contains("trophies: no profile"), "{err}");
+        assert_eq!(core.achievements("sample", false).await.unwrap()["total"], 1, "the cache stands");
+    }
+
+    #[tokio::test]
+    async fn a_game_the_module_does_not_serve_still_has_no_provider() {
+        let dir = provider_sandbox("echo '{\"key\":\"1\"}'");
+        std::fs::write(dir.path().join("modules/trophies/module.toml"), "api = 2\nid = \"trophies\"\n[applies]\nrunner_kinds = [\"emulator\"]\n[hooks]\nachievements = \"bin/list\"\n").unwrap();
+        assert!(matches!(open().await.achievements("sample", false).await, Err(Error::Unavailable(_))));
     }
 
     #[tokio::test]

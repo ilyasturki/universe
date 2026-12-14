@@ -1164,6 +1164,7 @@ impl Core {
                 tracing::warn!("post-process {}: {e}", m.id());
             }
         }
+        self.refresh_provided_achievements(&r).await;
     }
 
     pub async fn stop(&self, session_id: &str) -> Result<()> {

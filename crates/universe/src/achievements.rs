@@ -35,6 +35,23 @@ pub struct Achievement {
     pub icon_locked: String,
     /// Percent of the store's players who have it.
     pub rarity: Option<f64>,
+    /// The console's trophy grade; absent for a store's achievements. A name outside the four reads as none.
+    #[serde(deserialize_with = "lenient_grade")]
+    pub grade: Option<Grade>,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Grade {
+    Bronze,
+    Silver,
+    Gold,
+    Platinum,
+}
+
+fn lenient_grade<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Grade>, D::Error> {
+    let v = Option::<String>::deserialize(d)?;
+    Ok(v.and_then(|s| serde_json::from_value(serde_json::Value::String(s.trim().to_lowercase())).ok()))
 }
 
 #[derive(Debug, Clone, Copy, Default, Serialize, PartialEq)]
