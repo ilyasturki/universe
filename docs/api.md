@@ -948,13 +948,23 @@ object (with `"event": "achievement"`, or none) is one `Achievement` (see above)
 that is not JSON, is dropped. The whole list is printed each time, locked ones included, with `unlocked_at`
 on the earned ones; a list is a replacement, and a refresh keeps an unlock the provider has not heard of
 yet. A non-zero exit fails the refresh with the last line of stderr and leaves the cache as it was. The
-module's `[applies]` and its game-scope `enabled` setting choose the games it serves; the first enabled
+module's `[applies]` (`runner_kinds`, `runners`) and its game-scope `enabled` setting choose the games it serves; the first enabled
 module that declares the hook for the game answers. The cache's `source` is the module's id.
 
 The core runs the hook when `achievements` asks for a refresh (or the game has no cache yet) and after
 every session, once the `post-process` hooks have run: a provider needs nothing to call back. A game that has a
 source declaring the `achievements` capability keeps using the source's verb. `grade` is optional
 everywhere: a provider for a console sets it, one for a store leaves it out.
+
+The **rpcs3-trophies** module serves the games run by `rpcs3`. It takes the game's NPCOMMIDs from the
+folders under the `TROPDIR` beside its `EBOOT.BIN` (up to five folders up), and reads RPCS3's own copy,
+`dev_hdd0/home/<user>/trophy/<NPCOMMID>/`, of the active user (`GuiConfigs/persistent_settings.dat`, `[Users]
+active_user`; `00000001` when unset), else of the first other user that has it: `TROPCONF.SFM` for the names, details,
+hidden flags and grades, `TROPUSR.DAT` for the unlock state and the tick of each unlock (microseconds from year 1, the
+PS3's RTC), `TROPnnn.PNG` for the art, copied into the module's data folder and named by `file://`. RPCS3's folder is
+the portable one beside the runner's program, else `$XDG_CONFIG_HOME/rpcs3`, else the Flatpak's
+(`~/.var/app/net.rpcs3.RPCS3/config/rpcs3`). A game RPCS3 has not yet set up (no trophy folder) lists nothing; RPCS3
+installs it when the game first asks. RPCN's online sync is not read: the local files are the truth.
 
 The **gog** source fills it. Its `achievements <gog id>` verb asks GOG's gameplay API with a token
 for the game's own Galaxy client (its id and secret are read once from the build manifest and kept
@@ -2239,6 +2249,7 @@ memory_high  = "4G"               # default 2G
 
 [applies]                         # optional: the games the module serves (its hooks, its game-scope settings)
 runner_kinds = ["emulator"]       # emulator, proton, wine, linux; absent or empty: every game
+runners      = ["rpcs3"]          # canonical runner ids (see Runners); absent or empty: every runner. Both lists must take the game
 
 [[settings]]
 key = "enabled"                   # reserved: always present, game scope

@@ -1,0 +1,19 @@
+api = 2
+id = "rpcs3-trophies"
+name = "PS3 trophies"
+version = "0.0.19"
+description = "Lists the trophies RPCS3 keeps for a PS3 game, with their grades and the time each was earned, read from RPCS3's own files."
+
+[applies]
+runners = ["rpcs3"]
+
+[hooks]
+achievements = "bin/list"
+timeout_s    = 20
+
+[[settings]]
+key = "enabled"
+type = "bool"
+default = true
+label = "List this game's trophies"
+scope = "game"

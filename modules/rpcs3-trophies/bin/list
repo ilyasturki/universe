@@ -1,0 +1,167 @@
+#!/usr/bin/env python3
+import json
+import os
+import shutil
+import struct
+import sys
+import xml.etree.ElementTree as ET
+from datetime import datetime, timezone
+from pathlib import Path
+
+# cellRtc's tick counts microseconds from 0001-01-01: RTC_MAGIC_OFFSET in rpcs3/Emu/Cell/Modules/cellRtc.h:41 is the Unix epoch's tick.
+RTC_UNIX_EPOCH_US = 62135596800000000
+TROPUSR_MAGIC = 0x818F54AD
+# rpcs3/Loader/TROPUSR.h: file header, then table headers from 0x30; entries are their 0x10-byte header plus entries_size.
+HEADER_END = 0x30
+TABLE_HEADER_SIZE = 0x20
+GRADES = {1: "platinum", 2: "gold", 3: "silver", 4: "bronze"}
+TTYPES = {"B": "bronze", "S": "silver", "G": "gold", "P": "platinum"}
+FLATPAK_CONFIG = Path(".var/app/net.rpcs3.RPCS3/config")
+DEFAULT_USER = "00000001"
+
+
+def config_home():
+    return Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+
+
+def data_roots(runner_exe):
+    """RPCS3's data folders, a portable one beside the program first (Utilities/File.cpp, fs::get_config_dir)."""
+    roots = []
+    if runner_exe:
+        roots.append(Path(os.path.realpath(runner_exe)).parent / "portable")
+    roots += [config_home() / "rpcs3", Path.home() / FLATPAK_CONFIG / "rpcs3"]
+    return [r for r in dict.fromkeys(roots) if (r / "dev_hdd0").is_dir()]
+
+
+def active_user(root):
+    """GuiConfigs/persistent_settings.dat, [Users] active_user (rpcs3qt/persistent_settings.h:26)."""
+    try:
+        text = (root / "GuiConfigs" / "persistent_settings.dat").read_text(errors="replace")
+    except OSError:
+        return DEFAULT_USER
+    section = ""
+    for raw in text.splitlines():
+        line = raw.strip()
+        if line.startswith("["):
+            section = line.strip("[]").lower()
+        elif section == "users" and line.lower().startswith("active_user="):
+            return line.split("=", 1)[1].strip() or DEFAULT_USER
+    return DEFAULT_USER
+
+
+def users(root):
+    home = root / "dev_hdd0" / "home"
+    first = active_user(root)
+    others = sorted(p.name for p in home.iterdir() if p.is_dir() and p.name != first) if home.is_dir() else []
+    return [first, *others]
+
+
+def trophy_names(exe, game_dir):
+    """The NPCOMMIDs a game ships: the folders under its TROPDIR, where RPCS3 reads TROPHY.TRP (sceNpTrophy.cpp:51)."""
+    names = []
+    for start in (exe, game_dir):
+        if not start:
+            continue
+        here = Path(start)
+        for folder in [here, *here.parents][:6]:
+            tropdir = folder / "TROPDIR"
+            if tropdir.is_dir():
+                names += sorted(p.name for p in tropdir.iterdir() if p.is_dir())
+                break
+    return list(dict.fromkeys(names))
+
+
+def read_conf(path):
+    """TROPCONF.SFM: `<trophyconf>` with a `<trophy id hidden ttype pid>` per trophy, `<name>` and `<detail>` inside (TROPUSR.cpp:192)."""
+    root = ET.parse(path).getroot()
+    if root.tag != "trophyconf":
+        root = root.find("trophyconf") if root.find("trophyconf") is not None else root
+    return [
+        {
+            "id": int(node.get("id") or 0),
+            "hidden": (node.get("hidden") or "")[:1].lower() == "y",
+            "grade": TTYPES.get((node.get("ttype") or "")[:1]),
+            "name": (node.findtext("name") or "").strip(),
+            "detail": (node.findtext("detail") or "").strip(),
+        }
+        for node in root.iter("trophy")
+    ]
+
+
+def read_usr(path):
+    """TROPUSR.DAT: the type 4 table holds each trophy's grade, the type 6 table its unlock state and ticks (TROPUSR.h:5-50)."""
+    data = Path(path).read_bytes()
+    magic, _, tables, _ = struct.unpack_from(">IIII", data, 0)
+    if magic != TROPUSR_MAGIC:
+        raise ValueError("not a TROPUSR.DAT")
+    grades, states = {}, {}
+    for i in range(tables):
+        kind, size, _, count, offset, _ = struct.unpack_from(">IIIIQQ", data, HEADER_END + i * TABLE_HEADER_SIZE)
+        for n in range(count):
+            at = offset + n * (size + 0x10)
+            if kind == 4:
+                tid, grade = struct.unpack_from(">II", data, at + 0x10)
+                grades[tid] = GRADES.get(grade)
+            elif kind == 6:
+                tid, state, _, _, _, stamp = struct.unpack_from(">IIIIQQ", data, at + 0x10)
+                states[tid] = (bool(state), stamp)
+    return grades, states
+
+
+def when(tick, fallback):
+    if tick > RTC_UNIX_EPOCH_US:
+        return datetime.fromtimestamp((tick - RTC_UNIX_EPOCH_US) / 1e6, timezone.utc).isoformat()
+    return datetime.fromtimestamp(fallback, timezone.utc).isoformat()
+
+
+def cached_icon(src, name, dest):
+    if not src.is_file():
+        return ""
+    target = dest / name / src.name
+    if not target.is_file() or target.stat().st_mtime < src.stat().st_mtime:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(src, target)
+    return target.as_uri()
+
+
+def trophies(folder, name, icons):
+    conf = read_conf(folder / "TROPCONF.SFM")
+    try:
+        grades, states = read_usr(folder / "TROPUSR.DAT")
+    except (OSError, ValueError, struct.error):
+        grades, states = {}, {}
+    saved = (folder / "TROPUSR.DAT").stat().st_mtime if (folder / "TROPUSR.DAT").is_file() else 0
+    for t in conf:
+        unlocked, tick = states.get(t["id"], (False, 0))
+        icon = cached_icon(folder / f"TROP{t['id']:03d}.PNG", name, icons)
+        yield {
+            "event": "achievement",
+            "key": str(t["id"]),
+            "name": t["name"],
+            "description": t["detail"],
+            "unlocked_at": when(tick, saved) if unlocked else "",
+            "hidden": t["hidden"],
+            "icon": icon,
+            "icon_locked": icon,
+            "grade": t["grade"] or grades.get(t["id"]),
+        }
+
+
+def main():
+    game = json.loads(os.environ.get("UNIVERSE_GAME_JSON") or "{}")
+    launch = game.get("launch") or {}
+    names = trophy_names(os.environ.get("GAME_EXE") or launch.get("exe", ""), os.environ.get("GAME_DIR") or "")
+    icons = Path(os.environ.get("MODULE_DATA_DIR") or ".") / "icons"
+    for root in data_roots(launch.get("runner_exe", "")):
+        for user in users(root):
+            for name in names:
+                folder = root / "dev_hdd0" / "home" / user / "trophy" / name
+                if (folder / "TROPCONF.SFM").is_file():
+                    for item in trophies(folder, name, icons):
+                        print(json.dumps(item))
+                    return 0
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
