@@ -10,6 +10,7 @@ FocusScope {
     property real contentHeight: 0
     readonly property real inner: Math.min(innerMax, width - Theme.dp(280))
     readonly property real pad: Theme.dp(28)
+    readonly property real bleed: Theme.dp(120)
     readonly property Item head: heading
     default property alias content: panel.data
 
@@ -38,8 +39,8 @@ FocusScope {
 
         anchors.left: parent.left
         anchors.right: parent.right
-        height: sheet.pad * 2 + heading.height + sheet.contentHeight
-        y: sheet.open ? parent.height - height - Theme.dp(Theme.hintBarHeight) : parent.height
+        height: sheet.pad * 2 + heading.height + sheet.contentHeight + sheet.bleed
+        y: sheet.open ? parent.height - height + sheet.bleed - Theme.dp(Theme.hintBarHeight) : parent.height
 
         Behavior on y {
             Ease {
@@ -50,7 +51,6 @@ FocusScope {
 
         Rectangle {
             anchors.fill: parent
-            anchors.bottomMargin: -Theme.dp(120)
             radius: Theme.dp(30)
             color: Qt.rgba(0.071, 0.075, 0.094, 1.0)
             border.width: 1
