@@ -82,6 +82,32 @@ def test_the_stats_tab_ranks_the_week_steps_periods_and_opens_a_games_records(lo
     assert not traced(look, trace).foreign("statsRanking", "statsRecords")
 
 
+@pytest.mark.parametrize("look", ["reprise"], indirect=True)
+def test_the_stats_bars_arrive_at_their_final_height_and_the_tab_loads_once(look, fake, played, monkeypatch):
+    look.home()
+    frames, loads = [], []
+    stats = fake._core.stats
+    monkeypatch.setattr(fake._core, "stats", lambda *a, **k: loads.append(a) or stats(*a, **k))
+
+    def drawn():
+        chart = descendants(look.window.contentItem(), "statsChart")
+        if chart:
+            bars = descendants(chart[0], "statsBar")
+            frames.append((chart[0].height(), [b.height() for b in bars]))
+
+    look.window.frameSwapped.connect(drawn)
+    look.press(Qt.Key.Key_E, look.root.property("statsTab"))
+    look.page("statsPage")
+    until(lambda: len(frames) > 1 and frames[-1][1], "the chart draws its bars")
+    settle(look.window)
+    look.window.frameSwapped.disconnect(drawn)
+    shown = [f for f in frames if f[1]]
+    assert shown, "no frame with bars"
+    assert all(h <= chart for chart, heights in shown for h in heights), "a bar drawn taller than its chart"
+    assert all(heights == shown[-1][1] for _, heights in shown), f"the bars animate to their height instead of arriving at it: {shown}"
+    assert len(loads) == 1, "the tab loads its recap more than once on arrival"
+
+
 @pytest.mark.parametrize("look", ["reprise", "switch2", "ps5"], indirect=True)
 def test_a_hidden_game_ranks_with_its_cover_or_the_looks_placeholder(look, fake):
     # The fixture paints no art for its hidden game, so `control` is hidden to have one that has art.

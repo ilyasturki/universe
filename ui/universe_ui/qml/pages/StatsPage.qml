@@ -16,6 +16,7 @@ FocusScope {
     // Any day of the period shown, "" for today's.
     property string anchor: ""
     property var recap: ({})
+    property real loadedDay: 0
     property int index: 0
     property bool recordOpen: false
 
@@ -60,6 +61,7 @@ FocusScope {
     ])
 
     function reload() {
+        loadedDay = Stats.today().getTime();
         recap = api.universe.stats(period, anchor) || {};
         index = Math.max(0, Math.min(index, games.length - 1));
     }
@@ -112,7 +114,7 @@ FocusScope {
     Component.onCompleted: reload()
     // The tab stays loaded: past 06:00 its today is yesterday.
     onVisibleChanged: {
-        if (visible)
+        if (visible && Stats.today().getTime() !== loadedDay)
             reload();
     }
 
@@ -140,6 +142,7 @@ FocusScope {
             id: chips
 
             objectName: "statsPeriods"
+            height: Theme.dp(46)
             spacing: Theme.dp(14)
 
             Repeater {
@@ -264,18 +267,13 @@ FocusScope {
                     Rectangle {
                         id: bar
 
+                        objectName: "statsBar"
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: chart.labelRoom
                         width: parent.width
                         height: modelData.seconds > 0 ? Math.max(Theme.dp(6), parent.room * modelData.seconds / chart.peak) : (parent.phase === "now" ? Theme.dp(6) : 0)
                         radius: Math.min(Theme.dp(8), width / 3)
                         color: modelData.seconds > 0 ? Qt.rgba(0.949, 0.953, 0.961, 0.78) : Qt.rgba(0.949, 0.953, 0.961, 0.18)
-
-                        Behavior on height {
-                            Ease {
-                                duration: Theme.durView
-                            }
-                        }
                     }
 
                     Text {

@@ -11,12 +11,6 @@ screen = "page:StatsPage"
 item = "statsChart/Item/Rectangle"
 reason = "Every chart bar is first drawn taller than its chart, then shrinks to its share."
 
-[[reprise]]
-kind = "off-screen"
-screen = "search"
-item = "Column/Row/Rectangle/Text"
-reason = "The search overlay's on-screen keyboard has its first row of keys below the window's bottom edge."
-
 [[switch2]]
 kind = "text-over-text"
 screen = "page:AchievementsPage"
