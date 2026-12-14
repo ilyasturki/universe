@@ -59,6 +59,7 @@ Item {
     Item { objectName: "statsRecords"; Rectangle { x: 190; y: 55; width: 60; height: 30; color: "#303030" } }
     Text { x: 200; y: 130; font.pixelSize: 16; color: "white"; text: "Under a lightbox" }
     Lightbox { Rectangle { x: 190; y: 125; width: 150; height: 30; color: "#303030" } }
+    Text { x: 20; y: 265; width: 60; height: 30; text: "Two words here"; font.pixelSize: 40; fontSizeMode: Text.Fit; minimumPixelSize: 8; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight }
     Item { x: 20; y: 240; width: 60; height: 20; clip: true; Rectangle { x: 80; width: 40; height: 20; color: "#3070ff" } }
     Rectangle { x: 10; y: 4; width: 380; height: 1; color: "#808080" }
     Flickable { x: 10; y: 6; width: 380; height: 8; contentHeight: 40; clip: true; Rectangle { y: 2; width: 80; height: 1; color: "#808080" } }
