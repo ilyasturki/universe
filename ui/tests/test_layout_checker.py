@@ -158,7 +158,7 @@ Item {
     assert layout.check(view) == []
 
 
-def test_a_text_past_the_rule_that_a_clip_hides_is_not_a_finding(scene):
+def test_a_text_past_the_rule_is_skipped_when_a_clip_hides_it_whole_and_found_when_it_cuts_it_half(scene):
     view = scene("""
 import QtQuick
 
@@ -170,7 +170,9 @@ Item {
     Item {
         x: 0; y: 40; width: 400; height: 50; clip: true
         Text { objectName: "hidden"; x: 290; y: 120; font.pixelSize: 14; text: "Past the rule" }
+        Text { objectName: "halfcut"; x: 290; y: 40; font.pixelSize: 14; text: "Past the rule" }
     }
 }
 """)
-    assert [f for f in layout.check(view) if f.kind == "past-the-rule"] == []
+    found = [f for f in layout.check(view) if f.kind == "past-the-rule"]
+    assert len(found) == 1 and "halfcut" in found[0].items[0]
