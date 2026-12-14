@@ -2,7 +2,7 @@ import json
 import threading
 
 import pytest
-from looks import SUBMIT, FocusTrace, Look, activate, focus_names, invoke, page_name, settle
+from looks import SUBMIT, FocusTrace, Look, activate, focus_names, invoke, page_name, read, settle
 from PySide6.QtCore import QObject, Qt
 from PySide6.QtGui import QAccessible
 from uitest import index_of, record, until
@@ -103,6 +103,21 @@ def test_only_the_stores_this_machine_holds_show(empty_api, empty):
     form.signIn("steam")
     login = empty_api.screens.login
     assert login.status == empty.core._source("steam")["login"]["hint"]
+
+
+def test_one_sign_in_row_leads_through_the_link_then_the_code(empty_api, empty):
+    signed_out(empty)
+    form = loaded(empty_api.screens.onboarding)
+    form.next()
+    form.next()
+    assert form.stepId == "stores"
+    assert empty.core._source("epic")["enabled"] is False
+    assert [r["key"] for r in form.rows if r["module"] == "epic"] == ["link"]
+    form.signIn("epic")
+    assert empty.core._source("epic")["enabled"] is True, "the store the setup promised comes on with its sign-in"
+    until(lambda: empty_api.screens.login.url)
+    until(lambda: [r["key"] for r in form.rows if r["module"] == "epic"] == ["code"], "the same row asks for the code once the link is out")
+    assert "optional" in form.steps[form.step]["subtitle"].lower()
 
 
 def test_the_games_found_are_ticked_and_come_in_on_the_last_step(empty_api, empty):
@@ -464,6 +479,28 @@ def test_the_setup_ends_on_the_home_with_the_first_game_found(look, empty_api, e
         "Home, with a game selected, not a tile or an empty hero",
     )
     assert empty_api.allGames.count > 0
+
+
+def test_the_hints_name_one_key_for_each_action(look, empty_api, empty):
+    empty.core._source("epic")["logged_in"] = True
+    form = empty_api.screens.onboarding
+    until(lambda: opened(look) and not form.loading and form.stepId == "look")
+    form.load()
+    until(lambda: not form.loading and steps_of(form) == ["look", "games"])
+    look.press(Qt.Key.Key_I)
+    until(lambda: form.stepId == "games" and focused(look, "setupNav"))
+    page = look.page("onboardingPage")
+
+    def shown():
+        return [(h["glyph"], h["label"]) for h in read(page, "hints") if h["glyph"]]
+
+    until(lambda: shown())
+    hints = shown()
+    assert len({label for _, label in hints}) == len(hints), "the same action is never offered on two keys"
+    assert ("A", form.nextLabel) in hints and not [g for g, _ in hints if g == "X"], "Enter is Continue, and a keyboard has no X to say"
+    look.press(Qt.Key.Key_Left)
+    until(lambda: ("A", "Back") in shown() or any(g == "A" and label.startswith(("Back", "Skip")) for g, label in shown()))
+    assert not [g for g, _ in shown() if g == "X"]
 
 
 def test_nothing_found_gives_three_choices_in_each_look(look, empty_api, empty):

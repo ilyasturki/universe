@@ -49,7 +49,10 @@ FocusScope {
     }) : form.groups, form.rows, function (src, i) {
         return Object.assign({}, src, {
             form: i
-        }, src.key === "network" ? {
+        }, src.detail && src.type !== "info" ? {
+            secondary: src.detail,
+            detail: ""
+        } : {}, src.key === "network" ? {
             icon: "wifi"
         } : {});
     })
@@ -175,7 +178,7 @@ FocusScope {
 
     Rectangle {
         anchors.fill: parent
-        color: Theme.scrim
+        color: Theme.ground
 
         // HOME stays drawn under the overlay, and live to a finger but for this.
         Block {}
@@ -185,11 +188,12 @@ FocusScope {
         id: card
 
         readonly property real pad: Theme.dp(56)
-        readonly property real gap: Theme.dp(24)
+        readonly property real padTop: Theme.dp(28)
+        readonly property real gap: Theme.dp(16)
         readonly property real room: parent.height - Theme.dp(Theme.hintBarHeight) - Theme.dp(Theme.barHeight) - Theme.dp(16)
         readonly property real navRoom: nav.height + gap
         readonly property real inner: width - pad * 2
-        readonly property real rowsRoom: room - pad - head.height - gap - rows.room - navRoom
+        readonly property real rowsRoom: room - padTop - head.height - gap - rows.room - navRoom
 
         anchors.horizontalCenter: parent.horizontalCenter
         y: Theme.dp(Theme.barHeight) + (parent.height - Theme.dp(Theme.hintBarHeight) - Theme.dp(Theme.barHeight) - height) / 2
@@ -202,9 +206,9 @@ FocusScope {
             id: head
 
             x: card.pad
-            y: card.pad
+            y: card.padTop
             width: parent.width - card.pad * 2
-            spacing: Theme.dp(6)
+            spacing: Theme.dp(12)
 
             Label {
                 visible: !page.form.loading && page.form.steps.length > 1
@@ -237,6 +241,8 @@ FocusScope {
 
             objectName: "setupRows"
             visible: !page.form.loading && !page.picking
+            rowHeight: Theme.dp(96)
+            wholeRows: true
             shell: page.shell
             x: card.pad
             y: head.y + head.height + card.gap + rows.room

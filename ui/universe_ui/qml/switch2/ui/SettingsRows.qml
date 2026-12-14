@@ -24,7 +24,9 @@ FocusScope {
     signal escapedDown
     signal pointed
 
-    readonly property real rowHeight: Theme.dp(113)
+    property real rowHeight: Theme.dp(113)
+    // A row only part way into the list's edge is hidden rather than shown cut.
+    property bool wholeRows: false
     readonly property real headingHeight: Theme.dp(96)
     // A description's band, measured on the console's Display settings: a caption line every 40, hung 17 under the row's rule, 45 over the next.
     readonly property real detailTop: Theme.dp(17)
@@ -351,6 +353,7 @@ FocusScope {
                 y: rows.room + rows.yOf(index)
                 width: view.width - rows.room * 2
                 height: rows.heightOf(index)
+                opacity: !rows.wholeRows || (y >= view.contentY + rows.room - 1 && y + height <= view.contentY + view.height - rows.room + 1) ? 1 : 0
 
                 Item {
                     visible: row.heading

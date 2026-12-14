@@ -15,7 +15,10 @@ Item {
     // A failed check reads whole: what is wrong and what to do wrap under the label, and the row grows to hold them; a `wraps` notice too.
     readonly property bool hasFix: entry.fix !== undefined && entry.fix !== ""
     readonly property bool explains: info && (hasFix || entry.wraps === true)
-    readonly property real naturalHeight: explains ? notes.y + notes.height + Theme.dp(20) : baseHeight
+    // A line under the label inside the row, muted; the row grows by that line.
+    readonly property bool hasSecondary: entry.secondary !== undefined && entry.secondary !== "" && !explains
+    readonly property real secondaryY: Math.max(baseHeight - Theme.dp(compact ? 16 : 18), (baseHeight + Math.ceil(labelText.implicitHeight)) / 2)
+    readonly property real naturalHeight: explains ? notes.y + notes.height + Theme.dp(20) : hasSecondary ? secondaryY + Math.ceil(secondaryText.implicitHeight) + Theme.dp(compact ? 14 : 16) : baseHeight
     // A pad button reads its macros by name, the hold one marked, and nothing without one; with no code it keeps "Unbound".
     readonly property bool button: entry.bound === true && entry.home !== true
     readonly property string value: button ? [entry.press && entry.press.label, entry.hold && "Hold · " + entry.hold.label].filter(Boolean).join(" · ") : entry.display || ""
@@ -113,7 +116,7 @@ Item {
     Item {
         id: band
         width: parent.width
-        height: row.explains ? row.baseHeight : row.height
+        height: row.explains || row.hasSecondary ? row.baseHeight : row.height
     }
 
     Loader {
@@ -211,6 +214,8 @@ Item {
     }
 
     Text {
+        id: labelText
+
         anchors.left: parent.left
         anchors.leftMargin: row.labelInset
         anchors.right: control.left
@@ -222,6 +227,23 @@ Item {
         font.family: Theme.sans
         font.weight: row.focused ? Font.DemiBold : Font.Medium
         font.pixelSize: Theme.sp(row.compact ? 22 : 23)
+        elide: Text.ElideRight
+    }
+
+    Text {
+        id: secondaryText
+
+        objectName: "rowSecondary"
+        anchors.left: parent.left
+        anchors.leftMargin: row.labelInset
+        anchors.right: parent.right
+        anchors.rightMargin: Theme.dp(20)
+        y: row.secondaryY
+        visible: row.hasSecondary
+        text: row.entry.secondary || ""
+        color: row.focused ? row.onFocus : Theme.textSecondary
+        font.family: Theme.sans
+        font.pixelSize: Theme.sp(row.compact ? 20 : 21)
         elide: Text.ElideRight
     }
 

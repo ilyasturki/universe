@@ -7,9 +7,10 @@ Item {
 
     readonly property bool shown: Base.Notices.current !== null
 
-    x: Theme.dp(72)
+    // Clear of the profile avatar, which sits at the top left.
+    x: Theme.dp(200)
     y: shown ? Theme.dp(40) : -height
-    width: Math.min(label.implicitWidth + label.anchors.margins * 2, parent ? parent.width - Theme.dp(144) : 0)
+    width: Math.min(label.implicitWidth + label.anchors.margins * 2, parent ? parent.width - Theme.dp(200) - Theme.dp(72) : 0)
     height: Theme.dp(84)
     visible: y > -height + 1
 

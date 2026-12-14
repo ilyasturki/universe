@@ -31,6 +31,13 @@ FocusScope {
     readonly property string backLabel: form.step > 0 ? "Back" : form.added || form.again ? "Close" : "Skip setup"
     readonly property string nextLabel: form.nextLabel
     readonly property bool picking: form.stepId === "look"
+    // A row's detail sits under its label, not in a caption far below the list.
+    readonly property var lines: form.rows.map(function (r) {
+        return r.detail && r.type !== "info" ? Object.assign({}, r, {
+            secondary: r.detail,
+            detail: ""
+        }) : r;
+    })
     readonly property string acceptLabel: nav.activeFocus ? (nav.index === 1 ? nextLabel : backLabel) : picking ? "Use this look" : form.loading ? "" : selectLabel(cards.currentRow)
     readonly property var hints: prompts.open ? prompts.hints : editor.open ? editor.hints : confirm.open ? confirm.hints : Hints.setup(api.keys.mode === "pad", nav.activeFocus, nav.index === 1, acceptLabel, backLabel, nextLabel).map(function (h) {
         return h.glyph === "A" && !nav.activeFocus && !cards.currentRow && !picking ? Object.assign(h, {
@@ -260,7 +267,7 @@ FocusScope {
         anchors.horizontalCenter: parent.horizontalCenter
         y: (hintBar.y - height) / 2
         width: Math.min(Theme.dp(1100), parent.width - Theme.dp(180))
-        height: Math.min(room, Theme.dp(690))
+        height: Math.min(room, Theme.dp(800))
         radius: Theme.dp(28)
         color: "#1b1d24"
         border.width: 1
@@ -281,9 +288,9 @@ FocusScope {
                 width: parent.width
                 visible: !page.form.loading && page.form.steps.length > 1
                 text: (page.form.step + 1) + " / " + page.form.steps.length
-                color: Theme.textMuted
+                color: Theme.textSecondary
                 font.family: Theme.sans
-                font.pixelSize: Theme.sp(19)
+                font.pixelSize: Theme.sp(22)
             }
 
             Text {
@@ -302,9 +309,9 @@ FocusScope {
                 width: parent.width
                 visible: text !== ""
                 text: page.form.loading ? "Looking at this machine…" : page.form.subtitle
-                color: Theme.textMuted
+                color: Theme.textSecondary
                 font.family: Theme.sans
-                font.pixelSize: Theme.sp(21)
+                font.pixelSize: Theme.sp(24)
                 elide: Text.ElideRight
             }
         }
@@ -321,7 +328,7 @@ FocusScope {
             focus: true
             columns: 1
             compact: true
-            rows: page.form.rows
+            rows: page.lines
             groups: page.signing ? page.form.groups.filter(function (g) {
                 return g.rows.some(function (i) {
                     return page.form.rows[i].module === page.source;
