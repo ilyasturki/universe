@@ -12,6 +12,9 @@ log = logging.getLogger("universe.controller")
 
 TRIGGERS = ("press", "hold")
 HOME_SLOT = "guide"
+LIGHT_COLOR_KEY = "controller.light.color"
+LIGHT_BRIGHTNESS_KEY = "controller.light.brightness"
+LIGHT_LOCKED = "Universe may not change the light: see universe doctor"
 HOME_TEXT = "HOME · press for the menu, hold to go home"
 AXES = ("lx", "ly", "rx", "ry", "lt", "rt")
 PASSIVE_TEXT = "Macros are running in the game session"
@@ -79,12 +82,17 @@ class Watcher(Stream):
         self.received.emit({"event": "axis", "id": "script", "axis": name, "value": float(value)})
 
 
+FAKE_COLORS = {"blue": "0000ff", "red": "ff0000", "pink": "ff0080", "off": "000000"}
+
+
 class FakeWatcher(QObject):
     received = Signal(object)
 
     # `still`: the families that read with no rumble, as an 8BitDo in D-input mode does.
-    def __init__(self, family="dualsense-edge", unbound=(), still=(), parent=None):
+    def __init__(self, family="dualsense-edge", unbound=(), still=(), unwritable=(), parent=None):
         super().__init__(parent)
+        self._unwritable = set(unwritable)
+        self._lights = {}
         self._family = family
         self._unbound = set(unbound)
         self._still = set(still)
@@ -119,11 +127,24 @@ class FakeWatcher(QObject):
             "slots": slots,
             "printed_layout": "positional" if east == "A" else "xbox",
             "rumble": family not in self._still,
+            "light": self._light(ident, family),
         }
+
+    # A DualSense or DualShock 4 has a lightbar, at the pad's own blue until a colour is sent.
+    def _light(self, ident, family):
+        if not family.startswith(("dualsense", "dualshock")):
+            return None
+        color, brightness = self._lights.get(ident, ("0000ff", 100))
+        return {"writable": family not in self._unwritable, "saved": ident in self._lights, "can_save": True, "color": color, "brightness": brightness}
 
     # A rescan closes every pad and opens it again, as the watcher does.
     def send(self, command):
         self.commands.append(dict(command))
+        if command.get("cmd") == "light" and self.started:
+            self._lights[command["id"]] = (FAKE_COLORS.get(command["color"], command["color"]), command["brightness"])
+            pads = [f for f in self._family.split(",") if f and f != "none"]
+            n = int(command["id"].removeprefix("event")) - 30
+            self.emit(self.device(command["id"], pads[n]))
         if command.get("cmd") == "rescan" and self.started:
             pads = [f for f in self._family.split(",") if f and f != "none"]
             for n, family in enumerate(pads):
@@ -286,6 +307,7 @@ class ControllerScreen(AdvancedRows, QObject):
             "printed_layout": str(line.get("printed_layout") or "xbox"),
             "battery": dict(line["battery"]) if isinstance(line.get("battery"), dict) else None,
             "rumble": bool(line.get("rumble")),
+            "light": dict(line["light"]) if isinstance(line.get("light"), dict) else None,
         }
 
     def _map(self, entry):
@@ -713,6 +735,7 @@ class ControllerScreen(AdvancedRows, QObject):
                     row = _row(name, "rumble", "Test vibration", "action", "")
                     row.update(display="", family=device["family"], icon="gamepad", action="Start")
                     rows.append(row)
+            rows.extend(self._light_rows(device, name))
             rows.append(self._layout_row(device, name, config))
             for slot in slots:
                 binding = device["slots"].get(slot["id"]) or {}
@@ -753,6 +776,39 @@ class ControllerScreen(AdvancedRows, QObject):
         row.update(choiceValues=list(LAYOUT_VALUES), family=family)
         return row
 
+    def _light_rows(self, device, name):
+        light = device["light"]
+        if light is None or self._passive or self._status != "ready":
+            return []
+        palette = [p for p in self._state.get("light_palette") or [] if p.get("id")]
+        steps = [int(p) for p in self._state.get("light_brightness") or []]
+        if not palette or not steps:
+            return []
+        color = str(light.get("color") or "")
+        shown = next((p["label"] for p in palette if p.get("color") == color), "#" + color if color else "")
+        percent = int(light.get("brightness") or 100)
+        nearest = min(steps, key=lambda step: abs(step - percent))
+        detail = LIGHT_LOCKED if not light.get("writable") else ""
+        color_row = _row(name, LIGHT_COLOR_KEY, "Light colour", "enum", shown, [p["label"] for p in palette], detail=detail)
+        color_row.update(choiceValues=[p["id"] for p in palette])
+        bright_row = _row(name, LIGHT_BRIGHTNESS_KEY, "Light brightness", "enum", f"{nearest}%", [f"{step}%" for step in steps], detail=detail)
+        bright_row.update(choiceValues=[str(step) for step in steps])
+        return [color_row, bright_row]
+
+    def _set_light(self, key, value):
+        device = self._device()
+        light = device["light"] if device else None
+        if light is None or self._watcher is None or not light.get("writable"):
+            self.message.emit(LIGHT_LOCKED)
+            return False
+        color = str(light.get("color") or "")
+        percent = int(light.get("brightness") or 100)
+        if key == LIGHT_COLOR_KEY:
+            color = str(value)
+        else:
+            percent = int(value)
+        return bool(self._watcher.send({"cmd": "light", "id": device["id"], "color": color, "brightness": percent}))
+
     @Slot(int, result="QVariant")
     def row(self, index):
         return self._row_at(index)
@@ -764,6 +820,8 @@ class ControllerScreen(AdvancedRows, QObject):
     @Slot(int, "QVariant", result=bool)
     def setValue(self, index, value):
         row = self.row(index)
+        if row.get("key") in (LIGHT_COLOR_KEY, LIGHT_BRIGHTNESS_KEY):
+            return self._set_light(row["key"], _to_bus(row, value))
         if str(row.get("key") or "").startswith("controller."):
             if not self._client.setConfig(row["key"], _to_bus(row, value)):
                 return False

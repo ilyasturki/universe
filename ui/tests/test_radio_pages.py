@@ -302,3 +302,27 @@ def test_the_controller_page_tests_the_vibration_of_a_pad_that_has_it(look, api,
     until(lambda: watcher.commands[-1:] == [{"cmd": "rumble", "id": "event30", "ms": 500}])
     api.screens.controller.setCurrent("event31")
     until(lambda: any(r.get("key") == "walk" for r in rows()) and not any(r.get("key") == "rumble" for r in rows()), "none for a pad without rumble")
+
+
+def test_the_controller_page_sets_the_light_of_a_pad_that_has_one(look, api, fake):
+    watcher = FakeWatcher("dualsense-edge,xbox-elite")
+    api.screens.controller.start(watcher)
+    page = look.settings("controller") if look.name == "reprise" else look.open("pages/ControllersPage.qml")
+
+    def rows():
+        return content_rows(page) if look.name == "reprise" else read(page, "entries")
+
+    def index(key):
+        return next(i for i, r in enumerate(api.screens.controller.rows) if r.get("key") == key)
+
+    until(lambda: any(r.get("key") == "controller.light.color" for r in rows()), "no light for the DualSense")
+    assert any(r.get("key") == "controller.light.brightness" for r in rows())
+    color = api.screens.controller.rows[index("controller.light.color")]
+    assert color["choiceValues"][color["choices"].index("Pink")] == "pink"
+    assert api.screens.controller.setValue(index("controller.light.color"), "Pink")
+    until(lambda: watcher.commands[-1:] == [{"cmd": "light", "id": "event30", "color": "pink", "brightness": 100}])
+    until(lambda: api.screens.controller.rows[index("controller.light.color")]["value"] == "Pink", "the page shows the colour the watcher reports")
+    assert api.screens.controller.setValue(index("controller.light.brightness"), "25%")
+    until(lambda: watcher.commands[-1:] == [{"cmd": "light", "id": "event30", "color": "ff0080", "brightness": 25}])
+    api.screens.controller.setCurrent("event31")
+    until(lambda: any(r.get("key") == "walk" for r in rows()) and not any(str(r.get("key")).startswith("controller.light.") for r in rows()), "none for a pad without a lightbar")

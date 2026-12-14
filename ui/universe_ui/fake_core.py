@@ -24,6 +24,7 @@ FIXTURE = Path(__file__).parent / "fixtures" / "library.json"
 LAUNCH_KEYS = Path(__file__).parent / "fixtures" / "launch_keys.json"
 # A rate stays the text config.toml holds it as: `auto` or `60`.
 RATE_KEYS = {f"launch.{k['key']}" for k in json.loads(LAUNCH_KEYS.read_text()) if k["type"] in ("refresh", "fps")}
+LIGHT_PALETTE = [("blue", "Blue", "0000ff"), ("red", "Red", "ff0000"), ("pink", "Pink", "ff0080"), ("off", "Off", "000000")]
 COMPONENTS = Path(__file__).parent / "fixtures" / "components.json"
 EXTENSIONS = Path(__file__).parent / "fixtures" / "extensions.json"
 EXTENSION_INDEX = "https://raw.githubusercontent.com/ilyasturki/universe-extensions/index/index.json"
@@ -125,7 +126,7 @@ CHANNELS = (
 CONFIG = {
     "components": {"auto_update": True, "catalogue": ""},
     "extensions": {"index": ""},
-    "controller": {"enabled": True, "hold_ms": 600, "home_summons": True, "volume_step": 2, "axes": {}, "buttons": {}, "layout": {}, "macros": None},
+    "controller": {"enabled": True, "hold_ms": 600, "home_summons": True, "volume_step": 2, "axes": {}, "buttons": {}, "layout": {}, "light": {}, "macros": None},
     "desktop": {"hide_cursor": True, "cursor_extension": "", "keep_awake": True, "profile": "auto", "whats_new": True},
     "keys": {"prefer_sgdb": False, "sgdb": "", "sgdb_file": "~/.config/steamgriddb/api_key"},
     "system": {"tdp": "", "gpu": "", "refresh": "", "fan": ""},
@@ -3005,6 +3006,8 @@ class FakeCore:
         config = self._config["controller"]
         return {
             **state,
+            "light_palette": [{"id": i, "label": label, "color": color} for i, label, color in LIGHT_PALETTE],
+            "light_brightness": [25, 60, 100],
             **{k: copy.deepcopy(config.get(k, {})) if k == "layout" else config[k] for k in ("enabled", "hold_ms", "home_summons", "volume_step", "layout")},
         }
 

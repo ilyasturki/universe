@@ -105,7 +105,7 @@ FocusScope {
                     value: r.value,
                     form: i
                 });
-            else if (String(r.key).indexOf("controller.layout.") === 0)
+            else if (String(r.key).indexOf("controller.layout.") === 0 || String(r.key).indexOf("controller.light.") === 0)
                 out.push({
                     key: r.key,
                     label: r.label,
