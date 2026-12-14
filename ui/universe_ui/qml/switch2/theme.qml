@@ -108,6 +108,8 @@ FocusScope {
     readonly property bool onHome: depth === 0
     property string homeFocus: "home"
     property bool launching: false
+    // The id of the game A on the HOME row would launch, "" for none, as tools/docs-media's Expect: asks.
+    readonly property var returnLaunches: modal || !onHome || homeFocus !== "home" || sessionRunning ? null : home.currentGame ? String(home.currentGame.id) : ""
     readonly property bool modal: dialog.open || sheet.open || picker.open || folder.open || launching
     readonly property var session: api.universe.currentSession
     readonly property bool sessionRunning: session !== null && session !== undefined && session.session_id !== undefined

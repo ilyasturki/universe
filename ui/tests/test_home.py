@@ -679,6 +679,11 @@ def switch2(api):
     look.close()
 
 
+def test_switch2_answers_expect_with_the_game_a_on_the_row_launches(api, switch2):
+    look, _overlay = switch2
+    until(lambda: look.root.property("returnLaunches") == "the-technomancer", "A on the HOME row would launch its focused game")
+
+
 def test_switch2_home_tapped_goes_home_and_held_opens_quick_settings_that_b_or_home_close(api, fake, switch2, monkeypatch):
     from universe_ui import home as home_module
 

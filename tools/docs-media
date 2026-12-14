@@ -216,8 +216,8 @@ def problems_of(entry: dict, seen: set[str]) -> list[str]:
                 errors.append(f"key {i + 1} ({key}) launches whatever is focused on the real core: put an Expect: right before it")
         if kind == "gamescope-clip" and entry.get("fake"):
             errors.append("a gamescope-clip launches a real game: never fake")
-        if look != "reprise" and any(k.startswith("Expect:") for k in keys):
-            errors.append("Expect: is answered on the Universe look (reprise) alone")
+        if look not in ("reprise", "switch2") and any(k.startswith("Expect:") for k in keys):
+            errors.append("Expect: is answered on the Universe and Switch 2 looks alone")
     segments = entry.get("segments", [])
     if segments and kind == "still":
         errors.append("segments are a clip's")
