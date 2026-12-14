@@ -64,13 +64,6 @@ FocusScope {
         trailing: page.rows.length > 0 ? page.rows.length + (page.rows.length === 1 ? " session" : " sessions") : ""
     }
 
-    Label {
-        anchors.centerIn: list
-        visible: page.rows.length === 0
-        text: "Not played yet. Every session and what the software wrote will be listed here."
-        color: Theme.textMuted
-    }
-
     SettingsRows {
         id: list
 
@@ -80,6 +73,7 @@ FocusScope {
         height: parent.height - y - Theme.dp(Theme.hintBarHeight) - Theme.dp(20)
         focus: true
         model: page.entries
+        emptyText: "Not played yet. Every session and what the software wrote will be listed here."
 
         onActivated: function (index, row) {
             page.activate(index, row);

@@ -2,6 +2,7 @@ import os
 import shutil
 
 import pytest
+from layout_screens import args_for
 from looks import (
     LOOKS,
     MENU,
@@ -600,6 +601,15 @@ def test_the_switch2_software_tabs_swap_without_the_focus_leaving_the_page(look)
     until(lambda: page.property("tab") == 0, "LB returns to the software")
     settle(look.window)
     assert trace.stop().foreign("allSoftwarePage") == [], "the focus stays on the page through both swaps"
+
+
+@switch2
+def test_the_switch2_player_hides_its_own_hints_while_a_dialog_shows_the_dialogs(look):
+    page = look.open("pages/PlayerPage.qml", args_for(look, "PlayerPage"))
+    hints = descendant(page, "playerHints")
+    until(lambda: hints.property("visible"), "the player shows its hints")
+    invoke(look.root, "dialogAsk", {"message": "Remove this recording?", "buttons": ["Cancel", "Remove"]}, None)
+    until(lambda: not hints.property("visible"), "the dialog's hints take the bar")
 
 
 @switch2

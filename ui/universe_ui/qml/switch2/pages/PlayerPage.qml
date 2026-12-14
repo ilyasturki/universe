@@ -442,9 +442,11 @@ FocusScope {
         }
 
         HintBar {
+            objectName: "playerHints"
             anchors.left: parent.left
             anchors.right: parent.right
             y: footer.height - height + Theme.dp(4)
+            visible: !(page.shell && page.shell.modal)
             hints: page.hints
             ink: Theme.onArt
             muted: Theme.onArtDim

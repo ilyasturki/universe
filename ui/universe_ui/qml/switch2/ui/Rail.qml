@@ -13,6 +13,7 @@ FocusScope {
     signal pointed
 
     width: Theme.dp(110)
+    z: 2
 
     function step(d) {
         index = Sound.stepped(index, d, items.length);
@@ -71,13 +72,23 @@ FocusScope {
                     tint: Theme.text
                 }
 
-                Label {
+                Rectangle {
                     anchors.left: parent.right
-                    anchors.leftMargin: Theme.dp(20)
+                    anchors.leftMargin: Theme.dp(12)
                     anchors.verticalCenter: parent.verticalCenter
+                    width: name.width + Theme.dp(32)
+                    height: name.height + Theme.dp(16)
+                    radius: height / 2
+                    color: Theme.bubble
                     visible: parent.focused && modelData.label !== undefined
-                    text: modelData.label || ""
-                    color: Theme.accent
+
+                    Label {
+                        id: name
+
+                        anchors.centerIn: parent
+                        text: modelData.label || ""
+                        color: Theme.accent
+                    }
                 }
 
                 Touch {
