@@ -24,14 +24,14 @@ def accessible_items(window):
 
 
 def test_home_names_its_tabs_tiles_and_buttons_for_a_screen_reader(look, api):
+    titles = {g["title"] for g in json.loads(FIXTURE.read_text())["games"] if g.get("title")}
+    until(lambda: len(titles & {name for _, name in accessible_items(look.window)}) >= 3, "the game tiles carry the games' titles")
     items = accessible_items(look.window)
     roles = {role for role, _ in items}
-    titles = {g["title"] for g in json.loads(FIXTURE.read_text())["games"] if g.get("title")}
     named = {name for _, name in items}
     assert QAccessible.Role.Button in roles
     assert {QAccessible.Role.PageTab, QAccessible.Role.ToolBar} & roles, "the tabs, or the bar of shortcuts, are exposed"
     assert not [role for role, name in items if role in (QAccessible.Role.Button, QAccessible.Role.PageTab) and not name], "every button and tab has a name"
-    assert len(titles & named) >= 3, "the game tiles carry the games' titles"
 
 
 def choose_text_size(look, page, label):
