@@ -120,8 +120,8 @@ def _rows(value):
     value = value.toVariant() if hasattr(value, "toVariant") else value
     if not isinstance(value, list) or not value:
         return ""
-    if all(isinstance(v, dict) and ("action" in v or "act" in v) for v in value):
-        names = [str(v.get("action", v.get("act"))) for v in value]
+    if all(isinstance(v, dict) and ("action" in v or "act" in v or "key" in v or v.get("heading")) for v in value):
+        names = [str(v.get("action", v.get("act", v.get("key", v.get("label"))))) for v in value]
     elif all(isinstance(v, str) for v in value):
         names = [v.partition(" · ")[0] for v in value]
     else:
