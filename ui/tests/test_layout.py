@@ -51,11 +51,15 @@ def test_screen_has_no_layout_finding(api, fake, name, variant, screen, size):
     try:
         found = look_at(look, name, variant, screen, size)
     except screens.Unreachable as why:
-        pytest.skip(str(why))
+        if screen.id not in screens.ABSENT.get(name, {}):
+            pytest.fail(f"{name} cannot show {screen.id}: {why}", pytrace=False)
+        return
     except Exception:  # noqa: BLE001
         pytest.fail(traceback.format_exc(), pytrace=False)
     finally:
         screens.close(look)
+    if screen.id in screens.ABSENT.get(name, {}):
+        pytest.fail(f"{name} shows {screen.id}, which ABSENT says it does not: {screens.ABSENT[name][screen.id]}", pytrace=False)
     loose = [f for f in found if not layout.allowed(name, f.kind, " | ".join(f.items), screen.id)]
     assert loose == [], "\n".join(f"{f.kind}: {' | '.join(f.items)} at {f.rect}: {f.detail}" for f in loose)
 

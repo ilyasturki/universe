@@ -233,6 +233,15 @@ class Unreachable(Exception):
     """The look does not show this screen on this machine."""
 
 
+NO_CONTROLS = "Settings hides this section until the system offers a control, which only a Steam Deck outside Steam does"
+OWN_PAGE = "a page of its own in this look, held as that page"
+ABSENT = {
+    "reprise": {"settings:system": NO_CONTROLS},
+    "switch2": {"settings:performance": NO_CONTROLS},
+    "ps5": {"settings:performance": NO_CONTROLS, "settings:controllers": OWN_PAGE, "settings:storage": OWN_PAGE},
+}
+
+
 def _settings(look, section):
     if look.stacked:
         page = push(look, "pages/SettingsPage.qml", {})
