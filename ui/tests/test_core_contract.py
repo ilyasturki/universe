@@ -97,7 +97,7 @@ READS = {
     "discover": ("discover",),
     "first_run": ("first_run",),
     "import_roms": ("import_roms", False),
-    "import_folder": ("import_folder", str(ROOT / "docs"), False),
+    "import_folder": ("import_folder", str(Path(__file__).parent), False),
     "doctor": ("doctor",),
     "disk_free": ("disk_free",),
     "gpu": ("gpu",),
