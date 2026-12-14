@@ -39,6 +39,13 @@ def test_crawl(api, fake, qtlog, monkeypatch, name):
     for write in ("launch", "remove", "uninstall", "remove_screenshot", "remove_recording", "remove_journal_entry"):
         monkeypatch.setattr(fake.core, write, refused)
     monkeypatch.setattr(fake.core, "set", set_but_order)
+
+    # The walk judges the screens at the look's own text size; test_layout holds them at the largest, in high contrast.
+    def memory_but_accessibility(key, value, original=api.theme._memory.set):
+        if not key.endswith(("TextSize", "HighContrast")):
+            original(key, value)
+
+    monkeypatch.setattr(api.theme._memory, "set", memory_but_accessibility)
     seen = [0]
 
     def warnings():
