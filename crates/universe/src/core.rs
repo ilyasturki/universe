@@ -799,12 +799,20 @@ impl Core {
     async fn modules_with_hook(&self, cfg: &Config, game: Option<&Game>, hook: &str) -> Vec<Module> {
         let kind = game.map(Game::runner_kind);
         let runner = game.map(Game::runner_id);
+        let platform = game.map(|g| {
+            if g.platform.is_empty() {
+                crate::runners::spec(&g.runner_id()).map(|s| s.default_platform().to_string()).unwrap_or_default()
+            } else {
+                g.platform.clone()
+            }
+        });
         self.modules
             .read()
             .await
             .iter()
             .filter(|m| m.active() && m.hook(hook).is_some() && kind.is_none_or(|k| m.manifest.applies.takes(k)))
             .filter(|m| runner.as_ref().is_none_or(|r| m.manifest.applies.takes_runner(r)))
+            .filter(|m| platform.as_deref().is_none_or(|p| m.manifest.applies.takes_platform(p)))
             .filter(|m| m.merged_settings(cfg, game).get("enabled").and_then(|v| v.as_bool()).unwrap_or(true))
             .cloned()
             .collect()
@@ -4023,7 +4031,7 @@ cloud-saves) [ "$2" = 1 ] || exit 3
     #[tokio::test]
     async fn a_module_lists_the_achievements_of_a_game_no_store_has_with_their_grades() {
         let _dir = provider_sandbox(
-            r#"echo "{\"key\":\"1\",\"name\":\"$GAME_TITLE\",\"grade\":\"Platinum\",\"unlocked_at\":\"2026-10-01T12:00:00+0000\"}"
+            r#"echo "{\"key\":\"1\",\"name\":\"$GAME_TITLE\",\"grade\":\"Platinum\",\"hardcore\":true,\"unlocked_at\":\"2026-10-01T12:00:00+0000\"}"
 echo '{"event":"achievement","key":"2","name":"Two","grade":"bronze"}'
 echo '{"event":"achievement","key":"3","name":"Three","grade":"diamond"}'
 echo '{"event":"achievement","name":"no key"}'
@@ -4035,6 +4043,8 @@ echo 'not json'"#,
         let grades: Vec<_> = list["items"].as_array().unwrap().iter().map(|a| a["grade"].as_str().map(String::from)).collect();
         assert_eq!(grades, [Some("platinum".into()), Some("bronze".into()), None], "a grade is one of four, any case; another reads as none");
         assert_eq!(list["items"][0]["name"], "Sample", "the hook runs as a game's hook does");
+        let hardcore: Vec<_> = list["items"].as_array().unwrap().iter().map(|a| a["hardcore"].as_bool()).collect();
+        assert_eq!(hardcore, [Some(true), Some(false), Some(false)], "hardcore is the provider's word, false when it says nothing");
         assert_eq!(list["items"][0]["unlocked_at"], "2026-10-01T12:00:00+00:00");
         assert_eq!(core.get("sample").await.unwrap().to_json()["achievements"], serde_json::json!({"total": 3, "unlocked": 1}));
     }
@@ -4077,6 +4087,20 @@ echo 'not json'"#,
 
     async fn core_runner_of_sample() -> String {
         open().await.get("sample").await.unwrap().game.runner_id().to_string()
+    }
+
+    #[tokio::test]
+    async fn a_module_serves_only_the_platforms_it_names() {
+        let dir = provider_sandbox("echo '{\"key\":\"1\"}'");
+        std::fs::write(
+            dir.path().join("modules/trophies/module.toml"),
+            "api = 2\nid = \"trophies\"\n[applies]\nplatforms = [\"Nintendo Wii\"]\n[hooks]\nachievements = \"bin/list\"\n",
+        )
+        .unwrap();
+        let core = open().await;
+        assert!(matches!(core.achievements("sample", false).await, Err(Error::Unavailable(_))), "the sample game has no platform");
+        core.set("sample", "platform", "Nintendo Wii").await.unwrap();
+        assert_eq!(core.achievements("sample", false).await.unwrap()["total"], 1);
     }
 
     #[tokio::test]

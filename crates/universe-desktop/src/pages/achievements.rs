@@ -79,6 +79,7 @@ fn row(item: &Value) -> adw::ActionRow {
     };
     let grade = text(item, "grade");
     let side = if grade.is_empty() { side } else { format!("{}  ·  {side}", grade[..1].to_uppercase() + &grade[1..]) };
+    let side = if unlocked && item["hardcore"].as_bool().unwrap_or(false) { format!("Hardcore  ·  {side}") } else { side };
     if !side.is_empty() {
         row.add_suffix(&gtk::Label::builder().label(side).css_classes(["dimmed", "caption"]).build());
     }

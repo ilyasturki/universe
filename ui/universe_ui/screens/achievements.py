@@ -44,6 +44,7 @@ def _row(item):
         "rarity": float(item["rarity"]) if item.get("rarity") is not None else -1.0,
         "rarityText": _rarity(item.get("rarity")),
         "grade": _grade(item.get("grade")),
+        "hardcore": unlocked and bool(item.get("hardcore")),
     }
 
 
@@ -61,6 +62,7 @@ def _folded(count):
         "rarity": -1.0,
         "rarityText": "",
         "grade": "",
+        "hardcore": False,
     }
 
 

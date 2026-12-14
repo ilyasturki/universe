@@ -928,8 +928,9 @@ named to a source call (or the reverse) is refused with the command that does ta
 
 `Achievement` = `{"key", "name", "description", "unlocked_at": "RFC 3339, empty while locked",
 "hidden": bool, "icon": "url", "icon_locked": "url", "rarity": percent|null,
-"grade": "bronze"|"silver"|"gold"|"platinum"|null}`. `grade` is the console's trophy grade, null for a store's
-achievements; a name outside the four reads as null. `hidden` is the
+"grade": "bronze"|"silver"|"gold"|"platinum"|null, "hardcore": bool}`. `grade` is the console's trophy grade, null for a store's
+achievements; a name outside the four reads as null. `hardcore` is true for an unlock earned with an emulator's hardcore
+mode on (RetroAchievements', where save states and cheats are off), false otherwise. `hidden` is the
 store's "withheld until unlocked": a frontend masks the name and description of a locked one. The
 cache is rewritten by a rename, so the `games/<id>/` watch sees every unlock; the game's
 `achievements` summary follows it.
@@ -950,7 +951,7 @@ object (with `"event": "achievement"`, or none) is one `Achievement` (see above)
 that is not JSON, is dropped. The whole list is printed each time, locked ones included, with `unlocked_at`
 on the earned ones; a list is a replacement, and a refresh keeps an unlock the provider has not heard of
 yet. A non-zero exit fails the refresh with the last line of stderr and leaves the cache as it was. The
-module's `[applies]` (`runner_kinds`, `runners`) and its game-scope `enabled` setting choose the games it serves; the first enabled
+module's `[applies]` (`runner_kinds`, `runners`, `platforms`) and its game-scope `enabled` setting choose the games it serves; the first enabled
 module that declares the hook for the game answers. The cache's `source` is the module's id.
 
 The core runs the hook when `achievements` asks for a refresh (or the game has no cache yet) and after
@@ -1772,7 +1773,7 @@ written whole, missing or not.
 | — | — | `universe setup` | after an install: on GNOME, writes the `universe@ilyasturki.github.io` extension the binary carries into `~/.local/share/gnome-shell/extensions/` (rewritten when stale; left to a system copy when there is none there) and adds it to `org.gnome.shell enabled-extensions` (out of `disabled-extensions`, which overrides it), read by the shell at the next login; then prints `doctor` |
 
 A module entry is `{id, name, version, description, dir, enabled, available, missing: [bin], incompatible,
-unset: [key], hooks: {}, settings: [Setting], applies: {runner_kinds: [kind]}, origin}`, and
+unset: [key], hooks: {}, settings: [Setting], applies: {runner_kinds: [kind], runners: [id], platforms: [name]}, origin}`, and
 `Setting` = `{"key", "type": "bool|string|int|enum|path", "default", "label", "description",
 "scope": "global|game", "choices": [], "choice_labels": {value: label}, "dynamic": bool, "required": bool,
 "keywords": [word], "runners": [id], "platforms": [name]}`. `keywords` are words a settings search finds the
@@ -2254,7 +2255,8 @@ memory_high  = "4G"               # default 2G
 
 [applies]                         # optional: the games the module serves (its hooks, its game-scope settings)
 runner_kinds = ["emulator"]       # emulator, proton, wine, linux; absent or empty: every game
-runners      = ["rpcs3"]          # canonical runner ids (see Runners); absent or empty: every runner. Both lists must take the game
+runners      = ["rpcs3"]          # canonical runner ids (see Runners); absent or empty: every runner. Every list given must take the game
+platforms    = ["Nintendo Wii"]   # only the games of these platforms get this module's `achievements` hook; absent or empty: every platform
 
 [[settings]]
 key = "enabled"                   # reserved: always present, game scope

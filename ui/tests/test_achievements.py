@@ -47,6 +47,13 @@ def test_a_grade_is_one_of_the_consoles_four_or_nothing():
     assert [_row({"key": "k", "grade": g})["grade"] for g in ("Gold", "platinum", "diamond", None)] == ["gold", "platinum", "", ""]
 
 
+def test_only_an_unlocked_achievement_earned_in_hardcore_says_so():
+    from universe_ui.screens.achievements import _row
+
+    earned = {"key": "k", "unlocked_at": "2026-03-12T17:47:29+00:00", "hardcore": True}
+    assert [_row(earned)["hardcore"], _row({**earned, "hardcore": False})["hardcore"], _row({"key": "k", "hardcore": True})["hardcore"]] == [True, False, False]
+
+
 def test_a_game_no_source_lists_says_so(api, fake):
     store = api.screens.achievements
     store.load("dishonored")

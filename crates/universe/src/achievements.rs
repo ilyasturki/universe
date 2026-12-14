@@ -38,6 +38,8 @@ pub struct Achievement {
     /// The console's trophy grade; absent for a store's achievements. A name outside the four reads as none.
     #[serde(deserialize_with = "lenient_grade")]
     pub grade: Option<Grade>,
+    /// Earned with the emulator's hardcore mode on (no save states, no cheats); RetroAchievements' own distinction.
+    pub hardcore: bool,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]

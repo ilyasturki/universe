@@ -30,6 +30,8 @@ pub struct Applies {
     pub runner_kinds: Vec<String>,
     /// Canonical runner ids (`rpcs3`, `dolphin`); empty takes every runner.
     pub runners: Vec<String>,
+    /// Game platforms (`Nintendo Wii`) the hooks that list a game's data serve; empty takes every platform.
+    pub platforms: Vec<String>,
 }
 
 impl Applies {
@@ -39,6 +41,10 @@ impl Applies {
 
     pub fn takes(&self, runner_kind: &str) -> bool {
         self.runner_kinds.is_empty() || self.runner_kinds.iter().any(|k| k == runner_kind)
+    }
+
+    pub fn takes_platform(&self, platform: &str) -> bool {
+        self.platforms.is_empty() || self.platforms.iter().any(|p| p == platform)
     }
 }
 
