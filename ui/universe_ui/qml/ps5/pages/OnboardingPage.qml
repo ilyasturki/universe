@@ -110,8 +110,8 @@ FocusScope {
         }
         shell.dialogAsk({
             message: "Skip setup?",
-            detail: "It runs again from Settings › About whenever you like.",
-            buttons: ["Keep going", "Skip"],
+            detail: "You can run it again later from Settings, under About.",
+            buttons: ["Keep going", "Skip setup"],
             index: 0
         }, function (i) {
             if (i === 1)
@@ -290,7 +290,8 @@ FocusScope {
                 }
                 Sound.play("ok");
                 page.form.pickLook(look);
-                api.theme.pick(look);
+                if (!api.theme.pick(look))
+                    page.form.pickLook("");
             }
             onEdge: Sound.play("edge")
             Keys.onDownPressed: {

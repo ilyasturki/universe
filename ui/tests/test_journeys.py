@@ -559,6 +559,13 @@ def lutris(journey, scan):
         conn.commit()
 
 
+def onto_rows(look, page):
+    """The games step opens on Continue when what is ticked fits as it is; Up goes to the rows."""
+    until(lambda: (nav := page.findChild(QObject, "setupNav")) is not None and nav.property("activeFocus"), "Continue holds the focus")
+    look.press(Qt.Key.Key_Up)
+    until(lambda: (rows := page.findChild(QObject, "setupRows")) is not None and rows.property("activeFocus"), "Up goes to the rows")
+
+
 def test_the_first_run_adds_what_lutris_installed_and_lands_on_home(journey):
     scan = gog_games(journey)
     lutris(journey, scan)
@@ -569,7 +576,7 @@ def test_the_first_run_adds_what_lutris_installed_and_lands_on_home(journey):
     look.press(Qt.Key.Key_I)
     until(lambda: form.stepId == "games", "X moves on to what this machine holds")
     rows = until(lambda: page.findChild(QObject, "setupRows"))
-    until(lambda: rows.property("activeFocus"))
+    onto_rows(look, page)
     down_to(look, lambda: read(rows, "currentRow") or {}, pick="lutris")
     assert read(rows, "currentRow")["value"] is True, "what is found is ticked"
     while form.step < len(form.steps) - 1:
@@ -603,7 +610,7 @@ def test_the_first_run_ticks_the_launchers_found_and_says_why_one_cant_be_added(
         look.press(Qt.Key.Key_I)
         until(lambda: form.stepId == "games", "X moves on to what this machine holds")
         page = look.page("onboardingPage")
-        until(lambda: (rows := page.findChild(QObject, "setupRows")) is not None and rows.property("activeFocus"))
+        onto_rows(look, page)
         found = down_to(look, lambda: read(page.findChild(QObject, "setupRows"), "currentRow") or {}, **want)
         steps = [s["id"] for s in form.steps]
         journey.quit_ui()

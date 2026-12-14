@@ -168,9 +168,9 @@ FocusScope {
         var back = nav.activeFocus ? nav : cards;
         confirm.ask({
             message: "Skip setup?",
-            detail: "It runs again from Settings › About whenever you like.",
+            detail: "You can run it again later from Settings, under About.",
             no: "Keep going",
-            yes: "Skip",
+            yes: "Skip setup",
             index: 0
         }, function (yes) {
             page.landWaits && !yes ? page.land() : back.forceActiveFocus();
@@ -369,7 +369,8 @@ FocusScope {
                 }
                 Sound.enter();
                 page.form.pickLook(look);
-                api.theme.pick(look);
+                if (!api.theme.pick(look))
+                    page.form.pickLook("");
             }
             onEdge: Sound.edge()
             Keys.onDownPressed: {

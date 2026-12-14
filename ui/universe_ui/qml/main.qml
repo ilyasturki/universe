@@ -72,6 +72,35 @@ Window {
         }
     }
 
+    // A look picked in the setup is rebuilt under this: the ground holds until the setup is up in it, then gives way.
+    Rectangle {
+        id: setupCover
+
+        objectName: "setupCover"
+        property bool held: api.screens.onboarding.resuming
+        anchors.fill: parent
+        color: api.theme.ground
+        opacity: held ? 1.0 : 0.0
+        visible: opacity > 0.01
+        onHeldChanged: {
+            if (held) {
+                uncover.stop();
+                opacity = 1.0;
+            } else {
+                uncover.restart();
+            }
+        }
+
+        NumberAnimation {
+            id: uncover
+
+            target: setupCover
+            property: "opacity"
+            to: 0.0
+            duration: 240
+        }
+    }
+
     // Outside the Loader, so a theme switch never replays it.
     Boot {
         anchors.fill: parent

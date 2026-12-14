@@ -132,6 +132,7 @@ class Onboarding(RowsForm):
     loadingChanged = Signal()
     idleChanged = Signal()
     finished = Signal()
+    resumingChanged = Signal()
     message = Signal(str)
 
     def __init__(self, client, memory, games, login, controller, components, wifi, parent=None):
@@ -190,15 +191,20 @@ class Onboarding(RowsForm):
     @Slot(str)
     def pickLook(self, ident):
         """The look is switched under the page: the rebuilt one reopens the setup where it was."""
-        self._resume = ident in LOOKS
+        self._set_resume(ident in LOOKS)
+
+    def _set_resume(self, resume):
+        if resume != self._resume:
+            self._resume = resume
+            self.resumingChanged.emit()
 
     @Slot()
     def load(self):
         if self._resume and self._steps:
-            self._resume = False
+            self._set_resume(False)
             self._go(self._step)
             return
-        self._resume = False
+        self._set_resume(False)
         self._steps, self._step, self._scans, self._queue, self._signed_in = [_step("games")], 0, {}, [], []
         self._launchers, self._gog_dirs, self._sources, self._stores, self._disks, self._picked = [], [], [], [], [], {}
         self._finishing = False
@@ -738,6 +744,7 @@ class Onboarding(RowsForm):
         return "Add games" if any(self._picked.get(launcher["id"]) for launcher in self._tickable() if not launcher["state"]) else "Finish"
 
     needed = Property(bool, _needed, constant=True)
+    resuming = Property(bool, lambda self: self._resume, notify=resumingChanged)
     steps = Property(list, lambda self: [dict(s) for s in self._steps], notify=stepChanged)
     step = Property(int, lambda self: self._step, notify=stepChanged)
     stepId = Property(str, _step_id, notify=stepChanged)

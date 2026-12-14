@@ -237,6 +237,43 @@ def test_the_look_picked_is_the_look_the_setup_goes_on_in(empty_api, empty):
     assert form.stepId == "games" and not form.loading, "the rebuilt look opens the setup on the step it was on"
 
 
+@pytest.mark.parametrize(("start", "pick"), [("reprise", "ps5"), ("switch2", "reprise"), ("ps5", "switch2")])
+def test_a_look_picked_shows_no_home_before_the_setup_is_up_in_it(start, pick, empty_api, empty):
+    look = Look(empty_api, start)
+    until(lambda: opened(look))
+    look.page("onboardingPage")
+    settle(look.window)
+    empty_api.screens.onboarding.pickLook(pick)
+    assert empty_api.theme.pick(pick) is True
+    first = look.window.grabWindow()
+    look._root = None
+    look.name = pick
+    until(lambda: opened(look))
+    look.close()
+    seen = {first.pixel(x * first.width() // 16, y * first.height() // 9) for x in range(16) for y in range(9)}
+    assert len(seen) == 1, "the first frame of the rebuilt look is the ground, not its Home"
+
+
+@pytest.mark.parametrize("name", ["reprise", "ps5"])
+def test_the_empty_home_has_one_way_to_add_a_game_and_one_to_add_a_store(name, empty_api, empty):
+    QAccessible.setActive(True)
+    empty_api.screens.onboarding.finish()
+    look = Look(empty_api, name)
+    settle(look.window)
+    until(lambda: {"Add a game", "Add a store"} <= {n[1] for n in accessible_nodes(QAccessible.queryAccessibleInterface(look.window)) if not n[2]})
+    shown = [n[1] for n in accessible_nodes(QAccessible.queryAccessibleInterface(look.window)) if not n[2] and n[0] == QAccessible.Role.Button]
+    assert (shown.count("Add a game"), shown.count("Add a store")) == (1, 1)
+    if name == "reprise":
+        look.press(Qt.Key.Key_Up)
+        look.press(Qt.Key.Key_Return)
+        until(lambda: read(look.root, "subArgs").get("start") == "store", "Add a store opens the stores")
+    if name == "ps5":
+        tile = next(t for t in look.window.findChildren(QObject) if t.property("kind") is not None and t.property("icons") is not None)
+        icons = read(tile, "icons")
+        assert icons["store"] != icons["addstore"], "browsing the catalogue and signing in do not wear the same icon"
+    look.close()
+
+
 def test_without_a_pad_the_hints_are_keys(empty_api, empty):
     assert empty_api.screens.controller.seen is False
     assert empty_api.keys.mode == "keyboard"
