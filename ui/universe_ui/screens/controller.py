@@ -798,7 +798,7 @@ class ControllerScreen(AdvancedRows, QObject):
     def _set_light(self, key, value):
         device = self._device()
         light = device["light"] if device else None
-        if light is None or self._watcher is None or not light.get("writable"):
+        if device is None or light is None or self._watcher is None or not light.get("writable"):
             self.message.emit(LIGHT_LOCKED)
             return False
         color = str(light.get("color") or "")
