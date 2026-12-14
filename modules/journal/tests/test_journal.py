@@ -531,7 +531,8 @@ def test_the_check_hook_says_whether_a_subscription_cli_is_signed_in(tmp_path, f
         assert check(provider)[0][:2] == (f"{provider}-signin", True)
     for provider in ("grok", "copilot", "vibe"):
         fake_cli(fakebin, provider, signed_in=True)
-        assert check(provider) == [], "no sign-in command to ask"
+        [(name, ok, _)] = check(provider)
+        assert (name, ok) == (f"{provider}-signin", True), "no sign-in command to ask: reported as not checked, never as an alarm"
 
 
 def test_blank_recording_marks_the_session_failed(tmp_path, fakebin):
