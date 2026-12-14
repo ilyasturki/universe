@@ -16,7 +16,7 @@ from PySide6.QtCore import QElapsedTimer, QObject, QRectF, Qt
 from PySide6.QtQml import QQmlExpression
 from PySide6.QtQuick import QQuickItem
 from PySide6.QtTest import QTest
-from uitest import pump, until
+from uitest import meta_levels, pump, type_name, until
 
 from universe_ui import host
 
@@ -111,7 +111,7 @@ def changed_pixels(a, b, tolerance=30):
 
 
 def _qml_type(item):
-    name = item.metaObject().className()
+    name = type_name(item)
     return name.split("_QMLTYPE_")[0] if "_QMLTYPE_" in name else ""
 
 
@@ -132,26 +132,24 @@ def _rows(value):
 def _cursor_props(item):
     """The writable int, string and bool properties a QML file declares on `item`: where its cursor stands, what it has open."""
     out = {}
-    mo = item.metaObject()
-    while mo is not None and "_QML" in mo.className():
-        for i in range(mo.propertyOffset(), mo.propertyCount()):
-            p = mo.property(i)
-            name = p.name()
-            if not p.isWritable() or name in NOT_CURSOR:
+    for name, props in meta_levels(item):
+        if "_QML" not in name:
+            break
+        for prop, kind, writable in props:
+            if not writable or prop in NOT_CURSOR:
                 continue
             # A menu's list swapped for another under the same cursor: Media and Manage pushed over the game menu.
-            if p.typeName() == "QVariant" and (rows := _rows(item.property(name))):
-                out[name] = rows
-            if p.typeName() not in ("int", "QString", "bool"):
+            if kind == "QVariant" and (rows := _rows(item.property(prop))):
+                out[prop] = rows
+            if kind not in ("int", "QString", "bool"):
                 continue
-            value = item.property(name)
-            if name in TYPED:
+            value = item.property(prop)
+            if prop in TYPED:
                 value = "typed" if value else ""
             elif isinstance(value, str) and (len(value) > 24 or " " in value or "/" in value):
                 continue
-            out[name] = value
-        mo = mo.superClass()
-    if mo is not None and mo.className() in ("QQuickListView", "QQuickGridView", "QQuickPathView"):
+            out[prop] = value
+    if name in ("QQuickListView", "QQuickGridView", "QQuickPathView"):
         out["currentIndex"] = item.property("currentIndex")
     return out
 

@@ -13,7 +13,7 @@ from PySide6.QtCore import QElapsedTimer, QRectF, Qt
 from PySide6.QtGui import QColor, QImage, QPainter, QPen
 from PySide6.QtQml import QQmlEngine, QQmlExpression
 from PySide6.QtQuick import QQuickItem
-from uitest import pump
+from uitest import pump, type_name
 
 # Items fainter than this are not on screen.
 SEEN = 0.05
@@ -82,7 +82,7 @@ def allowed(look, kind, names, screen=None):
 
 
 def _type(item):
-    return re.sub(r"(_QML(TYPE)?_\d+)+$", "", item.metaObject().className()).removeprefix("QQuick")
+    return re.sub(r"(_QML(TYPE)?_\d+)+$", "", type_name(item)).removeprefix("QQuick")
 
 
 def _named(item, depth=4):

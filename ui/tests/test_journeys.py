@@ -17,7 +17,7 @@ import pytest
 from looks import DIALOG, LOOKS, MENU, FocusTrace, Look, current_row, held_notices, read, settle
 from PySide6.QtCore import QObject, Qt
 from PySide6.QtTest import QTest
-from uitest import descendant, pump, record, until
+from uitest import descendant, pump, record, type_name, until
 
 universe_core = pytest.importorskip("universe_core")
 # Each starts the real core's processes (a store source, a private bus, its systemd): load stretches any of them past the budget.
@@ -225,7 +225,7 @@ def settings(look, section):
     look.press(Qt.Key.Key_Down if step > 0 else Qt.Key.Key_Up, abs(step))
     until(lambda: page.property("sectionId") == section)
     look.press(Qt.Key.Key_Right)
-    cards = next(c for c in page.findChildren(QObject) if c.metaObject().className().startswith("SettingsCards"))
+    cards = next(c for c in page.findChildren(QObject) if type_name(c).startswith("SettingsCards"))
     until(lambda: cards.property("activeFocus"), f"the cursor is on {section}'s rows")
     return page, lambda: read(cards, "currentRow") or {}
 
@@ -619,7 +619,7 @@ def test_the_first_run_ticks_the_launchers_found_and_says_why_one_cant_be_added(
 
 def kid(item, qml_type):
     """The first child of `item` of a QML type the page gives no name."""
-    return next(c for c in item.findChildren(QObject) if c.metaObject().className().startswith(f"{qml_type}_QMLTYPE"))
+    return next(c for c in item.findChildren(QObject) if type_name(c).startswith(f"{qml_type}_QMLTYPE"))
 
 
 @needs_tree

@@ -1,7 +1,7 @@
 import pytest
 from looks import Look, read
 from PySide6.QtCore import Q_ARG, Q_RETURN_ARG, QMetaObject, QPointF, Qt
-from uitest import until
+from uitest import type_name, until
 
 from universe_ui import gamepad
 
@@ -24,7 +24,7 @@ def tile_centre(home, i):
             yield child
             yield from items(child)
 
-    rail = next(v for v in items(home) if v.metaObject().className().startswith("QQuickListView") and v.property("pitch"))
+    rail = next(v for v in items(home) if type_name(v).startswith("QQuickListView") and v.property("pitch"))
     # The page can load with the rail's first tile alone: the rail lays out the rest on its next polish, with the next frame.
     tile = until(lambda: QMetaObject.invokeMethod(rail, "itemAtIndex", Q_RETURN_ARG("QQuickItem*"), Q_ARG(int, i)), f"tile {i} is laid out")
     p = tile.mapToScene(QPointF(tile.width() / 2, tile.height() * 0.6))

@@ -1,6 +1,8 @@
 import inspect
 import os
 
+import shiboken6
+
 
 def wait_scale():
     """`UNIVERSE_TEST_WAIT_SCALE`: the factor every wall-clock wait of the suite is stretched by, 1 unless set."""
@@ -84,3 +86,34 @@ def index_of(form, key):
 
 def rows_by_key(form, module=None):
     return {r["key"]: r for r in form.rows if module is None or r["module"] == module}
+
+
+def _release(mo):
+    # PySide keeps a QML type's metaobject wrapper registered at its address while the item's wrapper lives, and hands it out for the next object allocated there.
+    if "_QML" in mo.className():
+        shiboken6.invalidate(mo)
+
+
+def type_name(item):
+    mo = item.metaObject()
+    name = mo.className()
+    _release(mo)
+    return name
+
+
+def meta_levels(item):
+    out, made = [], []
+    mo = item.metaObject()
+    while mo is not None:
+        made.append(mo)
+        name = mo.className()
+        props = []
+        if "_QML" in name:
+            for i in range(mo.propertyOffset(), mo.propertyCount()):
+                p = mo.property(i)
+                props.append((p.name(), p.typeName(), p.isWritable()))
+        out.append((name, props))
+        mo = mo.superClass()
+    for mo in made:
+        _release(mo)
+    return out

@@ -3,7 +3,7 @@ from looks import call, invoke, read
 from PySide6.QtCore import Q_ARG, Q_RETURN_ARG, QMetaObject, Qt
 from PySide6.QtQuick import QQuickItem
 from PySide6.QtTest import QTest
-from uitest import until
+from uitest import type_name, until
 
 pytestmark = pytest.mark.parametrize("look", ["ps5"], indirect=True)
 
@@ -61,7 +61,7 @@ def test_start_or_a_right_click_on_a_game_opens_its_menu(look, library):
     look.press(Qt.Key.Key_Escape)
     until(lambda: look.root.property("modal") is False)
     grid = library.findChild(QQuickItem, "grid")
-    view = next(v for v in grid.childItems() if v.metaObject().className().startswith("QQuickGridView"))
+    view = next(v for v in grid.childItems() if type_name(v).startswith("QQuickGridView"))
     cell = QMetaObject.invokeMethod(view, "itemAtIndex", Q_RETURN_ARG("QQuickItem*"), Q_ARG(int, 1))
     QTest.mouseClick(look.window, Qt.MouseButton.RightButton, Qt.KeyboardModifier.NoModifier, cell.mapToScene(cell.boundingRect().center()).toPoint())
     until(lambda: look.root.property("modal") is True, "a right click is the long press: the game picked, its menu up")

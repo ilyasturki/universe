@@ -1,6 +1,10 @@
+import gc
+
+import explorer
 import layout
 import pytest
-from PySide6.QtCore import QCoreApplication, QEvent, QUrl
+import shiboken6
+from PySide6.QtCore import QCoreApplication, QEvent, QMetaObject, QUrl
 from PySide6.QtQuick import QQuickView
 from uitest import pump, until
 
@@ -49,6 +53,23 @@ Item {
 """
 
 
+CURSORS = """
+import QtQuick
+
+Item {
+    width: 400
+    height: 300
+    property int cursor: 2
+
+    Item { property bool open: true; Text { text: "Row" } }
+}
+"""
+
+
+def metaobject_wrappers():
+    return {id(o) for o in gc.get_objects() if type(o) is QMetaObject}
+
+
 @pytest.fixture
 def scene(api, tmp_path):
     views = []
@@ -85,3 +106,15 @@ def test_each_kind_of_broken_layout_is_found_and_names_its_items(scene):
 
 def test_a_focus_ring_a_badge_a_knob_a_shadow_a_scrim_and_elided_text_are_not_findings(scene):
     assert layout.check(scene(SOUND)) == []
+
+
+def test_naming_the_types_of_a_screen_leaves_no_wrapper_for_a_metaobject_that_dies_with_its_component(scene):
+    view = scene(CURSORS)
+    before = metaobject_wrappers()
+    layout.check(view)
+    root = view.rootObject()
+    assert explorer._cursor_props(root) == {"cursor": 2}
+    assert explorer._qml_type(root.childItems()[0]) == ""
+    gc.collect()
+    kept = [o for o in gc.get_objects() if type(o) is QMetaObject and id(o) not in before and shiboken6.isValid(o)]
+    assert [n for n in (o.className() for o in kept) if "_QML" in n] == []
