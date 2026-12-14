@@ -3,8 +3,9 @@ import json
 from looks import activate, content_rows, settle, theme_of
 from PySide6.QtCore import QObject, Qt
 from PySide6.QtGui import QAccessible
-from universe_ui.fake_core import FIXTURE
 from uitest import until
+
+from universe_ui.fake_core import FIXTURE
 
 
 def accessible_items(window):

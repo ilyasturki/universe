@@ -421,6 +421,6 @@ def theme_of(engine, look):
     probe = component.create()
     assert probe is not None, [e.toString() for e in component.errors()]
     engine.setObjectOwnership(probe, QQmlEngine.ObjectOwnership.CppOwnership)
-    colour = lambda name: call(probe, "color", name)  # noqa: E731
+    colour = lambda name: call(probe, "color", name)
     colour.sp = lambda px: call(probe, "sp", px)
     return colour
