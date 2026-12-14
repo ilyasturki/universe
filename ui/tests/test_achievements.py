@@ -41,6 +41,12 @@ def test_every_hidden_locked_one_folds_into_one_last_row():
     assert rows[-1]["hidden"] == 2 and rows[-1]["icon"] == ""
 
 
+def test_a_grade_is_one_of_the_consoles_four_or_nothing():
+    from universe_ui.screens.achievements import _row
+
+    assert [_row({"key": "k", "grade": g})["grade"] for g in ("Gold", "platinum", "diamond", None)] == ["gold", "platinum", "", ""]
+
+
 def test_a_game_no_source_lists_says_so(api, fake):
     store = api.screens.achievements
     store.load("dishonored")

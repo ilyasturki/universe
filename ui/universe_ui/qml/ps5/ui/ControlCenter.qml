@@ -1407,10 +1407,24 @@ FocusScope {
                             }
                         }
 
-                        Column {
-                            id: meta
+                        Shared.MenuGlyph {
+                            id: cup
+                            objectName: "trophyGrade"
                             anchors.right: parent.right
                             anchors.rightMargin: Theme.dp(20)
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Theme.dp(32)
+                            height: width
+                            visible: !modelData.hidden && !!modelData.grade
+                            kind: "trophy"
+                            tint: modelData.grade === "platinum" ? Theme.trophyPlatinum : modelData.grade === "gold" ? Theme.trophyGold : modelData.grade === "silver" ? Theme.trophySilver : Theme.trophyBronze
+                            opacity: modelData.unlocked ? 1 : 0.4
+                        }
+
+                        Column {
+                            id: meta
+                            anchors.right: cup.visible ? cup.left : parent.right
+                            anchors.rightMargin: cup.visible ? Theme.dp(14) : Theme.dp(20)
                             anchors.verticalCenter: parent.verticalCenter
 
                             Label {

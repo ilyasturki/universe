@@ -1225,11 +1225,11 @@
       "source": "gog",
       "fetched_at": "2026-09-20T21:14:00+02:00",
       "items": [
-        {"key": "rooftops", "name": "Rooftop Runner", "description": "Glide across Gotham for the first time.", "unlocked_at": "2026-08-02T20:41:10+02:00", "hidden": false, "icon": "", "icon_locked": "", "rarity": 88.2},
-        {"key": "blackgate", "name": "Gate Crasher", "description": "Break into Blackgate Prison.", "unlocked_at": "2026-08-02T21:05:44+02:00", "hidden": false, "icon": "", "icon_locked": "", "rarity": 41.7},
-        {"key": "detective", "name": "World's Greatest Detective", "description": "Solve every crime scene.", "unlocked_at": "2026-09-11T22:18:03+02:00", "hidden": false, "icon": "", "icon_locked": "", "rarity": 18.9},
-        {"key": "combo", "name": "Unbreakable", "description": "Land a 100-hit combo.", "unlocked_at": "", "hidden": false, "icon": "", "icon_locked": "", "rarity": 9.4},
-        {"key": "iam", "name": "I Am the Night", "description": "Finish the story without upgrades.", "unlocked_at": "", "hidden": false, "icon": "", "icon_locked": "", "rarity": 2.1},
+        {"key": "rooftops", "name": "Rooftop Runner", "description": "Glide across Gotham for the first time.", "unlocked_at": "2026-08-02T20:41:10+02:00", "hidden": false, "icon": "", "icon_locked": "", "rarity": 88.2, "grade": "bronze"},
+        {"key": "blackgate", "name": "Gate Crasher", "description": "Break into Blackgate Prison.", "unlocked_at": "2026-08-02T21:05:44+02:00", "hidden": false, "icon": "", "icon_locked": "", "rarity": 41.7, "grade": "silver"},
+        {"key": "detective", "name": "World's Greatest Detective", "description": "Solve every crime scene.", "unlocked_at": "2026-09-11T22:18:03+02:00", "hidden": false, "icon": "", "icon_locked": "", "rarity": 18.9, "grade": "gold"},
+        {"key": "combo", "name": "Unbreakable", "description": "Land a 100-hit combo.", "unlocked_at": "", "hidden": false, "icon": "", "icon_locked": "", "rarity": 9.4, "grade": "silver"},
+        {"key": "iam", "name": "I Am the Night", "description": "Finish the story without upgrades.", "unlocked_at": "", "hidden": false, "icon": "", "icon_locked": "", "rarity": 2.1, "grade": "platinum"},
         {"key": "secret", "name": "Cold, Cold Heart", "description": "Defeat Mr. Freeze.", "unlocked_at": "", "hidden": true, "icon": "", "icon_locked": "", "rarity": 0.8}
       ]
     },

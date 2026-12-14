@@ -51,6 +51,14 @@ the same checks as an installed one, and shows `origin` `local`.
 Installing an id that ships (a built-in look's, for a theme), or that your own folder holds, is
 refused, and so is an id another kind holds: two kinds never share one.
 
+## Achievements for a game no store lists
+
+A module gives the games of an emulator, or added by hand, an achievements list with one hook:
+`achievements = "bin/list"` under `[hooks]` prints the game's achievements, one JSON object per line,
+each with a `key`, a `name`, a `description`, an `unlocked_at` when earned and optionally a `grade`
+(`bronze`, `silver`, `gold` or `platinum`, a console's trophy). Universe runs it when the list is asked
+for and after each session. `docs/api.md`, Achievements provider, has the fields and the rules.
+
 ## API number
 
 The manifest's `api` names the extension API it was written for. This Universe reads **api 2**.

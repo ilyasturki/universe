@@ -15,6 +15,8 @@ Item {
 
     readonly property bool unlocked: trophy.unlocked === true
     readonly property int hidden: trophy.hidden || 0
+    readonly property string grade: hidden > 0 ? "" : trophy.grade || ""
+    readonly property color gradeColor: grade === "platinum" ? Theme.trophyPlatinum : grade === "gold" ? Theme.trophyGold : grade === "silver" ? Theme.trophySilver : Theme.trophyBronze
 
     Rectangle {
         anchors.fill: parent
@@ -63,10 +65,25 @@ Item {
         }
     }
 
-    Column {
-        id: side
+    Base.MenuGlyph {
+        id: cup
+        objectName: "trophyGrade"
+        property string grade: card.grade
         anchors.right: parent.right
         anchors.rightMargin: Theme.dp(22)
+        anchors.verticalCenter: parent.verticalCenter
+        width: Theme.dp(40)
+        height: width
+        visible: card.grade !== ""
+        kind: "trophy"
+        tint: card.gradeColor
+        opacity: card.unlocked ? 1 : 0.4
+    }
+
+    Column {
+        id: side
+        anchors.right: cup.visible ? cup.left : parent.right
+        anchors.rightMargin: cup.visible ? Theme.dp(18) : Theme.dp(22)
         anchors.verticalCenter: parent.verticalCenter
         spacing: Theme.dp(4)
 

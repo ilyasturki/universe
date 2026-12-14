@@ -1020,7 +1020,7 @@ class FakeCore:
         if refresh:
             self._tick(None, "Asking the store", 3)
             cache["fetched_at"] = _now()
-        items = copy.deepcopy(cache.get("items") or [])
+        items = [{"grade": None, **a} for a in copy.deepcopy(cache.get("items") or [])]
         return {
             "replay": None,
             **{k: v for k, v in cache.items() if k != "items"},

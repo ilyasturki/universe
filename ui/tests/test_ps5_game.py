@@ -3,7 +3,7 @@ from looks import Look
 from looks import read as value
 from PySide6.QtCore import Q_ARG, QMetaObject, QObject, Qt
 from PySide6.QtTest import QTest
-from uitest import record, until
+from uitest import descendants, record, until
 
 PAGES = (
     "AchievementsPage",
@@ -48,6 +48,11 @@ def test_the_trophies_list_the_game_s_achievements_open_one_whole_and_sort_them(
     assert page.property("strip") is False and page.property("progress") == 50
     assert [r["unlocked"] for r in rows] == [True, True, True, False, False, False], "earned first, as the store orders them"
     assert rows[-1]["key"] == "hidden" and rows[-1]["hidden"] == 1, "a hidden one keeps its secret"
+    assert [r["grade"] for r in rows] == ["gold", "silver", "bronze", "silver", "platinum", ""], "the console's grades ride on the rows"
+    cups = until(lambda: [c for c in descendants(page, "trophyGrade") if c.isVisible()])
+    assert {c.property("grade") for c in cups} <= {"gold", "silver", "bronze", "platinum"} and "gold" in {c.property("grade") for c in cups}, (
+        "a graded trophy draws its cup"
+    )
     dialog = root.findChild(QObject, "dialog")
     click(window, Qt.Key.Key_Return)
     until(lambda: dialog.property("open") is True)

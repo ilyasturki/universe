@@ -56,7 +56,7 @@ FocusScope {
             dim: !r.unlocked,
             icon: r.icon,
             iconSlot: true,
-            display: r.unlocked ? r.dateText : r.rarityText
+            display: [r.grade ? r.grade.charAt(0).toUpperCase() + r.grade.slice(1) : "", r.unlocked ? r.dateText : r.rarityText].filter(Boolean).join("  ·  ")
         };
     })
 

@@ -77,6 +77,8 @@ fn row(item: &Value) -> adw::ActionRow {
     } else {
         rarity(item)
     };
+    let grade = text(item, "grade");
+    let side = if grade.is_empty() { side } else { format!("{}  ·  {side}", grade[..1].to_uppercase() + &grade[1..]) };
     if !side.is_empty() {
         row.add_suffix(&gtk::Label::builder().label(side).css_classes(["dimmed", "caption"]).build());
     }

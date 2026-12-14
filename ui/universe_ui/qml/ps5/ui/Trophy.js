@@ -19,3 +19,8 @@ function earned(unlockedAt, dateText) {
     var at = new Date(unlockedAt || "");
     return isNaN(at.getTime()) || at.getFullYear() <= 1971 ? dateText || "" : Format.lastPlayed(at);
 }
+
+// "Gold" for a row's `grade` ("gold"); "" for a store's achievements, which have none.
+function gradeName(g) {
+    return g ? g.charAt(0).toUpperCase() + g.slice(1) : "";
+}

@@ -22,6 +22,14 @@ def _rarity(value):
     return f"{value:.1f}% of players" if value < 10 else f"{round(value)}% of players"
 
 
+GRADES = ("bronze", "silver", "gold", "platinum")
+
+
+def _grade(value):
+    value = str(value or "").lower()
+    return value if value in GRADES else ""
+
+
 def _row(item):
     unlocked = bool(item.get("unlocked_at"))
     return {
@@ -35,6 +43,7 @@ def _row(item):
         "icon": str(item.get("icon") or "") if unlocked else str(item.get("icon_locked") or item.get("icon") or ""),
         "rarity": float(item["rarity"]) if item.get("rarity") is not None else -1.0,
         "rarityText": _rarity(item.get("rarity")),
+        "grade": _grade(item.get("grade")),
     }
 
 
@@ -51,6 +60,7 @@ def _folded(count):
         "icon": "",
         "rarity": -1.0,
         "rarityText": "",
+        "grade": "",
     }
 
 

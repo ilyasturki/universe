@@ -918,15 +918,41 @@ named to a source call (or the reverse) is refused with the command that does ta
 
 | Rust | Python | CLI | Role |
 |---|---|---|---|
-| `achievements(id, refresh)` | `achievements(id, refresh=False)` | `universe achievements <name> [--refresh] [--json]` | `{source, fetched_at, total, unlocked, items: [Achievement]}` from `games/<id>/achievements.json`; through the game's source (its `achievements` verb, when the source declares that capability) when `refresh` or when there is no cache yet. A refresh keeps an unlock the store has not heard of yet. `Unavailable` when no source lists the game's: a manual game (added by hand or imported), a source without the capability |
+| `achievements(id, refresh)` | `achievements(id, refresh=False)` | `universe achievements <name> [--refresh] [--json]` | `{source, fetched_at, total, unlocked, items: [Achievement]}` from `games/<id>/achievements.json`; through the game's source (its `achievements` verb, when the source declares that capability) when `refresh` or when there is no cache yet. A refresh keeps an unlock the store has not heard of yet. `Unavailable` when neither the game's source nor an enabled module lists them (see Achievements provider) |
 | `achievements_replay(id, count)` | — | `universe achievements <name> --replay [--count N] [--json]` | stamps `replay: {at, keys}` into the cache: the `count` latest unlocks (all by default), oldest first, for the UI's `UnlockWatch` to show again as banners over the running game. Nothing reaches the store or comet: a way to see the banners without a fresh unlock. `Invalid` when the game is not the one running, or has nothing unlocked. A store refresh drops the stamp |
 | `achievement_unlocked(id, item)` | — | `universe achievement-unlocked <id> '<json>'` (hidden) | files one unlock a session saw into the cache at once, ahead of the store's list: sets `unlocked_at` (now when empty) on the item with that `key`, or adds the item. Prints whether it is new; the first unlock stands |
 
 `Achievement` = `{"key", "name", "description", "unlocked_at": "RFC 3339, empty while locked",
-"hidden": bool, "icon": "url", "icon_locked": "url", "rarity": percent|null}`. `hidden` is the
+"hidden": bool, "icon": "url", "icon_locked": "url", "rarity": percent|null,
+"grade": "bronze"|"silver"|"gold"|"platinum"|null}`. `grade` is the console's trophy grade, null for a store's
+achievements; a name outside the four reads as null. `hidden` is the
 store's "withheld until unlocked": a frontend masks the name and description of a locked one. The
 cache is rewritten by a rename, so the `games/<id>/` watch sees every unlock; the game's
 `achievements` summary follows it.
+
+### Achievements provider
+
+A game with no store source (an emulator's, one added by hand) gets its achievements from a
+**module** that declares the `achievements` hook in `module.toml`:
+
+```toml
+[hooks]
+achievements = "bin/list"     # blocking: prints the game's list, one Achievement JSON object per stdout line
+```
+
+The hook runs with the game's hook environment (`GAME_ID`, `GAME_TITLE`, `GAME_DIR`, `GAME_EXE`,
+`UNIVERSE_GAME_JSON`, `MODULE_SETTINGS_JSON`, …), as `screenshot` does. Each stdout line that is a JSON
+object (with `"event": "achievement"`, or none) is one `Achievement` (see above); a line with no `key`, or
+that is not JSON, is dropped. The whole list is printed each time, locked ones included, with `unlocked_at`
+on the earned ones; a list is a replacement, and a refresh keeps an unlock the provider has not heard of
+yet. A non-zero exit fails the refresh with the last line of stderr and leaves the cache as it was. The
+module's `[applies]` and its game-scope `enabled` setting choose the games it serves; the first enabled
+module that declares the hook for the game answers. The cache's `source` is the module's id.
+
+The core runs the hook when `achievements` asks for a refresh (or the game has no cache yet) and after
+every session, once the `post-process` hooks have run: a provider needs nothing to call back. A game that has a
+source declaring the `achievements` capability keeps using the source's verb. `grade` is optional
+everywhere: a provider for a console sets it, one for a store leaves it out.
 
 The **gog** source fills it. Its `achievements <gog id>` verb asks GOG's gameplay API with a token
 for the game's own Galaxy client (its id and secret are read once from the build manifest and kept
@@ -2200,6 +2226,7 @@ reconnect    = "bin/reconnect"    # blocking, after a pad of the running game's 
 session-end  = "bin/stop"         # short and blocking, inside the game unit's ExecStopPost; this is where a recording is filed; runs again after a crash cut it
 post-process = "bin/process"      # async (transient unit), after the session-end hooks
 screenshot   = "bin/shot"         # on demand: prints the png's path, and before it `grabbed` (flushed) the moment it holds the pixels
+achievements = "bin/list"         # on demand and after each session: prints the game's achievements, one JSON object per line, for a game no store source lists (see Achievements provider)
 check        = "bin/check"        # blocking, from doctor, while the module is on (available or not) and set up: one check per stdout line
 pads         = "bin/pads"         # blocking, from `universe controller dump`, while the module is available: its view of each pad per stdout line
 timeout_s    = 20                 # for blocking hooks; the sum bounds the game unit's TimeoutStopSec

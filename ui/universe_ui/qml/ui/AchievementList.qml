@@ -119,7 +119,7 @@ Item {
             muted: !modelData.unlocked
             title: modelData.name
             subtitle: modelData.description
-            trailing: modelData.unlocked ? modelData.dateText : modelData.rarityText
+            trailing: [modelData.grade ? modelData.grade.charAt(0).toUpperCase() + modelData.grade.slice(1) : "", modelData.unlocked ? modelData.dateText : modelData.rarityText].filter(Boolean).join("  ·  ")
             leadWidth: Theme.dp(56)
             gap: Theme.dp(20)
 
