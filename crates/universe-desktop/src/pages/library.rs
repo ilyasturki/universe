@@ -127,6 +127,15 @@ glib::wrapper! {
 }
 
 impl LibraryPage {
+    /// The first game of the grid takes the focus, as the setup ends on a library that has one.
+    pub fn focus_first_game(&self) {
+        let grid = self.imp().grid.get();
+        if grid.model().is_some_and(|m| m.n_items() > 0) {
+            grid.grab_focus();
+            grid.scroll_to(0, gtk::ListScrollFlags::FOCUS | gtk::ListScrollFlags::SELECT, None);
+        }
+    }
+
     pub fn search_entry(&self) -> gtk::SearchEntry {
         self.imp().search.get()
     }

@@ -132,6 +132,14 @@ keys = "wait:1500 shot:"
 alt = "Universe Desktop's library"
 
 [[take]]
+name = "first-run-desktop"
+look = "desktop"
+size = "1920x1080"
+kind = "still"
+keys = "wait:1500 action:win.onboarding wait:2500 shot:"
+alt = "Universe Desktop's first-run setup, listing the games found in other launchers"
+
+[[take]]
 name = "search"
 look = "reprise"
 size = "1920x1080"

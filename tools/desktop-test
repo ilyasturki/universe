@@ -30,7 +30,7 @@ its own words, whole in a toast. A paused download's row deletes it after
 asking, its folder to the trash and the store's record with it, unless a library
 game stands for it. A store game installed again elsewhere through the CLI plays
 from there. Each run is a script of steps (button:, has:, lacks:, view:, dialog:,
-answer:, toast:, said:, copy:, feed:, move:, action:, churn:, shot:; docs/frontends.md
+answer:, toast:, said:, focus:game, copy:, feed:, move:, action:, churn:, shot:; docs/frontends.md
 has them).
 
 Fails when weston or the app does not start, a script step fails (an action
@@ -514,8 +514,40 @@ sed -i "s|^    info)|    install) mkdir -p '$moved' \&\& printf '#!/bin/sh\\n' >
 "$cli" install 123 --source desktop-smoke >"$out/reinstall.log" 2>&1 || fail "the CLI did not install the moved game ($out/reinstall.log)"
 run moved "action:win.open-game::store-smoke has:game.play"
 
+# The first-run setup: the pages that have something to ask, in order, ending on the library with its first game focused.
+# A home with no launcher and no store signed in gives the three choices; a signed-in store gives the games page.
+config_was="$tmp/config-was-setup.toml"
+cp "$UNIVERSE_CONFIG_HOME/config.toml" "$config_was"
+: >"$tmp/no-mounts"
+onboarding() {
+    local log="$1" script="$2"
+    (
+        export HOME="$tmp/home" XDG_DATA_HOME="$tmp/home/.local/share" XDG_CONFIG_HOME="$tmp/home/.config"
+        export UNIVERSE_MOUNTS="${UNIVERSE_MOUNTS:-$tmp/no-mounts}"
+        run "$log" "$script"
+    )
+}
+sed -i 's/^enabled = .*$/enabled = []/' "$UNIVERSE_CONFIG_HOME/config.toml"
+onboarding setup-empty "action:win.onboarding has:setup.choose::file has:setup.choose::roms has:setup.choose::store shot:$out/setup-empty.png action:setup.choose::store has:setup.continue shot:$out/setup-stores.png action:setup.close dialog:keep answer:skip view:library focus:game"
+cp "$config_was" "$UNIVERSE_CONFIG_HOME/config.toml"
+echo "No games came in." >"$tmp/came-in.txt"
+onboarding setup-found "action:win.onboarding has:setup.continue lacks:setup.choose::file shot:$out/setup-found.png button:setup.continue said:$tmp/came-in.txt view:library focus:game"
+sd=""
+for candidate in /dev/shm /run /mnt /media /lib /lib64 /bin /sbin; do
+    [ -d "$candidate" ] && [ "$(df -B1 --output=size "$candidate" | tail -n 1)" -ge $((9 << 30)) ] && sd="$candidate" && break
+done
+if [ -n "$sd" ]; then
+    printf '/dev/mmcblk0p1 %s ext4 rw 0 0\n' "$sd" >"$tmp/mounts"
+    sed -i 's/^enabled = .*$/enabled = []/' "$UNIVERSE_CONFIG_HOME/config.toml"
+    UNIVERSE_MOUNTS="$tmp/mounts" onboarding setup-folders "action:win.onboarding has:setup.use-folder::$sd/Games shot:$out/setup-folders.png button:setup.use-folder wait:500 lacks:setup.use-folder::$sd/Games button:setup.continue has:setup.choose::file action:setup.close dialog:keep answer:skip"
+    grep -q "games_root = \"$sd/Games\"" "$UNIVERSE_CONFIG_HOME/config.toml" || fail "setup-folders: the games folder did not move to the SD card ($out/setup-folders.log)"
+    cp "$config_was" "$UNIVERSE_CONFIG_HOME/config.toml"
+else
+    echo "desktop-test: no directory of 9 GiB or more outside the system's mounts: the setup-folders run is skipped" >&2
+fi
+
 # Nothing on the private bus shows notifications, and GIO warns when a job's end sends one.
-if grep -E 'panicked at|CRITICAL|WARNING \*\*' "$out"/{app,service,recovery,service-recovery,stuck,late-error,late-stale,late-won,paused,refused,moved}.log "${drive_runs[@]}" |
+if grep -E 'panicked at|CRITICAL|WARNING \*\*' "$out"/{app,service,recovery,service-recovery,stuck,late-error,late-stale,late-won,paused,refused,moved,setup-empty,setup-found}.log "${drive_runs[@]}" |
     grep -v 'unable to send notifications through org.freedesktop.Notifications'; then
     fail "the app emitted a panic or GTK warning"
 fi

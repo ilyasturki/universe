@@ -339,6 +339,19 @@ impl Window {
         }
     }
 
+    /// The library of every game, its first game focused: where the first-run setup ends.
+    pub fn show_first_game(&self) {
+        let imp = self.imp();
+        imp.navigation.pop_to_tag("home");
+        let all = imp.keys.borrow().iter().position(|(key, _)| key == "all");
+        if let Some(index) = all {
+            imp.sidebar.set_selected(index as u32);
+        }
+        let page = imp.library_page.get();
+        // The dialog hands the focus back to what held it as it finishes closing.
+        glib::timeout_add_local_once(std::time::Duration::from_millis(250), move || page.focus_first_game());
+    }
+
     /// The library's search over every game, set to `text`.
     pub fn search_for(&self, text: &str) {
         let imp = self.imp();

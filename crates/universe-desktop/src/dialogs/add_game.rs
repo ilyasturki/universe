@@ -87,7 +87,7 @@ fn home(this: &Rc<AddGame>) -> adw::NavigationPage {
     let setup = adw::PreferencesGroup::new();
     let again = adw::ActionRow::builder()
         .title(gettext("First-Run Setup…"))
-        .subtitle(gettext("Other launchers’ games, the stores, where games install, step by step"))
+        .subtitle(gettext("Other launchers’ games and your stores, step by step"))
         .activatable(true)
         .build();
     again.add_prefix(&gtk::Image::from_icon_name("emblem-system-symbolic"));

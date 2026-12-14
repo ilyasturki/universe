@@ -22,6 +22,7 @@ pub enum Step {
     Button(String),
     Has(String),
     Lacks(String),
+    Focus(String),
     CloseToast,
     Said(PathBuf),
     Answer(String),
@@ -53,6 +54,7 @@ fn step(word: &str) -> Option<Step> {
         "button" => Some(Step::Button(arg.into())),
         "has" => Some(Step::Has(arg.replace('~', " "))),
         "lacks" => Some(Step::Lacks(arg.replace('~', " "))),
+        "focus" => Some(Step::Focus(arg.into())),
         "toast" => (arg == "close").then_some(Step::CloseToast),
         "said" => Some(Step::Said(arg.into())),
         "answer" => Some(Step::Answer(arg.into())),
@@ -126,7 +128,7 @@ async fn run_step(window: &gtk::Window, step: Step) -> Result<(), String> {
         }
         Step::Has(detailed) => {
             let (name, target) = gio::Action::parse_detailed_name(&detailed).map_err(|e| format!("{detailed}: {e}"))?;
-            until(|| button(window, &name, target.as_ref()).filter(|b| b.is_sensitive()))
+            until(|| actionable(window, &name, target.as_ref()).filter(|b| b.is_sensitive()))
                 .await
                 .ok_or_else(|| format!("no visible button that can run {detailed}"))?;
             println!("has: {detailed}");
@@ -134,10 +136,21 @@ async fn run_step(window: &gtk::Window, step: Step) -> Result<(), String> {
         Step::Lacks(detailed) => {
             let (name, target) = gio::Action::parse_detailed_name(&detailed).map_err(|e| format!("{detailed}: {e}"))?;
             drawn(window).await?;
-            if button(window, &name, target.as_ref()).is_some_and(|b| b.is_sensitive()) {
+            if actionable(window, &name, target.as_ref()).is_some_and(|b| b.is_sensitive()) {
                 return Err(format!("a visible button can run {detailed}"));
             }
             println!("lacks: {detailed}");
+        }
+        Step::Focus(kind) => {
+            let on = |widget: &gtk::Widget| {
+                let card = |w: &gtk::Widget| w.type_().name() == "UniverseGameCard";
+                std::iter::successors(Some(widget.clone()), |w| w.parent()).any(|w| card(&w)) || widget.first_child().is_some_and(|c| card(&c))
+            };
+            if kind != "game" {
+                return Err(format!("no focus step reads {kind:?}"));
+            }
+            until(|| gtk::prelude::GtkWindowExt::focus(window).filter(on)).await.ok_or_else(|| format!("no game has the focus, it is on {:?}", gtk::prelude::GtkWindowExt::focus(window).map(|w| w.type_().name())))?;
+            println!("focus: {kind}");
         }
         Step::CloseToast => {
             let close = until(|| {
@@ -259,6 +272,14 @@ fn button(window: &gtk::Window, action: &str, target: Option<&glib::Variant>) ->
         .into_iter()
         .filter_map(|widget| widget.downcast::<gtk::Button>().ok())
         .find(|button| button.action_name().as_deref() == Some(action) && (target.is_none() || button.action_target_value().as_ref() == target))
+}
+
+/// A shown control that runs the action: a button, or a row that activates it.
+fn actionable(window: &gtk::Window, action: &str, target: Option<&glib::Variant>) -> Option<gtk::Widget> {
+    widgets(window.upcast_ref()).into_iter().find(|widget| {
+        widget.is_mapped()
+            && widget.dynamic_cast_ref::<gtk::Actionable>().is_some_and(|a| a.action_name().as_deref() == Some(action) && (target.is_none() || a.action_target_value().as_ref() == target))
+    })
 }
 
 async fn drawn(window: &gtk::Window) -> Result<(), String> {

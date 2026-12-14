@@ -1400,18 +1400,23 @@ unless `added`. The Universe look and Switch 2 count the steps ("2 / 5") over th
 dots. The Universe look's Home rail lands on its first game when it fills while the page is up (the setup
 importing behind the dialog, the add page), as a cold start does.
 
-The GTK app's first run (`dialogs/onboarding.rs`) has the same steps and the same flag: the found
-page's Continue, in a bar of its own under the content and the one suggested button of each page,
-waits for the look to end; each launcher has an Add button and Add Everything presses them all, the
-two importers taking turns; closing the dialog before any game came in and before the last page asks
-"Skip Setup?" (Keep Going, Skip), and Add Games › First-Run Setup opens it again; the stores page
-offers every available source that is off behind a "Use" switch, where config.toml is writable; under a read-only
-config a launcher says what to write instead of failing; the done page follows the imports still
-running; its Game Data page sets the prefixes and save backups folders and the backup after each
-session. Under the launchers, "Runners Your Games Need" lists the components the big screen's
-`needed()` would (a proton, wine or emulator build whose `proposal` is `install`), each with an
-Install button that goes through `components::act`, asking first; the group reads the listing again
-when a component's job starts or ends, and after an import brought games.
+The GTK app's first run (`dialogs/onboarding.rs`) follows the big screen's setup in a window, from the
+same `first_run()`: no look and no glyphs, and its pages are only those with something to ask. The window opens on a
+spinner until the look ends, then **Add Your Games** (each launcher found with games, a switch ticked; a signed-in
+store with no launcher of its own too; under it "Runners Your Games Need", the components the big
+screen's `needed()` would list, each with an Install button that goes through `components::act`, asking first, read again when a
+component's job starts or ends and after an import brought games), **Your Stores** (the stores found and not signed in, each
+with its sign-in group), **Where Games Install** (only with an SD card or a second disk; the folder in use and each
+disk's `Games` folder, with a Use button) and, when no launcher holds games and no store waits for a sign-in, three choices:
+**Add a Game File** (the Add Games dialog), **Choose a ROM Folder** (`import_folder`) and **Sign In to a Store**
+(every store that runs here, one that is off behind a "Use" switch). Under a read-only config a launcher says what to write
+instead of failing, and the folders page is left out. Continue goes down the pages; on the last one it reads **Add Games**
+when something is ticked, **Finish** otherwise, and the ticked games come in on an adding page that closes the setup once
+they are in (the importers take turns; a store with no games yet waits for its sign-in and comes in when it holds). Closing the
+dialog before any game came in asks "Skip Setup?" (Keep Going, Skip). The setup closes on the library of every game with
+its first game focused, and a toast says how many games came in and which store still waits. Add Games › First-Run Setup…
+opens it again. The dialog's `setup` action group (`continue`, `close`, `choose::file|roms|store`, `use-folder::DIR`,
+`pick::ID`) is what the scripted runs press; each control carries its accessible label and description.
 
 ## What's new
 
@@ -1766,7 +1771,7 @@ on the widgets on screen, so a page's own group answers: `win.open-game::<id>` o
 `app.preferences-page::stores` a Preferences page, `app.system-check` a dialog) and `shot:NAME.png` (a frame painted for it), with
 `GDK_DISABLE=offload,dmabuf` so a playing video is part of the window's render node. Steps that wait
 up to 10 s: `button:ACTION` clicks the button on screen that runs ACTION and fails when it is disabled,
-`has:ACTION[::TARGET]` only checks that one is there and enabled, `view:NAME` waits for a stack page by
+`has:ACTION[::TARGET]` only checks that a button or row is there and enabled, `focus:game` that a game card has the focus, `view:NAME` waits for a stack page by
 name (`failed`, `library`, `store`), `dialog:RESPONSE` for an alert whose default response is RESPONSE,
 `toast:close` for a toast, which it closes, `said:FILE` for a toast that says FILE's text and shows it
 whole, `answer:RESPONSE` for an alert offering RESPONSE, which it answers; `lacks:ACTION` checks once that no enabled button runs
