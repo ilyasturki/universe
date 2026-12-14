@@ -617,7 +617,7 @@ def test_the_switch2_player_hides_its_own_hints_while_a_dialog_shows_the_dialogs
 def test_a_switch2_heading_wraps_a_long_note_beside_its_title(look):
     page = look.open("pages/PlayRecordsPage.qml", args_for(look, "PlayRecordsPage"))
     rows = descendant(page, "playRecords")
-    until(lambda: page.isVisible(), "the page is shown")
+    until(page.isVisible, "the page is shown")
     note = "Install these from your distribution: upstream ships no build Universe can fetch"
     rows.setProperty("width", 560)
     rows.setProperty("model", [{"heading": True, "label": "No download", "display": note}, {"label": "MAME", "type": "info"}])
