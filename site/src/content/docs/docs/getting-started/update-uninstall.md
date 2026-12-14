@@ -52,6 +52,8 @@ sudo dnf remove universe universe-desktop        # Fedora
 curl -fsSL https://github.com/ilyasturki/universe/releases/latest/download/install.sh | sh -s -- --uninstall
 ```
 
+The installer's uninstall also takes Universe Big Screen out of Steam's library, unless Steam is open. Then it tells you, and you remove it in Steam: right-click it, choose **Manage**, then **Remove non-Steam game from your library**.
+
 On Nix, delete the `programs.universe` lines, the module imports and the `universe` input, then rebuild.
 
 ## What stays

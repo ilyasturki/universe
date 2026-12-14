@@ -77,7 +77,7 @@ HOME pauses the game and opens over it. From there, take a screenshot, turn on M
 
 - DualSense, DualShock 4, Xbox, Switch Pro and 8BitDo [controllers](https://universe.ilyasturki.com/docs/controllers/supported/), each with its own glyphs, and a guided setup for any other pad. Emulators get the pads you hold, one per player.
 - On a [Steam Deck](https://universe.ilyasturki.com/docs/getting-started/steam-deck/), it fits the 1280×800 screen. Back buttons run macros; refresh rate, power limit and fan curve are in the settings.
-- Added as a non-Steam game, it runs inside [Steam's Game Mode](https://universe.ilyasturki.com/docs/getting-started/steam-deck/#steams-game-mode).
+- On a Steam Deck the installer adds it to Steam's library, and it runs inside [Steam's Game Mode](https://universe.ilyasturki.com/docs/getting-started/steam-deck/#steams-game-mode).
 - [The Universe session](https://universe.ilyasturki.com/docs/getting-started/universe-session/) is a login session with the launcher on the whole screen and no desktop, like a console.
 
 ## Also
