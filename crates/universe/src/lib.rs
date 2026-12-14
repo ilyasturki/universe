@@ -26,6 +26,7 @@ pub mod keyboard;
 pub mod launch_keys;
 pub mod launcher;
 pub mod library;
+pub mod links;
 pub mod logind;
 pub mod lutris;
 pub mod mangoapp;

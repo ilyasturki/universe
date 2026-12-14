@@ -3208,3 +3208,41 @@ mod steam_library {
         assert_eq!(said("1002").expect("it names the file that did not read")["ok"], false);
     }
 }
+
+#[test]
+fn a_games_search_link_opens_in_whichever_browser_the_session_has() {
+    let dir = no_desktop();
+    add_game(&dir, "Hades II");
+    let links: serde_json::Value = serde_json::from_slice(&universe(&dir, &["links", "hades", "--json"], &[]).stdout).unwrap();
+    let ids: Vec<_> = links.as_array().unwrap().iter().map(|l| l["id"].as_str().unwrap()).collect();
+    assert_eq!(ids, ["igdb", "steamgriddb", "protondb", "pcgamingwiki", "lutris", "howlongtobeat"]);
+    assert_eq!(links[2]["url"], "https://www.protondb.com/search?q=Hades%20II");
+
+    let seen = dir.path().join("seen");
+    let bin = dir.path().join("bin");
+    shim(&bin, "steam", &format!("echo steam \"$@\" >> {}\n", seen.display()));
+    let path = shim(&bin, "xdg-open", &format!("echo xdg-open \"$@\" >> {}\n", seen.display()));
+    let open = |env: &[(&str, &str)]| {
+        let mut all = vec![("PATH", path.as_str()), ("WAYLAND_DISPLAY", "wayland-test"), NO_BUS];
+        all.extend_from_slice(env);
+        let out = universe(&dir, &["links", "hades", "protondb", "--json"], &all);
+        serde_json::from_slice::<serde_json::Value>(&out.stdout).unwrap()
+    };
+    let url = "https://www.protondb.com/search?q=Hades%20II";
+
+    let desktop = open(&[]);
+    assert_eq!((&desktop["ok"], &desktop["result"]["via"]), (&true.into(), &"browser".into()));
+    let steam = open(&[("GAMESCOPE_WAYLAND_DISPLAY", "gamescope-0"), ("SteamGameId", "1234")]);
+    assert_eq!((&steam["ok"], &steam["result"]["via"]), (&true.into(), &"steam".into()));
+    assert_eq!(text(&std::fs::read(&seen).unwrap()).lines().collect::<Vec<_>>(), [format!("xdg-open {url}"), format!("steam steam://openurl/{url}")]);
+
+    let own = open(&[("GAMESCOPE_WAYLAND_DISPLAY", "gamescope-0"), ("UNIVERSE_OWN_GAMESCOPE", "drm")]);
+    assert_eq!((&own["ok"], &own["result"]["via"], &own["result"]["url"]), (&false.into(), &"none".into(), &url.into()), "no browser: the UI shows the link");
+    let bare = universe(&dir, &["links", "hades", "protondb", "--json"], &[("PATH", ""), ("WAYLAND_DISPLAY", "wayland-test"), NO_BUS]);
+    let bare: serde_json::Value = serde_json::from_slice(&bare.stdout).unwrap();
+    assert_eq!(bare["result"]["via"], "none", "a desktop with no xdg-open");
+    assert_eq!(lines(&seen), 2, "nothing opened for either");
+
+    let wrong = universe(&dir, &["links", "hades", "nope", "--json"], &[]);
+    assert_eq!(wrong.status.code(), Some(1));
+}

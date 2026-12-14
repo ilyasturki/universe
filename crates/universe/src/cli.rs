@@ -75,6 +75,13 @@ pub enum Cmd {
     Stop,
     /// Current session and last sessions
     Status,
+    /// The sites a game can be searched on (IGDB, SteamGridDB, ProtonDB, PCGamingWiki, Lutris, HowLongToBeat); with a site, opens the search where this session can
+    Links {
+        /// Game: exact id, then whole word, substring or path
+        name: String,
+        /// Site id to open; omitted, lists them all with their links
+        site: Option<String>,
+    },
     /// Source, build, installed version, prefix, hours, modules
     Info {
         /// Game: exact id, then whole word, substring or path
@@ -2114,6 +2121,28 @@ pub async fn run(cli: Cli) -> anyhow::Result<()> {
                 done(json, lines.join("\n"), serde_json::json!({"id": id, "game": gid, "set": set}))?;
             }
         },
+        Cmd::Links { name, site } => {
+            let id = pick(&core, &name).await?;
+            let links = core.search_links(&id).await?;
+            let Some(site) = site else {
+                if json {
+                    return print_json(&links);
+                }
+                for l in &links {
+                    println!("{:<14} {}", s(l, "id"), s(l, "url"));
+                }
+                return Ok(());
+            };
+            let Some(link) = links.iter().find(|l| s(l, "id") == site) else {
+                let known: Vec<_> = links.iter().map(|l| s(l, "id")).collect();
+                return Err(crate::Error::NotFound(format!("no site '{site}': {}", known.join(", "))).into());
+            };
+            let url = s(link, "url");
+            let result = core.open_url(&url).await?;
+            let opened = result["opened"].as_bool() == Some(true);
+            let said = if opened { format!("opened {url}") } else { format!("nothing here opens a link: {url}") };
+            outcome(json, opened, said, result)?;
+        }
         Cmd::Sources => print_sources(&core.sources().await, json)?,
         Cmd::Source { action } => match action {
             SourceCmd::Ls => print_sources(&core.sources().await, json)?,

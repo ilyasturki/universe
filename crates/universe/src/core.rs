@@ -420,6 +420,16 @@ impl Core {
         games.iter().find(|g| g.game.id == id).cloned().ok_or_else(|| Error::NotFound(id.into()))
     }
 
+    /// The sites the game's title can be searched on, each with its link: `[{id, label, url}]`.
+    pub async fn search_links(&self, id: &str) -> Result<Vec<serde_json::Value>> {
+        Ok(crate::links::search_links(&self.get(id).await?.game.title))
+    }
+
+    /// Opens a web link where the session can: `{opened, via, url}`, `via` "browser", "steam" or "none" (nothing here shows it: the caller shows the link).
+    pub async fn open_url(&self, url: &str) -> Result<serde_json::Value> {
+        crate::links::open(url, self.under_steam()).await
+    }
+
     pub async fn resolve(&self, query: &str) -> Vec<String> {
         library::resolve_query(&self.games.read().await, query).iter().map(|g| g.game.id.clone()).collect()
     }

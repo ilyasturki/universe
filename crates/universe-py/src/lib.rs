@@ -433,6 +433,12 @@ impl Core {
     fn sources(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
         self.value_infallible(py, |c| c.sources())
     }
+    fn search_links(&self, py: Python<'_>, id: String) -> PyResult<Py<PyAny>> {
+        self.value(py, |c| async move { c.search_links(&id).await })
+    }
+    fn open_url(&self, py: Python<'_>, url: String) -> PyResult<Py<PyAny>> {
+        self.value(py, |c| async move { c.open_url(&url).await })
+    }
     fn login_url(&self, py: Python<'_>, source: String) -> PyResult<String> {
         self.run(py, |c| async move { c.source_login_url(&source).await })
     }
