@@ -278,7 +278,11 @@ def _past_the_rule(tree):
     rules = [
         n.rect
         for n in tree.nodes
-        if n.kind == "rect" and n.rect.height() <= RULE_HEIGHT and n.rect.width() >= RULE_SPAN * tree.screen.width() and n.rect.top() < tree.screen.height() / 4
+        if n.kind == "rect"
+        and not n.scrolled
+        and n.rect.height() <= RULE_HEIGHT
+        and n.rect.width() >= RULE_SPAN * tree.screen.width()
+        and n.rect.top() < tree.screen.height() / 4
     ]
     if not rules:
         return []
@@ -286,7 +290,7 @@ def _past_the_rule(tree):
     return [
         Finding("past-the-rule", [n.name], _tuple(n.ink), f"the text ends at {n.ink.right():.0f}, past the header rule's end at {edge:.0f}")
         for n in tree.texts()
-        if n.overlay is None and not n.toast and "hintBar" not in n.name and n.ink.right() > edge + SLACK and n.ink.left() < edge
+        if n.overlay is None and not n.toast and "hint" not in n.name.lower() and n.ink.right() > edge + SLACK and n.ink.left() < edge
     ]
 
 

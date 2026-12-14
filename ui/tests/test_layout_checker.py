@@ -56,6 +56,10 @@ Item {
     ActionMenu { Rectangle { x: 190; y: 15; width: 60; height: 30; color: "#303030" } }
     Text { x: 200; y: 60; font.pixelSize: 16; color: "white"; text: "Under a panel" }
     Item { objectName: "statsRecords"; Rectangle { x: 190; y: 55; width: 60; height: 30; color: "#303030" } }
+    Rectangle { x: 10; y: 4; width: 380; height: 1; color: "#808080" }
+    Flickable { x: 10; y: 6; width: 380; height: 8; contentHeight: 40; clip: true; Rectangle { y: 2; width: 80; height: 1; color: "#808080" } }
+    Text { x: 100; y: 10; font.pixelSize: 10; text: "Past a scrolled rule" }
+    Item { objectName: "hintGlyph"; Text { x: 372; y: 280; font.pixelSize: 12; text: "Esc" } }
 }
 """
 
@@ -119,7 +123,7 @@ def test_each_kind_of_broken_layout_is_found_and_names_its_items(scene):
     }
 
 
-def test_a_focus_ring_a_badge_a_knob_a_shadow_a_scrim_and_elided_text_are_not_findings(scene):
+def test_a_focus_ring_a_badge_a_knob_a_shadow_a_scrim_elided_text_a_scrolled_rule_and_a_hint_glyph_are_not_findings(scene):
     assert layout.check(scene(SOUND)) == []
 
 
