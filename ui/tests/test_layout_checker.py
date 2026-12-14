@@ -49,6 +49,10 @@ Item {
         Rectangle { x: 100; y: 20; width: 200; height: 60; color: "#303030"; Text { anchors.centerIn: parent; text: "Popup"; font.pixelSize: 20 } }
     }
     Text { x: 10; y: 200; font.pixelSize: 20; color: "white"; text: "Under the scrim" }
+    Text { x: 200; y: 20; font.pixelSize: 16; color: "white"; text: "Under a menu" }
+    ActionMenu { Rectangle { x: 190; y: 15; width: 60; height: 30; color: "#303030" } }
+    Text { x: 200; y: 60; font.pixelSize: 16; color: "white"; text: "Under a panel" }
+    Item { objectName: "statsRecords"; Rectangle { x: 190; y: 55; width: 60; height: 30; color: "#303030" } }
 }
 """
 
@@ -75,6 +79,7 @@ def scene(api, tmp_path):
     views = []
 
     def load(source):
+        (tmp_path / "ActionMenu.qml").write_text("import QtQuick\nItem {}\n")
         path = tmp_path / f"scene{len(views)}.qml"
         path.write_text(source)
         view = QQuickView()

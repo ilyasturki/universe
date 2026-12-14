@@ -34,7 +34,7 @@ SHADOW = 0.2
 # A fill this dense, drawn over a text, muddles it though it does not hide it.
 MUDDLES = 0.5
 # The overlays a look raises over a page: what they cover is not theirs to answer for.
-OVERLAYS = {"popup", "picker", "gameMenu", "confirm", "dialog", "textSheet", "folder", "prompts", "whatsNew", "searchOverlay", "modalCard"}
+OVERLAYS = {"popup", "picker", "gameMenu", "confirm", "dialog", "textSheet", "folder", "prompts", "whatsNew", "searchOverlay", "modalCard", "statsRecords"}
 # A scrim dimmer than this leaves what is under it readable, and so judged with what is over it.
 SCRIM = 0.35
 KINDS = ("off-screen", "text-overflow", "text-cut", "occluded", "text-over-text", "overshoot")
@@ -160,7 +160,7 @@ class Tree:
         if opacity < SEEN:
             return
         rect = item.mapRectToScene(QRectF(0, 0, item.width(), item.height()))
-        within = (within[0] or (item if item.objectName() in OVERLAYS else None), within[1] or _type(item) == "Toast")
+        within = (within[0] or (item if item.objectName() in OVERLAYS or _type(item) == "ActionMenu" else None), within[1] or _type(item) == "Toast")
         kind = _kind(item)
         flick = item.inherits("QQuickFlickable")
         content = item.property("contentItem") if flick else None
