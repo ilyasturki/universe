@@ -81,9 +81,12 @@ fn num(key: &str, value: u32) -> Field {
     Field { ty: 2, key: key.into(), value: Value::Num(value.to_le_bytes().to_vec()) }
 }
 
+const MAX_DEPTH: usize = 16;
+
 struct Reader<'a> {
     bytes: &'a [u8],
     at: usize,
+    depth: usize,
 }
 
 impl Reader<'_> {
@@ -109,7 +112,13 @@ impl Reader<'_> {
     fn field(&mut self, ty: u8) -> Result<Field> {
         let key = self.cstr()?;
         let value = match ty {
-            0 => Value::Map(self.fields()?),
+            0 if self.depth >= MAX_DEPTH => return format_err("maps nested deeper than Steam writes them"),
+            0 => {
+                self.depth += 1;
+                let fields = self.fields();
+                self.depth -= 1;
+                Value::Map(fields?)
+            }
             1 => Value::Str(self.cstr()?),
             2..=4 | 6 => Value::Num(self.take(4)?),
             7 | 10 => Value::Num(self.take(8)?),
@@ -197,7 +206,7 @@ impl Shortcuts {
         if !bytes.starts_with(HEAD) {
             return format_err("it does not start with the shortcuts key");
         }
-        let mut r = Reader { bytes, at: HEAD.len() };
+        let mut r = Reader { bytes, at: HEAD.len(), depth: 0 };
         let mut entries = Vec::new();
         loop {
             let start = r.at;
@@ -399,13 +408,19 @@ fn back_up(file: &Path) -> std::io::Result<()> {
 /// A temporary file renamed over the target, so a failed write never leaves half a file.
 fn write_atomic(file: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let tmp = file.with_extension("vdf.universe-tmp");
-    let mut out = std::fs::File::create(&tmp)?;
-    out.write_all(bytes)?;
-    out.sync_all()?;
-    if let Ok(meta) = std::fs::metadata(file) {
-        std::fs::set_permissions(&tmp, meta.permissions())?;
+    let written = (|| {
+        let mut out = std::fs::File::create(&tmp)?;
+        out.write_all(bytes)?;
+        out.sync_all()?;
+        if let Ok(meta) = std::fs::metadata(file) {
+            std::fs::set_permissions(&tmp, meta.permissions())?;
+        }
+        std::fs::rename(&tmp, file)
+    })();
+    if written.is_err() {
+        let _ = std::fs::remove_file(&tmp);
     }
-    std::fs::rename(tmp, file)
+    written
 }
 
 /// The entries an operation leaves alone: all but ours, or all but the first of ours (the one an update changes).
@@ -695,6 +710,9 @@ mod tests {
         let mut unknown = HEAD.to_vec();
         unknown.extend_from_slice(b"\0\x30\0\x42odd\0\0");
         assert!(Shortcuts::parse(&unknown).is_err(), "a value type of an unknown size");
+        let mut deep = HEAD.to_vec();
+        deep.extend_from_slice(&b"\0\0".repeat(200_000));
+        assert!(Shortcuts::parse(&deep).is_err(), "nesting past what Steam writes is refused, not recursed into");
     }
 
     #[test]
