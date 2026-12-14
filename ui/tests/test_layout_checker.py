@@ -25,6 +25,9 @@ Item {
         Rectangle { objectName: "bar"; anchors.bottom: parent.bottom; width: 100; height: 60; color: "#3070ff" }
     }
     Text { objectName: "edge"; x: 360; y: 250; font.pixelSize: 20; text: "Past the edge" }
+    Rectangle { x: 10; y: 4; width: 300; height: 1; color: "#808080" }
+    Text { objectName: "late"; x: 290; y: 20; font.pixelSize: 14; text: "Past the rule" }
+    Text { objectName: "squeezed"; x: 120; y: 100; width: 80; font.pixelSize: 20; lineHeight: 0.6; wrapMode: Text.WordWrap; text: "Two lines that touch" }
 }
 """
 
@@ -99,13 +102,15 @@ def scene(api, tmp_path):
 
 
 def test_each_kind_of_broken_layout_is_found_and_names_its_items(scene):
-    found = {(f.kind, name) for f in layout.check(scene(BROKEN)) for name in ("wide", "covered", "second", "bar", "edge") if name in " ".join(f.items)}
+    found = {(f.kind, name) for f in layout.check(scene(BROKEN)) for name in ("wide", "covered", "second", "bar", "edge", "squeezed", "late") if name in " ".join(f.items)}
     assert found >= {
         ("text-overflow", "wide"),
         ("occluded", "covered"),
         ("text-over-text", "second"),
         ("overshoot", "bar"),
         ("off-screen", "edge"),
+        ("text-cramped", "squeezed"),
+        ("past-the-rule", "late"),
     }
 
 

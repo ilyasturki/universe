@@ -1,6 +1,6 @@
 """The layout checker: walks a window's live QML item tree and reports what a player would call a broken screen.
 
-Kinds: off-screen, text-overflow, text-cut, occluded, text-over-text, overshoot. Geometry only: the items' own rectangles in scene
+Kinds: off-screen, text-overflow, text-cut, text-cramped, past-the-rule, occluded, text-over-text, overshoot. Geometry only: the items' own rectangles in scene
 coordinates, in paint order, so it needs no pixels and judges the same on the software scenegraph as on the GPU.
 """
 
@@ -37,7 +37,12 @@ MUDDLES = 0.5
 OVERLAYS = {"popup", "picker", "gameMenu", "confirm", "dialog", "textSheet", "folder", "prompts", "whatsNew", "searchOverlay", "modalCard", "statsRecords"}
 # A scrim dimmer than this leaves what is under it readable, and so judged with what is over it.
 SCRIM = 0.35
-KINDS = ("off-screen", "text-overflow", "text-cut", "occluded", "text-over-text", "overshoot")
+# A page's header rule is a thin line across most of the window: its ends are the margins the page's text keeps to.
+RULE_HEIGHT = 2.5
+RULE_SPAN = 0.7
+# A wrapped text whose lines sit closer than this share of its pixel size touches itself.
+CRAMPED = 1.1
+KINDS = ("off-screen", "text-overflow", "text-cut", "text-cramped", "past-the-rule", "occluded", "text-over-text", "overshoot")
 
 
 @dataclass
@@ -73,11 +78,15 @@ class Finding:
         return (self.kind, tuple(self.items))
 
 
+# Kinds added after the other looks were cleared: held only to the looks whose briefs have cleared them.
+HELD_TO = {"text-cramped": {"switch2"}, "past-the-rule": {"switch2"}}
 ALLOWED = tomllib.loads(Path(__file__).with_name("layout_allowlist.toml").read_text())
 
 
 def allowed(look, kind, names, screen=None):
     """Whether layout_allowlist.toml keeps this finding: its kind, the screen when the entry names one, a piece of an item's name."""
+    if look not in HELD_TO.get(kind, {look}):
+        return True
     return any(e["kind"] == kind and e.get("screen", screen) == screen and e["item"] in names for e in ALLOWED.get(look, []))
 
 
@@ -99,7 +108,7 @@ def _named(item, depth=4):
 
 # Text.ElideNone: the enum's value, as the binding reads it.
 ELIDE_NONE = 3
-FACTS = "[horizontalAlignment, verticalAlignment, elide, wrapMode, contentWidth, contentHeight, implicitHeight]"
+FACTS = "[horizontalAlignment, verticalAlignment, elide, wrapMode, contentWidth, contentHeight, implicitHeight, lineCount, font.pixelSize > 0 ? font.pixelSize : font.pointSize * 4 / 3]"
 
 
 def _facts(item):
@@ -115,7 +124,7 @@ def _alpha(item, name="color"):
 
 def _text_ink(item):
     box = item.mapRectToScene(QRectF(0, 0, item.width(), item.height()))
-    h, v, _, _, cw, ch, _ = _facts(item)
+    h, v, _, _, cw, ch = _facts(item)[:6]
     h, v = int(h), int(v)
     x = box.x() if h in (1, 8) or h == 0 else box.right() - cw if h == 2 else box.x() + (box.width() - cw) / 2
     y = box.y() if v == 32 else box.bottom() - ch if v == 64 else box.y() + (box.height() - ch) / 2
@@ -222,6 +231,7 @@ def check(window):
     found = []
     found += _off_screen(tree)
     found += _text_boxes(tree)
+    found += _past_the_rule(tree)
     found += _occlusion(tree)
     found += _text_over_text(tree)
     found += _overshoot(tree)
@@ -249,16 +259,35 @@ def _text_boxes(tree):
     out = []
     for n in tree.texts():
         item = n.item
-        _, _, elide, wrap, cw, _, need = _facts(item)
+        _, _, elide, wrap, cw, ch, need, lines, size = _facts(item)
         w, h = item.width(), item.height()
         if elide == ELIDE_NONE and wrap == 0 and cw > w + SLACK and w > 0:
             out.append(Finding("text-overflow", [n.name], _tuple(n.ink), f"content {cw:.0f} px wide in a box {w:.0f} px wide"))
         elif elide == ELIDE_NONE and wrap != 0 and need > h + SLACK and h > 0:
             out.append(Finding("text-overflow", [n.name], _tuple(n.ink), f"content {need:.0f} px tall in a box {h:.0f} px tall"))
+        if wrap != 0 and lines > 1 and ch / lines < CRAMPED * size:
+            out.append(Finding("text-cramped", [n.name], _tuple(n.ink), f"{lines} lines {ch / lines:.0f} px apart in a {size:.0f} px font"))
         shown = n.ink.intersected(n.hard)
         if not n.scrolled and _area(shown) > 0 and _area(n.ink) - _area(shown) > 4 + SLACK * n.ink.height():
             out.append(Finding("text-cut", [n.name], _tuple(n.ink), "an ancestor's clip cuts the text"))
     return out
+
+
+def _past_the_rule(tree):
+    """A text that runs past the end of the rule under the page's header, the margin the rest of the page keeps."""
+    rules = [
+        n.rect
+        for n in tree.nodes
+        if n.kind == "rect" and n.rect.height() <= RULE_HEIGHT and n.rect.width() >= RULE_SPAN * tree.screen.width() and n.rect.top() < tree.screen.height() / 4
+    ]
+    if not rules:
+        return []
+    edge = min(r.right() for r in rules)
+    return [
+        Finding("past-the-rule", [n.name], _tuple(n.ink), f"the text ends at {n.ink.right():.0f}, past the header rule's end at {edge:.0f}")
+        for n in tree.texts()
+        if n.overlay is None and not n.toast and "hintBar" not in n.name and n.ink.right() > edge + SLACK and n.ink.left() < edge
+    ]
 
 
 def _tuple(r):

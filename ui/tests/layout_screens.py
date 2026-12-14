@@ -110,6 +110,7 @@ def args_for(look, stem):
         "group": "favourites",
         "name": "Favourites",
         "label": "Session",
+        "site": {"id": "igdb", "label": "IGDB", "url": "https://www.igdb.com/search?q=The+Technomancer"},
     }
     wanted = set(re.findall(r"\bargs\.(\w+)", _read(f"{DIRS[look.name]}/{stem}.qml")))
     return {k: v for k, v in values.items() if k in wanted}
@@ -134,7 +135,10 @@ def open_page(look, stem):
         # The look opens a page only for the arguments it expects.
         args.setdefault("game", look.api.allGames.byId(GAME))
         return look.open(f"pages/{stem}.qml", args)
-    return push(look, f"pages/{stem}.qml", args_for(look, stem))
+    args = args_for(look, stem)
+    if stem == "ArtworkSlotPage":
+        look.api.screens.artwork.load(GAME)
+    return push(look, f"pages/{stem}.qml", args)
 
 
 def _search(look):
@@ -228,7 +232,7 @@ def _settings(look, section):
         page = look.page("settingsPage")
     if section not in [s["id"] for s in read(page, "sections")]:
         raise Unreachable(f"Settings has no {section} section here")
-    invoke(page, "land", section)
+    invoke(page, "land", {"page": "section", "id": section} if look.name == "switch2" else section)
     return page
 
 

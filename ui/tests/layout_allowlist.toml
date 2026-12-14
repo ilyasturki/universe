@@ -4,9 +4,3 @@
 kind = "occluded"
 item = "TopBar/Item/Label"
 reason = "The focused top-bar label (Search, Settings, Power) hangs into the games rail, whose tiles paint over it."
-
-[[switch2]]
-kind = "text-over-text"
-screen = "page:AchievementsPage"
-item = "emptyLabel"
-reason = "The empty-state line is drawn over the game-name heading of the page."
