@@ -149,7 +149,9 @@ async fn run_step(window: &gtk::Window, step: Step) -> Result<(), String> {
             if kind != "game" {
                 return Err(format!("no focus step reads {kind:?}"));
             }
-            until(|| gtk::prelude::GtkWindowExt::focus(window).filter(on)).await.ok_or_else(|| format!("no game has the focus, it is on {:?}", gtk::prelude::GtkWindowExt::focus(window).map(|w| w.type_().name())))?;
+            until(|| gtk::prelude::GtkWindowExt::focus(window).filter(on))
+                .await
+                .ok_or_else(|| format!("no game has the focus, it is on {:?}", gtk::prelude::GtkWindowExt::focus(window).map(|w| w.type_().name())))?;
             println!("focus: {kind}");
         }
         Step::CloseToast => {
@@ -278,7 +280,9 @@ fn button(window: &gtk::Window, action: &str, target: Option<&glib::Variant>) ->
 fn actionable(window: &gtk::Window, action: &str, target: Option<&glib::Variant>) -> Option<gtk::Widget> {
     widgets(window.upcast_ref()).into_iter().find(|widget| {
         widget.is_mapped()
-            && widget.dynamic_cast_ref::<gtk::Actionable>().is_some_and(|a| a.action_name().as_deref() == Some(action) && (target.is_none() || a.action_target_value().as_ref() == target))
+            && widget
+                .dynamic_cast_ref::<gtk::Actionable>()
+                .is_some_and(|a| a.action_name().as_deref() == Some(action) && (target.is_none() || a.action_target_value().as_ref() == target))
     })
 }
 

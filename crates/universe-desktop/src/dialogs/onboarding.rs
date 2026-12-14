@@ -97,7 +97,8 @@ fn next_label(last: bool, ticked: bool) -> String {
 
 /// What the setup brought in, in a line: Home would otherwise look the same as before.
 fn result_line(added: usize, waiting: &[String]) -> String {
-    let mut line = if added > 0 { ngettext("{} game added.", "{} games added.", added as u32).replace("{}", &added.to_string()) } else { gettext("No games came in.") };
+    let mut line =
+        if added > 0 { ngettext("{} game added.", "{} games added.", added as u32).replace("{}", &added.to_string()) } else { gettext("No games came in.") };
     if !waiting.is_empty() {
         line.push(' ');
         line.push_str(&gettext("Sign in to {} to bring in the rest.").replace("{}", &waiting.join(", ")));
