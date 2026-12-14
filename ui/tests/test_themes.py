@@ -458,6 +458,9 @@ def test_the_color_mode_row_redraws_the_switch_2_look_live(api):
     assert window.color().name() == light["ground"]
     modes = [r for r in theme_rows(page) if r.get("key") == "color_mode"]
     assert [r["mode"] for r in modes] == ["system", "light", "dark"] and modes[0]["value"] is True
+    assert theme_rows(page)[0].get("heading") and theme_rows(page).index(modes[0]) < next(
+        i for i, r in enumerate(theme_rows(page)) if r.get("action") == "theme"
+    ), "the colour mode comes before the looks, as the Switch's Themes page has its two"
 
     rows = page.findChild(QObject, "settingsRows")
     look.press(Qt.Key.Key_Right)
@@ -482,6 +485,29 @@ def test_the_color_mode_row_redraws_the_switch_2_look_live(api):
     until(lambda: not api.theme.dark and theme("ground") == light["ground"], "Light brings the colours back")
     choose("system")
     assert api.theme.colorMode == "system"
+    look.close()
+
+
+def _luminance(name):
+    r, g, b = (int(name[i : i + 2], 16) / 255 for i in (1, 3, 5))
+    lin = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in (r, g, b)]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
+def _contrast(a, b):
+    hi, lo = sorted((_luminance(a), _luminance(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+@pytest.mark.parametrize("mode", ["light", "dark"])
+def test_the_switch_2_danger_text_and_unselected_radio_ring_stay_legible_on_every_surface_in_both_modes(api, mode):
+    look = Look(api, "switch2")
+    api.theme.colorMode = mode
+    theme = theme_of(look.engine, "switch2")
+    for surface in ("dialog", "focusFill", "ground", "card"):
+        assert _contrast(theme("danger"), theme(surface)) >= 4.0, f"the red of a dangerous choice on {surface}"
+        if mode == "dark":
+            assert _contrast(theme("radioRing"), theme(surface)) >= 3.0, f"an unselected radio's ring on {surface}"
     look.close()
 
 

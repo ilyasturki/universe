@@ -77,7 +77,8 @@ QtObject {
     readonly property color chosen: pick("#0a5fd6", "#0c7dff")
     readonly property color glyphFill: pick("#1a1a1a", "#e6e6e6")
     readonly property color glyphInk: pick("#ffffff", "#1c1c1c")
-    readonly property color danger: "#e60012"
+    readonly property color danger: pick("#e60012", "#ff7d85")
+    readonly property color radioRing: hc(pick("#b1b1b1", "#8c8c8c"), "#4a4a4a", "#b8b8b8")
     readonly property color okGreen: "#3cbc3c"
     readonly property color ledOn: "#00ae02"
 

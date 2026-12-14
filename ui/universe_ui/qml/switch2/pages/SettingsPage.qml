@@ -554,7 +554,13 @@ FocusScope {
             return bluetoothRows();
         var looks = api.theme.themes;
         if (sectionId === "themes")
-            return looks.map(function (t) {
+            return colorModeRows().concat(api.theme.colorModes.length > 0 ? [
+                {
+                    heading: true,
+                    label: "Theme",
+                    display: ""
+                }
+            ] : [], looks.map(function (t) {
                 return {
                     label: t.name,
                     type: "radio",
@@ -567,7 +573,7 @@ FocusScope {
                     dim: t.unavailable !== "",
                     detail: t.unavailable ? "Can't be used: " + t.unavailable : t.detail || ""
                 };
-            }).concat([
+            })).concat([
                 {
                     label: "Get more…",
                     type: "action",
@@ -583,7 +589,7 @@ FocusScope {
                     display: "",
                     detail: api.theme.trademarks
                 }
-            ]).concat(colorModeRows()).concat([
+            ]).concat([
                 {
                     heading: true,
                     label: "Font",

@@ -613,7 +613,7 @@ FocusScope {
                             radius: width / 2
                             color: row.entry.value === true ? Theme.accentStrong : "transparent"
                             border.width: Theme.dp(2)
-                            border.color: row.entry.value === true ? Theme.accentStrong : Theme.hairline
+                            border.color: row.entry.value === true ? Theme.accentStrong : Theme.radioRing
 
                             Rectangle {
                                 anchors.centerIn: parent
@@ -671,7 +671,7 @@ FocusScope {
                                 width: Theme.dp(36)
                                 height: width
                                 radius: width / 2
-                                color: row.entry.value ? Theme.okGreen : Theme.danger
+                                color: row.entry.value ? Theme.okGreen : Theme.barRed
 
                                 Glyph {
                                     anchors.fill: parent
