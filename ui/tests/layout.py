@@ -1,6 +1,6 @@
 """The layout checker: walks a window's live QML item tree and reports what a player would call a broken screen.
 
-Kinds: off-screen, text-overflow, text-cut, text-cramped, past-the-rule, occluded, text-over-text, overshoot. Geometry only: the items' own rectangles in scene
+Kinds: off-screen, text-overflow, text-cut, text-cramped, past-the-rule, occluded, text-over-text, overshoot, weight. Geometry only: the items' own rectangles in scene
 coordinates, in paint order, so it needs no pixels and judges the same on the software scenegraph as on the GPU.
 """
 
@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from PySide6.QtCore import QElapsedTimer, QRectF, Qt
-from PySide6.QtGui import QColor, QImage, QPainter, QPen
+from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPen
 from PySide6.QtQml import QQmlEngine, QQmlExpression
 from PySide6.QtQuick import QQuickItem
 from uitest import pump, type_name
@@ -42,7 +42,9 @@ RULE_HEIGHT = 2.5
 RULE_SPAN = 0.7
 # A wrapped text whose lines sit closer than this share of its pixel size touches itself.
 CRAMPED = 1.1
-KINDS = ("off-screen", "text-overflow", "text-cut", "text-cramped", "past-the-rule", "occluded", "text-over-text", "overshoot")
+KINDS = ("off-screen", "text-overflow", "text-cut", "text-cramped", "past-the-rule", "occluded", "text-over-text", "overshoot", "weight")
+# The weights a look draws its text in, by look: the PS5 is Light, with DemiBold or Bold for emphasis; the others are not held to one.
+WEIGHTS = {"ps5": {QFont.Weight.Light.value, QFont.Weight.DemiBold.value, QFont.Weight.Bold.value}}
 
 
 @dataclass
@@ -209,7 +211,7 @@ def _meets(a, b):
     return _area(a.intersected(b))
 
 
-def watch(window):
+def watch(window, weights=None):
     """The findings of the screen once it settles, and of an overshoot as it arrives: a bar that animates in from a stale height is wrong
     for a few frames only, while a page sliding in overlaps the one it replaces by design."""
     found = {}
@@ -220,13 +222,13 @@ def watch(window):
 
     arriving()
     calm(window, each=arriving)
-    for f in check(window):
+    for f in check(window, weights):
         found.setdefault(f.key(), f)
     return list(found.values())
 
 
-def check(window):
-    """Every finding on the screen the window shows now."""
+def check(window, weights=None):
+    """Every finding on the screen the window shows now; `weights` is the set a text may be drawn in, when the look keeps to one."""
     tree = Tree(window)
     found = []
     found += _off_screen(tree)
@@ -235,6 +237,8 @@ def check(window):
     found += _occlusion(tree)
     found += _text_over_text(tree)
     found += _overshoot(tree)
+    if weights:
+        found += _weights(tree, weights)
     seen, unique = set(), []
     for f in found:
         if f.key() not in seen:
@@ -252,6 +256,16 @@ def _off_screen(tree):
         inside = tree.screen.adjusted(-SLACK, -SLACK, SLACK, SLACK)
         if _area(r.intersected(tree.screen)) > 0 and not inside.contains(r):
             out.append(Finding("off-screen", [n.name], _tuple(r), "the text reaches beyond the window"))
+    return out
+
+
+def _weights(tree, allowed):
+    out = []
+    for n in tree.texts():
+        weight = n.item.property("font").weight()
+        weight = getattr(weight, "value", weight)
+        if weight not in allowed:
+            out.append(Finding("weight", [n.name], _tuple(n.ink), f"drawn in weight {weight}, which the look does not use"))
     return out
 
 

@@ -230,9 +230,16 @@ def _settings(look, section):
     else:
         look.root.goToTab(look.root.property("settingsTab"))
         page = look.page("settingsPage")
-    if section not in [s["id"] for s in read(page, "sections")]:
+    shown = {s["id"]: s for s in read(page, "sections")}
+    if section not in shown:
         raise Unreachable(f"Settings has no {section} section here")
-    invoke(page, "land", {"page": "section", "id": section} if look.name == "switch2" else section)
+    if shown[section].get("page"):
+        raise Unreachable(f"{section} is a page of its own, held as such")
+    if look.stacked:
+        invoke(page, "openSection", list(shown).index(section))
+        until(lambda: read(page, "sectionId") == section, f"Settings never showed {section}")
+    else:
+        invoke(page, "land", {"page": "section", "id": section} if look.name == "switch2" else section)
     return page
 
 

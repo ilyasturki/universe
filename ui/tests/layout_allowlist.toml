@@ -1,6 +1,7 @@
 # What the layout check finds today, each with why it stays. A look brief fixes its own and deletes the entry.
 
 [[ps5]]
-kind = "occluded"
-item = "TopBar/Item/Label"
-reason = "The focused top-bar label (Search, Settings, Power) hangs into the games rail, whose tiles paint over it."
+kind = "weight"
+screen = "setup:look"
+item = "look-"
+reason = "onboarding brief"

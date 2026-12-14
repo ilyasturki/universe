@@ -137,3 +137,22 @@ def test_naming_the_types_of_a_screen_leaves_no_wrapper_for_a_metaobject_that_di
     gc.collect()
     kept = [o for o in gc.get_objects() if type(o) is QMetaObject and id(o) not in before and shiboken6.isValid(o)]
     assert [n for n in (o.className() for o in kept) if "_QML" in n] == []
+
+
+def test_a_text_in_a_weight_the_look_does_not_use_is_found(scene):
+    view = scene("""
+import QtQuick
+
+Item {
+    width: 400
+    height: 100
+
+    Text { objectName: "light"; x: 10; y: 10; font.weight: Font.Light; text: "Light" }
+    Text { objectName: "bold"; x: 10; y: 40; font.weight: Font.Bold; text: "Bold" }
+    Text { objectName: "regular"; x: 10; y: 70; text: "Regular" }
+}
+""")
+    found = layout.check(view, layout.WEIGHTS["ps5"])
+    assert [f.kind for f in found] == ["weight"]
+    assert "regular" in found[0].items[0]
+    assert layout.check(view) == []

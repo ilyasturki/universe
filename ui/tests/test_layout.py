@@ -36,7 +36,7 @@ def look_at(look, name, variant, screen, size):
     if variant.apply:
         variant.apply(look)
     screens.show(look, screen)
-    found = layout.watch(screens.target(look))
+    found = layout.watch(screens.target(look), layout.WEIGHTS.get(name))
     if OUT:
         record(look, name, variant, screen, size, found)
     return found
