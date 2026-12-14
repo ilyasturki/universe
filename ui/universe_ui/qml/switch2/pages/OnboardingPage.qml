@@ -357,6 +357,19 @@ FocusScope {
                         color: Theme.hairlineSoft
                     }
 
+                    Rectangle {
+                        objectName: "setupNavHover"
+                        anchors.fill: parent
+                        anchors.margins: Theme.dp(Theme.ringRoomTight)
+                        radius: height / 2
+                        color: "white"
+                        opacity: hover.hovered && api.keys.mode === "mouse" && !button.focused ? 0.08 : 0
+                    }
+
+                    HoverHandler {
+                        id: hover
+                    }
+
                     FocusPill {
                         anchors.fill: parent
                         anchors.margins: Theme.dp(Theme.ringRoomTight)

@@ -330,6 +330,14 @@ def test_the_mouse_moves_through_the_setup_by_its_buttons(look, empty_api, empty
     settle(look.window)
     click_button(look, "Back")
     until(lambda: form.stepId == "look", "a click on Back goes back")
+    iface = button_named(QAccessible.queryAccessibleInterface(look.window), "Continue")
+    QTest.mouseMove(look.window, look.window.mapFromGlobal(iface.rect().center()))
+    until(lambda: empty_api.keys.mode == "mouse", "a hover is the mouse's")
+    if look.name == "switch2":
+        until(
+            lambda: any(w.property("objectName") == "setupNavHover" and w.property("opacity") > 0 for w in drawn(look.window.contentItem())),
+            "hover shows on the button under the mouse",
+        )
 
 
 def test_without_a_pad_the_hints_are_keys(empty_api, empty):
