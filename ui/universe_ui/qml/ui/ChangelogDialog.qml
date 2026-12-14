@@ -146,7 +146,7 @@ FocusScope {
                         color: Theme.text
                         font.family: Theme.sans
                         font.weight: Font.Bold
-                        font.pixelSize: Theme.dp(44)
+                        font.pixelSize: Theme.sp(44)
                     }
                 }
 
@@ -193,7 +193,7 @@ FocusScope {
                                         color: Theme.text
                                         font.family: Theme.sans
                                         font.weight: Font.Bold
-                                        font.pixelSize: Theme.dp(34)
+                                        font.pixelSize: Theme.sp(34)
                                     }
 
                                     CapsLabel {
@@ -227,7 +227,7 @@ FocusScope {
                                                     text: "•"
                                                     color: Theme.textMuted
                                                     font.family: Theme.sans
-                                                    font.pixelSize: Theme.dp(24)
+                                                    font.pixelSize: Theme.sp(24)
                                                 }
 
                                                 Text {
@@ -239,7 +239,7 @@ FocusScope {
                                                     textFormat: Text.RichText
                                                     color: Theme.textSecondary
                                                     font.family: Theme.sans
-                                                    font.pixelSize: Theme.dp(24)
+                                                    font.pixelSize: Theme.sp(24)
                                                     lineHeight: 1.4
                                                     wrapMode: Text.WordWrap
                                                 }

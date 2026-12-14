@@ -406,7 +406,7 @@ FocusScope {
             color: Theme.text
             font.family: Theme.sans
             font.weight: Font.DemiBold
-            font.pixelSize: Theme.dp(24)
+            font.pixelSize: Theme.sp(24)
             elide: Text.ElideRight
         }
 
@@ -418,7 +418,7 @@ FocusScope {
             text: page.uses[card.modelData.slot] || ""
             color: Theme.textMuted
             font.family: Theme.sans
-            font.pixelSize: Theme.dp(18)
+            font.pixelSize: Theme.sp(18)
             elide: Text.ElideRight
         }
     }
@@ -561,7 +561,7 @@ FocusScope {
                 color: Theme.text
                 font.family: Theme.sans
                 font.weight: Font.DemiBold
-                font.pixelSize: Theme.dp(20)
+                font.pixelSize: Theme.sp(20)
                 elide: Text.ElideRight
             }
 
@@ -571,7 +571,7 @@ FocusScope {
                 text: page.form.candidatesBusy ? "Fetching…" : page.form.matched ? "Nothing for this slot" : "No match"
                 color: Theme.textMuted
                 font.family: Theme.sans
-                font.pixelSize: Theme.dp(19)
+                font.pixelSize: Theme.sp(19)
             }
         }
 
@@ -668,7 +668,7 @@ FocusScope {
                                 color: Theme.text
                                 font.family: Theme.sans
                                 font.weight: Font.Bold
-                                font.pixelSize: Theme.dp(44)
+                                font.pixelSize: Theme.sp(44)
                             }
 
                             Text {
@@ -676,7 +676,7 @@ FocusScope {
                                 text: "more"
                                 color: Theme.textSecondary
                                 font.family: Theme.sans
-                                font.pixelSize: Theme.dp(19)
+                                font.pixelSize: Theme.sp(19)
                             }
                         }
 
@@ -692,7 +692,7 @@ FocusScope {
                                 color: Theme.text
                                 font.family: Theme.sans
                                 font.weight: Font.Bold
-                                font.pixelSize: Theme.dp(44)
+                                font.pixelSize: Theme.sp(44)
                             }
 
                             Text {
@@ -701,7 +701,7 @@ FocusScope {
                                 text: "Add a SteamGridDB key for more art"
                                 color: Theme.textSecondary
                                 font.family: Theme.sans
-                                font.pixelSize: Theme.dp(17)
+                                font.pixelSize: Theme.sp(17)
                                 wrapMode: Text.WordWrap
                             }
                         }
@@ -723,7 +723,7 @@ FocusScope {
                                 color: Theme.text
                                 font.family: Theme.sans
                                 font.weight: Font.DemiBold
-                                font.pixelSize: Theme.dp(15)
+                                font.pixelSize: Theme.sp(15)
                             }
                         }
                     }
@@ -798,7 +798,7 @@ FocusScope {
             text: page.searching ? "Searching " + page.form.catalogue + "…" : page.form.searchError !== "" ? page.form.searchError : page.form.hits.length === 0 ? "Nothing matched — Y searches with another name." : "The candidates and the next fetch follow the one you pick."
             color: Theme.textSecondary
             font.family: Theme.sans
-            font.pixelSize: Theme.dp(21)
+            font.pixelSize: Theme.sp(21)
             wrapMode: Text.WordWrap
         }
 
@@ -859,7 +859,7 @@ FocusScope {
                             color: lit ? Theme.onLight : Theme.text
                             font.family: Theme.sans
                             font.weight: Font.DemiBold
-                            font.pixelSize: Theme.dp(24)
+                            font.pixelSize: Theme.sp(24)
                             elide: Text.ElideRight
                         }
 
@@ -880,7 +880,7 @@ FocusScope {
                         text: (modelData.year > 0 ? modelData.year + "  " : "") + (modelData.verified ? "✓  " : "") + "#" + modelData.id
                         color: lit ? Qt.rgba(0.063, 0.067, 0.086, 0.7) : Theme.textMuted
                         font.family: Theme.sans
-                        font.pixelSize: Theme.dp(19)
+                        font.pixelSize: Theme.sp(19)
                     }
                 }
             }

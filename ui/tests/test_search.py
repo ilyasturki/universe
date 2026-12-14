@@ -40,6 +40,15 @@ def test_the_color_mode_is_found_only_where_a_look_has_one(api, fake, look, foun
         assert (target("themes", "", "color_mode") in targets(search)) is found, query
 
 
+@pytest.mark.parametrize("look", ["reprise", "switch2", "ps5"])
+def test_text_size_and_high_contrast_are_found_in_every_look(api, fake, look):
+    api.theme.set(look)
+    search = indexed(api)
+    for query, key in (("text size", "text_size"), ("bigger text", "text_size"), ("high contrast", "high_contrast")):
+        search.query = query
+        assert targets(search)[0] == target("accessibility", "", key), query
+
+
 def test_word_scores():
     assert word_score("wayland", ["wayland"]) == 100 and word_score("way", ["wayland"]) == 90 and word_score("land", ["wayland"]) == 75
     assert word_score("wyland", ["wayland"]) == 60, "a typo away"

@@ -171,7 +171,7 @@ FocusScope {
                 color: Theme.text
                 font.family: Theme.sans
                 font.weight: Font.Bold
-                font.pixelSize: Theme.dp(42)
+                font.pixelSize: Theme.sp(42)
                 elide: Text.ElideRight
             }
 
@@ -181,7 +181,7 @@ FocusScope {
                 text: "Reading the Lutris library…"
                 color: Theme.textMuted
                 font.family: Theme.sans
-                font.pixelSize: Theme.dp(21)
+                font.pixelSize: Theme.sp(21)
                 elide: Text.ElideRight
             }
         }

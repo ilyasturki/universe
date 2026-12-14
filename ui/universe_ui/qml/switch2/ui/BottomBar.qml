@@ -12,6 +12,9 @@ FocusScope {
     signal escapedUp
     signal pointed
 
+    Accessible.role: Accessible.ToolBar
+    Accessible.name: "Home shortcuts"
+
     readonly property var hints: [
         {
             glyph: "A",
@@ -73,6 +76,12 @@ FocusScope {
             id: cell
 
             readonly property bool focused: bar.activeFocus && index === bar.index
+
+            Accessible.role: Accessible.Button
+            Accessible.name: modelData.label
+            Accessible.focusable: true
+            Accessible.focused: cell.focused
+            Accessible.onPressAction: bar.activated(modelData)
 
             x: bar.endPad + index * bar.pitch + bar.iconSize / 2 - width / 2
             y: (bar.height - height) / 2

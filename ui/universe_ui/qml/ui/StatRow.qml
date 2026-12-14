@@ -49,7 +49,7 @@ Row {
         }).join("  ·  ")
         color: Theme.textSecondary
         font.family: Theme.sans
-        font.pixelSize: Theme.dp(24)
+        font.pixelSize: Theme.sp(24)
     }
 
     Text {
@@ -58,7 +58,7 @@ Row {
         text: "·"
         color: Theme.textSecondary
         font.family: Theme.sans
-        font.pixelSize: Theme.dp(24)
+        font.pixelSize: Theme.sp(24)
     }
 
     Row {
@@ -83,7 +83,7 @@ Row {
             color: Theme.text
             font.family: Theme.sans
             font.weight: Font.DemiBold
-            font.pixelSize: Theme.dp(24)
+            font.pixelSize: Theme.sp(24)
         }
     }
 }

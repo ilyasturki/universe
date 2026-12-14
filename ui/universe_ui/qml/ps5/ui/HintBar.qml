@@ -60,7 +60,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: modelData.label
                     color: modelData.dim === true ? Theme.textDisabled : Theme.text
-                    font.pixelSize: Theme.dp(Theme.fontSmall)
+                    font.pixelSize: Theme.sp(Theme.fontSmall)
                 }
             }
         }

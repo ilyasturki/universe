@@ -106,7 +106,7 @@ Item {
                 color: Theme.onLight
                 bold: true
                 font.letterSpacing: Theme.dp(1)
-                font.pixelSize: Theme.dp(19)
+                font.pixelSize: Theme.sp(19)
             }
         }
 
@@ -115,7 +115,7 @@ Item {
             width: Math.min(implicitWidth, rail.width - title.x - Theme.dp(Theme.columnRight) - Theme.dp(120))
             text: rail.entry ? (title.game ? title.game.title : rail.entry.label || "") : ""
             elide: Text.ElideRight
-            font.pixelSize: Theme.dp(32)
+            font.pixelSize: Theme.sp(32)
         }
 
         Label {
@@ -123,7 +123,7 @@ Item {
             visible: title.game !== null && title.game.installing
             text: title.game && title.game.installing ? (title.game.progress >= 0 ? "Installing · " + Math.round(title.game.progress * 100) + "%" : "Installing…") : ""
             color: Theme.textSecondary
-            font.pixelSize: Theme.dp(Theme.fontSmall)
+            font.pixelSize: Theme.sp(Theme.fontSmall)
         }
     }
 }

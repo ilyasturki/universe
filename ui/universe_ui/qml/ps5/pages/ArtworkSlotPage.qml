@@ -190,7 +190,7 @@ FocusScope {
         visible: page.cells.length <= 1 && !page.form.candidatesBusy
         text: "Nothing else for this slot."
         color: Theme.textMuted
-        font.pixelSize: Theme.dp(Theme.fontSmall)
+        font.pixelSize: Theme.sp(Theme.fontSmall)
     }
 
     GameCellGrid {
@@ -257,7 +257,7 @@ FocusScope {
                     id: nowText
                     anchors.centerIn: parent
                     text: page.picked ? "Your pick" : "Shown"
-                    font.pixelSize: Theme.dp(Theme.fontTiny)
+                    font.pixelSize: Theme.sp(Theme.fontTiny)
                 }
             }
 
@@ -276,7 +276,7 @@ FocusScope {
                 horizontalAlignment: Text.AlignHCenter
                 text: entry.caption
                 color: entry.kind === "now" && page.picked ? Theme.accent : Theme.textSecondary
-                font.pixelSize: Theme.dp(Theme.fontTiny)
+                font.pixelSize: Theme.sp(Theme.fontTiny)
                 wrapMode: Text.WordWrap
                 maximumLineCount: 2
                 elide: Text.ElideRight

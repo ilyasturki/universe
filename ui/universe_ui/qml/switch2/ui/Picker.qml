@@ -131,7 +131,7 @@ Modal {
         visible: picker.title !== ""
         text: picker.title
         color: Theme.textSecondary
-        font.pixelSize: Theme.dp(Theme.fontSmall)
+        font.pixelSize: Theme.sp(Theme.fontSmall)
         elide: Text.ElideRight
     }
 

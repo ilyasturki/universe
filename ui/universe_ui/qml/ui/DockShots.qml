@@ -175,7 +175,7 @@ FocusScope {
             color: Theme.text
             font.family: Theme.sans
             font.weight: Font.Bold
-            font.pixelSize: Theme.dp(46)
+            font.pixelSize: Theme.sp(46)
             elide: Text.ElideRight
         }
 
@@ -206,7 +206,7 @@ FocusScope {
                     color: active ? Theme.text : Theme.textTab
                     font.family: Theme.sans
                     font.weight: active ? Font.DemiBold : Font.Medium
-                    font.pixelSize: Theme.dp(25)
+                    font.pixelSize: Theme.sp(25)
 
                     Rectangle {
                         anchors.top: parent.bottom

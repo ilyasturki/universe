@@ -66,7 +66,7 @@ FocusScope {
             wrapMode: Text.WrapAnywhere
             maximumLineCount: 4
             elide: Text.ElideRight
-            font.pixelSize: Theme.dp(Theme.fontTiny)
+            font.pixelSize: Theme.sp(Theme.fontTiny)
         }
     }
 }

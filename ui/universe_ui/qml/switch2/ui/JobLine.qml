@@ -19,7 +19,7 @@ Item {
         width: parent.width - (closer.visible ? closer.width + Theme.dp(12) : 0)
         text: line.job ? line.job.message + (line.job.ok === true ? " ✓" : line.job.ok === false && !line.job.cancelled ? " ✗" : "") : ""
         elide: Text.ElideRight
-        font.pixelSize: Theme.dp(Theme.fontSmall)
+        font.pixelSize: Theme.sp(Theme.fontSmall)
     }
 
     Item {

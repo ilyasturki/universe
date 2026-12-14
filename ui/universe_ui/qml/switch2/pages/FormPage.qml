@@ -291,7 +291,7 @@ FocusScope {
         textFormat: Text.StyledText
         color: Theme.textSecondary
         elide: Text.ElideRight
-        font.pixelSize: Theme.dp(Theme.fontSmall)
+        font.pixelSize: Theme.sp(Theme.fontSmall)
     }
 
     Label {
@@ -305,7 +305,7 @@ FocusScope {
         wrapMode: Text.WordWrap
         maximumLineCount: 3
         elide: Text.ElideRight
-        font.pixelSize: Theme.dp(Theme.fontSmall)
+        font.pixelSize: Theme.sp(Theme.fontSmall)
     }
 
     // The columns start under the head's text lines, when it has any.

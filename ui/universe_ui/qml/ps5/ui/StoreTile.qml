@@ -36,7 +36,7 @@ Item {
             anchors.centerIn: parent
             text: tile.tag
             color: tile.entry && (tile.entry.pending || tile.entry.busy) ? "#9cc8ff" : Theme.text
-            font.pixelSize: Theme.dp(18)
+            font.pixelSize: Theme.sp(18)
         }
     }
 

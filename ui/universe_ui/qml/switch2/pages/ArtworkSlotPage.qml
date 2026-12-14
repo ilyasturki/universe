@@ -209,7 +209,7 @@ FocusScope {
                     anchors.centerIn: parent
                     visible: entry.kind === "more" || entry.kind === "key"
                     text: "+"
-                    font.pixelSize: Theme.dp(Theme.fontTitle)
+                    font.pixelSize: Theme.sp(Theme.fontTitle)
                     color: Theme.textSecondary
                 }
             }
@@ -227,7 +227,7 @@ FocusScope {
                 horizontalAlignment: Text.AlignHCenter
                 text: entry.caption
                 color: entry.kind === "now" && page.picked ? Theme.accent : Theme.textSecondary
-                font.pixelSize: Theme.dp(Theme.fontTiny)
+                font.pixelSize: Theme.sp(Theme.fontTiny)
                 lineHeight: 1.2
                 wrapMode: Text.WordWrap
                 maximumLineCount: 2

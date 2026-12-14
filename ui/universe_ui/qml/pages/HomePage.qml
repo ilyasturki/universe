@@ -286,7 +286,7 @@ FocusScope {
                 color: Theme.text
                 font.family: Theme.sans
                 font.weight: Font.Bold
-                font.pixelSize: Theme.dp(58)
+                font.pixelSize: Theme.sp(58)
                 opacity: page.tileSelected ? 1.0 : 0.0
 
                 Behavior on opacity {
@@ -301,7 +301,7 @@ FocusScope {
                 text: "Add a game from this machine, a store or Lutris."
                 color: Theme.textSecondary
                 font.family: Theme.sans
-                font.pixelSize: Theme.dp(24)
+                font.pixelSize: Theme.sp(24)
                 opacity: page.tileSelected && page.empty ? 1.0 : 0.0
 
                 Behavior on opacity {

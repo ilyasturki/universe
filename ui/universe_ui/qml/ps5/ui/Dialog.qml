@@ -91,7 +91,7 @@ Modal {
                 text: dialog.message
                 wrapMode: Text.WordWrap
                 lineHeight: 1.2
-                font.pixelSize: Theme.dp(Theme.fontTitle)
+                font.pixelSize: Theme.sp(Theme.fontTitle)
             }
 
             Label {
@@ -99,7 +99,7 @@ Modal {
                 visible: dialog.detail !== ""
                 text: dialog.detail
                 color: Theme.textSecondary
-                font.pixelSize: Theme.dp(Theme.fontSmall)
+                font.pixelSize: Theme.sp(Theme.fontSmall)
                 wrapMode: Text.WordWrap
                 lineHeight: 1.25
             }
@@ -137,7 +137,7 @@ Modal {
                 focused: dialog.open && index === dialog.index
                 danger: index === dialog.dangerIndex
                 height: Theme.dp(64)
-                fontSize: Theme.dp(26)
+                fontSize: Theme.sp(26)
                 direct: true
                 onPicked: dialog.index = index
             }

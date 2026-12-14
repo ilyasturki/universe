@@ -10,7 +10,7 @@ Item {
     property bool focused: false
     property bool danger: false
     property bool round: false
-    property real fontSize: Theme.dp(30)
+    property real fontSize: Theme.sp(30)
     property bool touchCurrent: focused
     property bool direct: false
 

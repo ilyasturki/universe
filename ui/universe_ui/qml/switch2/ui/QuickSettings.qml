@@ -362,7 +362,7 @@ FocusScope {
                             text: line.modelData.label
                             color: Theme.text
                             font.family: Theme.sans
-                            font.pixelSize: Theme.dp(Theme.fontBody)
+                            font.pixelSize: Theme.sp(Theme.fontBody)
                         }
 
                         Rectangle {
@@ -394,7 +394,7 @@ FocusScope {
                             color: Theme.textSecondary
                             elide: Text.ElideLeft
                             font.family: Theme.sans
-                            font.pixelSize: Theme.dp(Theme.fontSmall)
+                            font.pixelSize: Theme.sp(Theme.fontSmall)
                         }
 
                         Toggle {

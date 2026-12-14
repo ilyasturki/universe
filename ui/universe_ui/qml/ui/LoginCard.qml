@@ -34,7 +34,7 @@ Item {
         color: Theme.text
         font.family: Theme.sans
         font.weight: Font.Bold
-        font.pixelSize: Theme.dp(27)
+        font.pixelSize: Theme.sp(27)
     }
 
     Row {
@@ -70,7 +70,7 @@ Item {
                 color: Theme.text
                 font.family: Theme.sans
                 font.weight: Font.Medium
-                font.pixelSize: Theme.dp(22)
+                font.pixelSize: Theme.sp(22)
             }
 
             Text {
@@ -78,7 +78,7 @@ Item {
                 text: card.login.url
                 color: Theme.textSecondary
                 font.family: Theme.sans
-                font.pixelSize: Theme.dp(18)
+                font.pixelSize: Theme.sp(18)
                 lineHeight: 1.3
                 wrapMode: Text.WrapAnywhere
                 maximumLineCount: 5
@@ -90,7 +90,7 @@ Item {
                 text: card.login.status
                 color: Theme.textMuted
                 font.family: Theme.sans
-                font.pixelSize: Theme.dp(20)
+                font.pixelSize: Theme.sp(20)
                 wrapMode: Text.WordWrap
             }
         }

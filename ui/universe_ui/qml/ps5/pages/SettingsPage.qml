@@ -2,6 +2,7 @@ import QtQuick
 import "../core"
 import "../sound"
 import "../ui"
+import "../../ui/Accessibility.js" as Accessibility
 import "../../ui/Controls.js" as Controls
 import "../../core/Format.js" as Format
 import "Details.js" as Details
@@ -486,6 +487,28 @@ FocusScope {
                     detail: c.detail
                 };
             });
+        if (sectionId === "accessibility")
+            return [
+                {
+                    label: "Text Size",
+                    key: "text_size",
+                    type: "enum",
+                    value: Accessibility.sizeLabel(api.theme.textSize),
+                    display: Accessibility.sizeLabel(api.theme.textSize),
+                    choices: Accessibility.labels(),
+                    action: "text-size",
+                    detail: Accessibility.TEXT_DETAIL
+                },
+                {
+                    label: "High Contrast",
+                    key: "high_contrast",
+                    type: "bool",
+                    action: "contrast",
+                    value: api.theme.highContrast,
+                    display: "",
+                    detail: Accessibility.CONTRAST_DETAIL
+                }
+            ];
         if (sectionId === "network")
             return Radio.networkContent(wifi);
         if (sectionId === "bluetooth")
@@ -861,6 +884,13 @@ FocusScope {
             rows.edit(row, function (path) {
                 api.theme.soundsPath = path;
             });
+        } else if (row.action === "text-size") {
+            rows.edit(row, function (label) {
+                api.theme.textSize = Accessibility.sizeId(label);
+            });
+        } else if (row.action === "contrast") {
+            Sound.play("select");
+            api.theme.highContrast = !row.value;
         } else if (row.action === "home-music") {
             Sound.play("select");
             api.theme.homeMusic = !row.value;

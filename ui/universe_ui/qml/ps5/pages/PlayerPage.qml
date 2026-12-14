@@ -311,7 +311,7 @@ FocusScope {
         Label {
             anchors.horizontalCenter: parent.horizontalCenter
             text: page.row === null ? "This recording is gone." : "This recording cannot be played."
-            font.pixelSize: Theme.dp(Theme.fontTitle)
+            font.pixelSize: Theme.sp(Theme.fontTitle)
         }
 
         Label {
@@ -322,7 +322,7 @@ FocusScope {
             text: page.row ? page.row.path : ""
             color: Theme.textSecondary
             elide: Text.ElideMiddle
-            font.pixelSize: Theme.dp(Theme.fontSmall)
+            font.pixelSize: Theme.sp(Theme.fontSmall)
         }
     }
 
@@ -434,13 +434,13 @@ FocusScope {
 
                 Label {
                     text: page.row ? page.row.gameTitle : page.game ? page.game.title : ""
-                    font.pixelSize: Theme.dp(Theme.fontTitle)
+                    font.pixelSize: Theme.sp(Theme.fontTitle)
                 }
 
                 Label {
                     text: page.row ? page.row.dateText + "  ·  " + page.row.durationText + "  ·  " + page.row.sizeText : ""
                     color: Theme.textSecondary
-                    font.pixelSize: Theme.dp(Theme.fontSmall)
+                    font.pixelSize: Theme.sp(Theme.fontSmall)
                 }
             }
         }
@@ -479,7 +479,7 @@ FocusScope {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "Journal"
                         color: Theme.textSecondary
-                        font.pixelSize: Theme.dp(Theme.fontTiny)
+                        font.pixelSize: Theme.sp(Theme.fontTiny)
                     }
                 }
 
@@ -488,7 +488,7 @@ FocusScope {
                     text: page.entry ? page.entry.title || "" : ""
                     elide: Text.ElideRight
                     bold: true
-                    font.pixelSize: Theme.dp(26)
+                    font.pixelSize: Theme.sp(26)
                 }
 
                 Label {
@@ -501,7 +501,7 @@ FocusScope {
                     maximumLineCount: 3
                     elide: Text.ElideRight
                     lineHeight: 1.2
-                    font.pixelSize: Theme.dp(Theme.fontTiny)
+                    font.pixelSize: Theme.sp(Theme.fontTiny)
                 }
             }
         }
@@ -663,7 +663,7 @@ FocusScope {
                             id: peekTime
                             anchors.centerIn: parent
                             text: page.stamp(page.shownPos)
-                            font.pixelSize: Theme.dp(Theme.fontTiny)
+                            font.pixelSize: Theme.sp(Theme.fontTiny)
                         }
                     }
                 }
@@ -687,7 +687,7 @@ FocusScope {
                 anchors.leftMargin: Theme.dp(28)
                 anchors.verticalCenter: playButton.verticalCenter
                 text: page.stamp(page.shownPos) + "  /  " + page.stamp(page.duration)
-                font.pixelSize: Theme.dp(Theme.fontSmall)
+                font.pixelSize: Theme.sp(Theme.fontSmall)
             }
 
             Label {
@@ -696,7 +696,7 @@ FocusScope {
                 visible: !page.playing && !page.stopped
                 text: "Paused"
                 color: Theme.textSecondary
-                font.pixelSize: Theme.dp(Theme.fontSmall)
+                font.pixelSize: Theme.sp(Theme.fontSmall)
             }
         }
     }

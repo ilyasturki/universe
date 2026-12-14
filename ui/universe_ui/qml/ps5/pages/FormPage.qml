@@ -284,11 +284,11 @@ FocusScope {
 
     Label {
         x: Theme.dp(98)
-        y: Theme.dp(40)
+        y: Math.min(Theme.dp(40), Theme.dp(72) - height)
         text: (page.runner ? "Runner" : page.source ? "Source" : "Module").toUpperCase()
         color: Theme.textMuted
         font.letterSpacing: Theme.dp(2)
-        font.pixelSize: Theme.dp(Theme.fontTiny)
+        font.pixelSize: Theme.sp(Theme.fontTiny)
     }
 
     PageTitle {
@@ -334,7 +334,7 @@ FocusScope {
             textFormat: Text.StyledText
             color: Theme.textSecondary
             elide: Text.ElideRight
-            font.pixelSize: Theme.dp(Theme.fontSmall)
+            font.pixelSize: Theme.sp(Theme.fontSmall)
         }
 
         Label {
@@ -347,7 +347,7 @@ FocusScope {
             maximumLineCount: 3
             elide: Text.ElideRight
             lineHeight: 1.2
-            font.pixelSize: Theme.dp(Theme.fontSmall)
+            font.pixelSize: Theme.sp(Theme.fontSmall)
         }
     }
 

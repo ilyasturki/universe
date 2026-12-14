@@ -52,7 +52,7 @@ Item {
             color: card.unlocked ? Theme.text : Theme.textSecondary
             elide: Text.ElideRight
             bold: true
-            font.pixelSize: Theme.dp(26)
+            font.pixelSize: Theme.sp(26)
         }
 
         Label {
@@ -61,7 +61,7 @@ Item {
             text: card.trophy.description || ""
             color: Theme.textMuted
             elide: Text.ElideRight
-            font.pixelSize: Theme.dp(Theme.fontSmall)
+            font.pixelSize: Theme.sp(Theme.fontSmall)
         }
     }
 
@@ -92,7 +92,7 @@ Item {
             anchors.right: parent.right
             visible: card.unlocked
             text: Trophy.earned(card.trophy.unlockedAt, card.trophy.dateText)
-            font.pixelSize: Theme.dp(Theme.fontTiny)
+            font.pixelSize: Theme.sp(Theme.fontTiny)
         }
 
         Label {
@@ -100,7 +100,7 @@ Item {
             visible: text !== ""
             text: [card.trophy.hardcore ? "Hardcore" : "", Trophy.rarity(card.trophy.rarity)].filter(Boolean).join("  ·  ")
             color: Theme.textMuted
-            font.pixelSize: Theme.dp(Theme.fontTiny)
+            font.pixelSize: Theme.sp(Theme.fontTiny)
         }
     }
 

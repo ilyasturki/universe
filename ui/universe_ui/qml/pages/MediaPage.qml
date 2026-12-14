@@ -389,7 +389,7 @@ FocusScope {
                         color: chip.on ? Theme.text : Theme.textMuted
                         font.family: Theme.sans
                         font.weight: Font.Medium
-                        font.pixelSize: Theme.dp(20)
+                        font.pixelSize: Theme.sp(20)
                     }
                 }
             }
@@ -402,7 +402,7 @@ FocusScope {
         text: page.failed ? page.store.error : page.store.count === 0 ? "Screenshots, recordings and journal entries land here as you play." : "Nothing of these kinds yet."
         color: Theme.textSecondary
         font.family: Theme.sans
-        font.pixelSize: Theme.dp(26)
+        font.pixelSize: Theme.sp(26)
     }
 
     GridView {

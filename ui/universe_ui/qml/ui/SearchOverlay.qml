@@ -271,7 +271,7 @@ FocusScope {
             text: "Nothing matches that."
             color: Theme.textMuted
             font.family: Theme.sans
-            font.pixelSize: Theme.dp(26)
+            font.pixelSize: Theme.sp(26)
         }
 
         Item {
@@ -359,7 +359,7 @@ FocusScope {
                             color: card.selected ? Theme.text : Theme.textSecondary
                             font.family: Theme.sans
                             font.weight: card.selected ? Font.DemiBold : Font.Medium
-                            font.pixelSize: Theme.dp(23)
+                            font.pixelSize: Theme.sp(23)
                             fontSizeMode: Text.Fit
                             minimumPixelSize: Theme.dp(17)
                             wrapMode: Text.WordWrap
@@ -379,7 +379,7 @@ FocusScope {
             text: overlay.preview
             color: Theme.textSecondary
             font.family: Theme.sans
-            font.pixelSize: Theme.dp(22)
+            font.pixelSize: Theme.sp(22)
             elide: Text.ElideRight
         }
 
@@ -480,7 +480,7 @@ FocusScope {
                 color: Theme.text
                 font.family: Theme.sans
                 font.weight: Font.Medium
-                font.pixelSize: Theme.dp(27)
+                font.pixelSize: Theme.sp(27)
             }
 
             Text {
@@ -492,7 +492,7 @@ FocusScope {
                 color: Theme.textMuted
                 font.family: Theme.sans
                 font.weight: Font.Medium
-                font.pixelSize: Theme.dp(27)
+                font.pixelSize: Theme.sp(27)
             }
 
             Rectangle {

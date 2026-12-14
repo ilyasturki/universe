@@ -157,7 +157,7 @@ FocusScope {
         y: Theme.dp(78)
         text: page.game && page.game.publisherList.length > 0 ? page.game.publisherList.join(", ") : page.game && page.game.developerList.length > 0 ? page.game.developerList.join(", ") : ""
         color: Theme.textSecondary
-        font.pixelSize: Theme.dp(Theme.fontSmall)
+        font.pixelSize: Theme.sp(Theme.fontSmall)
     }
 
     Label {
@@ -166,7 +166,7 @@ FocusScope {
         width: Theme.dp(1500)
         text: page.game ? page.game.title : ""
         elide: Text.ElideRight
-        font.pixelSize: Theme.dp(Theme.fontTitle)
+        font.pixelSize: Theme.sp(Theme.fontTitle)
     }
 
     Tile {
@@ -343,7 +343,7 @@ FocusScope {
                                 text: modelData.label
                                 color: Theme.textSecondary
                                 elide: Text.ElideRight
-                                font.pixelSize: Theme.dp(Theme.fontSmall)
+                                font.pixelSize: Theme.sp(Theme.fontSmall)
                             }
 
                             Label {
@@ -351,7 +351,7 @@ FocusScope {
                                 text: modelData.value
                                 wrapMode: Text.WordWrap
                                 lineHeight: 1.2
-                                font.pixelSize: Theme.dp(Theme.fontSmall)
+                                font.pixelSize: Theme.sp(Theme.fontSmall)
                             }
                         }
                     }

@@ -77,7 +77,7 @@ Item {
                 maximumLineCount: 2
                 elide: Text.ElideRight
                 lineHeight: 0.95
-                font.pixelSize: Theme.dp(66)
+                font.pixelSize: Theme.sp(66)
             }
         }
 
@@ -88,7 +88,7 @@ Item {
             text: hero.isGame ? Home.tagline(hero.game) : hero.entry ? hero.entry.tagline || "" : ""
             elide: Text.ElideRight
             color: Qt.rgba(1, 1, 1, 0.92)
-            font.pixelSize: Theme.dp(30)
+            font.pixelSize: Theme.sp(30)
         }
 
         Row {
@@ -106,6 +106,7 @@ Item {
 
             PillButton {
                 id: more
+                Accessible.name: "More options"
                 visible: hero.isGame
                 round: true
                 glyph: "more"
@@ -158,14 +159,14 @@ Item {
                     anchors.centerIn: parent
                     text: hero.game ? (hero.game.runnerName || hero.game.source || "Game") : ""
                     bold: true
-                    font.pixelSize: Theme.dp(20)
+                    font.pixelSize: Theme.sp(20)
                 }
             }
 
             Label {
                 text: hero.game ? (hero.game.playTime > 0 ? "Played " + Home.hours(hero.game.playTime) : "Not played yet") : ""
                 bold: true
-                font.pixelSize: Theme.dp(22)
+                font.pixelSize: Theme.sp(22)
             }
         }
     }

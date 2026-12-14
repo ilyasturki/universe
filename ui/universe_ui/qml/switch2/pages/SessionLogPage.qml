@@ -19,7 +19,7 @@ FocusScope {
     TextMetrics {
         id: longestSource
         font.family: "monospace"
-        font.pixelSize: Theme.dp(Theme.fontTiny)
+        font.pixelSize: Theme.sp(Theme.fontTiny)
         text: (page.log || []).reduce(function (longest, line) {
             return line.source.length > longest.length ? line.source : longest;
         }, "")
@@ -127,11 +127,11 @@ FocusScope {
                     spacing: Theme.dp(16)
 
                     Label {
-                        width: Theme.dp(110)
+                        width: Theme.sp(110)
                         text: modelData.time
                         color: Theme.textMuted
                         font.family: "monospace"
-                        font.pixelSize: Theme.dp(Theme.fontTiny)
+                        font.pixelSize: Theme.sp(Theme.fontTiny)
                     }
 
                     Label {
@@ -139,16 +139,16 @@ FocusScope {
                         text: modelData.source
                         color: modelData.error ? Theme.danger : modelData.warning ? Theme.barOrange : Theme.textSecondary
                         font.family: "monospace"
-                        font.pixelSize: Theme.dp(Theme.fontTiny)
+                        font.pixelSize: Theme.sp(Theme.fontTiny)
                         elide: Text.ElideRight
                     }
 
                     Label {
-                        width: parent.width - Theme.dp(110 + 32) - page.sourceWidth
+                        width: parent.width - Theme.sp(110) - Theme.dp(32) - page.sourceWidth
                         text: modelData.message
                         color: modelData.error ? Theme.danger : Theme.text
                         font.family: "monospace"
-                        font.pixelSize: Theme.dp(Theme.fontTiny)
+                        font.pixelSize: Theme.sp(Theme.fontTiny)
                         wrapMode: Text.WrapAnywhere
                     }
                 }

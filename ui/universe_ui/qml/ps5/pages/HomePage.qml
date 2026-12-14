@@ -1495,6 +1495,7 @@ FocusScope {
         }
 
         RailTile {
+            Accessible.ignored: true
             x: Theme.dp(48)
             y: Theme.dp(48)
             width: Theme.dp(Theme.headerIcon)
@@ -1509,7 +1510,7 @@ FocusScope {
             width: parent.width - x - Theme.dp(Theme.columnRight)
             text: page.rested ? (page.rested.game ? page.rested.game.title : page.rested.label || "") : ""
             elide: Text.ElideRight
-            font.pixelSize: Theme.dp(Theme.fontTitle)
+            font.pixelSize: Theme.sp(Theme.fontTitle)
         }
     }
 

@@ -211,7 +211,7 @@ Modal {
                     anchors.centerIn: parent
                     text: modelData.label
                     color: parent.here ? Theme.accent : Theme.text
-                    font.pixelSize: Theme.dp(Theme.fontSmall)
+                    font.pixelSize: Theme.sp(Theme.fontSmall)
                 }
             }
         }

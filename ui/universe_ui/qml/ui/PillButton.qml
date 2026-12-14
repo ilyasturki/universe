@@ -86,7 +86,7 @@ Rectangle {
             color: root.ink
             font.family: Theme.sans
             font.weight: root.ghost ? Font.Medium : Font.DemiBold
-            font.pixelSize: Theme.dp(root.ghost ? 25 : 27)
+            font.pixelSize: Theme.sp(root.ghost ? 25 : 27)
             anchors.verticalCenter: parent.verticalCenter
         }
     }

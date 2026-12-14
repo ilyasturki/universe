@@ -210,7 +210,7 @@ FocusScope {
                 visible: !page.form.loading && page.form.steps.length > 1
                 text: (page.form.step + 1) + " / " + page.form.steps.length
                 color: Theme.textSecondary
-                font.pixelSize: Theme.dp(Theme.fontTiny)
+                font.pixelSize: Theme.sp(Theme.fontTiny)
             }
 
             Label {
@@ -218,7 +218,7 @@ FocusScope {
                 text: page.form.title
                 Accessible.role: Accessible.Heading
                 Accessible.name: text
-                font.pixelSize: Theme.dp(Theme.fontTitle)
+                font.pixelSize: Theme.sp(Theme.fontTitle)
                 elide: Text.ElideRight
             }
 
@@ -227,7 +227,7 @@ FocusScope {
                 visible: text !== ""
                 text: page.form.loading ? "Looking at this machine…" : page.form.subtitle
                 color: Theme.textSecondary
-                font.pixelSize: Theme.dp(Theme.fontSmall)
+                font.pixelSize: Theme.sp(Theme.fontSmall)
                 elide: Text.ElideRight
             }
         }

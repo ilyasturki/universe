@@ -80,7 +80,7 @@ FocusScope {
             color: Theme.text
             wrapMode: Text.WordWrap
             font.family: Theme.sans
-            font.pixelSize: Theme.dp(26)
+            font.pixelSize: Theme.sp(26)
         }
 
         Text {
@@ -92,7 +92,7 @@ FocusScope {
             maximumLineCount: 4
             elide: Text.ElideRight
             font.family: Theme.sans
-            font.pixelSize: Theme.dp(18)
+            font.pixelSize: Theme.sp(18)
         }
     }
 

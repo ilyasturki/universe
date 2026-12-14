@@ -6,7 +6,7 @@ Text {
 
     property real tracking: 0.13
     // font.pixelSize and font.letterSpacing are one group property: reading one to set the other loops.
-    property real size: Theme.dp(19)
+    property real size: Theme.sp(19)
 
     color: Theme.textMuted
     font.family: Theme.sans

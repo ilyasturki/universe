@@ -10,6 +10,22 @@ Item {
     property string kind: "game"
     property bool focused: false
 
+    readonly property var kindNames: ({
+            welcome: "Welcome",
+            store: "Store",
+            addstore: "Add a store",
+            gallery: "Gallery",
+            library: "Library",
+            journal: "Journal",
+            add: "Add a game"
+        })
+
+    Accessible.role: Accessible.Button
+    Accessible.name: kind === "game" ? (game ? game.title : "") : (kindNames[kind] || kind)
+    Accessible.description: installing ? "Installing" : ""
+    Accessible.focusable: true
+    Accessible.focused: focused
+
     readonly property real radius: Math.round(width * 0.1)
     readonly property bool installing: game !== null && game !== undefined && game.installing === true
 

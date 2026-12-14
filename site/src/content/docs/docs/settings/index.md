@@ -31,6 +31,7 @@ Extras:
 - [Features](/docs/settings/features/): the optional features, such as video capture.
 - [Artwork](/docs/settings/artwork/): every game's art, and what's missing.
 - [Appearance](/docs/settings/appearance/): the look and the startup animation.
+- [Accessibility](/docs/settings/accessibility/): larger text and high contrast.
 
 System:
 

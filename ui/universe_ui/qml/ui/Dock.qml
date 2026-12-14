@@ -675,7 +675,7 @@ FocusScope {
                     color: "#e5484d"
                     font.family: Theme.sans
                     font.weight: Font.DemiBold
-                    font.pixelSize: Theme.dp(21)
+                    font.pixelSize: Theme.sp(21)
                     font.letterSpacing: Theme.dp(1.2)
                 }
             }
@@ -705,7 +705,7 @@ FocusScope {
                     color: Qt.rgba(0.949, 0.953, 0.961, 0.85)
                     font.family: Theme.sans
                     font.weight: Font.Medium
-                    font.pixelSize: Theme.dp(26)
+                    font.pixelSize: Theme.sp(26)
                 }
             }
         }
@@ -745,7 +745,7 @@ FocusScope {
                     color: Theme.textMuted
                     font.family: Theme.sans
                     font.weight: Font.DemiBold
-                    font.pixelSize: Theme.dp(48)
+                    font.pixelSize: Theme.sp(48)
                 }
             }
 
@@ -774,7 +774,7 @@ FocusScope {
                         color: Qt.rgba(0.949, 0.953, 0.961, 0.72)
                         font.family: Theme.sans
                         font.weight: Font.DemiBold
-                        font.pixelSize: Theme.dp(15)
+                        font.pixelSize: Theme.sp(15)
                         font.letterSpacing: Theme.dp(1.5)
                     }
                 }
@@ -785,7 +785,7 @@ FocusScope {
                     color: Theme.text
                     font.family: Theme.sans
                     font.weight: Font.DemiBold
-                    font.pixelSize: Theme.dp(30)
+                    font.pixelSize: Theme.sp(30)
                     font.letterSpacing: -Theme.dp(0.3)
                     lineHeight: 1.1
                     wrapMode: Text.WordWrap
@@ -914,7 +914,7 @@ FocusScope {
                         color: Theme.text
                         font.family: Theme.sans
                         font.weight: Font.Medium
-                        font.pixelSize: Theme.dp(20)
+                        font.pixelSize: Theme.sp(20)
                         opacity: slot.focused && !dock.opened ? 1.0 : 0.0
 
                         Behavior on opacity {
@@ -1011,7 +1011,7 @@ FocusScope {
                             color: line.ink
                             font.family: Theme.sans
                             font.weight: Font.Medium
-                            font.pixelSize: Theme.dp(21)
+                            font.pixelSize: Theme.sp(21)
                         }
 
                         SettingsToggle {
@@ -1063,7 +1063,7 @@ FocusScope {
                                 text: dock.shows(modelData)
                                 color: line.ink
                                 font.family: Theme.sans
-                                font.pixelSize: Theme.dp(19)
+                                font.pixelSize: Theme.sp(19)
                             }
                         }
 
@@ -1075,7 +1075,7 @@ FocusScope {
                             text: line.focused && modelData.verb ? modelData.verb : (modelData.kind === "value" && line.focused ? "◀  " : "") + dock.shows(modelData) + (modelData.kind === "value" && line.focused ? "  ▶" : "")
                             color: line.focused ? Qt.rgba(0.063, 0.067, 0.086, 0.6) : Qt.rgba(0.949, 0.953, 0.961, 0.5)
                             font.family: Theme.sans
-                            font.pixelSize: Theme.dp(19)
+                            font.pixelSize: Theme.sp(19)
                         }
                     }
                 }
@@ -1100,7 +1100,7 @@ FocusScope {
                     text: "For " + (dock.session && dock.session.title ? dock.session.title : "this game") + " only"
                     color: Theme.textSecondary
                     font.family: Theme.sans
-                    font.pixelSize: Theme.dp(18)
+                    font.pixelSize: Theme.sp(18)
                     elide: Text.ElideRight
                 }
 
@@ -1116,7 +1116,7 @@ FocusScope {
                     text: "All games"
                     color: Theme.text
                     font.family: Theme.sans
-                    font.pixelSize: Theme.dp(18)
+                    font.pixelSize: Theme.sp(18)
                 }
             }
         }

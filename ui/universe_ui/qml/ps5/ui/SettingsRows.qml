@@ -355,7 +355,7 @@ FocusScope {
                         anchors.bottomMargin: Theme.dp(14)
                         text: row.entry.label || ""
                         color: Theme.textMuted
-                        font.pixelSize: Theme.dp(Theme.fontSmall)
+                        font.pixelSize: Theme.sp(Theme.fontSmall)
                     }
 
                     Label {
@@ -364,7 +364,7 @@ FocusScope {
                         anchors.bottomMargin: Theme.dp(14)
                         text: row.entry.display || ""
                         color: Theme.textMuted
-                        font.pixelSize: Theme.dp(Theme.fontTiny)
+                        font.pixelSize: Theme.sp(Theme.fontTiny)
                     }
                 }
 
@@ -482,7 +482,7 @@ FocusScope {
                         text: row.path !== "" ? "<font color=\"" + Theme.textMuted + "\">" + row.esc(row.path) + " › </font>" + row.esc(row.entry.label || "") : row.entry.label || ""
                         textFormat: row.path !== "" ? Text.StyledText : Text.PlainText
                         color: row.ink
-                        font.pixelSize: Theme.dp(Theme.fontTitle)
+                        font.pixelSize: Theme.sp(Theme.fontTitle)
                         elide: Text.ElideRight
                     }
 
@@ -504,7 +504,7 @@ FocusScope {
                             anchors.centerIn: parent
                             text: "Changed"
                             color: Theme.accent
-                            font.pixelSize: Theme.dp(Theme.fontTiny)
+                            font.pixelSize: Theme.sp(Theme.fontTiny)
                         }
                     }
 
@@ -517,7 +517,7 @@ FocusScope {
                         visible: !row.changed && text !== ""
                         text: row.entry.originLabel || ""
                         color: Theme.textMuted
-                        font.pixelSize: Theme.dp(Theme.fontTiny)
+                        font.pixelSize: Theme.sp(Theme.fontTiny)
                     }
 
                     Item {
@@ -591,7 +591,7 @@ FocusScope {
                             color: row.disabled ? Theme.textDisabled : Theme.textSecondary
                             elide: Text.ElideMiddle
                             width: Math.min(implicitWidth, row.width * 0.5)
-                            font.pixelSize: Theme.dp(26)
+                            font.pixelSize: Theme.sp(26)
                         }
 
                         Row {
@@ -605,7 +605,7 @@ FocusScope {
                                 visible: text !== ""
                                 text: row.entry.display || ""
                                 color: Theme.textSecondary
-                                font.pixelSize: Theme.dp(Theme.fontSmall)
+                                font.pixelSize: Theme.sp(Theme.fontSmall)
                                 elide: Text.ElideMiddle
                                 width: Math.min(implicitWidth, row.width * 0.5)
                             }
@@ -641,7 +641,7 @@ FocusScope {
                         text: row.entry.detail || ""
                         color: Theme.textMuted
                         elide: Text.ElideRight
-                        font.pixelSize: Theme.dp(Theme.fontSmall)
+                        font.pixelSize: Theme.sp(Theme.fontSmall)
                     }
 
                     Column {
@@ -668,7 +668,7 @@ FocusScope {
                             wrapMode: Text.Wrap
                             lineHeight: 1.2
                             color: Theme.textSecondary
-                            font.pixelSize: Theme.dp(Theme.fontSmall)
+                            font.pixelSize: Theme.sp(Theme.fontSmall)
                         }
 
                         Label {
@@ -678,7 +678,7 @@ FocusScope {
                             textFormat: Text.StyledText
                             wrapMode: Text.Wrap
                             lineHeight: 1.2
-                            font.pixelSize: Theme.dp(Theme.fontSmall)
+                            font.pixelSize: Theme.sp(Theme.fontSmall)
                         }
                     }
 

@@ -51,6 +51,12 @@ var list = [
         group: "Extras"
     },
     {
+        id: "accessibility",
+        name: "Accessibility",
+        icon: "eye",
+        group: "Extras"
+    },
+    {
         id: "network",
         name: "Network",
         icon: "wifi",

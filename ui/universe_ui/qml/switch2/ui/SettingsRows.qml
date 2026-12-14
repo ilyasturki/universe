@@ -381,7 +381,7 @@ FocusScope {
                         width: Math.min(implicitWidth, parent.width - rows.inset - headingTitle.x - headingTitle.width - Theme.dp(40))
                         text: row.entry.display || ""
                         color: Theme.textSecondary
-                        font.pixelSize: Theme.dp(Theme.fontSmall)
+                        font.pixelSize: Theme.sp(Theme.fontSmall)
                         lineHeight: 1.2
                         horizontalAlignment: Text.AlignRight
                         wrapMode: Text.WordWrap
@@ -525,7 +525,7 @@ FocusScope {
                         text: row.entry.secondary || ""
                         color: row.disabled || row.entry.dim === true ? Theme.textDisabled : Theme.textSecondary
                         elide: Text.ElideRight
-                        font.pixelSize: Theme.dp(Theme.fontSmall)
+                        font.pixelSize: Theme.sp(Theme.fontSmall)
                     }
 
                     Rectangle {
@@ -556,7 +556,7 @@ FocusScope {
                             anchors.centerIn: parent
                             text: "CHANGED"
                             color: Theme.accent
-                            font.pixelSize: Theme.dp(Theme.fontTiny)
+                            font.pixelSize: Theme.sp(Theme.fontTiny)
                             font.letterSpacing: Theme.dp(2)
                         }
                     }
@@ -570,7 +570,7 @@ FocusScope {
                         visible: !row.changed && text !== ""
                         text: row.entry.originLabel || ""
                         color: Theme.textSecondary
-                        font.pixelSize: Theme.dp(Theme.fontTiny)
+                        font.pixelSize: Theme.sp(Theme.fontTiny)
                     }
 
                     Item {
@@ -657,7 +657,7 @@ FocusScope {
                                 visible: text !== ""
                                 text: row.entry.display || ""
                                 color: Theme.textSecondary
-                                font.pixelSize: Theme.dp(Theme.fontSmall)
+                                font.pixelSize: Theme.sp(Theme.fontSmall)
                                 elide: Text.ElideMiddle
                                 width: Math.min(implicitWidth, row.width * 0.5)
                             }
@@ -699,7 +699,7 @@ FocusScope {
                         wrapMode: Text.Wrap
                         lineHeightMode: Text.FixedHeight
                         lineHeight: rows.detailPitch
-                        font.pixelSize: Theme.dp(Theme.fontSmall)
+                        font.pixelSize: Theme.sp(Theme.fontSmall)
 
                         onContentHeightChanged: report()
                         Component.onCompleted: report()
@@ -727,7 +727,7 @@ FocusScope {
                             lineHeightMode: Text.FixedHeight
                             lineHeight: rows.detailPitch
                             color: Theme.textSecondary
-                            font.pixelSize: Theme.dp(Theme.fontSmall)
+                            font.pixelSize: Theme.sp(Theme.fontSmall)
                         }
 
                         Label {
@@ -738,7 +738,7 @@ FocusScope {
                             wrapMode: Text.Wrap
                             lineHeightMode: Text.FixedHeight
                             lineHeight: rows.detailPitch
-                            font.pixelSize: Theme.dp(Theme.fontSmall)
+                            font.pixelSize: Theme.sp(Theme.fontSmall)
                         }
                     }
 

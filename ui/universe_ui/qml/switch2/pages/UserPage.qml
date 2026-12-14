@@ -246,7 +246,7 @@ FocusScope {
                     Label {
                         objectName: "userPeriod"
                         text: Stats.title(page.recap)
-                        font.pixelSize: Theme.dp(44)
+                        font.pixelSize: Theme.sp(44)
                     }
 
                     Grid {
@@ -281,11 +281,14 @@ FocusScope {
                                 Label {
                                     text: modelData.label
                                     color: Theme.textSecondary
-                                    font.pixelSize: Theme.dp(Theme.fontSmall)
+                                    font.pixelSize: Theme.sp(Theme.fontSmall)
                                 }
                                 Label {
+                                    width: parent.width
                                     text: modelData.value
-                                    font.pixelSize: Theme.dp(38)
+                                    font.pixelSize: Theme.sp(38)
+                                    fontSizeMode: Text.HorizontalFit
+                                    minimumPixelSize: Theme.dp(18)
                                 }
                             }
                         }
@@ -337,7 +340,7 @@ FocusScope {
                                 anchors.bottom: parent.bottom
                                 text: Stats.barLabel(page.recap, modelData.start, index)
                                 color: parent.phase === "now" ? Theme.accent : parent.phase === "future" ? Theme.textDisabled : Theme.textSecondary
-                                font.pixelSize: Theme.dp(Theme.fontTiny)
+                                font.pixelSize: Theme.sp(Theme.fontTiny)
                             }
                         }
                     }
@@ -347,7 +350,7 @@ FocusScope {
             Label {
                 text: "Most Played"
                 color: Theme.textSecondary
-                font.pixelSize: Theme.dp(Theme.fontSmall)
+                font.pixelSize: Theme.sp(Theme.fontSmall)
                 topPadding: Theme.dp(10)
             }
 
@@ -379,7 +382,7 @@ FocusScope {
             Label {
                 text: "Recently Played"
                 color: Theme.textSecondary
-                font.pixelSize: Theme.dp(Theme.fontSmall)
+                font.pixelSize: Theme.sp(Theme.fontSmall)
                 topPadding: Theme.dp(10)
             }
 
@@ -507,7 +510,7 @@ FocusScope {
                 anchors.right: parent.right
                 text: gameRow.detail
                 color: Theme.textSecondary
-                font.pixelSize: Theme.dp(Theme.fontSmall)
+                font.pixelSize: Theme.sp(Theme.fontSmall)
             }
         }
     }

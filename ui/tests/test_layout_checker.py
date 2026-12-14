@@ -60,6 +60,11 @@ Item {
     Flickable { x: 10; y: 6; width: 380; height: 8; contentHeight: 40; clip: true; Rectangle { y: 2; width: 80; height: 1; color: "#808080" } }
     Text { x: 100; y: 10; font.pixelSize: 10; text: "Past a scrolled rule" }
     Item { objectName: "hintGlyph"; Text { x: 372; y: 280; font.pixelSize: 12; text: "Esc" } }
+    Flickable {
+        x: 250; y: 10; width: 140; height: 80; contentHeight: 200; clip: true
+        Text { y: 60; font.pixelSize: 20; text: "Scrolled line" }
+    }
+    Text { x: 250; y: 60; font.pixelSize: 20; text: "Fixed line" }
 }
 """
 

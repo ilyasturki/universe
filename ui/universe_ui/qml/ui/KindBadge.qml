@@ -37,7 +37,7 @@ Rectangle {
             color: root.onLight ? Theme.onLight : "#f2f3f5"
             font.family: Theme.sans
             font.weight: Font.DemiBold
-            font.pixelSize: Theme.dp(16)
+            font.pixelSize: Theme.sp(16)
         }
     }
 }

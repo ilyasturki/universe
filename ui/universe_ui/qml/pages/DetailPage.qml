@@ -336,7 +336,7 @@ FocusScope {
                     text: page.description
                     color: about.focused ? Theme.text : Theme.textSecondary
                     font.family: Theme.sans
-                    font.pixelSize: Theme.dp(24)
+                    font.pixelSize: Theme.sp(24)
                     lineHeight: 1.5
                     wrapMode: Text.WordWrap
 

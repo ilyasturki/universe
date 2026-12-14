@@ -163,7 +163,7 @@ FocusScope {
         y: Theme.dp(65) - height / 2
         text: "Settings"
         bold: true
-        font.pixelSize: Theme.dp(Theme.fontTitle)
+        font.pixelSize: Theme.sp(Theme.fontTitle)
     }
 
     Rectangle {
@@ -192,7 +192,7 @@ FocusScope {
             text: page.search.query
             elide: Text.ElideLeft
             bold: true
-            font.pixelSize: Theme.dp(Theme.fontTitle)
+            font.pixelSize: Theme.sp(Theme.fontTitle)
         }
 
         Label {
@@ -201,7 +201,7 @@ FocusScope {
             visible: page.search.query === ""
             text: page.search.ready ? "Search every setting" : "Indexing…"
             color: Theme.textMuted
-            font.pixelSize: Theme.dp(Theme.fontTitle)
+            font.pixelSize: Theme.sp(Theme.fontTitle)
         }
 
         Rectangle {
@@ -221,7 +221,7 @@ FocusScope {
             visible: page.search.query.trim() !== ""
             text: page.search.count === 0 ? "No match" : page.search.count === 1 ? "1 hit" : page.search.count + " hits"
             color: Theme.textSecondary
-            font.pixelSize: Theme.dp(Theme.fontSmall)
+            font.pixelSize: Theme.sp(Theme.fontSmall)
         }
 
         Rectangle {
@@ -321,7 +321,7 @@ FocusScope {
         color: Theme.textSecondary
         wrapMode: Text.WordWrap
         lineHeight: 1.25
-        font.pixelSize: Theme.dp(Theme.fontSmall)
+        font.pixelSize: Theme.sp(Theme.fontSmall)
     }
 
     SettingsRows {

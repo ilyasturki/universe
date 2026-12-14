@@ -608,7 +608,7 @@ FocusScope {
                 y: Theme.dp(20)
                 text: "History"
                 color: Theme.padHistoryNote
-                font.pixelSize: Theme.dp(Theme.fontSmall)
+                font.pixelSize: Theme.sp(Theme.fontSmall)
             }
 
             Label {
@@ -616,7 +616,7 @@ FocusScope {
                 visible: page.inputs.length === 0
                 text: page.controller.connected ? "Press anything on the pad" : "Connect a controller"
                 color: Theme.padHistoryNote
-                font.pixelSize: Theme.dp(Theme.fontSmall)
+                font.pixelSize: Theme.sp(Theme.fontSmall)
             }
 
             Column {
@@ -661,7 +661,7 @@ FocusScope {
                             text: entry.label || ""
                             color: parent.ink
                             elide: Text.ElideRight
-                            font.pixelSize: Theme.dp(Theme.fontSmall)
+                            font.pixelSize: Theme.sp(Theme.fontSmall)
                         }
 
                         Label {
@@ -671,7 +671,7 @@ FocusScope {
                             anchors.verticalCenter: parent.verticalCenter
                             text: entry.dt === null || entry.dt === undefined ? "" : "+" + entry.dt + " ms"
                             color: parent.doubled ? Theme.barOrange : Theme.padHistoryGap
-                            font.pixelSize: Theme.dp(Theme.fontSmall)
+                            font.pixelSize: Theme.sp(Theme.fontSmall)
                         }
                     }
                 }
@@ -691,7 +691,7 @@ FocusScope {
             visible: !page.walking
             text: page.controller.connected ? "Controllers" : "Connect a controller"
             color: Theme.textSecondary
-            font.pixelSize: Theme.dp(Theme.fontSmall)
+            font.pixelSize: Theme.sp(Theme.fontSmall)
         }
 
         Item {
@@ -717,7 +717,7 @@ FocusScope {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "Pair New Controller · or plug one in with a USB cable"
                     color: Theme.accent
-                    font.pixelSize: Theme.dp(Theme.fontSmall)
+                    font.pixelSize: Theme.sp(Theme.fontSmall)
                 }
             }
 
@@ -767,7 +767,7 @@ FocusScope {
             visible: page.controller.connected && page.learning && !page.walking
             text: "Press the button on the controller"
             color: Theme.accent
-            font.pixelSize: Theme.dp(Theme.fontSmall)
+            font.pixelSize: Theme.sp(Theme.fontSmall)
         }
 
         Label {
@@ -775,7 +775,7 @@ FocusScope {
             visible: page.walking
             text: page.walking ? page.step.prompt || "" : ""
             color: Theme.accent
-            font.pixelSize: Theme.dp(Theme.fontBody)
+            font.pixelSize: Theme.sp(Theme.fontBody)
         }
 
         Label {
@@ -783,7 +783,7 @@ FocusScope {
             visible: page.walking
             text: page.walking ? "Step " + page.step.index + " of " + page.step.count + " · skipped in " + page.step.seconds + " s" : ""
             color: Theme.textSecondary
-            font.pixelSize: Theme.dp(Theme.fontSmall)
+            font.pixelSize: Theme.sp(Theme.fontSmall)
         }
 
         Column {
@@ -811,7 +811,7 @@ FocusScope {
                     anchors.horizontalCenter: parent.horizontalCenter
                     visible: modelData.action !== "Left" || page.step.back === true
                     text: modelData.label
-                    font.pixelSize: Theme.dp(Theme.fontSmall)
+                    font.pixelSize: Theme.sp(Theme.fontSmall)
 
                     Touch {
                         direct: true
@@ -829,7 +829,7 @@ FocusScope {
             visible: page.controller.connected && !page.learning && page.unknownCode !== ""
             text: page.unknownCode + " is not one of the pad's buttons yet: learn it from a row"
             color: Theme.accent
-            font.pixelSize: Theme.dp(Theme.fontSmall)
+            font.pixelSize: Theme.sp(Theme.fontSmall)
         }
 
         Label {
@@ -837,7 +837,7 @@ FocusScope {
             visible: page.controller.connected && !page.learning && page.unknownCode === "" && page.controller.unboundSlots.length > 0
             text: "Dashed buttons have no code on this connection: learn them"
             color: Theme.textMuted
-            font.pixelSize: Theme.dp(Theme.fontSmall)
+            font.pixelSize: Theme.sp(Theme.fontSmall)
         }
     }
 

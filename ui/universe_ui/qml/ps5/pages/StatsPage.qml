@@ -190,7 +190,7 @@ FocusScope {
             id: heading
             objectName: "statsTitle"
             text: Stats.title(page.recap)
-            font.pixelSize: Theme.dp(Theme.fontPage)
+            font.pixelSize: Theme.sp(Theme.fontPage)
         }
 
         Row {
@@ -226,12 +226,12 @@ FocusScope {
                     Label {
                         text: modelData.value
                         bold: true
-                        font.pixelSize: Theme.dp(40)
+                        font.pixelSize: Theme.sp(40)
                     }
                     Label {
                         text: modelData.label
                         color: Theme.textSecondary
-                        font.pixelSize: Theme.dp(Theme.fontSmall)
+                        font.pixelSize: Theme.sp(Theme.fontSmall)
                     }
                 }
             }
@@ -277,7 +277,7 @@ FocusScope {
                         text: Stats.barLabel(page.recap, modelData.start, index)
                         color: parent.phase === "now" ? Theme.text : Theme.textMuted
                         bold: parent.phase === "now"
-                        font.pixelSize: Theme.dp(Theme.fontTiny)
+                        font.pixelSize: Theme.sp(Theme.fontTiny)
                     }
                 }
             }
@@ -381,7 +381,7 @@ FocusScope {
                     text: Stats.count(modelData.days_played, "day", "days")
                     visible: modelData.days_played > 0
                     color: Theme.textSecondary
-                    font.pixelSize: Theme.dp(Theme.fontTiny)
+                    font.pixelSize: Theme.sp(Theme.fontTiny)
                 }
             }
         }

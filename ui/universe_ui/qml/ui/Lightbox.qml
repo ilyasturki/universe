@@ -92,6 +92,6 @@ Rectangle {
         color: Theme.textSecondary
         font.family: Theme.sans
         font.weight: Font.Medium
-        font.pixelSize: Theme.dp(22)
+        font.pixelSize: Theme.sp(22)
     }
 }

@@ -105,7 +105,7 @@ Item {
             color: root.focused ? Theme.text : Theme.textSecondary
             font.family: Theme.sans
             font.weight: Font.Medium
-            font.pixelSize: Theme.dp(19)
+            font.pixelSize: Theme.sp(19)
             elide: Text.ElideRight
         }
 
@@ -115,7 +115,7 @@ Item {
             text: root.subcaption
             color: Theme.textMuted
             font.family: Theme.sans
-            font.pixelSize: Theme.dp(17)
+            font.pixelSize: Theme.sp(17)
             elide: Text.ElideRight
         }
     }

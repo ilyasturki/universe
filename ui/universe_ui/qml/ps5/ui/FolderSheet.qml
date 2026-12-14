@@ -197,7 +197,7 @@ Modal {
                 y: sheet.chipRoom
                 text: modelData.label
                 height: Theme.dp(58)
-                fontSize: Theme.dp(Theme.fontSmall)
+                fontSize: Theme.sp(Theme.fontSmall)
                 focused: sheet.zone === "chips" && index === sheet.chipIndex
                 danger: false
                 onPicked: {

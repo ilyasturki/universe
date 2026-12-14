@@ -25,6 +25,9 @@ FocusScope {
         return null;
     }
 
+    Accessible.role: Accessible.ToolBar
+    Accessible.name: "Top bar"
+
     implicitHeight: Theme.dp(170)
 
     Rectangle {
@@ -38,6 +41,12 @@ FocusScope {
         color: Theme.disc
         border.width: Theme.dp(3)
         border.color: Theme.discEdge
+
+        Accessible.role: Accessible.Button
+        Accessible.name: "Play Activity"
+        Accessible.focusable: true
+        Accessible.focused: bar.activeFocus
+        Accessible.onPressAction: bar.activated()
 
         FocusOutline {
             target: avatar
@@ -68,7 +77,7 @@ FocusScope {
     Label {
         anchors.top: avatar.bottom
         anchors.topMargin: Theme.dp(18)
-        anchors.horizontalCenter: avatar.horizontalCenter
+        x: Math.max(Theme.dp(24), avatar.x + (avatar.width - width) / 2)
         visible: bar.activeFocus
         text: "Play Activity"
         color: Theme.accent
@@ -117,6 +126,8 @@ FocusScope {
             width: Theme.dp(36)
             height: width
             visible: api.network.kind !== ""
+            Accessible.role: Accessible.Indicator
+            Accessible.name: "Network"
             kind: api.network.kind
             level: api.network.bars
             stroke: 2.2
@@ -126,6 +137,9 @@ FocusScope {
         Battery {
             anchors.verticalCenter: parent.verticalCenter
             visible: bar.battery !== null
+            Accessible.role: Accessible.Indicator
+            Accessible.name: "Battery"
+            Accessible.description: percent + " percent" + (charging ? ", charging" : "")
             percent: bar.battery ? bar.battery.percent : 0
             charging: bar.battery ? bar.battery.charging : false
         }

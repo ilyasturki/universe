@@ -323,7 +323,7 @@ FocusScope {
                     maximumLineCount: 2
                     elide: Text.ElideRight
                     lineHeight: 0.95
-                    font.pixelSize: Theme.dp(54)
+                    font.pixelSize: Theme.sp(54)
                 }
 
                 Label {
@@ -332,7 +332,7 @@ FocusScope {
                     text: page.game ? Home.tagline(page.game) : ""
                     color: Theme.textSecondary
                     elide: Text.ElideRight
-                    font.pixelSize: Theme.dp(Theme.fontBody)
+                    font.pixelSize: Theme.sp(Theme.fontBody)
                 }
 
                 Item {
@@ -395,7 +395,7 @@ FocusScope {
                     text: "Details"
                     color: Theme.textSecondary
                     bottomPadding: Theme.dp(12)
-                    font.pixelSize: Theme.dp(Theme.fontSmall)
+                    font.pixelSize: Theme.sp(Theme.fontSmall)
                 }
 
                 Repeater {
@@ -412,7 +412,7 @@ FocusScope {
                             text: modelData.label
                             color: Theme.textMuted
                             elide: Text.ElideRight
-                            font.pixelSize: Theme.dp(Theme.fontSmall)
+                            font.pixelSize: Theme.sp(Theme.fontSmall)
                         }
 
                         Label {
@@ -424,7 +424,7 @@ FocusScope {
                             wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                             maximumLineCount: 3
                             elide: Text.ElideRight
-                            font.pixelSize: Theme.dp(26)
+                            font.pixelSize: Theme.sp(26)
                         }
 
                         Rectangle {
@@ -449,7 +449,7 @@ FocusScope {
                     x: body.leftX
                     visible: shots.visible
                     text: "Screenshots"
-                    font.pixelSize: Theme.dp(26)
+                    font.pixelSize: Theme.sp(26)
                 }
 
                 Item {

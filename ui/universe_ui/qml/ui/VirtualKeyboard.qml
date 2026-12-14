@@ -304,7 +304,7 @@ Item {
                             color: key.selected ? Theme.onLight : Theme.text
                             font.family: Theme.sans
                             font.weight: key.selected ? Font.DemiBold : Font.Medium
-                            font.pixelSize: modelData.label.length > 1 ? Theme.dp(22) : Theme.dp(27)
+                            font.pixelSize: modelData.label.length > 1 ? Theme.sp(22) : Theme.sp(27)
                         }
 
                         Loader {

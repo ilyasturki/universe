@@ -124,7 +124,7 @@ Item {
             color: live.connected ? Theme.textSecondary : Theme.text
             font.family: Theme.sans
             font.weight: Font.Medium
-            font.pixelSize: Theme.dp(24)
+            font.pixelSize: Theme.sp(24)
         }
 
         Column {
@@ -140,7 +140,7 @@ Item {
                 color: Theme.text
                 font.family: Theme.sans
                 font.weight: Font.DemiBold
-                font.pixelSize: Theme.dp(30)
+                font.pixelSize: Theme.sp(30)
             }
 
             Text {
@@ -148,7 +148,7 @@ Item {
                 text: live.step ? "Step " + live.step.index + " of " + live.step.count + " · skipped in " + live.step.seconds + " s" : ""
                 color: Theme.textSecondary
                 font.family: Theme.sans
-                font.pixelSize: Theme.dp(18)
+                font.pixelSize: Theme.sp(18)
             }
 
             Row {
@@ -177,7 +177,7 @@ Item {
                         color: Theme.text
                         font.family: Theme.sans
                         font.weight: Font.Medium
-                        font.pixelSize: Theme.dp(18)
+                        font.pixelSize: Theme.sp(18)
 
                         MouseArea {
                             anchors.fill: parent
@@ -217,7 +217,7 @@ Item {
             color: Theme.textTab
             font.family: Theme.sans
             font.weight: Font.DemiBold
-            font.pixelSize: Theme.dp(13)
+            font.pixelSize: Theme.sp(13)
             font.letterSpacing: Theme.dp(1.5)
         }
 
@@ -266,7 +266,7 @@ Item {
                         elide: Text.ElideRight
                         font.family: Theme.sans
                         font.weight: Font.Medium
-                        font.pixelSize: Theme.dp(20)
+                        font.pixelSize: Theme.sp(20)
                     }
 
                     Text {
@@ -278,7 +278,7 @@ Item {
                         color: parent.doubled ? "#ff8a65" : Theme.textTab
                         font.family: Theme.sans
                         font.weight: Font.DemiBold
-                        font.pixelSize: Theme.dp(16)
+                        font.pixelSize: Theme.sp(16)
                     }
                 }
             }

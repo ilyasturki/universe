@@ -48,12 +48,12 @@ Item {
             visible: header.subtitle !== ""
             text: header.subtitle
             color: Theme.textSecondary
-            font.pixelSize: Theme.dp(Theme.fontSmall)
+            font.pixelSize: Theme.sp(Theme.fontSmall)
         }
 
         Label {
             text: header.title
-            font.pixelSize: Theme.dp(Theme.fontTitle)
+            font.pixelSize: Theme.sp(Theme.fontTitle)
         }
     }
 
@@ -65,7 +65,7 @@ Item {
         text: header.trailing
         color: Theme.textSecondary
         elide: Text.ElideMiddle
-        font.pixelSize: Theme.dp(26)
+        font.pixelSize: Theme.sp(26)
     }
 
     Hairline {

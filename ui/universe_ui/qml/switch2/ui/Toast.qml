@@ -44,7 +44,7 @@ Item {
         anchors.margins: Theme.dp(32)
         anchors.verticalCenter: parent.verticalCenter
         text: Base.Notices.text
-        font.pixelSize: Theme.dp(Theme.fontSmall)
+        font.pixelSize: Theme.sp(Theme.fontSmall)
         elide: Text.ElideRight
     }
 }

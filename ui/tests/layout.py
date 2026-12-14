@@ -282,7 +282,8 @@ def _text_boxes(tree):
         if wrap != 0 and lines > 1 and ch / lines < CRAMPED * size:
             out.append(Finding("text-cramped", [n.name], _tuple(n.ink), f"{lines} lines {ch / lines:.0f} px apart in a {size:.0f} px font"))
         shown = n.ink.intersected(n.hard)
-        if not n.scrolled and _area(shown) > 0 and _area(n.ink) - _area(shown) > 4 + SLACK * n.ink.height():
+        scrolling = n.parent is not None and _type(n.parent.item) == "Marquee"
+        if not n.scrolled and not scrolling and _area(shown) > 0 and _area(n.ink) - _area(shown) > 4 + SLACK * n.ink.height():
             out.append(Finding("text-cut", [n.name], _tuple(n.ink), "an ancestor's clip cuts the text"))
     return out
 
@@ -394,6 +395,8 @@ def _text_over_text(tree):
             if _area(both) < 4 or _area(both) < 0.05 * min(_area(a.seen()), _area(b.seen())):
                 continue
             if a.overlay is None and b.overlay is not None:
+                continue
+            if a.scrolled != b.scrolled:
                 continue
             if a.item.property("text") == b.item.property("text") and abs(a.item.height() - b.item.height()) < 2:
                 continue

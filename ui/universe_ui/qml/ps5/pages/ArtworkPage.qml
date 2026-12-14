@@ -187,7 +187,7 @@ FocusScope {
                     Label {
                         text: "Nothing yet"
                         color: Theme.textMuted
-                        font.pixelSize: Theme.dp(Theme.fontSmall)
+                        font.pixelSize: Theme.sp(Theme.fontSmall)
                     }
                 }
             }
@@ -208,7 +208,7 @@ FocusScope {
                 text: entry.label
                 elide: Text.ElideRight
                 bold: true
-                font.pixelSize: Theme.dp(28)
+                font.pixelSize: Theme.sp(28)
             }
 
             Rectangle {
@@ -227,7 +227,7 @@ FocusScope {
                     anchors.centerIn: parent
                     text: entry.kindLabel
                     color: entry.kind === "picked" ? Theme.accent : entry.kind === "missing" ? Theme.danger : Theme.textSecondary
-                    font.pixelSize: Theme.dp(Theme.fontTiny)
+                    font.pixelSize: Theme.sp(Theme.fontTiny)
                 }
             }
 
@@ -240,7 +240,7 @@ FocusScope {
                 wrapMode: Text.WordWrap
                 maximumLineCount: 2
                 elide: Text.ElideRight
-                font.pixelSize: Theme.dp(Theme.fontTiny)
+                font.pixelSize: Theme.sp(Theme.fontTiny)
             }
         }
     }

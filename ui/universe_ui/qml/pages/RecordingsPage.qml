@@ -433,7 +433,7 @@ FocusScope {
         text: "No recordings for this game yet."
         color: Theme.textMuted
         font.family: Theme.sans
-        font.pixelSize: Theme.dp(26)
+        font.pixelSize: Theme.sp(26)
     }
 
     ListView {
@@ -524,7 +524,8 @@ FocusScope {
         anchors.leftMargin: page.fullscreen ? 0 : Theme.dp(40)
         anchors.right: parent.right
         anchors.rightMargin: page.fullscreen ? 0 : page.sideMargin
-        height: page.fullscreen ? parent.height : width * 9 / 16
+        // Larger text takes its share of the column: the player gives up height, down to a floor, for the journal's paragraph.
+        height: page.fullscreen ? parent.height : Math.min(width * 9 / 16, Theme.textScale > 1 ? Math.max(Theme.dp(180), hintBar.y - Theme.dp(14) - list.y - Theme.dp(72) - Theme.sp(80) - paragraph.implicitHeight) : Infinity)
         radius: page.fullscreen ? 0 : Theme.dp(16)
         visible: page.rows.length > 0
         z: page.fullscreen ? 3 : 0
@@ -654,7 +655,7 @@ FocusScope {
             text: page.player.errorString
             color: Theme.textSecondary
             font.family: Theme.sans
-            font.pixelSize: Theme.dp(20)
+            font.pixelSize: Theme.sp(20)
         }
 
         Item {
@@ -839,7 +840,7 @@ FocusScope {
                             color: Theme.text
                             font.family: Theme.sans
                             font.weight: Font.DemiBold
-                            font.pixelSize: Theme.dp(20)
+                            font.pixelSize: Theme.sp(20)
                         }
                     }
                 }
@@ -853,7 +854,7 @@ FocusScope {
                 color: Theme.textHint
                 font.family: Theme.sans
                 font.weight: Font.Medium
-                font.pixelSize: Theme.dp(21)
+                font.pixelSize: Theme.sp(21)
             }
 
             Text {
@@ -863,7 +864,7 @@ FocusScope {
                 text: page.current ? page.current.dateText : ""
                 color: Theme.textSecondary
                 font.family: Theme.sans
-                font.pixelSize: Theme.dp(21)
+                font.pixelSize: Theme.sp(21)
             }
         }
 
@@ -909,7 +910,7 @@ FocusScope {
         text: page.current ? page.current.dateText + "  ·  " + page.current.durationText + "  ·  " + page.current.sizeText : ""
         color: Theme.textSecondary
         font.family: Theme.sans
-        font.pixelSize: Theme.dp(22)
+        font.pixelSize: Theme.sp(22)
     }
 
     Text {
@@ -922,7 +923,7 @@ FocusScope {
         text: page.current ? page.current.path.split("/").pop() : ""
         color: Theme.textFaint
         font.family: Theme.sans
-        font.pixelSize: Theme.dp(20)
+        font.pixelSize: Theme.sp(20)
         elide: Text.ElideMiddle
     }
 
@@ -977,7 +978,7 @@ FocusScope {
                 color: page.entryPending ? Theme.textSecondary : Theme.text
                 font.family: Theme.sans
                 font.weight: Font.DemiBold
-                font.pixelSize: Theme.dp(26)
+                font.pixelSize: Theme.sp(26)
                 elide: Text.ElideRight
             }
 
@@ -996,7 +997,7 @@ FocusScope {
                 textFormat: Text.MarkdownText
                 color: page.journalFocused ? Theme.text : Theme.textSecondary
                 font.family: Theme.sans
-                font.pixelSize: Theme.dp(22)
+                font.pixelSize: Theme.sp(22)
                 lineHeight: 1.4
                 wrapMode: Text.WordWrap
 

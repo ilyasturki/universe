@@ -115,7 +115,7 @@ FocusScope {
                 visible: line.head > 0
                 text: modelData.group || ""
                 color: Theme.textMuted
-                font.pixelSize: Theme.dp(Theme.fontSmall)
+                font.pixelSize: Theme.sp(Theme.fontSmall)
             }
 
             Rectangle {
@@ -152,7 +152,7 @@ FocusScope {
                     width: parent.width
                     text: modelData.label
                     elide: Text.ElideRight
-                    font.pixelSize: Theme.dp(Theme.fontTitle)
+                    font.pixelSize: Theme.sp(Theme.fontTitle)
                 }
 
                 Label {
@@ -161,7 +161,7 @@ FocusScope {
                     text: modelData.detail || ""
                     color: Theme.textMuted
                     elide: Text.ElideRight
-                    font.pixelSize: Theme.dp(Theme.fontTiny)
+                    font.pixelSize: Theme.sp(Theme.fontTiny)
                 }
             }
 

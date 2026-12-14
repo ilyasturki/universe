@@ -101,13 +101,13 @@ FocusScope {
 
                     Label {
                         text: modelData.version
-                        font.pixelSize: Theme.dp(56)
+                        font.pixelSize: Theme.sp(56)
                     }
 
                     Label {
                         text: modelData.dateText
                         color: Theme.textSecondary
-                        font.pixelSize: Theme.dp(Theme.fontSmall)
+                        font.pixelSize: Theme.sp(Theme.fontSmall)
                     }
 
                     Repeater {
@@ -121,7 +121,7 @@ FocusScope {
                                 text: modelData.title
                                 color: Theme.textSecondary
                                 bold: true
-                                font.pixelSize: Theme.dp(Theme.fontSmall)
+                                font.pixelSize: Theme.sp(Theme.fontSmall)
                             }
 
                             Repeater {
@@ -134,7 +134,7 @@ FocusScope {
                                     Label {
                                         text: "•"
                                         color: Theme.textSecondary
-                                        font.pixelSize: Theme.dp(Theme.fontBody)
+                                        font.pixelSize: Theme.sp(Theme.fontBody)
                                     }
 
                                     Label {
@@ -146,7 +146,7 @@ FocusScope {
                                         textFormat: Text.RichText
                                         wrapMode: Text.WordWrap
                                         lineHeight: 1.4
-                                        font.pixelSize: Theme.dp(Theme.fontBody)
+                                        font.pixelSize: Theme.sp(Theme.fontBody)
                                     }
 
                                     Loader {

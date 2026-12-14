@@ -152,7 +152,7 @@ FocusScope {
                     anchors.bottomMargin: Theme.dp(12)
                     text: line.row.label || ""
                     color: Theme.textMuted
-                    font.pixelSize: Theme.dp(Theme.fontSmall)
+                    font.pixelSize: Theme.sp(Theme.fontSmall)
                 }
 
                 Rectangle {
@@ -192,7 +192,7 @@ FocusScope {
                         color: line.row.disabled ? Theme.textDisabled : Theme.text
                         elide: Text.ElideRight
                         bold: line.row.button === true
-                        font.pixelSize: Theme.dp(line.row.button ? 28 : 30)
+                        font.pixelSize: Theme.sp(line.row.button ? 28 : 30)
                     }
 
                     Label {
@@ -205,7 +205,7 @@ FocusScope {
                         text: line.row.value || ""
                         color: Theme.textSecondary
                         elide: Text.ElideRight
-                        font.pixelSize: Theme.dp(Theme.fontSmall)
+                        font.pixelSize: Theme.sp(Theme.fontSmall)
                     }
 
                     Toggle {

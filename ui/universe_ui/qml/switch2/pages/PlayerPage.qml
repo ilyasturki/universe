@@ -286,7 +286,7 @@ FocusScope {
             text: page.row ? page.row.path : ""
             color: Theme.onArtMuted
             elide: Text.ElideMiddle
-            font.pixelSize: Theme.dp(Theme.fontSmall)
+            font.pixelSize: Theme.sp(Theme.fontSmall)
         }
     }
 
@@ -427,7 +427,7 @@ FocusScope {
                         anchors.centerIn: parent
                         text: Format.clockTime(page.shownPos / 1000)
                         color: Theme.onArt
-                        font.pixelSize: Theme.dp(Theme.fontTiny)
+                        font.pixelSize: Theme.sp(Theme.fontTiny)
                     }
                 }
             }
@@ -435,10 +435,10 @@ FocusScope {
 
         Label {
             anchors.right: bar.right
-            y: bar.y + Theme.dp(20)
+            y: Math.min(bar.y + Theme.dp(20), footer.height - Theme.dp(Theme.hintBarHeight) + Theme.dp(4) - height)
             text: Format.clockTime(page.shownPos / 1000) + "  /  " + Format.clockTime(page.duration / 1000)
             color: Theme.onArt
-            font.pixelSize: Theme.dp(Theme.fontTiny)
+            font.pixelSize: Theme.sp(Theme.fontTiny)
         }
 
         HintBar {

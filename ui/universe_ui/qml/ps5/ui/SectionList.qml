@@ -127,7 +127,7 @@ FocusScope {
                     text: modelData.label
                     color: line.open ? Theme.text : Theme.textMuted
                     elide: Text.ElideRight
-                    font.pixelSize: Theme.dp(Theme.fontTitle)
+                    font.pixelSize: Theme.sp(Theme.fontTitle)
 
                     Behavior on color {
                         ColorAnimation {
@@ -142,7 +142,7 @@ FocusScope {
                     text: modelData.detail || ""
                     color: Theme.textMuted
                     elide: Text.ElideRight
-                    font.pixelSize: Theme.dp(Theme.fontTiny)
+                    font.pixelSize: Theme.sp(Theme.fontTiny)
                 }
             }
 

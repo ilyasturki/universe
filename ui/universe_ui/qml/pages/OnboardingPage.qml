@@ -290,7 +290,7 @@ FocusScope {
                 text: (page.form.step + 1) + " / " + page.form.steps.length
                 color: Theme.textMuted
                 font.family: Theme.sans
-                font.pixelSize: Theme.dp(19)
+                font.pixelSize: Theme.sp(19)
             }
 
             Text {
@@ -301,7 +301,7 @@ FocusScope {
                 color: Theme.text
                 font.family: Theme.sans
                 font.weight: Font.Bold
-                font.pixelSize: Theme.dp(36)
+                font.pixelSize: Theme.sp(36)
                 elide: Text.ElideRight
             }
 
@@ -311,7 +311,7 @@ FocusScope {
                 text: page.form.loading ? "Looking at this machine…" : page.form.subtitle
                 color: Theme.textMuted
                 font.family: Theme.sans
-                font.pixelSize: Theme.dp(21)
+                font.pixelSize: Theme.sp(21)
                 elide: Text.ElideRight
             }
         }

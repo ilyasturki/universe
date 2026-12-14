@@ -46,7 +46,7 @@ Item {
                     text: hint.label || ""
                     color: Theme.textHint
                     font.family: Theme.sans
-                    font.pixelSize: Theme.dp(21)
+                    font.pixelSize: Theme.sp(21)
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }

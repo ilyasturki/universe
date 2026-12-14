@@ -8,5 +8,5 @@ Text {
     color: Theme.text
     font.family: Theme.face(text, bold)
     font.weight: bold ? Font.DemiBold : Font.Light
-    font.pixelSize: Theme.dp(Theme.fontBody)
+    font.pixelSize: Theme.sp(Theme.fontBody)
 }

@@ -12,6 +12,7 @@ var list = [
     { id: "modules", label: "Features", icon: "puzzle", group: "Extras" },
     { id: "artwork", label: "Artwork", icon: "image", first: "Library Artwork", group: "Extras" },
     { id: "themes", label: "Appearance", icon: "palette", first: "Look", group: "Extras" },
+    { id: "accessibility", label: "Accessibility", icon: "accessibility", first: "Display and Sound", group: "Extras" },
     { id: "network", label: "Network", icon: "globe", first: "Settings", group: "System" },
     { id: "bluetooth", label: "Accessories", icon: "bluetooth", first: "Bluetooth Accessories", group: "System" },
     { id: "sound", label: "Sound", icon: "sound", first: "Audio Output", group: "System" },

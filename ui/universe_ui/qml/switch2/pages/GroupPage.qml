@@ -115,7 +115,7 @@ FocusScope {
         y: Theme.dp(140)
         text: page.sortNames[page.sortMode]
         color: Theme.textSecondary
-        font.pixelSize: Theme.dp(Theme.fontSmall)
+        font.pixelSize: Theme.sp(Theme.fontSmall)
     }
 
     SoftwareGrid {

@@ -155,7 +155,7 @@ Modal {
             text: menu.title
             elide: Text.ElideRight
             color: Theme.textSecondary
-            font.pixelSize: Theme.dp(Theme.fontSmall)
+            font.pixelSize: Theme.sp(Theme.fontSmall)
         }
 
         ListView {
@@ -288,7 +288,7 @@ Modal {
                             maximumLineCount: 3
                             elide: Text.ElideRight
                             lineHeight: 1.2
-                            font.pixelSize: Theme.dp(Theme.fontSmall)
+                            font.pixelSize: Theme.sp(Theme.fontSmall)
                         }
                     }
 

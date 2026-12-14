@@ -327,13 +327,13 @@ FocusScope {
                 color: page.pending || page.blank ? Theme.textSecondary : Theme.text
                 wrapMode: Text.WordWrap
                 lineHeight: 1.05
-                font.pixelSize: Theme.dp(56)
+                font.pixelSize: Theme.sp(56)
             }
 
             Label {
                 text: page.row ? [page.row.dateText, page.row.durationText, page.row.provider].filter(Boolean).join("  ·  ") : ""
                 color: Theme.textSecondary
-                font.pixelSize: Theme.dp(Theme.fontSmall)
+                font.pixelSize: Theme.sp(Theme.fontSmall)
             }
 
             Label {
@@ -355,7 +355,7 @@ FocusScope {
                 color: page.row && page.row.state === "failed" ? Theme.danger : Theme.textMuted
                 wrapMode: Text.WordWrap
                 lineHeight: 1.4
-                font.pixelSize: Theme.dp(26)
+                font.pixelSize: Theme.sp(26)
             }
 
             Repeater {
@@ -369,7 +369,7 @@ FocusScope {
                     wrapMode: Text.WordWrap
                     lineHeight: 1.5
                     color: page.zone === "text" ? Theme.text : Theme.textSecondary
-                    font.pixelSize: Theme.dp(Theme.fontBody)
+                    font.pixelSize: Theme.sp(Theme.fontBody)
 
                     Behavior on color {
                         ColorAnimation {
@@ -398,7 +398,7 @@ FocusScope {
                     Label {
                         text: "Next up"
                         color: Theme.textSecondary
-                        font.pixelSize: Theme.dp(Theme.fontSmall)
+                        font.pixelSize: Theme.sp(Theme.fontSmall)
                     }
 
                     Label {
@@ -408,7 +408,7 @@ FocusScope {
                         wrapMode: Text.WordWrap
                         lineHeight: 1.4
                         bold: true
-                        font.pixelSize: Theme.dp(Theme.fontBody)
+                        font.pixelSize: Theme.sp(Theme.fontBody)
                     }
                 }
             }
@@ -446,7 +446,7 @@ FocusScope {
                 Label {
                     text: "Screenshots"
                     color: page.zone === "images" ? Theme.text : Theme.textSecondary
-                    font.pixelSize: Theme.dp(26)
+                    font.pixelSize: Theme.sp(26)
                 }
 
                 ListView {

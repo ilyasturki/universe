@@ -322,7 +322,7 @@ FocusScope {
                 maximumLineCount: 2
                 elide: Text.ElideRight
                 lineHeight: 1.15
-                font.pixelSize: Theme.dp(Theme.fontSmall)
+                font.pixelSize: Theme.sp(Theme.fontSmall)
             }
         }
     }

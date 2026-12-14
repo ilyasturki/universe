@@ -335,3 +335,12 @@ kind = "still"
 keys = "Wait:5 Click:1205,840 Wait:3 Down Down Down Down Down Down Right Wait:2 Down Down Down Down Down Down Down Click:1200,793 Wait:3 Esc Wait:2 Esc Wait:2 Up Wait:4 Shot:"
 alt = "The Switch 2 look in dark mode: the HOME menu on a dark ground"
 fake = true
+
+[[take]]
+name = "settings-accessibility"
+look = "reprise"
+size = "1920x1080"
+kind = "still"
+keys = "Wait:4 Up Wait:1 Up Wait:1 Left Wait:1 Left Wait:2 Expect: Return Wait:3 Type:accessibility Wait:3 Expect: Return Wait:2 Expect: Return Wait:6 Shot:"
+alt = "Settings, Accessibility: the Text size row and the High contrast switch"
+fake = true

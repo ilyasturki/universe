@@ -165,7 +165,7 @@ FocusScope {
                         color: parent.on ? Theme.onLight : Theme.textSecondary
                         font.family: Theme.sans
                         font.weight: parent.on ? Font.DemiBold : Font.Medium
-                        font.pixelSize: Theme.dp(21)
+                        font.pixelSize: Theme.sp(21)
                     }
                 }
             }
@@ -181,7 +181,7 @@ FocusScope {
             color: Theme.text
             font.family: Theme.sans
             font.weight: Font.Bold
-            font.pixelSize: Theme.dp(72)
+            font.pixelSize: Theme.sp(72)
         }
 
         Row {
@@ -217,13 +217,13 @@ FocusScope {
                         color: Theme.text
                         font.family: Theme.sans
                         font.weight: Font.Bold
-                        font.pixelSize: Theme.dp(48)
+                        font.pixelSize: Theme.sp(48)
                     }
                     Text {
                         text: modelData.label
                         color: Theme.textMuted
                         font.family: Theme.sans
-                        font.pixelSize: Theme.dp(21)
+                        font.pixelSize: Theme.sp(21)
                     }
                 }
             }
@@ -261,7 +261,7 @@ FocusScope {
                         text: Stats.barValue(page.recap, modelData.seconds)
                         color: Theme.textMuted
                         font.family: Theme.sans
-                        font.pixelSize: Theme.dp(18)
+                        font.pixelSize: Theme.sp(18)
                     }
 
                     Rectangle {
@@ -284,7 +284,7 @@ FocusScope {
                         color: parent.phase === "now" ? Theme.text : parent.phase === "future" ? Theme.textFaint : Theme.textMuted
                         font.family: Theme.sans
                         font.weight: parent.phase === "now" ? Font.Bold : Font.Medium
-                        font.pixelSize: Theme.dp(19)
+                        font.pixelSize: Theme.sp(19)
                     }
                 }
             }
@@ -310,7 +310,7 @@ FocusScope {
         text: page.recap.previous || page.recap.next ? "Nothing played in this period." : "Games you play show up here with their time."
         color: Theme.textSecondary
         font.family: Theme.sans
-        font.pixelSize: Theme.dp(24)
+        font.pixelSize: Theme.sp(24)
     }
 
     ListView {
@@ -365,7 +365,7 @@ FocusScope {
                 color: entry.lit ? Qt.rgba(0.063, 0.067, 0.086, 0.55) : Theme.textMuted
                 font.family: Theme.sans
                 font.weight: Font.DemiBold
-                font.pixelSize: Theme.dp(22)
+                font.pixelSize: Theme.sp(22)
             }
 
             RoundedMask {
@@ -403,7 +403,7 @@ FocusScope {
                     color: entry.lit ? Theme.onLight : Theme.text
                     font.family: Theme.sans
                     font.weight: Font.DemiBold
-                    font.pixelSize: Theme.dp(24)
+                    font.pixelSize: Theme.sp(24)
                 }
                 Text {
                     anchors.right: parent.right
@@ -411,7 +411,7 @@ FocusScope {
                     visible: modelData.days_played > 0
                     color: entry.lit ? Qt.rgba(0.063, 0.067, 0.086, 0.6) : Theme.textMuted
                     font.family: Theme.sans
-                    font.pixelSize: Theme.dp(19)
+                    font.pixelSize: Theme.sp(19)
                 }
             }
 
@@ -430,7 +430,7 @@ FocusScope {
                     color: entry.lit ? Theme.onLight : Theme.text
                     font.family: Theme.sans
                     font.weight: Font.DemiBold
-                    font.pixelSize: Theme.dp(24)
+                    font.pixelSize: Theme.sp(24)
                 }
 
                 Rectangle {
@@ -558,7 +558,7 @@ FocusScope {
                         color: Theme.text
                         font.family: Theme.sans
                         font.weight: Font.Bold
-                        font.pixelSize: Theme.dp(36)
+                        font.pixelSize: Theme.sp(36)
                     }
                 }
 
@@ -580,7 +580,7 @@ FocusScope {
                                 color: Theme.text
                                 font.family: Theme.sans
                                 font.weight: Font.DemiBold
-                                font.pixelSize: modelData.key === "first" || modelData.key === "last" ? Theme.dp(24) : Theme.dp(34)
+                                font.pixelSize: modelData.key === "first" || modelData.key === "last" ? Theme.sp(24) : Theme.sp(34)
                                 height: Theme.dp(42)
                                 verticalAlignment: Text.AlignBottom
                             }
@@ -588,7 +588,7 @@ FocusScope {
                                 text: modelData.label
                                 color: Theme.textMuted
                                 font.family: Theme.sans
-                                font.pixelSize: Theme.dp(20)
+                                font.pixelSize: Theme.sp(20)
                             }
                         }
                     }

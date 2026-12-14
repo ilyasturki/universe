@@ -61,6 +61,6 @@ Item {
         maxWidth: bubble.maxTextWidth
         fade: bubble.face
         color: Theme.accent
-        font.pixelSize: Theme.dp(36)
+        font.pixelSize: Theme.sp(36)
     }
 }

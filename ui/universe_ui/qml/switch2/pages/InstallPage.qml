@@ -481,7 +481,7 @@ FocusScope {
                         anchors.verticalCenterOffset: Theme.dp(4)
                         text: Format.plural(cell.row.count, "game", "games")
                         color: Theme.textSecondary
-                        font.pixelSize: Theme.dp(Theme.fontSmall)
+                        font.pixelSize: Theme.sp(Theme.fontSmall)
                     }
 
                     Hairline {
@@ -533,7 +533,7 @@ FocusScope {
                         wrapMode: Text.WordWrap
                         maximumLineCount: 3
                         elide: Text.ElideRight
-                        font.pixelSize: Theme.dp(Theme.fontSmall)
+                        font.pixelSize: Theme.sp(Theme.fontSmall)
                     }
 
                     // A download under way or paused: its state painted over the tile's foot.
@@ -553,7 +553,7 @@ FocusScope {
                             text: !g ? "" : g.busy ? g.status : "Paused"
                             color: Theme.onArt
                             elide: Text.ElideRight
-                            font.pixelSize: Theme.dp(20)
+                            font.pixelSize: Theme.sp(20)
                         }
 
                         Rectangle {
@@ -590,7 +590,7 @@ FocusScope {
                             maximumLineCount: 2
                             lineHeight: 1.2
                             elide: Text.ElideRight
-                            font.pixelSize: Theme.dp(Theme.fontSmall)
+                            font.pixelSize: Theme.sp(Theme.fontSmall)
                         }
 
                         Label {
@@ -601,7 +601,7 @@ FocusScope {
                             maximumLineCount: 2
                             lineHeight: 1.2
                             elide: Text.ElideRight
-                            font.pixelSize: Theme.dp(Theme.fontTiny)
+                            font.pixelSize: Theme.sp(Theme.fontTiny)
                         }
                     }
                 }
@@ -672,7 +672,7 @@ FocusScope {
                 text: page.gamesDir
                 elide: Text.ElideMiddle
                 width: Math.min(implicitWidth, parent.width * 0.4)
-                font.pixelSize: Theme.dp(Theme.fontSmall)
+                font.pixelSize: Theme.sp(Theme.fontSmall)
             }
 
             Rectangle {
@@ -700,7 +700,7 @@ FocusScope {
                 anchors.verticalCenter: parent.verticalCenter
                 text: (page.onDisk > 0 ? Format.bytes(page.onDisk) + " used" : "") + (page.sources.freeSpace > 0 ? (page.onDisk > 0 ? " · " : "") + Format.bytes(page.sources.freeSpace) + " free" : "")
                 color: Theme.textSecondary
-                font.pixelSize: Theme.dp(Theme.fontSmall)
+                font.pixelSize: Theme.sp(Theme.fontSmall)
             }
         }
 
@@ -773,7 +773,7 @@ FocusScope {
                             anchors.verticalCenterOffset: Theme.dp(4)
                             text: line.heading ? line.entry.meta : ""
                             color: Theme.textSecondary
-                            font.pixelSize: Theme.dp(Theme.fontSmall)
+                            font.pixelSize: Theme.sp(Theme.fontSmall)
                         }
 
                         Hairline {
@@ -838,7 +838,7 @@ FocusScope {
                             text: line.meta
                             color: line.g && (line.g.busy || line.g.pending) ? Theme.accent : Theme.textSecondary
                             elide: Text.ElideRight
-                            font.pixelSize: Theme.dp(Theme.fontTiny)
+                            font.pixelSize: Theme.sp(Theme.fontTiny)
                         }
 
                         Rectangle {
@@ -881,7 +881,7 @@ FocusScope {
                             horizontalAlignment: Text.AlignRight
                             text: !line.g ? "" : line.g.busy ? "Cancel" : line.g.partial ? "Resume" : line.g.pending ? "Update" : "Options"
                             color: line.g && line.g.busy ? Theme.danger : line.focused ? Theme.accent : Theme.textSecondary
-                            font.pixelSize: Theme.dp(Theme.fontSmall)
+                            font.pixelSize: Theme.sp(Theme.fontSmall)
                         }
                     }
                 }

@@ -24,7 +24,7 @@ FocusScope {
     TextMetrics {
         id: longestSource
         font.family: "monospace"
-        font.pixelSize: Theme.dp(19)
+        font.pixelSize: Theme.sp(19)
         text: (page.log || []).reduce(function (longest, line) {
             return line.source.length > longest.length ? line.source : longest;
         }, "")
@@ -167,7 +167,7 @@ FocusScope {
         text: "Not played yet — every session and what the game wrote will show here."
         color: Theme.textMuted
         font.family: Theme.sans
-        font.pixelSize: Theme.dp(26)
+        font.pixelSize: Theme.sp(26)
     }
 
     ListView {
@@ -270,7 +270,7 @@ FocusScope {
             text: page.store.logLoading ? "Reading…" : page.store.logError !== "" ? page.store.logError : "The journal no longer holds this session."
             color: Theme.textMuted
             font.family: Theme.sans
-            font.pixelSize: Theme.dp(24)
+            font.pixelSize: Theme.sp(24)
         }
 
         Flickable {
@@ -301,11 +301,11 @@ FocusScope {
                         spacing: Theme.dp(14)
 
                         Text {
-                            width: Theme.dp(92)
+                            width: Theme.sp(96)
                             text: modelData.time
                             color: Theme.textFaint
                             font.family: "monospace"
-                            font.pixelSize: Theme.dp(19)
+                            font.pixelSize: Theme.sp(19)
                         }
 
                         Text {
@@ -313,16 +313,16 @@ FocusScope {
                             text: modelData.source
                             color: modelData.error ? "#f0757a" : modelData.warning ? "#f0c674" : Theme.textSecondary
                             font.family: "monospace"
-                            font.pixelSize: Theme.dp(19)
+                            font.pixelSize: Theme.sp(19)
                             elide: Text.ElideRight
                         }
 
                         Text {
-                            width: parent.width - Theme.dp(92 + 28) - page.sourceWidth
+                            width: parent.width - Theme.sp(96) - Theme.dp(28) - page.sourceWidth
                             text: modelData.message
                             color: modelData.error ? "#f0757a" : Theme.text
                             font.family: "monospace"
-                            font.pixelSize: Theme.dp(19)
+                            font.pixelSize: Theme.sp(19)
                             wrapMode: Text.WrapAnywhere
                         }
                     }

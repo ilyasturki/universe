@@ -312,7 +312,7 @@ FocusScope {
                 color: menu.centered ? Theme.text : Theme.textSecondary
                 font.family: Theme.sans
                 font.weight: menu.centered ? Font.DemiBold : Font.Medium
-                font.pixelSize: Theme.dp(menu.centered ? 28 : 21)
+                font.pixelSize: Theme.sp(menu.centered ? 28 : 21)
                 wrapMode: Text.WordWrap
                 maximumLineCount: menu.centered ? 3 : 2
                 elide: Text.ElideRight
@@ -329,7 +329,7 @@ FocusScope {
                 text: menu.note
                 color: Theme.textSecondary
                 font.family: Theme.sans
-                font.pixelSize: Theme.dp(21)
+                font.pixelSize: Theme.sp(21)
                 wrapMode: Text.WordWrap
                 lineHeight: 1.2
                 maximumLineCount: Math.max(1, Math.floor(room / noteLine.height))

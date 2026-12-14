@@ -61,7 +61,7 @@ Rectangle {
             color: badge.focused ? Theme.onLight : Theme.text
             font.family: Theme.sans
             font.weight: Font.Medium
-            font.pixelSize: Theme.dp(20)
+            font.pixelSize: Theme.sp(20)
         }
     }
 }

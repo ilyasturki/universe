@@ -105,7 +105,7 @@ Modal {
                 visible: dialog.detail !== ""
                 text: dialog.detail
                 color: Theme.textSecondary
-                font.pixelSize: Theme.dp(Theme.fontSmall)
+                font.pixelSize: Theme.sp(Theme.fontSmall)
                 wrapMode: Text.WordWrap
                 lineHeight: 1.25
             }

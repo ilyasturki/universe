@@ -221,7 +221,7 @@ Item {
         color: row.focused ? Theme.onLight : Theme.text
         font.family: Theme.sans
         font.weight: row.focused ? Font.DemiBold : Font.Medium
-        font.pixelSize: Theme.dp(row.compact ? 22 : 23)
+        font.pixelSize: Theme.sp(row.compact ? 22 : 23)
         elide: Text.ElideRight
     }
 
@@ -231,7 +231,7 @@ Item {
         text: row.origin
         color: row.focused ? row.onFocus : Theme.textFaint
         font.family: Theme.sans
-        font.pixelSize: Theme.dp(18)
+        font.pixelSize: Theme.sp(18)
     }
 
     component TagChip: Rectangle {
@@ -250,7 +250,7 @@ Item {
             id: tagText
             anchors.centerIn: parent
             text: parent.text
-            size: Theme.dp(15)
+            size: Theme.sp(15)
             tracking: 0.08
             color: parent.accented ? (row.focused ? Theme.accentOnLight : Theme.accent) : row.focused ? Qt.rgba(0.063, 0.067, 0.086, 0.55) : Theme.textFaint
         }
@@ -315,7 +315,7 @@ Item {
                 color: row.focused ? Theme.onLight : Theme.text
                 font.family: Theme.sans
                 font.weight: Font.Medium
-                font.pixelSize: Theme.dp(21)
+                font.pixelSize: Theme.sp(21)
                 font.features: {
                     "tnum": 1
                 }
@@ -349,7 +349,7 @@ Item {
                 text: row.value
                 color: row.focused ? row.onFocus : row.entry.accent === true || row.changed ? Theme.accent : Theme.textSecondary
                 font.family: Theme.sans
-                font.pixelSize: Theme.dp(21)
+                font.pixelSize: Theme.sp(21)
                 elide: Text.ElideMiddle
                 width: Math.min(implicitWidth, row.valueMax)
             }
@@ -390,7 +390,7 @@ Item {
                 text: row.entry.detail || ""
                 color: row.focused ? row.onFocus : Theme.textMuted
                 font.family: Theme.sans
-                font.pixelSize: Theme.dp(20)
+                font.pixelSize: Theme.sp(20)
                 elide: Text.ElideMiddle
                 width: Math.min(implicitWidth, row.valueMax)
             }
@@ -421,7 +421,7 @@ Item {
             wrapMode: Text.Wrap
             color: row.focused ? row.onFocus : Theme.textSecondary
             font.family: Theme.sans
-            font.pixelSize: Theme.dp(20)
+            font.pixelSize: Theme.sp(20)
         }
 
         Text {
@@ -432,7 +432,7 @@ Item {
             wrapMode: Text.Wrap
             color: row.focused ? Theme.onLight : Theme.text
             font.family: Theme.sans
-            font.pixelSize: Theme.dp(20)
+            font.pixelSize: Theme.sp(20)
         }
     }
 }

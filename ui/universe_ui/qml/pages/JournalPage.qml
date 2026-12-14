@@ -420,7 +420,7 @@ FocusScope {
         text: "No journal entries yet — one is written after each session."
         color: Theme.textMuted
         font.family: Theme.sans
-        font.pixelSize: Theme.dp(26)
+        font.pixelSize: Theme.sp(26)
     }
 
     ListView {
@@ -538,7 +538,7 @@ FocusScope {
                 color: page.currentPending || page.currentBlank ? Theme.textSecondary : Theme.text
                 font.family: Theme.sans
                 font.weight: Font.Bold
-                font.pixelSize: Theme.dp(38)
+                font.pixelSize: Theme.sp(38)
                 wrapMode: Text.WordWrap
             }
 
@@ -577,7 +577,7 @@ FocusScope {
                 }
                 color: Theme.textMuted
                 font.family: Theme.sans
-                font.pixelSize: Theme.dp(24)
+                font.pixelSize: Theme.sp(24)
                 lineHeight: 1.5
                 wrapMode: Text.WordWrap
             }
@@ -592,7 +592,7 @@ FocusScope {
                     textFormat: Text.MarkdownText
                     color: page.mode === 1 ? Theme.text : Theme.textSecondary
                     font.family: Theme.sans
-                    font.pixelSize: Theme.dp(24)
+                    font.pixelSize: Theme.sp(24)
                     lineHeight: 1.5
                     wrapMode: Text.WordWrap
 
@@ -621,7 +621,7 @@ FocusScope {
                     color: Theme.text
                     font.family: Theme.sans
                     font.weight: Font.Medium
-                    font.pixelSize: Theme.dp(24)
+                    font.pixelSize: Theme.sp(24)
                     lineHeight: 1.4
                     wrapMode: Text.WordWrap
                 }

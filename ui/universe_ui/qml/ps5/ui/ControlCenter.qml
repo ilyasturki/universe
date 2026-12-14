@@ -865,7 +865,7 @@ FocusScope {
                     text: "REC " + Format.clockTime(cc.elapsed)
                     color: "#ef5a5a"
                     bold: true
-                    font.pixelSize: Theme.dp(Theme.fontTiny)
+                    font.pixelSize: Theme.sp(Theme.fontTiny)
                 }
             }
 
@@ -880,7 +880,7 @@ FocusScope {
             Label {
                 anchors.verticalCenter: parent.verticalCenter
                 text: Theme.clock
-                font.pixelSize: Theme.dp(Theme.fontClock)
+                font.pixelSize: Theme.sp(Theme.fontClock)
             }
         }
 
@@ -1021,7 +1021,7 @@ FocusScope {
                         anchors.bottomMargin: Theme.dp(6)
                         text: modelData.label
                         opacity: slot.focused && cc.zone === "bar" ? 1.0 : 0.0
-                        font.pixelSize: Theme.dp(Theme.fontTiny)
+                        font.pixelSize: Theme.sp(Theme.fontTiny)
                         width: Math.min(implicitWidth, Theme.dp(360))
                         elide: Text.ElideRight
 
@@ -1089,7 +1089,7 @@ FocusScope {
                     verticalAlignment: Text.AlignVCenter
                     text: cc.current ? cc.current.label : ""
                     color: Theme.textSecondary
-                    font.pixelSize: Theme.dp(Theme.fontSmall)
+                    font.pixelSize: Theme.sp(Theme.fontSmall)
                 }
 
                 Repeater {
@@ -1175,7 +1175,7 @@ FocusScope {
                                 horizontalAlignment: Text.AlignRight
                                 text: cc.shows(modelData)
                                 color: Theme.textSecondary
-                                font.pixelSize: Theme.dp(Theme.fontSmall)
+                                font.pixelSize: Theme.sp(Theme.fontSmall)
                             }
                         }
 
@@ -1186,7 +1186,7 @@ FocusScope {
                             anchors.verticalCenter: parent.verticalCenter
                             text: modelData.value || ""
                             color: Theme.textSecondary
-                            font.pixelSize: Theme.dp(Theme.fontSmall)
+                            font.pixelSize: Theme.sp(Theme.fontSmall)
                         }
 
                         Label {
@@ -1196,7 +1196,7 @@ FocusScope {
                             anchors.verticalCenter: parent.verticalCenter
                             text: (line.focused ? "‹  " : "") + cc.shows(modelData) + (line.focused ? "  ›" : "")
                             color: Theme.textSecondary
-                            font.pixelSize: Theme.dp(Theme.fontSmall)
+                            font.pixelSize: Theme.sp(Theme.fontSmall)
                         }
 
                         Touch {
@@ -1225,7 +1225,7 @@ FocusScope {
                     width: Math.min(implicitWidth, scope.width - allGlyph.width - allLabel.width - scope.spacing * 2)
                     text: "For " + (cc.session && cc.session.title ? cc.session.title : "this game") + " only"
                     color: Theme.textSecondary
-                    font.pixelSize: Theme.dp(Theme.fontTiny)
+                    font.pixelSize: Theme.sp(Theme.fontTiny)
                     elide: Text.ElideRight
                 }
 
@@ -1240,7 +1240,7 @@ FocusScope {
                     id: allLabel
                     anchors.verticalCenter: parent.verticalCenter
                     text: "All Games"
-                    font.pixelSize: Theme.dp(Theme.fontTiny)
+                    font.pixelSize: Theme.sp(Theme.fontTiny)
                 }
             }
         }
@@ -1321,14 +1321,14 @@ FocusScope {
                     Label {
                         anchors.verticalCenter: parent.verticalCenter
                         text: cc.sheet === "trophies" ? "Trophies" : "Captures"
-                        font.pixelSize: Theme.dp(Theme.fontTitle + 6)
+                        font.pixelSize: Theme.sp(Theme.fontTitle + 6)
                     }
 
                     Label {
                         anchors.verticalCenter: parent.verticalCenter
                         text: cc.sheet === "trophies" ? api.screens.dockAchievements.unlocked + "/" + api.screens.dockAchievements.total : Format.plural(cc.shots.length, "screenshot", "screenshots")
                         color: Theme.textSecondary
-                        font.pixelSize: Theme.dp(Theme.fontSmall)
+                        font.pixelSize: Theme.sp(Theme.fontSmall)
                     }
                 }
 
@@ -1403,7 +1403,7 @@ FocusScope {
                                 text: modelData.description
                                 elide: Text.ElideRight
                                 color: Theme.textMuted
-                                font.pixelSize: Theme.dp(Theme.fontSmall)
+                                font.pixelSize: Theme.sp(Theme.fontSmall)
                             }
                         }
 
@@ -1433,7 +1433,7 @@ FocusScope {
                                 visible: modelData.unlocked
                                 text: Trophy.earned(modelData.unlockedAt, modelData.dateText)
                                 color: Theme.textSecondary
-                                font.pixelSize: Theme.dp(Theme.fontSmall)
+                                font.pixelSize: Theme.sp(Theme.fontSmall)
                             }
 
                             Label {
@@ -1442,7 +1442,7 @@ FocusScope {
                                 visible: text !== ""
                                 text: Trophy.rarity(modelData.rarity)
                                 color: Theme.textMuted
-                                font.pixelSize: Theme.dp(Theme.fontTiny)
+                                font.pixelSize: Theme.sp(Theme.fontTiny)
                             }
                         }
                     }
@@ -1535,7 +1535,7 @@ FocusScope {
                 anchors.bottomMargin: Theme.dp(28)
                 text: cc.shots[cc.shot] ? cc.shots[cc.shot].dateText + "  ·  " + (cc.shot + 1) + "/" + cc.shots.length : ""
                 color: Theme.textSecondary
-                font.pixelSize: Theme.dp(Theme.fontSmall)
+                font.pixelSize: Theme.sp(Theme.fontSmall)
             }
         }
     }

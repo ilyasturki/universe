@@ -2,6 +2,7 @@ import QtQuick
 import "../core"
 import "../sound"
 import "../ui"
+import "../../ui/Accessibility.js" as Accessibility
 import "../../ui/Controls.js" as Controls
 import "Details.js" as Details
 import "Forms.js" as Forms
@@ -94,6 +95,12 @@ FocusScope {
         {
             id: "sound",
             label: "Sound",
+            group: 3,
+            groupLabel: "System"
+        },
+        {
+            id: "accessibility",
+            label: "Accessibility",
             group: 3,
             groupLabel: "System"
         },
@@ -620,6 +627,8 @@ FocusScope {
                     detail: "The Universe mark when the launcher starts full screen; any button skips it."
                 }
             ]);
+        if (sectionId === "accessibility")
+            return accessibilityRows();
         if (sectionId === "about")
             return [
                 {
@@ -668,6 +677,44 @@ FocusScope {
                 }
             ];
         return [];
+    }
+
+    function accessibilityRows() {
+        var rows = [
+            {
+                heading: true,
+                label: "Text size",
+                display: ""
+            }
+        ];
+        Accessibility.sizes.forEach(function (size) {
+            rows.push({
+                label: size.label,
+                type: "radio",
+                key: "text_size",
+                value: size.id === api.theme.textSize,
+                action: "textsize",
+                size: size.id,
+                display: "",
+                detail: size.id === "normal" ? Accessibility.TEXT_DETAIL : ""
+            });
+        });
+        return rows.concat([
+            {
+                heading: true,
+                label: "Display",
+                display: ""
+            },
+            {
+                label: "High contrast",
+                key: "high_contrast",
+                type: "bool",
+                action: "contrast",
+                value: api.theme.highContrast,
+                display: "",
+                detail: Accessibility.CONTRAST_DETAIL
+            }
+        ]);
     }
 
     // The choice of System, Light or Dark, where the look has both schemes.
@@ -1053,6 +1100,12 @@ FocusScope {
         } else if (row.action === "colormode") {
             Sound.play(row.value ? "edge" : "select");
             api.theme.colorMode = row.mode;
+        } else if (row.action === "textsize") {
+            Sound.play(row.value ? "edge" : "select");
+            api.theme.textSize = row.size;
+        } else if (row.action === "contrast") {
+            Sound.play("select");
+            api.theme.highContrast = !row.value;
         } else if (row.action === "boot") {
             Sound.play("select");
             api.theme.bootIntro = !row.value;

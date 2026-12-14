@@ -81,7 +81,7 @@ Item {
             anchors.centerIn: parent
             text: card.row && card.row.durationText ? card.row.durationText : ""
             bold: true
-            font.pixelSize: Theme.dp(21)
+            font.pixelSize: Theme.sp(21)
         }
     }
 
@@ -118,7 +118,7 @@ Item {
             text: card.row && card.row.title ? card.row.title : ""
             elide: Text.ElideRight
             bold: true
-            font.pixelSize: Theme.dp(26)
+            font.pixelSize: Theme.sp(26)
         }
 
         Label {
@@ -130,7 +130,7 @@ Item {
             maximumLineCount: 2
             elide: Text.ElideRight
             lineHeight: 1.15
-            font.pixelSize: Theme.dp(Theme.fontTiny)
+            font.pixelSize: Theme.sp(Theme.fontTiny)
         }
     }
 
@@ -175,7 +175,7 @@ Item {
             visible: card.kind === "journal"
             text: card.row ? card.row.dateText : ""
             color: Theme.textSecondary
-            font.pixelSize: Theme.dp(Theme.fontTiny)
+            font.pixelSize: Theme.sp(Theme.fontTiny)
         }
     }
 

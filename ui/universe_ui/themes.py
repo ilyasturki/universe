@@ -60,6 +60,8 @@ BOOT_KEY = "bootIntro"
 HOME_MUSIC_KEY = "ps5HomeMusic"
 # A look with both schemes lets the player pick one of these; System follows the computer.
 COLOR_MODES = ["system", "light", "dark"]
+# The text sizes a look offers, each with the factor every text of the look is drawn at.
+TEXT_SIZES = {"normal": 1.0, "large": 1.25, "larger": 1.5}
 # What an installed theme does not set itself: the Universe look's parts. It draws no frame bridge, which only a look that answers `covered()` can, and one dark scheme.
 INSTALLED = {"frame": False, "schemes": ["dark"]}
 
@@ -98,6 +100,7 @@ class ThemeSelector(QObject):
     bootChanged = Signal()
     homeMusicChanged = Signal()
     schemeChanged = Signal()
+    accessibilityChanged = Signal()
 
     # installed: the core's `themes()`, read again by rescan().
     def __init__(self, memory, initial="", parent=None, installed=None):
@@ -138,6 +141,7 @@ class ThemeSelector(QObject):
             self.schemeChanged.emit()
             self.fontChanged.emit()
             self.soundsChanged.emit()
+            self.accessibilityChanged.emit()
 
     # A switch rebuilds the whole tree: the new look opens on its Themes page, once.
     @Slot(str, result=bool)
@@ -257,6 +261,22 @@ class ThemeSelector(QObject):
             return
         self._set_own("ColorMode", "" if mode == "system" else mode, self.schemeChanged)
 
+    def _text_size(self):
+        size = self._own("TextSize")
+        return size if size in TEXT_SIZES else "normal"
+
+    def _set_text_size(self, size):
+        if size not in TEXT_SIZES or size == self._text_size():
+            return
+        self._set_own("TextSize", "" if size == "normal" else size, self.accessibilityChanged)
+
+    def _high_contrast(self):
+        return self._own("HighContrast") == "on"
+
+    def _set_high_contrast(self, on):
+        if bool(on) != self._high_contrast():
+            self._set_own("HighContrast", "on" if on else "", self.accessibilityChanged)
+
     def _follow(self):
         if self._system is None:
             self._system = SystemScheme(self)
@@ -316,6 +336,11 @@ class ThemeSelector(QObject):
     colorModes = Property(list, _modes, notify=changed)
     # Whether the look draws dark right now: its one scheme, its colorMode, or the computer's when that is system.
     dark = Property(bool, _dark, notify=schemeChanged)
+    # Larger text and the high-contrast palette, each look's own: the look's Theme scales its text by textScale and swaps its colours.
+    textSize = Property(str, _text_size, _set_text_size, notify=accessibilityChanged)
+    textSizes = Property(list, lambda self: list(TEXT_SIZES), constant=True)
+    textScale = Property(float, lambda self: TEXT_SIZES[self._text_size()], notify=accessibilityChanged)
+    highContrast = Property(bool, _high_contrast, _set_high_contrast, notify=accessibilityChanged)
     fontPath = Property(str, _font, _set_font, notify=fontChanged)
     # The bold face's own file, for a look whose font comes as a pair (the PS5's SST Light and Bold); fontPath is the light one.
     boldFontPath = Property(str, _bold_font, _set_bold_font, notify=fontChanged)

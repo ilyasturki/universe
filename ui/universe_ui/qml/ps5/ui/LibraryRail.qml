@@ -115,7 +115,7 @@ FocusScope {
                     id: tip
                     anchors.centerIn: parent
                     text: modelData.label
-                    font.pixelSize: Theme.dp(Theme.fontSmall)
+                    font.pixelSize: Theme.sp(Theme.fontSmall)
                 }
             }
 

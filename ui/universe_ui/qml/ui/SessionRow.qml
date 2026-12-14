@@ -46,7 +46,7 @@ Rectangle {
             color: row.lit ? Theme.onLight : row.muted ? Theme.textSecondary : Theme.text
             font.family: Theme.sans
             font.weight: Font.DemiBold
-            font.pixelSize: Theme.dp(24)
+            font.pixelSize: Theme.sp(24)
             elide: Text.ElideRight
         }
 
@@ -55,7 +55,7 @@ Rectangle {
             text: row.subtitle
             color: row.lit ? Qt.rgba(0.063, 0.067, 0.086, 0.7) : Theme.textSecondary
             font.family: Theme.sans
-            font.pixelSize: Theme.dp(20)
+            font.pixelSize: Theme.sp(20)
             elide: Text.ElideRight
         }
     }
@@ -69,7 +69,7 @@ Rectangle {
         text: row.trailing
         color: row.lit ? Qt.rgba(0.063, 0.067, 0.086, 0.6) : Theme.textSecondary
         font.family: Theme.sans
-        font.pixelSize: Theme.dp(19)
+        font.pixelSize: Theme.sp(19)
     }
 
     MenuGlyph {

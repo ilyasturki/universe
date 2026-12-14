@@ -21,6 +21,9 @@ FocusScope {
     readonly property var currentGame: onBadge ? api.allGames.byId(badge.session.id) : null
     readonly property Item menuAnchor: onBadge ? badge : null
 
+    Accessible.role: Accessible.PageTabList
+    Accessible.name: "Tabs"
+
     signal tabRequested(int index)
     signal searchRequested
     signal powerRequested
@@ -150,6 +153,12 @@ FocusScope {
 
         signal picked
 
+        Accessible.role: Accessible.Button
+        Accessible.name: slot.label
+        Accessible.focusable: true
+        Accessible.focused: slot.lit
+        Accessible.onPressAction: slot.picked()
+
         anchors.verticalCenter: parent.verticalCenter
         width: content.width
         height: content.height
@@ -175,7 +184,7 @@ FocusScope {
                 color: Theme.text
                 font.family: Theme.sans
                 font.weight: Font.DemiBold
-                font.pixelSize: Theme.dp(22)
+                font.pixelSize: Theme.sp(22)
             }
         }
 
@@ -283,6 +292,12 @@ FocusScope {
                 readonly property bool active: index === root.currentIndex
                 property color tint: active ? Theme.text : Theme.textTab
 
+                Accessible.role: Accessible.PageTab
+                Accessible.name: modelData.name
+                Accessible.focusable: true
+                Accessible.selected: tab.active
+                Accessible.onPressAction: root.pointTo(index)
+
                 width: tabContent.width
                 height: tabContent.height
 
@@ -310,7 +325,7 @@ FocusScope {
                         color: tab.tint
                         font.family: Theme.sans
                         font.weight: tab.active ? Font.DemiBold : Font.Medium
-                        font.pixelSize: Theme.dp(25)
+                        font.pixelSize: Theme.sp(25)
                     }
                 }
 
@@ -388,7 +403,7 @@ FocusScope {
         color: Theme.text
         font.family: Theme.sans
         font.weight: Font.Bold
-        font.pixelSize: Theme.dp(30)
+        font.pixelSize: Theme.sp(30)
         fontSizeMode: Text.Fit
         minimumPixelSize: Theme.dp(16)
         wrapMode: Text.WordWrap
@@ -451,7 +466,7 @@ FocusScope {
             color: Theme.textSecondary
             font.family: Theme.sans
             font.weight: Font.Medium
-            font.pixelSize: Theme.dp(22)
+            font.pixelSize: Theme.sp(22)
         }
     }
 

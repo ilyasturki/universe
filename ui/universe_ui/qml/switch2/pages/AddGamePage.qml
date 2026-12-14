@@ -165,7 +165,7 @@ FocusScope {
         text: page.form.busy ? "Reading the Lutris library…" : "A file on this machine, a store, or what Lutris already has."
         color: Theme.textSecondary
         elide: Text.ElideRight
-        font.pixelSize: Theme.dp(Theme.fontSmall)
+        font.pixelSize: Theme.sp(Theme.fontSmall)
     }
 
     SettingsRows {

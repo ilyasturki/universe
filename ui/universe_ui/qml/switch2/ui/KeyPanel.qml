@@ -294,7 +294,7 @@ Item {
                                 visible: !arrow.visible
                                 text: key.spec.label !== undefined ? key.spec.label : panel.valueOf(key.spec)
                                 color: key.latched ? Theme.accent : Theme.text
-                                font.pixelSize: Theme.dp((key.spec.label !== undefined && key.spec.label.length > 1 ? 32 : 40) * panel.scale)
+                                font.pixelSize: Theme.sp((key.spec.label !== undefined && key.spec.label.length > 1 ? 32 : 40) * panel.scale)
                             }
 
                             Badge {
@@ -348,7 +348,7 @@ Item {
                 Label {
                     anchors.centerIn: parent
                     text: modelData.label
-                    font.pixelSize: Theme.dp((modelData.label.length > 1 ? 34 : 40) * panel.scale)
+                    font.pixelSize: Theme.sp((modelData.label.length > 1 ? 34 : 40) * panel.scale)
                 }
 
                 Badge {
@@ -372,7 +372,7 @@ Item {
                 anchors.centerIn: parent
                 text: "Return"
                 color: Theme.textDisabled
-                font.pixelSize: Theme.dp(34 * panel.scale)
+                font.pixelSize: Theme.sp(34 * panel.scale)
             }
         }
     }

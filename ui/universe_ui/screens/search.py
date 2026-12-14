@@ -95,6 +95,7 @@ SECTION_SYNONYMS = {
     "modules": ["module", "capture", "recording", "journal", "hooks", "extensions"],
     "artwork": ["art", "covers", "boxart", "logo", "banner", "steamgriddb"],
     "themes": ["theme", "look", "skin", "reprise", "switch"],
+    "accessibility": ["text size", "larger text", "big text", "font size", "high contrast", "contrast", "screen reader", "low vision", "zoom"],
     "sound": ["audio", "output", "speakers", "headphones", "headset", "hdmi", "bluetooth", "tv"],
     "system": ["brightness", "refresh", "power limit", "tdp", "gpu clock", "fan", "deck"],
     "performance": ["brightness", "refresh", "power limit", "tdp", "gpu clock", "fan", "deck"],
@@ -453,6 +454,26 @@ class SettingsSearch(QObject):
                     synonyms=["dark", "light", "system", "night", "scheme"],
                 )
             )
+        entries.append(
+            Entry(
+                "Text size",
+                ["Accessibility"],
+                {"page": "accessibility", "id": "", "key": "text_size", "module": ""},
+                key="text_size",
+                detail="Normal, large or larger text.",
+                synonyms=["font size", "bigger", "larger", "zoom", "small", "readable", "low vision"],
+            )
+        )
+        entries.append(
+            Entry(
+                "High contrast",
+                ["Accessibility"],
+                {"page": "accessibility", "id": "", "key": "high_contrast", "module": ""},
+                key="high_contrast",
+                detail="Brighter text and stronger edges.",
+                synonyms=["contrast", "colours", "colors", "readable", "low vision", "dim"],
+            )
+        )
         for theme in themes:
             entries.append(
                 Entry(

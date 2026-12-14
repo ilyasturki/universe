@@ -259,7 +259,7 @@ FocusScope {
                 anchors.verticalCenter: parent.verticalCenter
                 text: widget.title
                 bold: true
-                font.pixelSize: Theme.dp(Theme.fontSmall)
+                font.pixelSize: Theme.sp(Theme.fontSmall)
             }
         }
 
@@ -269,7 +269,7 @@ FocusScope {
             y: Theme.dp(24)
             text: widget.trailing
             bold: true
-            font.pixelSize: Theme.dp(Theme.fontSmall)
+            font.pixelSize: Theme.sp(Theme.fontSmall)
         }
 
         Item {
@@ -338,7 +338,7 @@ FocusScope {
                     anchors.verticalCenter: parent.verticalCenter
                     text: modelData.label
                     color: pillItem.focused ? Theme.onLight : Theme.plus
-                    font.pixelSize: Theme.dp(Theme.fontSmall)
+                    font.pixelSize: Theme.sp(Theme.fontSmall)
                 }
 
                 Touch {
@@ -388,7 +388,7 @@ FocusScope {
                 width: parent.width
                 text: hub.latest ? (hub.latest.kind === "shot" ? "Latest screenshot" : "Latest recording") : "No captures yet"
                 bold: true
-                font.pixelSize: Theme.dp(Theme.fontSmall)
+                font.pixelSize: Theme.sp(Theme.fontSmall)
             }
 
             Label {
@@ -398,7 +398,7 @@ FocusScope {
                 wrapMode: Text.WordWrap
                 maximumLineCount: 2
                 elide: Text.ElideRight
-                font.pixelSize: Theme.dp(Theme.fontSmall)
+                font.pixelSize: Theme.sp(Theme.fontSmall)
             }
         }
     }
@@ -423,7 +423,7 @@ FocusScope {
                 text: "Games that count achievements show their progress here."
                 color: Theme.textSecondary
                 wrapMode: Text.WordWrap
-                font.pixelSize: Theme.dp(Theme.fontSmall)
+                font.pixelSize: Theme.sp(Theme.fontSmall)
             }
 
             Repeater {
@@ -442,7 +442,7 @@ FocusScope {
                             width: parent.width - count.width - Theme.dp(16)
                             text: modelData.title
                             elide: Text.ElideRight
-                            font.pixelSize: Theme.dp(Theme.fontSmall)
+                            font.pixelSize: Theme.sp(Theme.fontSmall)
                         }
 
                         Label {
@@ -450,7 +450,7 @@ FocusScope {
                             anchors.right: parent.right
                             text: modelData.unlocked + "/" + modelData.total
                             color: Theme.textSecondary
-                            font.pixelSize: Theme.dp(Theme.fontSmall)
+                            font.pixelSize: Theme.sp(Theme.fontSmall)
                         }
                     }
 
@@ -510,7 +510,7 @@ FocusScope {
                 anchors.verticalCenter: parent.verticalCenter
                 text: hub.pad ? hub.pad.percent + "%" + (hub.pad.charging ? " · Charging" : "") : hub.device ? "Connected" : "None connected"
                 color: Theme.textSecondary
-                font.pixelSize: Theme.dp(Theme.fontSmall)
+                font.pixelSize: Theme.sp(Theme.fontSmall)
             }
         }
     }
@@ -545,7 +545,7 @@ FocusScope {
                     id: freeLabel
                     text: "Free space"
                     color: Theme.textSecondary
-                    font.pixelSize: Theme.dp(Theme.fontSmall)
+                    font.pixelSize: Theme.sp(Theme.fontSmall)
                 }
             }
 
@@ -553,7 +553,7 @@ FocusScope {
                 anchors.right: parent.right
                 text: api.screens.storage.free !== "" ? api.screens.storage.free : "—"
                 bold: true
-                font.pixelSize: Theme.dp(Theme.fontSmall)
+                font.pixelSize: Theme.sp(Theme.fontSmall)
             }
         }
     }
@@ -575,7 +575,7 @@ FocusScope {
             y: -Theme.dp(8)
             text: "This week"
             color: Theme.textSecondary
-            font.pixelSize: Theme.dp(Theme.fontSmall)
+            font.pixelSize: Theme.sp(Theme.fontSmall)
         }
 
         Row {
@@ -610,7 +610,7 @@ FocusScope {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: Stats.WEEKDAYS[index]
                         color: Theme.textMuted
-                        font.pixelSize: Theme.dp(Theme.fontTiny)
+                        font.pixelSize: Theme.sp(Theme.fontTiny)
                     }
                 }
             }

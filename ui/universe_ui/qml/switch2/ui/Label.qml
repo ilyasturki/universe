@@ -4,5 +4,5 @@ import "../core"
 Text {
     color: Theme.text
     font.family: Theme.sans
-    font.pixelSize: Theme.dp(Theme.fontBody)
+    font.pixelSize: Theme.sp(Theme.fontBody)
 }

@@ -30,6 +30,13 @@ Item {
 
     signal picked
 
+    Accessible.role: Accessible.Button
+    Accessible.name: root.game ? root.game.title : ""
+    Accessible.description: root.playing ? "Playing" : root.arriving ? "Installing" : ""
+    Accessible.focusable: true
+    Accessible.focused: root.current
+    Accessible.onPressAction: root.picked()
+
     function queueArt() {
         if (!loadQueue || granted)
             return;
@@ -190,7 +197,7 @@ Item {
                         color: Theme.text
                         font.family: Theme.sans
                         font.weight: Font.DemiBold
-                        font.pixelSize: Math.max(Theme.dp(13), parent.width * 0.1)
+                        font.pixelSize: Math.max(Theme.sp(13), parent.width * 0.1)
                         horizontalAlignment: Text.AlignHCenter
                         wrapMode: Text.WordWrap
                         maximumLineCount: 5
@@ -235,7 +242,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         text: root.markText
                         color: Theme.text
-                        size: Theme.dp(13)
+                        size: Theme.sp(13)
                     }
                 }
             }

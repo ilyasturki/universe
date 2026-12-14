@@ -20,6 +20,13 @@ Item {
     readonly property url boxSource: empty ? "" : game.assets.boxFront
     readonly property string shown: String(squareSource) !== "" && square.status !== Image.Error ? "square" : String(boxSource) !== "" && box.status !== Image.Error ? "box" : "none"
 
+    Accessible.ignored: empty
+    Accessible.role: Accessible.Button
+    Accessible.name: empty ? "" : game.title
+    Accessible.description: installing ? "Installing" : ""
+    Accessible.focusable: true
+    Accessible.focused: focused
+
     z: focused ? 2 : 1
 
     Base.RoundedMask {
@@ -138,7 +145,7 @@ Item {
             maximumLineCount: 4
             elide: Text.ElideRight
             font.weight: Font.Bold
-            font.pixelSize: Math.round(Math.max(Theme.dp(9), Theme.dp(34) * tile.titleScale))
+            font.pixelSize: Math.round(Math.max(Theme.sp(9), Theme.sp(34) * tile.titleScale))
         }
     }
 

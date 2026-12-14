@@ -43,7 +43,7 @@ Window {
             color: action.activeFocus ? Theme.onLight : Theme.text
             font.family: Theme.sans
             font.weight: Font.DemiBold
-            font.pixelSize: Theme.dp(27)
+            font.pixelSize: Theme.sp(27)
         }
 
         MouseArea {
@@ -82,7 +82,7 @@ Window {
             color: Theme.text
             font.family: Theme.sans
             font.weight: Font.Bold
-            font.pixelSize: Theme.dp(56)
+            font.pixelSize: Theme.sp(56)
             wrapMode: Text.Wrap
         }
 
@@ -93,7 +93,7 @@ Window {
             textFormat: Text.PlainText
             color: Theme.textSecondary
             font.family: "monospace"
-            font.pixelSize: Theme.dp(26)
+            font.pixelSize: Theme.sp(26)
             wrapMode: Text.Wrap
             maximumLineCount: 10
             elide: Text.ElideRight
@@ -105,7 +105,7 @@ Window {
             textFormat: Text.PlainText
             color: Theme.textHint
             font.family: Theme.sans
-            font.pixelSize: Theme.dp(28)
+            font.pixelSize: Theme.sp(28)
             wrapMode: Text.Wrap
         }
 

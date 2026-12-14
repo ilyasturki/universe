@@ -205,7 +205,7 @@ Sheet {
             anchors.verticalCenter: parent.verticalCenter
             visible: box.name !== ""
             text: box.name.toUpperCase()
-            size: Theme.dp(14)
+            size: Theme.sp(14)
             color: box.active ? Theme.textMuted : Theme.textFaint
         }
 
@@ -221,7 +221,7 @@ Sheet {
             color: box.active ? Theme.text : Theme.textMuted
             font.family: Theme.sans
             font.weight: Font.Medium
-            font.pixelSize: Theme.dp(27)
+            font.pixelSize: Theme.sp(27)
             elide: Text.ElideLeft
         }
 
@@ -275,7 +275,7 @@ Sheet {
                     color: Theme.textSecondary
                     font.family: Theme.sans
                     font.weight: Font.Medium
-                    font.pixelSize: Theme.dp(19)
+                    font.pixelSize: Theme.sp(19)
                 }
             }
         }
@@ -321,7 +321,7 @@ Sheet {
                     color: Theme.textSecondary
                     font.family: Theme.sans
                     font.weight: Font.Medium
-                    font.pixelSize: Theme.dp(19)
+                    font.pixelSize: Theme.sp(19)
                 }
             }
         }

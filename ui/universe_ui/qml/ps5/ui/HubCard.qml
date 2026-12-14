@@ -118,7 +118,7 @@ Item {
         elide: Text.ElideRight
         maximumLineCount: Math.max(1, Math.floor((card.height - (card.badge !== "" ? Theme.dp(80) : Theme.dp(24)) - foot.height - Theme.dp(40)) / (font.pixelSize * 1.3)))
         lineHeight: 1.25
-        font.pixelSize: Theme.dp(Theme.fontSmall)
+        font.pixelSize: Theme.sp(Theme.fontSmall)
     }
 
     Column {
@@ -136,7 +136,7 @@ Item {
             text: card.caption
             color: Theme.textSecondary
             elide: Text.ElideRight
-            font.pixelSize: Theme.dp(Theme.fontSmall)
+            font.pixelSize: Theme.sp(Theme.fontSmall)
         }
 
         Label {
@@ -145,7 +145,7 @@ Item {
             text: card.title
             elide: Text.ElideRight
             bold: true
-            font.pixelSize: Theme.dp(29)
+            font.pixelSize: Theme.sp(29)
         }
 
         Rectangle {

@@ -237,7 +237,7 @@ FocusScope {
             Accessible.role: Accessible.Heading
             Accessible.name: text
             elide: Text.ElideRight
-            font.pixelSize: Theme.dp(52)
+            font.pixelSize: Theme.sp(52)
         }
 
         Label {
@@ -250,7 +250,7 @@ FocusScope {
             text: page.form.loading ? "Looking at this machine…" : page.form.subtitle
             color: Theme.textSecondary
             elide: Text.ElideRight
-            font.pixelSize: Theme.dp(Theme.fontSmall)
+            font.pixelSize: Theme.sp(Theme.fontSmall)
         }
 
         readonly property real rowsTop: subtitle.y + subtitle.height + Theme.dp(44)

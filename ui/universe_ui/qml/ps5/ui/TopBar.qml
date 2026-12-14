@@ -28,6 +28,9 @@ Item {
 
     signal pointed(int index)
 
+    Accessible.role: Accessible.ToolBar
+    Accessible.name: "Top bar"
+
     height: Theme.dp(126)
 
     Row {
@@ -45,7 +48,7 @@ Item {
                 current: index === bar.tab
                 focused: bar.active && index === bar.index
                 bold: current
-                fontSize: Theme.dp(Theme.fontTab)
+                fontSize: Theme.sp(Theme.fontTab)
                 pad: Theme.dp(18)
                 boxHeight: Theme.dp(64)
                 onPicked: bar.pointed(index)
@@ -59,7 +62,7 @@ Item {
         anchors.rightMargin: Theme.dp(87)
         y: Theme.dp(Theme.barY) - height / 2
         text: Theme.clock
-        font.pixelSize: Theme.dp(Theme.fontClock)
+        font.pixelSize: Theme.sp(Theme.fontClock)
     }
 
     Base.PowerBadge {
@@ -91,6 +94,12 @@ Item {
             id: icon
 
             readonly property bool focused: bar.active && bar.index === index + 2
+
+            Accessible.role: Accessible.Button
+            Accessible.name: modelData.label
+            Accessible.focusable: true
+            Accessible.focused: icon.focused
+            Accessible.onPressAction: bar.pointed(index + 2)
 
             x: bar.iconsRight - Theme.dp((bar.icons.length - 1 - index) * 105) - width
             y: Theme.dp(Theme.barY) - height / 2
@@ -140,7 +149,7 @@ Item {
                 anchors.topMargin: Theme.dp(4)
                 text: modelData.label
                 opacity: icon.focused ? 1.0 : 0.0
-                font.pixelSize: Theme.dp(Theme.fontSmall)
+                font.pixelSize: Theme.sp(Theme.fontSmall)
 
                 Behavior on opacity {
                     Ease {}

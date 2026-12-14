@@ -410,7 +410,7 @@ FocusScope {
         y: Theme.dp(295) - height / 2
         text: page.tabs[page.tab] + ": " + page.shown.length
         color: Theme.textSecondary
-        font.pixelSize: Theme.dp(26)
+        font.pixelSize: Theme.sp(26)
     }
 
     Label {
@@ -419,7 +419,7 @@ FocusScope {
         y: Theme.dp(295) - height / 2
         text: "Sort by: Date Added (" + (page.oldestFirst ? "Old - New" : "New - Old") + ")"
         color: Theme.textSecondary
-        font.pixelSize: Theme.dp(26)
+        font.pixelSize: Theme.sp(26)
     }
 
     GalleryRail {
@@ -542,7 +542,7 @@ FocusScope {
             Label {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "/"
-                font.pixelSize: Theme.dp(Theme.fontSmall)
+                font.pixelSize: Theme.sp(Theme.fontSmall)
             }
 
             HintGlyph {
@@ -556,7 +556,7 @@ FocusScope {
                 leftPadding: Theme.dp(6)
                 text: "Switch Tabs"
                 bold: true
-                font.pixelSize: Theme.dp(Theme.fontSmall)
+                font.pixelSize: Theme.sp(Theme.fontSmall)
             }
         }
     }

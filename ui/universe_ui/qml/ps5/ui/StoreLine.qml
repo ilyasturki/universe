@@ -92,7 +92,7 @@ Item {
             text: line.meta
             color: line.loud ? "#9cc8ff" : Theme.textSecondary
             elide: Text.ElideRight
-            font.pixelSize: Theme.dp(Theme.fontTiny)
+            font.pixelSize: Theme.sp(Theme.fontTiny)
         }
 
         Item {
@@ -132,7 +132,7 @@ Item {
         horizontalAlignment: Text.AlignRight
         text: line.size
         color: Theme.textSecondary
-        font.pixelSize: Theme.dp(Theme.fontSmall)
+        font.pixelSize: Theme.sp(Theme.fontSmall)
         font.features: {
             "tnum": 1
         }
@@ -148,7 +148,7 @@ Item {
         text: line.action
         color: line.entry && line.entry.busy ? Theme.danger : line.focused ? Theme.text : Theme.textSecondary
         bold: line.focused
-        font.pixelSize: Theme.dp(Theme.fontSmall)
+        font.pixelSize: Theme.sp(Theme.fontSmall)
     }
 
     Touch {

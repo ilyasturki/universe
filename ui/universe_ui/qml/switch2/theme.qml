@@ -803,7 +803,7 @@ FocusScope {
             Label {
                 anchors.verticalCenter: parent.verticalCenter
                 text: (root.session && root.session.title ? root.session.title : "") + " · " + Math.max(1, Math.floor(chip.elapsed / 60)) + " min"
-                font.pixelSize: Theme.dp(Theme.fontTiny)
+                font.pixelSize: Theme.sp(Theme.fontTiny)
             }
         }
     }

@@ -124,7 +124,7 @@ FocusScope {
                 visible: labelled
                 text: (modelData.groupLabel || "").toUpperCase()
                 color: Theme.textSecondary
-                font.pixelSize: Theme.dp(Theme.fontTiny)
+                font.pixelSize: Theme.sp(Theme.fontTiny)
                 font.letterSpacing: Theme.dp(2)
             }
 
@@ -197,7 +197,7 @@ FocusScope {
                         text: modelData.detail || ""
                         color: Theme.textSecondary
                         elide: Text.ElideRight
-                        font.pixelSize: Theme.dp(Theme.fontSmall)
+                        font.pixelSize: Theme.sp(Theme.fontSmall)
                         fontSizeMode: Text.HorizontalFit
                         minimumPixelSize: Theme.dp(18)
                     }

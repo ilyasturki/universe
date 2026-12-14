@@ -17,33 +17,45 @@ QtObject {
     function dp(v) {
         return Math.round(v * t.vscale);
     }
+    // The text size the player picked, as a factor on every text of the look.
+    readonly property real textScale: api.theme.textScale
+    readonly property bool contrast: api.theme.highContrast
+    // A font size: dp, scaled by the text size.
+    function sp(v) {
+        return Math.round(v * t.vscale * t.textScale);
+    }
 
     // A Pointer landed on `item`: the root tells the bar from the page by it.
     signal pointed(Item item)
     // A right click on a cover: the root calls `pick` and opens the game menu, or closes the one already open.
     signal menuRequested(var pick)
 
+    // The high-contrast palette: opaque text near white, edges and fills that show.
+    function hc(normal, high) {
+        return t.contrast ? high : normal;
+    }
+
     readonly property color ground: "#0e0f13"
-    readonly property color text: "#f2f3f5"
-    readonly property color textSecondary: Qt.rgba(0.949, 0.953, 0.961, 0.66)
-    readonly property color textMuted: Qt.rgba(0.949, 0.953, 0.961, 0.45)
-    readonly property color textFaint: Qt.rgba(0.949, 0.953, 0.961, 0.32)
-    readonly property color textTab: Qt.rgba(0.949, 0.953, 0.961, 0.5)
-    readonly property color textHint: Qt.rgba(0.949, 0.953, 0.961, 0.78)
-    readonly property color thumb: Qt.rgba(0.949, 0.953, 0.961, 0.3)
-    readonly property color surface: Qt.rgba(1, 1, 1, 0.08)
-    readonly property color surfaceBorder: Qt.rgba(1, 1, 1, 0.16)
+    readonly property color text: hc("#f2f3f5", "#ffffff")
+    readonly property color textSecondary: hc(Qt.rgba(0.949, 0.953, 0.961, 0.66), "#eceef2")
+    readonly property color textMuted: hc(Qt.rgba(0.949, 0.953, 0.961, 0.45), "#d6d9e0")
+    readonly property color textFaint: hc(Qt.rgba(0.949, 0.953, 0.961, 0.32), "#bcc0ca")
+    readonly property color textTab: hc(Qt.rgba(0.949, 0.953, 0.961, 0.5), "#dcdfe6")
+    readonly property color textHint: hc(Qt.rgba(0.949, 0.953, 0.961, 0.78), "#f4f5f8")
+    readonly property color thumb: hc(Qt.rgba(0.949, 0.953, 0.961, 0.3), Qt.rgba(0.949, 0.953, 0.961, 0.75))
+    readonly property color surface: hc(Qt.rgba(1, 1, 1, 0.08), Qt.rgba(1, 1, 1, 0.16))
+    readonly property color surfaceBorder: hc(Qt.rgba(1, 1, 1, 0.16), Qt.rgba(1, 1, 1, 0.7))
     readonly property color cardBase: "#161616"
     readonly property color onLight: "#101116"
-    readonly property color danger: "#e5484d"
-    readonly property color accent: "#5aa0ff"
-    readonly property color accentOnLight: "#1f5fbf"
+    readonly property color danger: hc("#e5484d", "#ff8084")
+    readonly property color accent: hc("#5aa0ff", "#9cc8ff")
+    readonly property color accentOnLight: hc("#1f5fbf", "#0d3d8c")
 
     readonly property real radiusCover: 12
     readonly property real radiusTile: 16
 
-    readonly property real idleOpacity: 0.72
-    readonly property real ringIdle: 0.35
+    readonly property real idleOpacity: hc(0.72, 1.0)
+    readonly property real ringIdle: hc(0.35, 0.85)
     readonly property real ringGap: 6
     readonly property real tabBarHeight: 96
     readonly property real hintBarHeight: 92

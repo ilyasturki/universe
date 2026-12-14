@@ -188,7 +188,7 @@ Modal {
             visible: field.name !== ""
             text: field.name
             color: field.active ? Theme.textSecondary : Theme.textMuted
-            font.pixelSize: Theme.dp(Theme.fontTiny)
+            font.pixelSize: Theme.sp(Theme.fontTiny)
         }
 
         Rectangle {
@@ -217,7 +217,7 @@ Modal {
                 color: field.active ? Theme.text : Theme.textSecondary
                 elide: Text.ElideLeft
                 bold: true
-                font.pixelSize: Theme.dp(Theme.fontTitle)
+                font.pixelSize: Theme.sp(Theme.fontTitle)
             }
 
             Rectangle {
@@ -251,7 +251,7 @@ Modal {
             text: sheet.title
             visible: sheet.title !== ""
             color: Theme.textSecondary
-            font.pixelSize: Theme.dp(Theme.fontSmall)
+            font.pixelSize: Theme.sp(Theme.fontSmall)
         }
 
         Field {
@@ -273,7 +273,7 @@ Modal {
         y: fields.y + fields.height + Theme.dp(12)
         text: sheet.text.length + "/" + sheet.max
         color: Theme.textMuted
-        font.pixelSize: Theme.dp(Theme.fontTiny)
+        font.pixelSize: Theme.sp(Theme.fontTiny)
     }
 
     Label {
@@ -284,7 +284,7 @@ Modal {
         visible: sheet.secret
         text: sheet.revealed ? "Hide Password" : "Show Password"
         color: Theme.textSecondary
-        font.pixelSize: Theme.dp(Theme.fontTiny)
+        font.pixelSize: Theme.sp(Theme.fontTiny)
 
         TapHandler {
             onTapped: sheet.reveal()

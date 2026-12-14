@@ -336,7 +336,7 @@ FocusScope {
                     // The console's run-together units: 30sec, 5min, 1h10min
                     text: String(entry.durationText || "").replace(/^(\d+) h (\d+)$/, "$1h$2min").replace(/ min$/, "min").replace(/ s$/, "sec")
                     color: Theme.onArt
-                    font.pixelSize: Theme.dp(Theme.fontSmall)
+                    font.pixelSize: Theme.sp(Theme.fontSmall)
                 }
             }
         }

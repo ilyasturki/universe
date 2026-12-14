@@ -242,7 +242,7 @@ FocusScope {
         text: "No screenshots yet — X in the dock, or the pad's screenshot button."
         color: Theme.textSecondary
         font.family: Theme.sans
-        font.pixelSize: Theme.dp(26)
+        font.pixelSize: Theme.sp(26)
     }
 
     ShotGrid {

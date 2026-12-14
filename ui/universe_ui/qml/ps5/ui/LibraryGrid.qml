@@ -249,14 +249,14 @@ FocusScope {
             Label {
                 y: Theme.dp(153) - height / 2
                 text: grid.countText
-                font.pixelSize: Theme.dp(26)
+                font.pixelSize: Theme.sp(26)
             }
 
             Label {
                 anchors.right: parent.right
                 y: Theme.dp(153) - height / 2
                 text: grid.sortText
-                font.pixelSize: Theme.dp(26)
+                font.pixelSize: Theme.sp(26)
             }
         }
 
@@ -316,7 +316,7 @@ FocusScope {
                     text: cell.installing ? "Installing" : "Playing"
                     style: Text.Raised
                     styleColor: Qt.rgba(0, 0, 0, 0.6)
-                    font.pixelSize: Math.max(Theme.dp(14), Math.round(grid.tile * 0.064))
+                    font.pixelSize: Math.max(Theme.sp(14), Math.round(grid.tile * 0.064))
                 }
 
                 Rectangle {
@@ -356,7 +356,7 @@ FocusScope {
                         width: parent.width * 0.6
                         text: cell.gamelist ? cell.gamelist.name : ""
                         elide: Text.ElideRight
-                        font.pixelSize: Theme.dp(28)
+                        font.pixelSize: Theme.sp(28)
                     }
 
                     Label {
@@ -366,7 +366,7 @@ FocusScope {
                         anchors.bottomMargin: Math.round(parent.height * 0.1)
                         text: cell.gamelist ? cell.gamelist.games.length + (cell.gamelist.games.length === 1 ? " game" : " games") : ""
                         bold: true
-                        font.pixelSize: Theme.dp(22)
+                        font.pixelSize: Theme.sp(22)
                     }
                 }
 
@@ -417,7 +417,7 @@ FocusScope {
             horizontalAlignment: Text.AlignHCenter
             text: grid.current && !grid.lists && grid.current.title ? grid.current.title : ""
             elide: Text.ElideRight
-            font.pixelSize: Theme.dp(Theme.fontTiny)
+            font.pixelSize: Theme.sp(Theme.fontTiny)
         }
     }
 
@@ -431,7 +431,7 @@ FocusScope {
         text: grid.emptyText
         color: Theme.textSecondary
         lineHeight: 1.3
-        font.pixelSize: Theme.dp(Theme.fontSmall)
+        font.pixelSize: Theme.sp(Theme.fontSmall)
     }
 
     // The header sits above the content's origin: the thumb measures from there.

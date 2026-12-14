@@ -154,7 +154,7 @@ FocusScope {
             text: page.store.loading ? "Reading the game's folders…" : page.store.error
             color: Theme.textMuted
             font.family: Theme.sans
-            font.pixelSize: Theme.dp(26)
+            font.pixelSize: Theme.sp(26)
             wrapMode: Text.WordWrap
         }
 

@@ -112,7 +112,7 @@ Item {
             wrapMode: Text.WordWrap
             maximumLineCount: 2
             elide: Text.ElideRight
-            font.pixelSize: Theme.dp(56)
+            font.pixelSize: Theme.sp(56)
         }
     }
 

@@ -13,6 +13,13 @@ QtObject {
     function dp(v) {
         return Math.round(v * t.vscale);
     }
+    // The text size the player picked, as a factor on every text of the look.
+    readonly property real textScale: api.theme.textScale
+    readonly property bool contrast: api.theme.highContrast
+    // A font size: dp, scaled by the text size.
+    function sp(v) {
+        return Math.round(v * t.vscale * t.textScale);
+    }
 
     function reveal(flick, top, bottom, height) {
         var target = top < flick.contentY ? top : bottom > flick.contentY + height ? bottom - height : flick.contentY;
@@ -24,18 +31,23 @@ QtObject {
         return Qt.rgba(c.r, c.g, c.b, a);
     }
 
+    // The high-contrast palette: opaque text, edges and a ring that show.
+    function hc(normal, high) {
+        return t.contrast ? high : normal;
+    }
+
     readonly property color ground: "#0b0d12"
     readonly property color groundHigh: "#262b36"
     readonly property color groundLow: "#11141b"
     readonly property color glass: Qt.rgba(0.086, 0.094, 0.125, 0.86)
     readonly property color glassHigh: Qt.rgba(0.16, 0.17, 0.21, 0.92)
     readonly property color glassModal: Qt.rgba(0.16, 0.17, 0.21, 0.98)
-    readonly property color glassEdge: Qt.rgba(1, 1, 1, 0.07)
-    readonly property color well: Qt.rgba(1, 1, 1, 0.06)
+    readonly property color glassEdge: hc(Qt.rgba(1, 1, 1, 0.07), Qt.rgba(1, 1, 1, 0.5))
+    readonly property color well: hc(Qt.rgba(1, 1, 1, 0.06), Qt.rgba(1, 1, 1, 0.14))
     readonly property color focusFill: Qt.rgba(1, 1, 1, 0.1)
     readonly property color ring: Qt.rgba(1, 1, 1, 0.92)
-    readonly property color ringSoft: Qt.rgba(1, 1, 1, 0.45)
-    readonly property color hairline: Qt.rgba(1, 1, 1, 0.1)
+    readonly property color ringSoft: hc(Qt.rgba(1, 1, 1, 0.45), Qt.rgba(1, 1, 1, 0.9))
+    readonly property color hairline: hc(Qt.rgba(1, 1, 1, 0.1), Qt.rgba(1, 1, 1, 0.55))
     readonly property color scrim: Qt.rgba(0, 0, 0, 0.62)
     readonly property color button: Qt.rgba(0.07, 0.075, 0.09, 0.62)
     readonly property color buttonFocus: "#ffffff"
@@ -43,11 +55,11 @@ QtObject {
     readonly property color artShade: "#1d2029"
 
     readonly property color text: "#ffffff"
-    readonly property color textSecondary: Qt.rgba(1, 1, 1, 0.72)
-    readonly property color textMuted: Qt.rgba(1, 1, 1, 0.5)
-    readonly property color textDisabled: Qt.rgba(1, 1, 1, 0.32)
-    readonly property color accent: "#3b8ff0"
-    readonly property color danger: "#ef5a5a"
+    readonly property color textSecondary: hc(Qt.rgba(1, 1, 1, 0.72), "#f0f1f4")
+    readonly property color textMuted: hc(Qt.rgba(1, 1, 1, 0.5), "#d6d9e0")
+    readonly property color textDisabled: hc(Qt.rgba(1, 1, 1, 0.32), "#a8acb6")
+    readonly property color accent: hc("#3b8ff0", "#8cc4ff")
+    readonly property color danger: hc("#ef5a5a", "#ff8a8a")
     readonly property color okGreen: "#4fd177"
     readonly property color plus: "#f6c343"
 

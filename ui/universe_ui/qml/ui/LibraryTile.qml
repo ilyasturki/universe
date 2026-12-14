@@ -16,6 +16,12 @@ Item {
 
     signal picked
 
+    Accessible.role: Accessible.Button
+    Accessible.name: root.kind === "add" ? "Add a game" : "Library"
+    Accessible.focusable: true
+    Accessible.focused: root.current
+    Accessible.onPressAction: root.picked()
+
     readonly property bool hovered: pointer.item !== null && pointer.item.hovering
 
     Behavior on ringOpacity {
@@ -82,7 +88,7 @@ Item {
                 color: Theme.text
                 font.family: Theme.sans
                 font.weight: Font.DemiBold
-                font.pixelSize: Theme.dp(30)
+                font.pixelSize: Theme.sp(30)
             }
         }
 

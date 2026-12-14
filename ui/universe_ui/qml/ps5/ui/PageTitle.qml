@@ -49,7 +49,7 @@ Item {
         width: trailingText.x - x - Theme.dp(40)
         text: header.title
         elide: Text.ElideRight
-        font.pixelSize: Theme.dp(header.badged ? Theme.fontTitle : Theme.fontPage)
+        font.pixelSize: Theme.sp(header.badged ? Theme.fontTitle : Theme.fontPage)
     }
 
     Label {
@@ -61,6 +61,6 @@ Item {
         text: header.trailing
         elide: Text.ElideMiddle
         color: Theme.textSecondary
-        font.pixelSize: Theme.dp(Theme.fontSmall)
+        font.pixelSize: Theme.sp(Theme.fontSmall)
     }
 }

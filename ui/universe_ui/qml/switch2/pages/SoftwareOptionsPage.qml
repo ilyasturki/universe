@@ -247,7 +247,7 @@ FocusScope {
                 horizontalAlignment: Text.AlignHCenter
                 text: modelData
                 color: Theme.textSecondary
-                font.pixelSize: Theme.dp(Theme.fontSmall)
+                font.pixelSize: Theme.sp(Theme.fontSmall)
             }
         }
     }

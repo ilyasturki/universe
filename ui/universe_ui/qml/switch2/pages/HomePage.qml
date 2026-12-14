@@ -194,7 +194,7 @@ FocusScope {
         visible: page.activeFocus && (page.currentGame !== null || page.onAll || page.onStore)
         text: page.onStore ? "Add a store" : page.onAll ? (page.empty ? "Add a game" : "View More") : (page.currentGame ? page.currentGame.title : "")
         color: Theme.accent
-        font.pixelSize: Theme.dp(33)
+        font.pixelSize: Theme.sp(33)
     }
 
     ListView {
@@ -285,7 +285,7 @@ FocusScope {
                         anchors.centerIn: parent
                         text: "Playing"
                         color: Theme.onArt
-                        font.pixelSize: Theme.dp(34)
+                        font.pixelSize: Theme.sp(34)
                     }
                 }
 
@@ -375,7 +375,7 @@ FocusScope {
         wrapMode: Text.WordWrap
         text: "Nothing in the library yet. Add a file on this machine, a store's games, or your Lutris library."
         color: Theme.textSecondary
-        font.pixelSize: Theme.dp(Theme.fontSmall)
+        font.pixelSize: Theme.sp(Theme.fontSmall)
         lineHeight: 1.3
     }
 }

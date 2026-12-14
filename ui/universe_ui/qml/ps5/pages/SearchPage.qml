@@ -255,7 +255,7 @@ FocusScope {
             Label {
                 text: modelData
                 color: index === page.tab ? Theme.text : Theme.textMuted
-                font.pixelSize: Theme.dp(Theme.fontTitle)
+                font.pixelSize: Theme.sp(Theme.fontTitle)
 
                 Behavior on color {
                     ColorAnimation {
@@ -300,7 +300,7 @@ FocusScope {
             color: page.query !== "" ? Theme.text : Theme.textMuted
             elide: Text.ElideLeft
             bold: page.query !== ""
-            font.pixelSize: Theme.dp(Theme.fontTitle)
+            font.pixelSize: Theme.sp(Theme.fontTitle)
         }
 
         Rectangle {
@@ -385,7 +385,7 @@ FocusScope {
             visible: page.count === 0
             text: page.query === "" ? (page.tab === 0 ? "Type a title." : "Type a setting's name, what it does, or its value.") : "Nothing matches “" + page.query + "”."
             color: Theme.textMuted
-            font.pixelSize: Theme.dp(Theme.fontSmall)
+            font.pixelSize: Theme.sp(Theme.fontSmall)
         }
 
         GridView {
@@ -442,7 +442,7 @@ FocusScope {
                     text: modelData.title
                     elide: Text.ElideRight
                     color: cell.focused ? Theme.text : Theme.textSecondary
-                    font.pixelSize: Theme.dp(Theme.fontSmall)
+                    font.pixelSize: Theme.sp(Theme.fontSmall)
                 }
 
                 Touch {

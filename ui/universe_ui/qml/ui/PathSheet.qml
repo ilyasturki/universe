@@ -193,7 +193,7 @@ Sheet {
         color: Theme.text
         font.family: Theme.sans
         font.weight: Font.Bold
-        font.pixelSize: Theme.dp(30)
+        font.pixelSize: Theme.sp(30)
         elide: Text.ElideMiddle
     }
 
@@ -265,7 +265,7 @@ Sheet {
                 color: row.up && sheet.browser.atRoot ? (row.focused ? row.ink : Theme.textMuted) : row.ink
                 font.family: Theme.sans
                 font.weight: row.focused ? Font.DemiBold : Font.Medium
-                font.pixelSize: Theme.dp(23)
+                font.pixelSize: Theme.sp(23)
                 elide: Text.ElideMiddle
             }
         }
@@ -277,7 +277,7 @@ Sheet {
             text: sheet.files ? "Nothing here." : "No folders here."
             color: Theme.textMuted
             font.family: Theme.sans
-            font.pixelSize: Theme.dp(22)
+            font.pixelSize: Theme.sp(22)
         }
     }
 

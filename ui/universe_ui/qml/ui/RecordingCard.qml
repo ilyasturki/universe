@@ -118,7 +118,7 @@ Column {
                 color: Theme.text
                 font.family: Theme.sans
                 font.weight: Font.DemiBold
-                font.pixelSize: Theme.dp(26)
+                font.pixelSize: Theme.sp(26)
                 elide: Text.ElideRight
             }
 
@@ -127,7 +127,7 @@ Column {
                 text: card.recording ? card.recording.dateText : ""
                 color: Theme.textSecondary
                 font.family: Theme.sans
-                font.pixelSize: Theme.dp(22)
+                font.pixelSize: Theme.sp(22)
                 elide: Text.ElideRight
             }
 
@@ -136,7 +136,7 @@ Column {
                 text: card.recording ? card.recording.path.split("/").pop() : ""
                 color: Theme.textFaint
                 font.family: Theme.sans
-                font.pixelSize: Theme.dp(20)
+                font.pixelSize: Theme.sp(20)
                 elide: Text.ElideMiddle
             }
         }

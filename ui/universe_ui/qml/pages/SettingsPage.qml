@@ -3,6 +3,7 @@ import "../core"
 import "../core/Format.js" as Format
 import "../sound"
 import "../ui"
+import "../ui/Accessibility.js" as Accessibility
 import "../ui/Controls.js" as Controls
 import "../ui/Macros.js" as Macros
 import "../ui/Sections.js" as Sections
@@ -478,6 +479,34 @@ FocusScope {
             groups.push({
                 title: "Startup",
                 rows: [1]
+            });
+            return {
+                rows: rows,
+                groups: groups
+            };
+        }
+        if (sectionId === "accessibility") {
+            rows.push({
+                section: "Accessibility",
+                key: "text_size",
+                label: "Text size",
+                type: "enum",
+                value: Accessibility.sizeLabel(api.theme.textSize),
+                display: Accessibility.sizeLabel(api.theme.textSize),
+                choices: Accessibility.labels(),
+                detail: Accessibility.TEXT_DETAIL
+            });
+            rows.push({
+                section: "Accessibility",
+                key: "high_contrast",
+                label: "High contrast",
+                type: "bool",
+                value: api.theme.highContrast,
+                detail: Accessibility.CONTRAST_DETAIL
+            });
+            groups.push({
+                title: "Display",
+                rows: [0, 1]
             });
             return {
                 rows: rows,
@@ -1247,6 +1276,14 @@ FocusScope {
         } else if (sectionId === "themes" && row.key === "boot_intro") {
             Sound.favourite(!row.value);
             api.theme.bootIntro = !row.value;
+        } else if (sectionId === "accessibility" && row.key === "high_contrast") {
+            Sound.favourite(!row.value);
+            api.theme.highContrast = !row.value;
+        } else if (sectionId === "accessibility") {
+            Sound.panel();
+            editor.edit(row, function (label) {
+                api.theme.textSize = Accessibility.sizeId(label);
+            });
         } else if (sectionId === "themes" && row.key === "sound_dir") {
             Sound.panel();
             editor.edit(row, function (path) {
@@ -1887,7 +1924,7 @@ FocusScope {
                 color: Theme.text
                 font.family: Theme.sans
                 font.weight: Font.Medium
-                font.pixelSize: Theme.dp(21)
+                font.pixelSize: Theme.sp(21)
                 elide: Text.ElideRight
             }
 
@@ -1988,7 +2025,7 @@ FocusScope {
                         color: Theme.text
                         font.family: Theme.sans
                         font.weight: Font.Medium
-                        font.pixelSize: Theme.dp(22)
+                        font.pixelSize: Theme.sp(22)
                     }
                 }
             }
@@ -2114,6 +2151,7 @@ FocusScope {
     ValueEditor {
         id: editor
 
+        objectName: "valueEditor"
         anchors.fill: parent
         cards: cards
         z: 3

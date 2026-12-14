@@ -63,7 +63,7 @@ Item {
                     anchors.baselineOffset: Theme.dp(78)
                     text: modelData
                     color: parent.open ? Theme.accent : Theme.text
-                    font.pixelSize: Theme.dp(27)
+                    font.pixelSize: Theme.sp(27)
                 }
 
                 Rectangle {

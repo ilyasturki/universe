@@ -72,7 +72,7 @@ Rectangle {
         text: row.item.label || ""
         font.family: Theme.sans
         font.weight: Font.DemiBold
-        font.pixelSize: Theme.dp(25)
+        font.pixelSize: Theme.sp(25)
     }
 
     TextMetrics {
@@ -80,7 +80,7 @@ Rectangle {
         text: row.item.detail || ""
         font.family: Theme.sans
         font.weight: Font.Medium
-        font.pixelSize: Theme.dp(21)
+        font.pixelSize: Theme.sp(21)
     }
 
     Column {
@@ -97,7 +97,7 @@ Rectangle {
             color: row.ink
             font.family: Theme.sans
             font.weight: row.focused ? Font.DemiBold : Font.Medium
-            font.pixelSize: Theme.dp(25)
+            font.pixelSize: Theme.sp(25)
             wrapMode: Text.WordWrap
             maximumLineCount: 2
             elide: Text.ElideRight
@@ -110,7 +110,7 @@ Rectangle {
             color: row.inkSoft
             font.family: Theme.sans
             font.weight: Font.Medium
-            font.pixelSize: Theme.dp(21)
+            font.pixelSize: Theme.sp(21)
             wrapMode: Text.WordWrap
             maximumLineCount: 2
             elide: Text.ElideRight
@@ -132,7 +132,7 @@ Rectangle {
             color: row.inkSoft
             font.family: Theme.sans
             font.weight: Font.Medium
-            font.pixelSize: Theme.dp(21)
+            font.pixelSize: Theme.sp(21)
         }
 
         MenuGlyph {

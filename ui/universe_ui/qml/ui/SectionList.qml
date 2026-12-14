@@ -96,7 +96,7 @@ FocusScope {
                     verticalAlignment: Text.AlignBottom
                     bottomPadding: Theme.dp(6)
                     text: parent.header.toUpperCase()
-                    size: Theme.dp(16)
+                    size: Theme.sp(16)
                 }
 
                 Item {
@@ -144,7 +144,7 @@ FocusScope {
                         color: ink
                         font.family: Theme.sans
                         font.weight: active ? Font.DemiBold : Font.Medium
-                        font.pixelSize: Theme.dp(21)
+                        font.pixelSize: Theme.sp(21)
                         elide: Text.ElideRight
                     }
 
@@ -178,7 +178,7 @@ FocusScope {
                             color: Theme.text
                             font.family: Theme.sans
                             font.weight: Font.DemiBold
-                            font.pixelSize: Theme.dp(17)
+                            font.pixelSize: Theme.sp(17)
                         }
                     }
                 }

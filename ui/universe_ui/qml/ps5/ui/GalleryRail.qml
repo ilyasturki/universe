@@ -94,7 +94,7 @@ FocusScope {
                     anchors.verticalCenter: parent.verticalCenter
                     text: modelData.label || ""
                     opacity: button.focused ? 1.0 : 0.0
-                    font.pixelSize: Theme.dp(Theme.fontSmall)
+                    font.pixelSize: Theme.sp(Theme.fontSmall)
 
                     Behavior on opacity {
                         Ease {}

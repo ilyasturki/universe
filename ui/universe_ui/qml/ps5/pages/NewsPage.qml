@@ -256,7 +256,7 @@ FocusScope {
         y: Theme.dp(214) - height / 2
         text: "Entries: " + page.entries.length
         color: Theme.textSecondary
-        font.pixelSize: Theme.dp(26)
+        font.pixelSize: Theme.sp(26)
     }
 
     Label {
@@ -265,7 +265,7 @@ FocusScope {
         y: Theme.dp(214) - height / 2
         text: "Newest first"
         color: Theme.textSecondary
-        font.pixelSize: Theme.dp(26)
+        font.pixelSize: Theme.sp(26)
     }
 
     GalleryRail {

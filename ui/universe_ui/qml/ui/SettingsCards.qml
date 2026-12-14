@@ -432,7 +432,7 @@ FocusScope {
                     color: card.headerFocused ? Theme.onLight : Theme.text
                     font.family: Theme.sans
                     font.weight: Font.Bold
-                    font.pixelSize: Theme.dp(cards.compact ? 24 : 27)
+                    font.pixelSize: Theme.sp(cards.compact ? 24 : 27)
                     elide: Text.ElideRight
                 }
 
@@ -443,7 +443,7 @@ FocusScope {
                     textFormat: Text.StyledText
                     color: card.headerFocused ? card.onFocus : Theme.textMuted
                     font.family: Theme.sans
-                    font.pixelSize: Theme.dp(cards.compact ? 18 : 19)
+                    font.pixelSize: Theme.sp(cards.compact ? 18 : 19)
                     elide: Text.ElideRight
                 }
             }
@@ -488,7 +488,7 @@ FocusScope {
                             anchors.leftMargin: Theme.dp(18)
                             anchors.verticalCenter: parent.verticalCenter
                             text: slot.rule.toUpperCase()
-                            size: Theme.dp(cards.compact ? 14 : 15)
+                            size: Theme.sp(cards.compact ? 14 : 15)
                             color: Theme.textFaint
                         }
 
@@ -533,7 +533,7 @@ FocusScope {
         text: "Nothing here yet."
         color: Theme.textMuted
         font.family: Theme.sans
-        font.pixelSize: Theme.dp(26)
+        font.pixelSize: Theme.sp(26)
     }
 
     Text {
@@ -551,7 +551,7 @@ FocusScope {
         text: cards.caption
         color: Theme.textSecondary
         font.family: Theme.sans
-        font.pixelSize: Theme.dp(cards.compact ? 19 : 21)
+        font.pixelSize: Theme.sp(cards.compact ? 19 : 21)
         elide: Text.ElideRight
         opacity: cards.cursorShown && text !== "" ? 1.0 : 0.0
 

@@ -112,7 +112,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: card.row ? card.row.gameTitle + "  ·  " + card.row.dateText + (card.row.durationText ? "  ·  " + card.row.durationText : "") : ""
                 color: Theme.textSecondary
-                font.pixelSize: Theme.dp(Theme.fontTiny)
+                font.pixelSize: Theme.sp(Theme.fontTiny)
             }
         }
 
@@ -122,7 +122,7 @@ Item {
             color: card.pending || card.blank ? Theme.textSecondary : Theme.text
             elide: Text.ElideRight
             bold: true
-            font.pixelSize: Theme.dp(29)
+            font.pixelSize: Theme.sp(29)
         }
 
         Label {
@@ -131,7 +131,7 @@ Item {
             text: card.line
             color: card.phase === "failed" ? Theme.danger : Theme.textMuted
             elide: Text.ElideRight
-            font.pixelSize: Theme.dp(Theme.fontSmall)
+            font.pixelSize: Theme.sp(Theme.fontSmall)
         }
     }
 

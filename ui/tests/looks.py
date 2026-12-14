@@ -413,11 +413,14 @@ def held_notices(engine):
 
 def theme_of(engine, look):
     """Reads the look's own Theme singleton, the one its pages bind to."""
-    core = Path(__file__).resolve().parents[1] / "universe_ui" / "qml" / look / "core"
+    qml = Path(__file__).resolve().parents[1] / "universe_ui" / "qml"
+    core = (qml if look == "reprise" else qml / look) / "core"
     component = QQmlComponent(engine, engine)
-    body = "function color(name) { return Theme[name].toString(); }"
+    body = "function color(name) { return Theme[name].toString(); } function sp(px) { return Theme.sp(px); }"
     component.setData(f'import QtQuick\nimport "{core.as_uri()}"\nQtObject {{ {body} }}'.encode(), QUrl("file:///theme.qml"))
     probe = component.create()
     assert probe is not None, [e.toString() for e in component.errors()]
     engine.setObjectOwnership(probe, QQmlEngine.ObjectOwnership.CppOwnership)
-    return lambda name: call(probe, "color", name)
+    colour = lambda name: call(probe, "color", name)  # noqa: E731
+    colour.sp = lambda px: call(probe, "sp", px)
+    return colour

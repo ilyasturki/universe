@@ -96,7 +96,7 @@ FocusScope {
         visible: viewer.open && viewer.images.length > 1
         text: (viewer.index + 1) + " / " + viewer.images.length
         color: Theme.textSecondary
-        font.pixelSize: Theme.dp(Theme.fontSmall)
+        font.pixelSize: Theme.sp(Theme.fontSmall)
     }
 
     Repeater {

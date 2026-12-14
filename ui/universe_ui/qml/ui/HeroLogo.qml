@@ -40,7 +40,7 @@ Item {
         color: Theme.text
         font.family: Theme.sans
         font.weight: Font.Bold
-        font.pixelSize: Theme.dp(58)
+        font.pixelSize: Theme.sp(58)
         wrapMode: Text.WordWrap
         maximumLineCount: 2
         elide: Text.ElideRight

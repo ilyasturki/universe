@@ -117,7 +117,7 @@ Item {
                     color: "#f2f3f5"
                     font.family: Theme.sans
                     font.weight: Font.DemiBold
-                    font.pixelSize: Theme.dp(17)
+                    font.pixelSize: Theme.sp(17)
                 }
             }
         }
@@ -167,7 +167,7 @@ Item {
                 color: "#f2f3f5"
                 font.family: Theme.sans
                 font.weight: Font.DemiBold
-                font.pixelSize: Theme.dp(24)
+                font.pixelSize: Theme.sp(24)
                 wrapMode: Text.WordWrap
                 maximumLineCount: 2
                 elide: Text.ElideRight
@@ -199,7 +199,7 @@ Item {
                 color: Theme.text
                 font.family: Theme.sans
                 font.weight: Font.DemiBold
-                font.pixelSize: Theme.dp(24)
+                font.pixelSize: Theme.sp(24)
                 wrapMode: Text.WordWrap
                 maximumLineCount: 2
                 elide: Text.ElideRight
@@ -215,7 +215,7 @@ Item {
                 text: root.excerpt
                 color: Theme.textSecondary
                 font.family: Theme.sans
-                font.pixelSize: Theme.dp(18)
+                font.pixelSize: Theme.sp(18)
                 lineHeight: 1.2
                 wrapMode: Text.WordWrap
                 elide: Text.ElideRight
@@ -230,7 +230,7 @@ Item {
                 visible: root.durationText !== ""
                 color: Theme.textMuted
                 font.family: Theme.sans
-                font.pixelSize: Theme.dp(17)
+                font.pixelSize: Theme.sp(17)
             }
         }
     }

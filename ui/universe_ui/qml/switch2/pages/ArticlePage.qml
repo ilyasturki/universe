@@ -257,7 +257,7 @@ FocusScope {
                     anchors.verticalCenter: parent.verticalCenter
                     text: page.row ? page.row.gameTitle : ""
                     color: Theme.accent
-                    font.pixelSize: Theme.dp(Theme.fontSmall)
+                    font.pixelSize: Theme.sp(Theme.fontSmall)
                 }
             }
 
@@ -265,13 +265,13 @@ FocusScope {
                 width: parent.width
                 text: page.row ? Feed.heading(page.row) : ""
                 wrapMode: Text.WordWrap
-                font.pixelSize: Theme.dp(Theme.fontTitle)
+                font.pixelSize: Theme.sp(Theme.fontTitle)
             }
 
             Label {
                 text: page.row ? page.row.dateText : ""
                 color: Theme.textSecondary
-                font.pixelSize: Theme.dp(Theme.fontSmall)
+                font.pixelSize: Theme.sp(Theme.fontSmall)
             }
 
             Rectangle {
@@ -323,7 +323,7 @@ FocusScope {
                 Label {
                     text: "Next up"
                     color: Theme.accent
-                    font.pixelSize: Theme.dp(Theme.fontSmall)
+                    font.pixelSize: Theme.sp(Theme.fontSmall)
                 }
 
                 Label {
@@ -347,7 +347,7 @@ FocusScope {
                 Label {
                     text: "Screenshots"
                     color: shots.focused ? Theme.accent : Theme.textSecondary
-                    font.pixelSize: Theme.dp(Theme.fontSmall)
+                    font.pixelSize: Theme.sp(Theme.fontSmall)
                 }
 
                 ListView {
@@ -461,7 +461,7 @@ FocusScope {
             anchors.margins: Theme.dp(40)
             text: (page.shotIndex + 1) + " / " + page.images.length
             color: Theme.onArt
-            font.pixelSize: Theme.dp(Theme.fontSmall)
+            font.pixelSize: Theme.sp(Theme.fontSmall)
         }
 
         Block {

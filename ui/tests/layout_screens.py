@@ -40,7 +40,16 @@ def _colour_mode(mode):
 
 
 COLOURS = {"switch2": [Variant("light", _colour_mode("light")), Variant("dark", _colour_mode("dark"))]}
-TEXT_SIZES = {}
+
+
+def _largest_and_high_contrast(look):
+    look.api.theme.textSize = "larger"
+    look.api.theme.highContrast = True
+
+
+# The largest text with the high-contrast palette at once: the palette moves no geometry, so one run holds both.
+ACCESSIBLE = Variant("larger-contrast", _largest_and_high_contrast)
+TEXT_SIZES = {name: [Variant(""), ACCESSIBLE] for name in ("reprise", "switch2", "ps5")}
 
 
 def variants(name):

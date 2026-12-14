@@ -838,7 +838,7 @@ FocusScope {
             focused: sb.focused
             danger: sb.danger
             round: sb.round
-            fontSize: Theme.dp(26)
+            fontSize: Theme.sp(26)
             direct: sb.direct
             onPicked: sb.picked()
         }
@@ -1028,7 +1028,7 @@ FocusScope {
                     anchors.topMargin: Theme.dp(8)
                     text: modelData.label
                     opacity: icon.focused ? 1.0 : 0.0
-                    font.pixelSize: Theme.dp(Theme.fontTiny)
+                    font.pixelSize: Theme.sp(Theme.fontTiny)
 
                     Behavior on opacity {
                         Ease {}
@@ -1091,7 +1091,7 @@ FocusScope {
                 horizontalAlignment: Text.AlignHCenter
                 text: page.sources.busy ? "Loading…" : !page.linked ? "No store linked yet" : !page.loggedIn ? "Sign in to " + page.sourceName + " to see your games" : page.sources.query !== "" ? "Nothing matched “" + page.sources.query + "”" : "Nothing here yet"
                 wrapMode: Text.WordWrap
-                font.pixelSize: Theme.dp(46)
+                font.pixelSize: Theme.sp(46)
             }
 
             Label {
@@ -1101,7 +1101,7 @@ FocusScope {
                 text: "Link your stores in Settings › Stores; their games show up here to install."
                 color: Theme.textSecondary
                 wrapMode: Text.WordWrap
-                font.pixelSize: Theme.dp(Theme.fontSmall)
+                font.pixelSize: Theme.sp(Theme.fontSmall)
             }
 
             PillButton {
@@ -1151,7 +1151,7 @@ FocusScope {
                     maximumLineCount: 2
                     elide: Text.ElideRight
                     lineHeight: 0.95
-                    font.pixelSize: Theme.dp(56)
+                    font.pixelSize: Theme.sp(56)
                 }
 
                 Label {
@@ -1160,7 +1160,7 @@ FocusScope {
                     color: page.current && (page.current.pending || page.current.busy) ? "#9cc8ff" : Theme.text
                     elide: Text.ElideRight
                     bold: true
-                    font.pixelSize: Theme.dp(26)
+                    font.pixelSize: Theme.sp(26)
                 }
 
                 Label {
@@ -1168,7 +1168,7 @@ FocusScope {
                     text: page.sizesOf(page.current)
                     color: Theme.textSecondary
                     elide: Text.ElideRight
-                    font.pixelSize: Theme.dp(Theme.fontSmall)
+                    font.pixelSize: Theme.sp(Theme.fontSmall)
                 }
 
                 Item {
@@ -1266,7 +1266,7 @@ FocusScope {
                         height: rows.captionH
                         verticalAlignment: Text.AlignVCenter
                         text: block.coll.title
-                        font.pixelSize: Theme.dp(26)
+                        font.pixelSize: Theme.sp(26)
                     }
 
                     Label {
@@ -1276,7 +1276,7 @@ FocusScope {
                         verticalAlignment: Text.AlignVCenter
                         text: Format.plural(block.coll.items.length, "game", "games")
                         color: Theme.textMuted
-                        font.pixelSize: Theme.dp(Theme.fontTiny)
+                        font.pixelSize: Theme.sp(Theme.fontTiny)
                     }
 
                     Flickable {
@@ -1429,7 +1429,7 @@ FocusScope {
                 width: Math.min(implicitWidth, parent.width * 0.35)
                 text: page.gamesDir
                 elide: Text.ElideMiddle
-                font.pixelSize: Theme.dp(Theme.fontSmall)
+                font.pixelSize: Theme.sp(Theme.fontSmall)
             }
 
             Rectangle {
@@ -1457,7 +1457,7 @@ FocusScope {
                 anchors.verticalCenter: parent.verticalCenter
                 text: (page.onDisk > 0 ? Format.bytes(page.onDisk) + " used" : "") + (page.sources.freeSpace > 0 ? (page.onDisk > 0 ? " · " : "") + Format.bytes(page.sources.freeSpace) + " free" : "")
                 color: Theme.textSecondary
-                font.pixelSize: Theme.dp(Theme.fontSmall)
+                font.pixelSize: Theme.sp(Theme.fontSmall)
             }
         }
 
@@ -1466,7 +1466,7 @@ FocusScope {
             visible: page.lines.length <= 1
             text: page.sources.busy ? "Loading…" : "Nothing installed yet"
             color: Theme.textMuted
-            font.pixelSize: Theme.dp(40)
+            font.pixelSize: Theme.sp(40)
         }
 
         Flickable {
@@ -1512,7 +1512,7 @@ FocusScope {
                             anchors.bottom: parent.bottom
                             anchors.bottomMargin: Theme.dp(14)
                             text: lineItem.heading ? lineItem.l.label : ""
-                            font.pixelSize: Theme.dp(26)
+                            font.pixelSize: Theme.sp(26)
                         }
 
                         Label {
@@ -1522,7 +1522,7 @@ FocusScope {
                             anchors.bottomMargin: Theme.dp(14)
                             text: lineItem.heading ? lineItem.l.meta || "" : ""
                             color: Theme.textMuted
-                            font.pixelSize: Theme.dp(Theme.fontTiny)
+                            font.pixelSize: Theme.sp(Theme.fontTiny)
                         }
                     }
 
@@ -1676,7 +1676,7 @@ FocusScope {
                 maximumLineCount: 2
                 elide: Text.ElideRight
                 lineHeight: 0.95
-                font.pixelSize: Theme.dp(64)
+                font.pixelSize: Theme.sp(64)
             }
 
             Label {
@@ -1685,7 +1685,7 @@ FocusScope {
                 color: page.cardEntry && (page.cardEntry.pending || page.cardEntry.busy) ? "#9cc8ff" : Theme.text
                 elide: Text.ElideRight
                 bold: true
-                font.pixelSize: Theme.dp(28)
+                font.pixelSize: Theme.sp(28)
             }
 
             Label {
@@ -1694,7 +1694,7 @@ FocusScope {
                 color: Theme.textSecondary
                 wrapMode: Text.WordWrap
                 lineHeight: 1.2
-                font.pixelSize: Theme.dp(Theme.fontSmall)
+                font.pixelSize: Theme.sp(Theme.fontSmall)
             }
 
             Label {
@@ -1706,7 +1706,7 @@ FocusScope {
                 maximumLineCount: 4
                 elide: Text.ElideRight
                 lineHeight: 1.25
-                font.pixelSize: Theme.dp(Theme.fontSmall)
+                font.pixelSize: Theme.sp(Theme.fontSmall)
             }
 
             Item {
@@ -1736,7 +1736,7 @@ FocusScope {
                 visible: page.cardActions.length === 0
                 text: "Nothing to do with this game from here."
                 color: Theme.textMuted
-                font.pixelSize: Theme.dp(Theme.fontSmall)
+                font.pixelSize: Theme.sp(Theme.fontSmall)
             }
         }
     }
@@ -1766,7 +1766,7 @@ FocusScope {
             Label {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Options"
-                font.pixelSize: Theme.dp(Theme.fontSmall)
+                font.pixelSize: Theme.sp(Theme.fontSmall)
             }
 
             Item {
@@ -1784,7 +1784,7 @@ FocusScope {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "/"
                 color: Theme.textSecondary
-                font.pixelSize: Theme.dp(Theme.fontSmall)
+                font.pixelSize: Theme.sp(Theme.fontSmall)
             }
 
             HintGlyph {
@@ -1796,7 +1796,7 @@ FocusScope {
             Label {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Switch Tabs"
-                font.pixelSize: Theme.dp(Theme.fontSmall)
+                font.pixelSize: Theme.sp(Theme.fontSmall)
             }
         }
     }

@@ -185,7 +185,7 @@ FocusScope {
                         visible: row.empty
                         text: "Nothing yet"
                         color: Theme.textMuted
-                        font.pixelSize: Theme.dp(Theme.fontTiny)
+                        font.pixelSize: Theme.sp(Theme.fontTiny)
                     }
                 }
 
@@ -207,7 +207,7 @@ FocusScope {
                         width: parent.width
                         text: row.entry.use
                         color: Theme.textSecondary
-                        font.pixelSize: Theme.dp(Theme.fontSmall)
+                        font.pixelSize: Theme.sp(Theme.fontSmall)
                         elide: Text.ElideRight
                     }
                 }
@@ -219,7 +219,7 @@ FocusScope {
                     anchors.verticalCenter: parent.verticalCenter
                     text: row.entry.kindLabel
                     color: row.ink
-                    font.pixelSize: Theme.dp(30)
+                    font.pixelSize: Theme.sp(30)
                 }
             }
         }

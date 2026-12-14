@@ -35,7 +35,7 @@ Item {
         text: list.store.loading ? "Asking the store…" : list.store.error !== "" ? list.store.error : "This game lists no achievements."
         color: Theme.textMuted
         font.family: Theme.sans
-        font.pixelSize: Theme.dp(26)
+        font.pixelSize: Theme.sp(26)
     }
 
     Item {
@@ -54,7 +54,7 @@ Item {
             color: Theme.text
             font.family: Theme.sans
             font.weight: Font.DemiBold
-            font.pixelSize: Theme.dp(26)
+            font.pixelSize: Theme.sp(26)
         }
 
         Rectangle {
@@ -85,7 +85,7 @@ Item {
             text: list.store.error
             color: Theme.danger
             font.family: Theme.sans
-            font.pixelSize: Theme.dp(20)
+            font.pixelSize: Theme.sp(20)
             elide: Text.ElideRight
         }
     }

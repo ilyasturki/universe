@@ -88,7 +88,7 @@ Rectangle {
         text: viewer.caption
         elide: Text.ElideRight
         color: Theme.textSecondary
-        font.pixelSize: Theme.dp(Theme.fontSmall)
+        font.pixelSize: Theme.sp(Theme.fontSmall)
     }
 
     Label {
@@ -98,6 +98,6 @@ Rectangle {
         anchors.bottomMargin: Theme.dp(40)
         text: viewer.images.length > 0 ? (viewer.index + 1) + " / " + viewer.images.length : ""
         color: Theme.textSecondary
-        font.pixelSize: Theme.dp(Theme.fontSmall)
+        font.pixelSize: Theme.sp(Theme.fontSmall)
     }
 }

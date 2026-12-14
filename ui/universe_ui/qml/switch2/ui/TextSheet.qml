@@ -174,7 +174,7 @@ Modal {
             y: Theme.dp(10)
             text: sheet.title
             color: sheet.ink
-            font.pixelSize: Theme.dp(40)
+            font.pixelSize: Theme.sp(40)
         }
 
         // The pair's second field takes the line the count sat on; the count moves under it.
@@ -185,7 +185,7 @@ Modal {
             visible: sheet.pair
             text: sheet.pair ? sheet.labels[0] : ""
             color: sheet.typing === 0 ? sheet.ink : sheet.inkIdle
-            font.pixelSize: Theme.dp(Theme.fontTiny)
+            font.pixelSize: Theme.sp(Theme.fontTiny)
             font.letterSpacing: Theme.dp(2)
         }
 
@@ -197,7 +197,7 @@ Modal {
             text: sheet.pair ? (sheet.typing === 0 ? sheet.text : sheet.values[0]) : sheet.masked
             color: !sheet.pair || sheet.typing === 0 ? sheet.ink : sheet.inkIdle
             elide: Text.ElideLeft
-            font.pixelSize: Theme.dp(48)
+            font.pixelSize: Theme.sp(48)
             font.letterSpacing: Theme.dp(1)
         }
 
@@ -224,7 +224,7 @@ Modal {
             visible: sheet.pair
             text: sheet.pair ? sheet.labels[1] : ""
             color: sheet.typing === 1 ? sheet.ink : sheet.inkIdle
-            font.pixelSize: Theme.dp(Theme.fontTiny)
+            font.pixelSize: Theme.sp(Theme.fontTiny)
             font.letterSpacing: Theme.dp(2)
         }
 
@@ -237,7 +237,7 @@ Modal {
             text: sheet.typing === 1 ? sheet.text : sheet.values[1]
             color: sheet.typing === 1 ? sheet.ink : sheet.inkIdle
             elide: Text.ElideLeft
-            font.pixelSize: Theme.dp(48)
+            font.pixelSize: Theme.sp(48)
             font.letterSpacing: Theme.dp(1)
         }
 
@@ -263,7 +263,7 @@ Modal {
             y: (sheet.pair ? secondText.y : valueText.y) + Theme.dp(80)
             text: sheet.text.length + "/" + sheet.max
             color: sheet.ink
-            font.pixelSize: Theme.dp(30)
+            font.pixelSize: Theme.sp(30)
         }
 
         Row {
@@ -283,7 +283,7 @@ Modal {
                 anchors.verticalCenter: parent.verticalCenter
                 text: sheet.revealed ? "Hide" : "Show"
                 color: sheet.ink
-                font.pixelSize: Theme.dp(30)
+                font.pixelSize: Theme.sp(30)
             }
 
             TapHandler {

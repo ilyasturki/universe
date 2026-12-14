@@ -16,6 +16,13 @@ QtObject {
     function dp(v) {
         return Math.round(v * t.vscale);
     }
+    // The text size the player picked, as a factor on every text of the look.
+    readonly property real textScale: api.theme.textScale
+    readonly property bool contrast: api.theme.highContrast
+    // A font size: dp, scaled by the text size.
+    function sp(v) {
+        return Math.round(v * t.vscale * t.textScale);
+    }
 
     function reveal(flick, top, bottom, height) {
         var target = top < flick.contentY ? top : bottom > flick.contentY + height ? bottom - height : flick.contentY;
@@ -29,22 +36,27 @@ QtObject {
         return t.dark ? night : light;
     }
 
+    // The high-contrast palette, in each mode: `normal` as it is, `high` when the player asked for more contrast.
+    function hc(normal, light, night) {
+        return t.contrast ? pick(light, night) : normal;
+    }
+
     readonly property color ground: pick("#ebebeb", "#1c1c1c")
     readonly property color bar: pick("#f2f3f1", "#2e2e2e")
     readonly property color slot: pick("#f2f2f2", "#2e2e2e")
     readonly property color card: pick("#fafafa", "#2e2e2e")
     readonly property color dialog: pick("#f2f2f2", "#363636")
     readonly property color focusFill: pick("#fcfcfc", "#3a3a3a")
-    readonly property color hairline: pick("#b1b1b1", "#4f4f4f")
-    readonly property color hairlineSoft: pick("#cbcbcb", "#3a3a3a")
+    readonly property color hairline: hc(pick("#b1b1b1", "#4f4f4f"), "#4a4a4a", "#b8b8b8")
+    readonly property color hairlineSoft: hc(pick("#cbcbcb", "#3a3a3a"), "#767676", "#8a8a8a")
     readonly property color scrim: pick(Qt.rgba(0, 0, 0, 0.33), Qt.rgba(0, 0, 0, 0.55))
     readonly property color artShade: pick("#d8d8d8", "#262626")
     readonly property color artInk: pick("#4a4a4a", "#b0b0b0")
     readonly property color disc: pick("#ffffff", "#3a3a3a")
     readonly property color discEdge: pick("#dcdcdc", "#4a4a4a")
-    readonly property color thumb: pick("#b8b8b8", "#5a5a5a")
+    readonly property color thumb: hc(pick("#b8b8b8", "#5a5a5a"), "#6a6a6a", "#9a9a9a")
     readonly property color scrollbar: pick("#c8c8c8", "#484848")
-    readonly property color toggleOff: pick("#c4c4c4", "#555555")
+    readonly property color toggleOff: hc(pick("#c4c4c4", "#555555"), "#6a6a6a", "#9a9a9a")
     readonly property color cardAnchored: pick("#f4f4f2", "#3a3a3a")
     readonly property color keyDim: pick("#e3e3e3", "#262626")
     readonly property color bubble: pick("#fbfbfb", "#3a3a3a")
@@ -55,11 +67,11 @@ QtObject {
     readonly property color ledOff: pick("#b2b2b2", "#5a5a5a")
     readonly property color padInk: pick("#242424", "#e8e8e8")
 
-    readonly property color text: pick("#111111", "#ffffff")
-    readonly property color textSecondary: pick("#6d6d6d", "#a8a8a8")
-    readonly property color textMuted: pick("#959595", "#7d7d7d")
-    readonly property color textDisabled: pick("#b8b8b8", "#555555")
-    readonly property color accent: pick("#1656b9", "#1ed1f9")
+    readonly property color text: hc(pick("#111111", "#ffffff"), "#000000", "#ffffff")
+    readonly property color textSecondary: hc(pick("#6d6d6d", "#a8a8a8"), "#1a1a1a", "#f0f0f0")
+    readonly property color textMuted: hc(pick("#959595", "#7d7d7d"), "#333333", "#d8d8d8")
+    readonly property color textDisabled: hc(pick("#b8b8b8", "#555555"), "#595959", "#b0b0b0")
+    readonly property color accent: hc(pick("#1656b9", "#1ed1f9"), "#0a3a8a", "#6fe4ff")
     readonly property color accentStrong: pick("#0060dc", "#0c7dff")
     readonly property color accentInk: pick("#ffffff", "#001018")
     readonly property color chosen: pick("#0a5fd6", "#0c7dff")

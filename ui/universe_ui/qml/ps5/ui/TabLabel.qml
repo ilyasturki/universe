@@ -10,13 +10,20 @@ Item {
     property string text: ""
     property bool current: false
     property bool focused: false
-    property real fontSize: Theme.dp(Theme.fontTitle)
+    property real fontSize: Theme.sp(Theme.fontTitle)
     property bool bold: false
     // From the box's edge to the text: a bar that places its text at x places the tab at x - pad.
     property real pad: Theme.dp(28)
     property real boxHeight: Theme.dp(80)
 
     signal picked
+
+    Accessible.role: Accessible.PageTab
+    Accessible.name: tab.text
+    Accessible.focusable: true
+    Accessible.selected: tab.current
+    Accessible.focused: tab.focused
+    Accessible.onPressAction: tab.picked()
 
     implicitWidth: label.implicitWidth + pad * 2
     implicitHeight: boxHeight

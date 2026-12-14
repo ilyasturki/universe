@@ -179,7 +179,7 @@ FocusScope {
                     color: Theme.text
                     font.family: Theme.sans
                     font.weight: Font.DemiBold
-                    font.pixelSize: Theme.dp(17)
+                    font.pixelSize: Theme.sp(17)
                     wrapMode: Text.WordWrap
                     maximumLineCount: 2
                     elide: Text.ElideRight
@@ -205,7 +205,7 @@ FocusScope {
         text: "No games yet."
         color: Theme.textMuted
         font.family: Theme.sans
-        font.pixelSize: Theme.dp(24)
+        font.pixelSize: Theme.sp(24)
     }
 
     ListView {
@@ -247,7 +247,7 @@ FocusScope {
                     color: onRow && view.activeFocus && !view.onButton ? Theme.text : Theme.textSecondary
                     font.family: Theme.sans
                     font.weight: onRow && view.activeFocus && !view.onButton ? Font.DemiBold : Font.Medium
-                    font.pixelSize: Theme.dp(22)
+                    font.pixelSize: Theme.sp(22)
                     wrapMode: Text.WordWrap
                     maximumLineCount: 2
                     elide: Text.ElideRight

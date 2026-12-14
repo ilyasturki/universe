@@ -92,6 +92,30 @@ def test_the_color_mode_is_the_choice_of_a_look_with_two_schemes(app, tmp_path):
     assert (selector.colorMode, selector.dark) == ("light", False), "each look keeps its own"
 
 
+def test_text_size_and_high_contrast_are_each_looks_own(app, tmp_path):
+    memory = Memory(str(tmp_path / "memory.json"))
+    selector = ThemeSelector(memory, "switch2")
+    assert (selector.textSize, selector.textScale, selector.highContrast) == ("normal", 1.0, False)
+    seen = []
+    selector.accessibilityChanged.connect(lambda: seen.append((selector.textSize, selector.highContrast)))
+    selector.textSize = "larger"
+    selector.highContrast = True
+    selector.textSize = "larger"
+    selector.textSize = "huge"
+    assert seen == [("larger", False), ("larger", True)], "a repeat or an unknown size changes nothing"
+    assert selector.textScale > 1.25
+    again = ThemeSelector(memory, "switch2")
+    assert (again.textSize, again.highContrast) == ("larger", True), "kept across a restart"
+    selector.set("ps5")
+    assert (selector.textSize, selector.highContrast) == ("normal", False), "each look keeps its own"
+    selector.textSize = "large"
+    selector.set("switch2")
+    assert (selector.textSize, selector.highContrast) == ("larger", True)
+    selector.textSize = "normal"
+    selector.highContrast = False
+    assert memory.has("switch2TextSize") is False and memory.has("switch2HighContrast") is False
+
+
 def test_each_look_keeps_its_own_font(app, tmp_path):
     udsg, sst = tmp_path / "udsg.ttf", tmp_path / "sst.ttf"
     udsg.write_bytes(b"")

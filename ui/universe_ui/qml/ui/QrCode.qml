@@ -46,6 +46,6 @@ Rectangle {
         wrapMode: Text.WordWrap
         horizontalAlignment: Text.AlignHCenter
         font.family: Theme.sans
-        font.pixelSize: Theme.dp(18)
+        font.pixelSize: Theme.sp(18)
     }
 }

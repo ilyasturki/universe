@@ -40,7 +40,7 @@ Item {
         id: label
         x: strip.edge
         text: strip.title
-        font.pixelSize: Theme.dp(26)
+        font.pixelSize: Theme.sp(26)
     }
 
     Item {

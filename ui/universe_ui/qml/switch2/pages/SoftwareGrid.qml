@@ -323,7 +323,7 @@ FocusScope {
                     text: grid.groups && cell.entry ? cell.entry.name : ""
                     color: cell.focused ? Theme.accent : Theme.text
                     elide: Text.ElideRight
-                    font.pixelSize: Theme.dp(Theme.fontSmall)
+                    font.pixelSize: Theme.sp(Theme.fontSmall)
                 }
 
                 Label {
@@ -331,7 +331,7 @@ FocusScope {
                     horizontalAlignment: Text.AlignHCenter
                     text: grid.groups && cell.entry ? cell.entry.games.length + (cell.entry.games.length === 1 ? " game" : " games") : ""
                     color: Theme.textSecondary
-                    font.pixelSize: Theme.dp(Theme.fontTiny)
+                    font.pixelSize: Theme.sp(Theme.fontTiny)
                 }
             }
 

@@ -61,7 +61,7 @@ Item {
             wrapMode: Text.WrapAnywhere
             maximumLineCount: 4
             elide: Text.ElideRight
-            font.pixelSize: Theme.dp(Theme.fontTiny)
+            font.pixelSize: Theme.sp(Theme.fontTiny)
         }
 
         Label {
@@ -69,7 +69,7 @@ Item {
             text: card.login.status
             color: Theme.textSecondary
             wrapMode: Text.WordWrap
-            font.pixelSize: Theme.dp(Theme.fontSmall)
+            font.pixelSize: Theme.sp(Theme.fontSmall)
         }
     }
 }
