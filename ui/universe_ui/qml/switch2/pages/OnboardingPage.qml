@@ -186,13 +186,13 @@ FocusScope {
 
         readonly property real pad: Theme.dp(56)
         readonly property real gap: Theme.dp(24)
-        readonly property real room: parent.height - Theme.dp(Theme.hintBarHeight) - Theme.dp(120)
+        readonly property real room: parent.height - Theme.dp(Theme.hintBarHeight) - Theme.dp(Theme.barHeight) - Theme.dp(16)
         readonly property real navRoom: nav.height + gap
         readonly property real inner: width - pad * 2
         readonly property real rowsRoom: room - pad - head.height - gap - rows.room - navRoom
 
         anchors.horizontalCenter: parent.horizontalCenter
-        y: (parent.height - Theme.dp(Theme.hintBarHeight) - height) / 2
+        y: Theme.dp(Theme.barHeight) + (parent.height - Theme.dp(Theme.hintBarHeight) - Theme.dp(Theme.barHeight) - height) / 2
         width: Theme.dp(1200)
         height: room
         radius: Theme.dp(6)

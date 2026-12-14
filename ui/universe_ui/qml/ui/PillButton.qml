@@ -69,6 +69,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             glyph: root.glyph || "A"
             ink: root.ink
+            onLight: !root.ghost
         }
 
         MenuGlyph {

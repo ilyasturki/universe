@@ -9,6 +9,7 @@ Item {
 
     property string glyph: "A"
     property color ink: Theme.text
+    property bool onLight: false
     readonly property bool chord: glyph.indexOf("+") >= 0
     readonly property var names: glyph.split(chord ? "+" : " ")
     readonly property string family: api.screens.controller.family
@@ -58,15 +59,15 @@ Item {
                     width: Math.max(root.unit, capText.implicitWidth + root.unit * 0.5)
                     height: root.unit
                     radius: root.unit * 0.22
-                    color: Theme.surface
+                    color: root.onLight ? Qt.rgba(0, 0, 0, 0.06) : Theme.surface
                     border.width: 1
-                    border.color: Theme.surfaceBorder
+                    border.color: root.onLight ? Qt.rgba(0, 0, 0, 0.35) : Theme.surfaceBorder
 
                     Text {
                         id: capText
                         anchors.centerIn: parent
                         text: cap.label
-                        color: Theme.textHint
+                        color: root.onLight ? root.ink : Theme.textHint
                         font.family: Theme.sans
                         font.weight: Font.DemiBold
                         font.pixelSize: root.unit * (cap.label.length > 3 ? 0.42 : 0.5)
