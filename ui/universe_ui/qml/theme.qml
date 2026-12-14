@@ -1104,6 +1104,12 @@ FocusScope {
                         function onAddRequested() {
                             root.openAdd();
                         }
+                        function onStoreRequested() {
+                            root.openSub("pages/AddGamePage.qml", {
+                                add: true,
+                                start: "store"
+                            });
+                        }
                         function onMessage(text) {
                             Notices.show(text);
                         }
@@ -1287,6 +1293,13 @@ FocusScope {
                 }
                 function onJumpRequested(source, session) {
                     root.jumpSub(source, session);
+                }
+                function onAddRequested(start) {
+                    root.closeSub();
+                    root.openSub("pages/AddGamePage.qml", {
+                        add: true,
+                        start: start
+                    });
                 }
                 function onInstallRequested(source, section) {
                     root.closeSub();

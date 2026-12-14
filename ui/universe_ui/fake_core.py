@@ -1375,7 +1375,7 @@ class FakeCore:
         path = os.path.expanduser(str(dir))
         if not os.path.isdir(path):
             raise UniverseError("Invalid", f"{path} is not a folder")
-        by_extension = {".gba": "mgba", ".sfc": "snes9x", ".nds": "melonds", ".z64": "mupen64plus", ".iso": "dolphin"}
+        by_extension = {".nds": "melonds", ".iso": "dolphin", ".nsp": "eden", ".xci": "eden"}
         known = {g["id"] for g in self._data["games"]}
         found = []
         for root, _dirs, files in os.walk(path):
@@ -2850,7 +2850,7 @@ class FakeCore:
         report = self.discover()
         stores = []
         for source in self.sources():
-            launcher = next((l for l in report["launchers"] if l["found"] and l["via"] == source["id"]), None)
+            launcher = next((item for item in report["launchers"] if item["found"] and item["via"] == source["id"]), None)
             if source.get("logged_in") or launcher:
                 stores.append(
                     {

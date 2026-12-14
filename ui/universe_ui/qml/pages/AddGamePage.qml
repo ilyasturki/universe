@@ -37,8 +37,27 @@ FocusScope {
             }))
         })]
 
-    onArgsChanged: if (args.add)
-        form.load()
+    onArgsChanged: {
+        if (!args.add)
+            return;
+        form.load();
+        if (args.start)
+            Qt.callLater(page.begin, args.start);
+    }
+
+    // The first setup's choices come here: a file to pick, or the stores to choose among.
+    function begin(start) {
+        if (start === "file") {
+            activate(0, form.row(0));
+            return;
+        }
+        for (var i = 0; i < form.rows.length; i++) {
+            if (form.rows[i].key === "store") {
+                cards.index = i;
+                return;
+            }
+        }
+    }
 
     function activate(index, row) {
         if (form.busy) {

@@ -2,6 +2,7 @@ import QtQuick
 import "../core"
 import "../sound"
 import "../ui"
+import "../../ui" as Base
 import "Forms.js" as Forms
 import "Radio.js" as Radio
 
@@ -24,16 +25,17 @@ FocusScope {
     readonly property bool signing: qrCard.visible
 
     readonly property string backLabel: form.step > 0 ? "Back" : form.added || form.again ? "Close" : "Skip Setup"
-    readonly property string nextLabel: last ? "Finish" : "Continue"
+    readonly property string nextLabel: form.nextLabel
+    readonly property bool picking: form.stepId === "look"
     readonly property var hints: {
         var row = rows.currentRow;
-        var label = nav.activeFocus ? (nav.index === 1 ? form.loading ? "" : nextLabel : backLabel) : form.loading ? "" : !row || row.heading || row.type === "info" || row.type === "static" ? "OK" : row.type === "bool" ? "Toggle" : row.type === "action" ? row.action || "Select" : "Change";
+        var label = nav.activeFocus ? (nav.index === 1 ? nextLabel : backLabel) : picking ? "Use this look" : form.loading ? "" : !row || row.heading || row.type === "info" || row.type === "static" ? "OK" : row.type === "bool" ? "Toggle" : row.type === "action" ? row.action || "Select" : "Change";
         return [
             {
                 glyph: "B",
                 label: backLabel
             },
-            !form.loading && {
+            nextLabel !== "" && {
                 glyph: "X",
                 label: nextLabel
             }, label !== "" && {
@@ -73,6 +75,13 @@ FocusScope {
                 if (value !== null && value !== "")
                     login.submit(value);
             });
+        } else if (row.choice === "file" || row.choice === "store") {
+            Sound.play("ok");
+            var start = row.choice;
+            form.finish();
+            page.shell.push("pages/AddGamePage.qml", {
+                start: start
+            });
         } else if (row.key === "network") {
             Radio.joinNetwork(shell, api.screens.network, row, function (name) {
                 Sound.play(name);
@@ -90,7 +99,7 @@ FocusScope {
     }
 
     function advance() {
-        if (form.loading) {
+        if (form.loading || form.finishing) {
             Sound.play("edge");
             return;
         }
@@ -119,7 +128,7 @@ FocusScope {
     function settle() {
         rows.reset();
         nav.index = 1;
-        var target = form.idle ? nav : rows;
+        var target = picking ? looks : form.idle ? nav : rows;
         // The shell gives the page its focus back once the question over it closes.
         shell.modal ? target.focus = true : target.forceActiveFocus();
     }
@@ -136,6 +145,14 @@ FocusScope {
         }
     }
 
+    // A timer, not Qt.callLater: a call queued for a page that closes meanwhile would run on its torn-down rows.
+    Timer {
+        id: settling
+
+        interval: 0
+        onTriggered: page.settle()
+    }
+
     Connections {
         target: page.form
         function onMessage(text) {
@@ -145,7 +162,7 @@ FocusScope {
             page.shell.pop();
         }
         function onStepChanged() {
-            Qt.callLater(page.settle);
+            settling.restart();
         }
         // Nothing left to do on the step, the last row taken by an import: Continue takes the focus.
         function onIdleChanged() {
@@ -240,7 +257,7 @@ FocusScope {
             y: column.rowsTop
             width: parent.width - Theme.dp(32)
             objectName: "setupRows"
-            visible: !page.form.loading
+            visible: !page.form.loading && !page.picking
             height: Math.max(page.signing ? column.signRows : rows.rowHeight, Math.min(rows.contentHeight + Theme.dp(8), nav.y - column.gap - column.loginRoom - y))
             model: page.content
             focus: true
@@ -253,6 +270,36 @@ FocusScope {
                 Sound.play("tick");
                 nav.forceActiveFocus();
             }
+        }
+
+        Base.LookPicker {
+            id: looks
+
+            objectName: "setupLooks"
+            visible: page.picking && !page.form.loading
+            x: rows.x
+            y: column.rowsTop
+            width: rows.width
+            looks: page.form.looks
+            current: api.theme.current
+            unit: Theme.dp(100) / 100
+            ink: Theme.text
+            muted: Theme.textSecondary
+            accent: Theme.accent
+            fontFamily: Theme.lightFamily
+            onPicked: function (look) {
+                if (look === api.theme.current)
+                    return;
+                Sound.play("ok");
+                page.form.pickLook(look);
+                api.theme.pick(look);
+            }
+            onEdge: Sound.play("edge")
+            Keys.onDownPressed: {
+                Sound.play("tick");
+                nav.forceActiveFocus();
+            }
+            Keys.onUpPressed: Sound.play("edge")
         }
 
         SettingsLoginCard {
@@ -286,6 +333,7 @@ FocusScope {
 
                     PillButton {
                         text: modelData
+                        visible: modelData !== ""
                         width: Theme.dp(320)
                         focused: nav.activeFocus && index === nav.index
                         enabled: index === 0 || !page.form.loading

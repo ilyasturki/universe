@@ -3,13 +3,10 @@ import os
 from PySide6.QtCore import Signal, Slot
 
 from ..qt import Property
-from .add import _source_status
-from .settings import RowsForm, _add, _plural, _row, field_row, login_rows
+from .settings import RowsForm, _add, _plural, _row, login_rows
 
 MEMORY_KEY = "onboarded"
-# Fields of Proton's runner form: the global values its games take.
-PREFERENCE_KEYS = ("launch.hdr",)
-FAMILY_DETAIL = "The pad the button hints and the controller art follow until one is plugged in."
+LOOKS = ("reprise", "switch2", "ps5")
 READ_ONLY_HOME_MANAGER = "Settings are managed by home-manager on this machine: change them in programs.universe.settings."
 READ_ONLY = "config.toml is read-only on this machine: make it writable to change settings here."
 NEEDED = "Runners your games need"
@@ -18,59 +15,37 @@ IMPORTERS = ("lutris", "roms")
 RUNNING = ("queued", "importing")
 
 TITLES = {
+    "look": "Choose your look",
     "network": "Connect to the internet",
-    "found": "What's on this machine",
+    "games": "Add your games",
     "stores": "Your stores",
-    "install": "Where games install",
-    "data": "Where game data goes",
-    "preferences": "Controller and screen",
-    "done": "You're set",
+    "folders": "Where games install",
+    "empty": "Add your games",
+    "adding": "Adding your games",
 }
 SUBTITLES = {
+    "look": "You can change it later in Settings.",
     "network": "Pick your Wi-Fi network, or plug in a cable. Your stores and the games' art need it.",
-    "found": "Games other launchers installed here. Adding them moves nothing.",
+    "games": "Found on this machine. Adding them moves nothing.",
     "stores": "Sign in to see and install the games you own.",
-    "install": "New installs go here. Games already installed stay where they are.",
-    "data": "New Windows games get their own folder here, and every game's saves are backed up here.",
-    "preferences": "Both can be changed later in Settings.",
-    "done": "Everything here can be changed later in Settings.",
+    "folders": "New installs go here. Games already installed stay where they are.",
+    "empty": "No games in the usual places. Add some yourself.",
+    "adding": "They keep arriving on Home if you leave now.",
 }
-DONE_RUNNING = ("Still adding games", "They keep arriving on Home after you finish.")
-DONE_EMPTY = ("Nothing added yet", "Add games any time from Home.")
-DONE_HOME_MANAGER = "Settings come from home-manager on this machine."
-DONE_READ_ONLY = "config.toml is read-only here, so settings stay as they are."
-HDR_DETAIL = "Games that support HDR send it to an HDR screen."
-DATA_ROWS = (
-    (
-        "paths.prefixes_root",
-        "Windows game folders",
-        "Each Windows game runs in a folder of its own. Folders already elsewhere stay put; a game's Data and saves page can move one here.",
-    ),
-    ("paths.saves_root", "Save backups", "ludusavi keeps the last backups of each game here."),
+CHOICES = (
+    ("file", "Add a game file", "A game or an emulator file on this machine, such as a .gba or .iso."),
+    ("roms", "Choose a ROM folder", "Every game your emulators can play in that folder."),
+    ("store", "Sign in to a store", "Steam, GOG, Epic Games or itch.io: the games you own."),
 )
-AUTO_DETAIL = "A backup of the game's saves each time a session ends."
+DONE_HOME_MANAGER = "Settings come from home-manager on this machine."
 
 
 def _step(ident):
     return {"id": ident, "title": TITLES[ident], "subtitle": SUBTITLES.get(ident, "")}
 
 
-def preference_rows(controller, fields):
-    rows, groups = [], []
-    if not controller.families:
-        controller.load()
-    families = controller.families
-    current = next((f["name"] for f in families if f["id"] == controller.family), controller.family)
-    row = _row("Controller", "controller.family", "Buttons and glyphs", "enum", current, [f["name"] for f in families], detail=FAMILY_DETAIL)
-    row["choiceValues"] = [f["id"] for f in families]
-    _add(rows, groups, "Controller", row, caps=True)
-    for field in fields:
-        if field["key"] not in PREFERENCE_KEYS or field.get("fits") is False:
-            continue
-        row = field_row(field, "Graphics", "launch")
-        row.update(advanced=False, detail=HDR_DETAIL if field["key"] == "launch.hdr" else row["detail"])
-        _add(rows, groups, "Graphics", row, caps=True)
-    return rows, groups
+def _gb(size):
+    return f"{size / (1 << 30):.0f} GB"
 
 
 def _static(key, label, display, detail=""):
@@ -101,12 +76,11 @@ def _where(launcher, sources):
         return "They join the library with their play time."
     if launcher["via"] == "roms":
         return "The games your emulators list join the library."
-    name = (sources.get(launcher["via"]) or {}).get("name") or launcher["via"]
-    return f"They play and update through Universe's {name} source."
+    return "Universe plays and updates them."
 
 
 def _importable(launcher):
-    return bool(launcher["importable"] and launcher["games"])
+    return bool(launcher["importable"] and (launcher["games"] or launcher.get("pseudo")))
 
 
 def _unusable(source, via):
@@ -174,17 +148,21 @@ class Onboarding(RowsForm):
         self._launchers = []
         self._queue = []
         self._gog_dirs = []
-        self._install_dirs = []
+        self._stores = []
+        self._disks = []
+        self._picked = {}
+        self._finishing = False
+        self._resume = False
         self._first_root = ""
         self._sources = []
         self._signed_in = []
-        self._prefs = {"config": {}, "gpu": {}, "keys": []}
+        self._prefs = {"config": {}}
         self._writable = True
         self._home_manager = False
         self._scans = {}
         login.finished.connect(self._on_login)
         client.jobFinished.connect(self._on_job_finished)
-        components.listingChanged.connect(lambda: self._refresh() if self._step_id() == "found" else None)
+        components.listingChanged.connect(lambda: self._refresh() if self._step_id() in ("games", "adding") else None)
         wifi.changed.connect(lambda: self._refresh() if self._step_id() == "network" else None)
 
     def _needed(self):
@@ -206,10 +184,21 @@ class Onboarding(RowsForm):
         self._loading = loading
         self.loadingChanged.emit()
 
+    @Slot(str)
+    def pickLook(self, ident):
+        """The look is switched under the page: the rebuilt one reopens the setup where it was."""
+        self._resume = ident in LOOKS
+
     @Slot()
     def load(self):
-        self._steps, self._step, self._scans, self._queue, self._signed_in = [_step("found")], 0, {}, [], []
-        self._launchers, self._gog_dirs, self._sources = [], [], []
+        if self._resume and self._steps:
+            self._resume = False
+            self._go(self._step)
+            return
+        self._resume = False
+        self._steps, self._step, self._scans, self._queue, self._signed_in = [_step("games")], 0, {}, [], []
+        self._launchers, self._gog_dirs, self._sources, self._stores, self._disks, self._picked = [], [], [], [], [], {}
+        self._finishing = False
         self._set_loading(True)
         self._set_rows([], [])
         self.stepChanged.emit()
@@ -220,17 +209,18 @@ class Onboarding(RowsForm):
         def look():
             everything = client.sources()
             gog = client.getSourceSettings("gog") if any(s["id"] == "gog" for s in everything) else {}
-            return client.core.discover(), everything, client.config(), client.form("runner", "proton"), gog, client.core.network()
+            return client.core.first_run(), everything, client.config(), gog, client.core.network()
 
         def done(found, error):
             if error:
                 self.message.emit(f"Could not look at this machine: {error}")
-            report, everything, config, fields, gog, network = found or ({}, [], {}, [], {}, {})
-            self._prefs = {"config": config or {}, "fields": fields or []}
+            report, everything, config, gog, network = found or ({}, [], {}, {}, {})
+            self._prefs = {"config": config or {}}
             self._writable = bool(self._prefs["config"].get("config_writable", True))
             self._home_manager = self._prefs["config"].get("config_owner") == "home-manager"
             self._gog_dirs = [str(d) for d in report.get("gog_dirs") or []]
-            self._install_dirs = [d for d in report.get("install_dirs") or [] if d.get("dir")]
+            self._stores = list(report.get("stores") or [])
+            self._disks = list(report.get("disks") or []) if self._writable else []
             self._first_root = self._games_root()
             self._launchers = [{**launcher, "state": "", "count": 0, "error": "", "blocked": ""} for launcher in report.get("launchers") or []]
             # A source that is off is offered only where the config takes the write that turns it on.
@@ -249,20 +239,65 @@ class Onboarding(RowsForm):
                 if launcher["blocked"]:
                     reason, launcher["importable"] = "read_only", False
                 launcher["reason"] = reason
+            for store in self._stores:
+                if store["signed_in"] and not any(launcher["via"] == store["id"] and launcher["found"] for launcher in self._launchers):
+                    self._launchers.append(self._store_launcher(store, known.get(store["id"])))
+            for launcher in self._launchers:
+                if launcher["found"] and _importable(launcher):
+                    self._picked[launcher["id"]] = True
             # Offline where NetworkManager could join a Wi-Fi network: that comes first, the stores need it.
             offline = network.get("available") and network.get("device") and not network.get("link")
-            steps = ["network", "found"] if offline else ["found"]
-            if any(not s.get("logged_in") for s in self._sources):
-                steps.append("stores")
-            if self._writable:
-                steps += ["install", "data", "preferences"]
-            steps.append("done")
-            self._steps = [_step(s) for s in steps]
+            self._steps = [_step(s) for s in self._plan(offline)]
             self._set_loading(False)
             self._go(0)
 
         self._run(look, done)
         self._components.load()
+
+    def _store_launcher(self, store, source):
+        reason, why = _unusable(source, store["id"])
+        launcher = {
+            "id": "store:" + store["id"],
+            "name": store["name"],
+            "found": True,
+            "dir": "",
+            "games": 0,
+            "titles": [],
+            "importable": not why,
+            "via": store["id"],
+            "pseudo": True,
+            "state": "",
+            "count": 0,
+            "error": "",
+            "blocked": "",
+            "detail": why,
+            "reason": reason,
+        }
+        launcher["where"] = _where(launcher, {store["id"]: source or {}})
+        return launcher
+
+    def _tickable(self):
+        return [launcher for launcher in self._launchers if launcher["found"] and _importable(launcher)]
+
+    def _signable(self):
+        """The stores found here that still ask for a sign-in."""
+        known = {s["id"]: s for s in self._sources}
+        return [store for store in self._stores if not store["signed_in"] and store["id"] in known and known[store["id"]].get("enabled", True)]
+
+    def _plan(self, offline):
+        steps = [] if self._client.onboarded() else ["look"]
+        if offline:
+            steps.append("network")
+        tickable, signable = bool(self._tickable()), bool(self._signable())
+        if tickable:
+            steps.append("games")
+        if signable:
+            steps.append("stores")
+        if self._disks:
+            steps.append("folders")
+        if not tickable and not signable:
+            steps.append("empty")
+        return steps
 
     def _owner(self):
         return "home-manager" if self._home_manager else "config.toml"
@@ -279,6 +314,8 @@ class Onboarding(RowsForm):
         return f"Add {', '.join(missing)} to sources.gog.scan_dirs in {self._owner()}." if missing else ""
 
     def _step_id(self):
+        if self._finishing:
+            return "adding"
         return self._steps[self._step]["id"] if 0 <= self._step < len(self._steps) else ""
 
     # The Wi-Fi card scans while the network step is up.
@@ -298,104 +335,144 @@ class Onboarding(RowsForm):
         return any(launcher["state"] in RUNNING for launcher in self._launchers)
 
     def _summary(self):
-        """What the steps brought in, as the launchers stand now: one still importing reads so, and joins when it ends."""
+        """What the setup brought in, as the launchers stand now: one still importing reads so, and joins when it ends."""
         lines = []
         for launcher in self._launchers:
             state, n = launcher["state"], launcher["count"]
             if state in RUNNING:
                 lines.append((launcher["id"], launcher["name"], "Adding…", state))
-            elif state == "imported" and n:
-                lines.append((launcher["id"], launcher["name"], f"{_plural(n, 'game')} added", state))
-        for ident in self._signed_in:
-            source = self._source(ident) or {"name": ident}
-            lines.append((ident, source.get("name", ident), "Signed in", "signed_in"))
+            elif state == "imported":
+                lines.append((launcher["id"], launcher["name"], f"{_plural(n, 'game')} added" if n else "Nothing new", state))
+            elif state in ("failed", "waiting"):
+                lines.append((launcher["id"], launcher["name"], "Not added" if state == "failed" else "Waiting for a sign-in", state))
         return lines
+
+    def _games_entries(self):
+        entries = []
+        for launcher in self._tickable():
+            row = _row("", "pick", launcher["name"], "bool", bool(self._picked.get(launcher["id"])), detail=self._pick_detail(launcher))
+            entries.append(("", {**row, "pick": launcher["id"]}, False))
+        for launcher in self._launchers:
+            if launcher["found"] and launcher["games"] and not _importable(launcher):
+                why = launcher["blocked"] or launcher["detail"]
+                row = _static(launcher["id"], launcher["name"], _found_display(launcher), detail=why)
+                entries.append(("", {**row, "wraps": bool(why), "reason": launcher["reason"]}, False))
+        for component in self._components.needed():
+            row = _row(NEEDED, "component", component["name"], "action", "")
+            busy = self._components.busyOn(component["id"])
+            used = int(component.get("used_by") or 0)
+            row.update(
+                via="component",
+                component=component["id"],
+                display="Installing…" if busy else "Install for " + _plural(used, "game"),
+                action="" if busy else "Install",
+                detail=component.get("notice") or "",
+                verb=True,
+            )
+            entries.append((NEEDED, row, True))
+        return entries
+
+    def _pick_detail(self, launcher):
+        games = _plural(launcher["games"], "game") if launcher["games"] else "Signed in"
+        source = self._source(launcher["via"])
+        if source is not None and launcher["via"] != "steam" and not source.get("logged_in"):
+            return f"{games}. They come in once you sign in to {source.get('name') or launcher['via']}."
+        return f"{games}. {launcher['where']}"
+
+    def _store_entries(self):
+        entries = []
+        for store in self._signable():
+            source = self._source(store["id"])
+            name = store["name"]
+            entries.append((name, {**_static("logged_in", "Account", "Signed in" if (source or {}).get("logged_in") else "Signed out"), "module": store["id"]}, True))
+            entries.extend((name, row, True) for row in login_rows(source, name))
+        return entries
+
+    def _folder_entries(self):
+        root = self._games_root()
+        entries = []
+        on_disk = next((d for d in self._disks if root == d["dir"] or root.startswith(d["dir"].rstrip("/") + "/")), None)
+        label = (root if on_disk is None else self._first_root).replace(os.path.expanduser("~"), "~", 1) or "Default folder"
+        if on_disk is None:
+            entries.append(("", {**_static("install_dir", label, "In use", "Where games install now"), "dir": root}, False))
+        else:
+            row = _row("", "install_dir", label, "action", "", detail="Where games install now")
+            entries.append(("", {**row, "via": "folder", "dir": self._first_root, "display": "Use", "action": "Use", "verb": True}, False))
+        for disk in self._disks:
+            target = os.path.join(disk["dir"], "Games")
+            kind = "SD card" if disk["kind"] == "sd" else "Second disk"
+            detail = f"{_gb(disk['free'])} free of {_gb(disk['total'])}"
+            if on_disk is disk:
+                entries.append(("", {**_static("install_dir", f"{kind} · {disk['label']}", "In use", detail), "dir": target}, False))
+            else:
+                row = _row("", "install_dir", f"{kind} · {disk['label']}", "action", "", detail=detail)
+                entries.append(("", {**row, "via": "folder", "dir": target, "display": "Use", "action": "Use", "verb": True}, False))
+        return entries
+
+    def _choice_entries(self):
+        entries = []
+        for key, label, detail in CHOICES:
+            if key == "roms":
+                row = {**_row("", "add_roms", label, "path", "", detail=detail), "display": "", "choice": key}
+            else:
+                row = {**_row("", "choice", label, "action", "", detail=detail), "display": "", "action": "Open", "verb": True, "choice": key}
+            entries.append(("", row, False))
+        return entries
 
     def _refresh(self):
         step = self._step_id()
         entries = []
-        if step == "found" and not self._loading:
-            pending = self._pending()
-            if len(pending) > 1:
-                row = _row("", "everything", "Add everything", "action", "", detail="Every launcher below, one after the other.")
-                games = _plural(sum(launcher["games"] for launcher in pending), "game")
-                entries.append(("", {**row, "via": "everything", "display": "Add " + games, "action": "Add", "verb": True}, False))
-            for launcher in filter(lambda launcher: launcher["found"], self._launchers):
-                if _importable(launcher) and not launcher["state"]:
-                    row = _row("", launcher["id"], launcher["name"], "action", "", detail=launcher["where"])
-                    # `verb`: the row says what A does, the looks draw no arrow to a page it does not open.
-                    row.update(via=launcher["via"], display="Add " + _plural(launcher["games"], "game"), action="Add", verb=True)
-                else:
-                    why = launcher["error"] or launcher["blocked"] or (launcher["detail"] if launcher["games"] and not launcher["state"] else "")
-                    row = _static(launcher["id"], launcher["name"], _found_display(launcher), detail=why)
-                    # A reason is read whole: the folder to add is at its end.
-                    row.update(quiet=not launcher["games"] and not launcher["state"] and not launcher["blocked"], wraps=bool(why), reason=launcher["reason"])
-                entries.append(("", {**row, "state": launcher["state"], "count": launcher["count"]}, False))
-            if not entries:
-                entries.append(("", _static("none", "Other launchers", "None found"), False))
-            for component in self._components.needed():
-                row = _row(NEEDED, "component", component["name"], "action", "")
-                busy = self._components.busyOn(component["id"])
-                used = int(component.get("used_by") or 0)
-                row.update(
-                    via="component",
-                    component=component["id"],
-                    display="Installing…" if busy else "Install for " + _plural(used, "game"),
-                    action="" if busy else "Install",
-                    detail=component.get("notice") or "",
-                    verb=True,
-                )
-                entries.append((NEEDED, row, True))
+        if self._loading or step == "look":
+            pass
+        elif step == "games":
+            entries = self._games_entries()
+        elif step == "empty":
+            entries = self._choice_entries()
         elif step == "network":
             entries = network_entries(self._wifi)
         elif step == "stores":
-            for source in self._sources:
-                name, signed_in = source.get("name", source["id"]), bool(source.get("logged_in"))
-                if not source.get("enabled", True):
-                    entries.append((name, _row(name, "enabled", f"Use {name}", "bool", False, module=source["id"]), True))
-                    continue
-                entries.append((name, {**_static("logged_in", "Account", _source_status(source)[0]), "module": source["id"]}, True))
-                entries.extend((name, {**row, "quiet": signed_in}, True) for row in login_rows(source, name))
-        elif step == "install":
-            root, choices = self._games_root(), {}
-            for path, why in [
-                (self._first_root, "Where games install now"),
-                *((d["dir"], f"Where {d['by']} installs") for d in self._install_dirs),
-                (root, ""),
-            ]:
-                choices.setdefault(path, why)
-            for path, why in choices.items():
-                label = path.replace(os.path.expanduser("~"), "~", 1)
-                if path == root:
-                    entries.append(("", {**_static("install_dir", label, "In use", why), "dir": path}, False))
-                else:
-                    row = _row("", "install_dir", label, "action", "", detail=why)
-                    entries.append(("", {**row, "via": "folder", "dir": path, "display": "Use", "action": "Use", "verb": True}, False))
-            entries.append(("", {**_row("", "paths.games_root", "Another folder…", "path", root), "display": ""}, False))
-        elif step == "data":
-            config = self._prefs["config"]
-            for key, label, detail in DATA_ROWS:
-                value = str((config.get("paths") or {}).get(key.split(".")[1]) or "")
-                entries.append(("", {**_row("", key, label, "path", value, detail=detail), "display": value.replace(os.path.expanduser("~"), "~", 1)}, False))
-            auto = (config.get("saves") or {}).get("auto_backup", True)
-            entries.append(("", _row("", "saves.auto_backup", "Back up saves after playing", "bool", auto is not False, detail=AUTO_DETAIL), False))
-        elif step == "preferences":
-            self._set_rows(*preference_rows(self._controller, self._prefs["fields"]))
-            return
-        elif step == "done":
+            entries = self._store_entries()
+        elif step == "folders":
+            entries = self._folder_entries()
+        elif step == "adding":
             for key, label, display, state in self._summary():
                 entries.append(("", {**_static(key, label, display), "state": state}, False))
-            if not self._writable:
-                why = ("Managed by home-manager", READ_ONLY_HOME_MANAGER) if self._home_manager else ("Read-only", READ_ONLY)
-                entries.append(("", {**_static("read_only", "Settings", *why), "wraps": True}, False))
         self._set_rows(*_shown(entries))
+
+    def _commit(self):
+        """The last step is answered: what is ticked goes in, and the setup closes once it is all in."""
+        chosen = [launcher for launcher in self._tickable() if self._picked.get(launcher["id"]) and not launcher["state"]]
+        if not chosen:
+            self.finish()
+            return
+        self._finishing = True
+        for launcher in chosen:
+            self._start(launcher)
+        self._refresh()
+        self.stepChanged.emit()
+        self.headChanged.emit()
+        self._maybe_finish()
+
+    def _maybe_finish(self):
+        if self._finishing and not self._running():
+            self._say_result()
+            self.finish()
+
+    def _say_result(self):
+        """What the setup brought in, in one line: Home would otherwise look the same as before."""
+        added = sum(launcher["count"] for launcher in self._launchers if launcher["state"] == "imported")
+        waiting = [(self._source(launcher["via"]) or {}).get("name", launcher["via"]) for launcher in self._launchers if launcher["state"] == "waiting"]
+        parts = [f"{_plural(added, 'game')} added." if added else "No games came in."]
+        if waiting:
+            parts.append(f"Sign in to {', '.join(waiting)} to bring in the rest.")
+        self.message.emit(" ".join(parts))
 
     @Slot()
     def next(self):
-        if self._loading:
+        if self._loading or self._finishing:
             return
         if self._step >= len(self._steps) - 1:
-            self.finish()
+            self._commit()
         else:
             self._go(self._step + 1)
 
@@ -406,6 +483,7 @@ class Onboarding(RowsForm):
     @Slot()
     def finish(self):
         self._scan_wifi(False)
+        self._finishing = False
         self._client.markOnboarded()
         self.finished.emit()
 
@@ -414,9 +492,10 @@ class Onboarding(RowsForm):
 
     def _set_state(self, launcher, state, count=0, error=""):
         launcher.update(state=state, count=count, error=error)
-        if self._step_id() in ("found", "done"):
+        if self._step_id() in ("games", "adding"):
             self._refresh()
         self.headChanged.emit()
+        self._maybe_finish()
 
     def _games_root(self):
         return str((self._prefs["config"].get("paths") or {}).get("games_root") or "")
@@ -431,20 +510,37 @@ class Onboarding(RowsForm):
         if row.get("via") == "component":
             ident = row["component"]
             return not self._components.busyOn(ident) and (self._components.propose(ident) or self._components.installById(ident))
-        if row.get("via") == "everything":
-            pending = self._pending()
-            for launcher in pending:
-                self._start(launcher)
-            return bool(pending)
-        launcher = self._launcher(row.get("key", ""))
-        if launcher is None or launcher["state"] or not _importable(launcher):
-            return False
-        self._start(launcher)
-        return True
+        return False
 
-    def _pending(self):
-        """The launchers found here whose games can still be added."""
-        return [launcher for launcher in self._launchers if launcher["found"] and _importable(launcher) and not launcher["state"]]
+    @Slot(str, result=bool)
+    def importFolder(self, path):
+        """A ROM folder the user pointed at: what the installed emulators play in it joins the library."""
+        path = str(path or "").strip()
+        if not path:
+            return False
+        launcher = {
+            "id": "folder:" + path,
+            "name": os.path.basename(path.rstrip("/")) or path,
+            "found": True,
+            "games": 0,
+            "importable": True,
+            "via": "folder",
+            "state": "",
+            "count": 0,
+            "error": "",
+            "blocked": "",
+            "detail": "",
+            "reason": "",
+            "where": "",
+            "dir": path,
+        }
+        self._launchers.append(launcher)
+        self._finishing = True
+        self._queue.append(launcher)
+        self._set_state(launcher, "queued")
+        self._next_import()
+        self.stepChanged.emit()
+        return True
 
     def _start(self, launcher):
         if launcher["via"] in IMPORTERS:
@@ -457,12 +553,14 @@ class Onboarding(RowsForm):
             self._adopt(launcher)
 
     def _next_import(self):
-        """One importer at a time, both writing the library; the rest of the setup stays usable meanwhile."""
-        if not self._queue or any(launcher["state"] == "importing" and launcher["via"] in IMPORTERS for launcher in self._launchers):
+        """One importer at a time, all writing the library; the rest of the setup stays usable meanwhile."""
+        if not self._queue or any(launcher["state"] == "importing" and launcher["via"] in (*IMPORTERS, "folder") for launcher in self._launchers):
             return
         launcher = self._queue.pop(0)
         if launcher["via"] == "lutris":
             self._import(launcher, lambda: self._client.core.import_lutris(True), "Lutris import failed")
+        elif launcher["via"] == "folder":
+            self._import(launcher, lambda: self._client.core.import_folder(launcher["dir"], True), "ROM folder scan failed")
         else:
             self._import(launcher, lambda: self._client.core.import_roms(True), "Emulator folder scan failed")
 
@@ -535,10 +633,7 @@ class Onboarding(RowsForm):
             return
         count = len(self._client.jobResult(job) or [])
         if not count and not source.get("logged_in", True):
-            self._set_state(launcher, "waiting", error=f"Sign in to {name} on the stores step to add them.")
-            if all(s["id"] != "stores" for s in self._steps):
-                self._steps.insert(1, _step("stores"))
-                self.stepChanged.emit()
+            self._set_state(launcher, "waiting", error=f"Sign in to {name} to add them.")
             return
         if count:
             self._components.load()
@@ -551,25 +646,32 @@ class Onboarding(RowsForm):
         source = self._source(self._login.source)
         if source is not None and source["id"] not in self._signed_in:
             self._signed_in.append(source["id"])
+        for store in self._stores:
+            if store["id"] == self._login.source:
+                store["signed_in"] = True
         for launcher in self._launchers:
             if launcher["state"] == "waiting" and launcher["via"] == self._login.source:
                 self._scan(launcher)
-        if self._step_id() in ("stores", "done"):
+        if source is not None and not any(launcher["via"] == source["id"] and launcher["found"] for launcher in self._launchers):
+            launcher = self._store_launcher({"id": source["id"], "name": source.get("name", source["id"])}, source)
+            self._launchers.append(launcher)
+            self._picked[launcher["id"]] = True
+        if self._step_id() in ("games", "stores", "adding"):
             self._refresh()
         self.headChanged.emit()
 
     def _write(self, row, payload):
-        if row["key"] == "controller.family":
-            return self._controller.setFamily(payload)
+        if row.get("pick"):
+            self._picked[row["pick"]] = payload == "true"
+            self.headChanged.emit()
+            return True
+        if row["key"] == "add_roms":
+            return self.importFolder(payload)
         if row["key"] == "wifi":
             return self._wifi.setEnabled(payload == "true")
-        if row["key"] == "enabled" and row.get("module"):
-            self._client.enableSource(row["module"], payload == "true")
-            self._reread()
-            return True
         ok = self._client.setConfig(row["key"], payload)
         if ok:
-            self._prefs.update(config=self._client.config(), fields=self._client.form("runner", "proton"))
+            self._prefs.update(config=self._client.config())
         return ok
 
     def _reload(self, row):
@@ -577,15 +679,11 @@ class Onboarding(RowsForm):
 
     def _head(self):
         step = self._step_id()
-        if step != "done":
-            return TITLES.get(step, ""), SUBTITLES.get(step, "")
-        if self._running():
-            return DONE_RUNNING
-        if not self._summary():
-            return DONE_EMPTY
-        if not self._writable:
-            return TITLES["done"], DONE_HOME_MANAGER if self._home_manager else DONE_READ_ONLY
-        return TITLES["done"], SUBTITLES["done"]
+        if step == "games" and not self._tickable() and not self._signable():
+            step = "empty"
+        if step == "adding" and not self._running():
+            return TITLES["adding"], ""
+        return TITLES.get(step, ""), SUBTITLES.get(step, "")
 
     def _set_rows(self, rows, groups):
         super()._set_rows(rows, groups)
@@ -599,6 +697,16 @@ class Onboarding(RowsForm):
         """No row on the step does anything: the looks put the focus on Continue, or Finish."""
         return all(row["type"] in ("static", "info") for row in self._rows)
 
+    def _last(self):
+        return not self._loading and self._step >= len(self._steps) - 1
+
+    def _next_label(self):
+        if self._loading or self._finishing:
+            return ""
+        if not self._last():
+            return "Continue"
+        return "Add games" if any(self._picked.get(launcher["id"]) for launcher in self._tickable() if not launcher["state"]) else "Finish"
+
     needed = Property(bool, _needed, constant=True)
     steps = Property(list, lambda self: [dict(s) for s in self._steps], notify=stepChanged)
     step = Property(int, lambda self: self._step, notify=stepChanged)
@@ -608,5 +716,9 @@ class Onboarding(RowsForm):
     loading = Property(bool, lambda self: self._loading, notify=loadingChanged)
     idle = Property(bool, _idle, notify=idleChanged)
     added = Property(bool, _added, notify=headChanged)
+    finishing = Property(bool, lambda self: self._finishing, notify=stepChanged)
+    nextLabel = Property(str, _next_label, notify=headChanged)
+    last = Property(bool, _last, notify=stepChanged)
+    looks = Property(list, lambda self: list(LOOKS), constant=True)
     # Run again after a first start went through it: leaving skips nothing.
     again = Property(bool, lambda self: self._client.onboarded(), notify=headChanged)

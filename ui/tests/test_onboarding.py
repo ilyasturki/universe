@@ -4,7 +4,7 @@ import threading
 import pytest
 from looks import SUBMIT, FocusTrace, Look, activate, focus_names, invoke, page_name, settle
 from PySide6.QtCore import QObject, Qt
-from uitest import index_of, record, rows_by_key, until
+from uitest import index_of, record, until
 
 from universe_ui.fake_radios import PASSWORD
 
@@ -61,115 +61,131 @@ def test_the_ui_memory_flag_of_an_earlier_version_carries_over(empty_api, empty)
     assert empty_api.screens.onboarding.needed is False and empty.onboarded() is True
 
 
-def test_steps_and_found_rows(empty_api, empty):
+def steps_of(form):
+    return [s["id"] for s in form.steps]
+
+
+def pick_index(form, ident):
+    return next(i for i, r in enumerate(form.rows) if r.get("pick") == ident)
+
+
+DISK = {"kind": "sd", "label": "SD", "dir": "/run/media/player/SD", "free": 400 << 30, "total": 512 << 30}
+
+
+def test_the_steps_are_the_ones_this_machine_needs(empty_api, empty):
+    form = loaded(empty_api.screens.onboarding)
+    assert steps_of(form) == ["look", "games"], "every store signed in: only the games found"
     signed_out(empty)
-    form = loaded(empty_api.screens.onboarding)
-    assert [s["id"] for s in form.steps] == ["found", "stores", "install", "data", "preferences", "done"]
-    assert form.stepId == "found"
-    rows = rows_by_key(form)
-    assert form.rows[0]["key"] == "everything", "Add everything leads"
-    assert {key: (row["type"], row["via"]) for key, row in rows.items()} == {
-        "everything": ("action", "everything"),
-        "lutris": ("action", "lutris"),
-        "steam": ("action", "steam"),
-        "heroic-gog": ("action", "gog"),
-        "heroic-epic": ("action", "epic"),
-        "roms": ("action", "roms"),
-    }, "Heroic's Amazon games, with nothing to bring over, stay out"
-    assert all(row["verb"] is True and row["detail"] for row in rows.values()), "one verb, and where the games go"
-    assert form.idle is False
-    form.next()
-    assert form.stepId == "stores" and {(r["module"], r["key"]) for r in form.rows if r["module"] == "gog"} == {
-        ("gog", "logged_in"),
-        ("gog", "link"),
-        ("gog", "code"),
-    }
-    assert sorted(len({form.rows[i]["module"] for i in g["rows"]}) for g in form.groups) == [1, 1, 1, 1], "a group per store"
-    switches = {r["module"]: r["type"] for r in form.rows if r["key"] == "enabled"}
-    assert switches == {"epic": "bool", "itch": "bool", "steam": "bool"}, "off, offered whatever launchers are here"
-    form.back()
-    assert form.stepId == "found"
+    assert steps_of(loaded(form)) == ["look", "games", "stores"]
+    empty.core._data["disks"] = [DISK]
+    assert steps_of(loaded(form)) == ["look", "games", "stores", "folders"], "an SD card or a second disk is the one thing asked about folders"
+    empty.core._data["discover"]["launchers"] = []
+    empty.core._data["sources"] = []
+    empty.core._data["disks"] = []
+    assert steps_of(loaded(form)) == ["look", "empty"], "nothing found, nothing signed in"
+    empty.markOnboarded()
+    assert steps_of(loaded(form)) == ["empty"], "the look is chosen once"
 
 
-def test_signed_in_stores_skip_their_step(empty_api, empty):
-    empty.core._data["sources"] = [s for s in empty.core._data["sources"] if s["id"] == "gog"]
-    form = loaded(empty_api.screens.onboarding)
-    assert [s["id"] for s in form.steps] == ["found", "install", "data", "preferences", "done"], "every store signed in: nothing to do there"
-
-
-def test_an_offered_store_turns_on_and_adopts_its_launchers_games_once_signed_in(empty_api, empty):
-    form = loaded(empty_api.screens.onboarding)
-    assert [s["id"] for s in form.steps] == ["found", "stores", "install", "data", "preferences", "done"], "Epic is off, its launcher is here"
-    finished = record(empty.jobFinished)
-    assert form.runImport(index_of(form, "heroic-epic")) is True
-    until(lambda: finished)
-    assert empty.core._source("epic")["enabled"] is True, "adopting turns the source on"
-    until(lambda: rows_by_key(form)["heroic-epic"]["state"] == "waiting", "nothing found while signed out: it waits for the sign-in")
-    form.next()
-    assert form.stepId == "stores" and [r["key"] for r in form.rows if r["module"] == "epic"] == ["logged_in", "link", "code"], "on, it asks for a sign-in"
-    login = empty_api.screens.login
-    login.begin("epic")
-    login.submit("abc")
-    until(lambda: len(finished) == 2)
-    form.back()
-    until(lambda: rows_by_key(form)["heroic-epic"]["state"] == "imported", "signed in, the scan runs again")
-
-
-def test_the_store_switch_turns_a_source_on_and_off(empty_api, empty):
-    form = loaded(empty_api.screens.onboarding)
-    form.next()
-    assert form.stepId == "stores"
-    form.toggle(index_of(form, "enabled"))
-    assert empty.core._source("epic")["enabled"] is True
-    assert [r["key"] for r in form.rows if r["module"] == "epic"] == ["logged_in", "link", "code"], "its sign-in rows replace the switch"
-
-
-def test_a_store_that_signs_in_with_an_api_key_is_worded_from_its_login_table(empty_api, empty):
+def test_only_the_stores_this_machine_holds_show(empty_api, empty):
     signed_out(empty)
     empty.core._source("steam")["enabled"] = True
     form = loaded(empty_api.screens.onboarding)
     form.next()
+    form.next()
+    assert form.stepId == "stores"
+    assert {r["module"] for r in form.rows if r["key"] == "logged_in"} == {"gog", "steam"}, "Epic is off here and itch is found nowhere: both are left for Add a store"
+    assert {(r["module"], r["key"]) for r in form.rows if r["module"] == "gog"} == {("gog", "logged_in"), ("gog", "link"), ("gog", "code")}
     kinds = {(r["module"], r["key"]): r["login"] for r in form.rows if r["key"] in ("link", "code")}
-    assert kinds == {("gog", "link"): "code", ("gog", "code"): "code", ("steam", "link"): "key", ("steam", "code"): "key"}
+    assert kinds[("steam", "link")] == "key" and kinds[("gog", "code")] == "code", "worded from the store's own login table"
     login = empty_api.screens.login
     login.begin("steam")
-    assert login.status == empty.core._source("steam")["login"]["hint"], "the store's own hint under its link"
+    assert login.status == empty.core._source("steam")["login"]["hint"]
 
 
-def test_add_everything_runs_every_launcher_once(empty_api, empty):
+def test_the_games_found_are_ticked_and_come_in_on_the_last_step(empty_api, empty):
     form = loaded(empty_api.screens.onboarding)
-    assert form.runImport(index_of(form, "everything")) is True
-    assert "everything" not in rows_by_key(form), "nothing is left to add"
+    form.next()
+    assert form.stepId == "games" and form.nextLabel == "Add games"
+    rows = {r["pick"]: r for r in form.rows}
+    assert list(rows) == ["lutris", "steam", "heroic-gog", "heroic-epic", "roms"], "Heroic's Amazon games, with nothing to bring over, stay out"
+    assert all(r["type"] == "bool" and r["value"] is True for r in rows.values())
+    form.toggle(pick_index(form, "steam"))
+    assert form.rows[1]["value"] is False
+    messages = record(form.message)
+    finished = record(form.finished)
+    form.next()
+    until(lambda: finished, "the setup closes once everything ticked is in")
+    assert empty.onboarded() is True
+    until(lambda: empty_api.allGames.count >= 3, "Lutris's two and the emulator folders' one")
+    assert messages and "games added." in messages[-1][0], "Home says what came in"
 
-    def states():
-        return {row["key"]: row["state"] for row in form.rows if "state" in row}
 
-    until(lambda: len(states()) == 5 and set(states().values()) <= {"imported", "waiting"}, "each runs to its end")
-    assert states()["heroic-epic"] == "waiting", "Epic, off and signed out, waits for its sign-in"
-    until(lambda: empty_api.allGames.count == 4, "Lutris's two, GOG's install on disk and the emulator folders' one, one after the other")
-
-
-def test_found_rows_run_the_importers(empty_api, empty):
-    gog = empty.core._data["source_library"]["gog"]
-    gog[:] = [entry for entry in gog if entry.get("game_id") or not entry.get("installed")]
+def test_what_waits_for_a_sign_in_is_said_when_the_setup_closes(empty_api, empty):
+    signed_out(empty)
     form = loaded(empty_api.screens.onboarding)
-    lutris = index_of(form, "lutris")
-    assert form.runImport(lutris) is True
-    until(lambda: rows_by_key(form)["lutris"]["state"] == "imported")
-    assert (rows_by_key(form)["lutris"]["type"], rows_by_key(form)["lutris"]["count"]) == ("static", 2)
-    assert empty_api.allGames.count == 2
-    assert form.runImport(lutris) is False, "an import runs once"
-    finished = record(empty.jobFinished)
-    assert form.runImport(index_of(form, "heroic-gog")) is True
+    form.next()
+    messages = record(form.message)
+    finished = record(form.finished)
+    form.next()
+    form.next()
     until(lambda: finished)
-    until(lambda: rows_by_key(form)["heroic-gog"]["state"] == "imported" and rows_by_key(form)["heroic-gog"]["count"] == 0)
-    assert empty.core.source_settings("gog")["scan_dirs"] == "/mnt/games/PC", "the other launcher's folder joined the source's scan_dirs"
-    assert form.runImport(index_of(form, "roms")) is True
-    until(lambda: rows_by_key(form)["roms"]["state"] == "imported")
-    assert empty_api.allGames.count == 3 and empty.core.get("xenoblade-chronicles-3")["launch"]["runner"] == "eden"
-    while form.stepId != "done":
+    assert "Sign in to" in messages[-1][0], "Epic's games come in once signed in, and the setup says so"
+
+
+def test_nothing_found_offers_three_choices(empty_api, empty):
+    empty.core._data["discover"]["launchers"] = []
+    empty.core._data["sources"] = []
+    form = loaded(empty_api.screens.onboarding)
+    form.next()
+    assert form.stepId == "empty"
+    assert [(r["choice"], r["type"]) for r in form.rows] == [("file", "action"), ("roms", "path"), ("store", "action")]
+    assert [r["key"] for r in form.rows] == ["choice", "add_roms", "choice"]
+    assert all(r["display"] == "" for r in form.rows), "no dash standing for an answer"
+    assert form.nextLabel == "Finish"
+
+
+def test_a_rom_folder_pointed_at_joins_the_library(empty_api, empty, tmp_path):
+    (tmp_path / "Roms").mkdir()
+    (tmp_path / "Roms" / "Pokemon Black.nds").write_bytes(b"x")
+    empty.core._data["discover"]["launchers"] = []
+    empty.core._data["sources"] = []
+    form = loaded(empty_api.screens.onboarding)
+    form.next()
+    messages = record(form.message)
+    assert form.setValue(index_of(form, "add_roms"), str(tmp_path / "Roms")) is True
+    until(lambda: empty_api.allGames.count > 0, "what the emulators play in that folder")
+    until(lambda: messages and messages[-1][0].endswith("added."))
+    until(lambda: empty.onboarded() is True)
+
+
+def test_folders_are_asked_only_with_a_second_disk(empty_api, empty):
+    form = loaded(empty_api.screens.onboarding)
+    assert "folders" not in steps_of(form), "the default folder applies and shows in Settings"
+    empty.core._data["disks"] = [DISK]
+    form = loaded(form)
+    while form.stepId != "folders":
         form.next()
-    assert [(r["key"], r["state"]) for r in form.rows] == [("lutris", "imported"), ("roms", "imported")], "what came in, and nothing for an empty adoption"
+    assert [(r["key"], r["type"]) for r in form.rows] == [("install_dir", "static"), ("install_dir", "action")]
+    assert form.runImport(1) is True
+    assert empty.core.settings()["paths"]["games_root"] == "/run/media/player/SD/Games"
+    assert [r["type"] for r in form.rows] == ["action", "static"], "the one picked is the one in use"
+    assert form.rows[0]["label"].startswith("/mnt/games"), "the way back is the folder it was"
+
+
+def test_an_import_still_running_leaves_the_rest_of_the_setup_usable(empty_api, empty):
+    gate, real = threading.Event(), empty.core.import_lutris
+    empty.core.import_lutris = lambda apply: (gate.wait(10), real(apply))[1]
+    empty.core._data["disks"] = [DISK]
+    form = loaded(empty_api.screens.onboarding)
+    while form.stepId != "folders":
+        form.next()
+    form.next()
+    assert form.finishing is True and form.stepId == "adding"
+    states = {r["key"]: r["state"] for r in form.rows}
+    assert states["lutris"] == "importing" and states["roms"] == "queued", "one importer at a time, the summary says so"
+    gate.set()
+    until(lambda: empty.onboarded() is True, "and the setup closes behind them")
 
 
 def test_the_load_asks_the_core_off_the_ui_thread(empty_api, empty):
@@ -182,80 +198,30 @@ def test_the_load_asks_the_core_off_the_ui_thread(empty_api, empty):
 
         return spy
 
-    for name in ("discover", "sources", "settings", "gpu", "launch_keys"):
+    for name in ("first_run", "sources", "settings"):
         setattr(empty.core, name, spied(name, getattr(empty.core, name)))
-    empty.core._data["sources"] = [s for s in empty.core._data["sources"] if s["id"] != "gog"]
     errors = record(empty.error)
-    form = loaded(empty_api.screens.onboarding)
-    assert errors == [], "no gog source: its folders are not asked for"
-    assert {"discover", "sources", "settings"} <= {name for name, _ in calls}
+    loaded(empty_api.screens.onboarding)
+    assert errors == []
+    assert {"first_run", "sources", "settings"} <= {name for name, _ in calls}
     assert [name for name, main in calls if main] == [], "the first sources() asks every store over the network"
-    while form.stepId != "done":
-        form.next()
-    assert [name for name, main in calls if main and name in ("discover", "sources")] == [], "nor does a step"
 
 
-def test_an_import_still_running_leaves_the_rest_of_the_setup_usable(empty_api, empty):
-    gate, real = threading.Event(), empty.core.import_lutris
-    empty.core.import_lutris = lambda apply: (gate.wait(10), real(apply))[1]
+def test_the_look_picked_is_the_look_the_setup_goes_on_in(empty_api, empty):
     form = loaded(empty_api.screens.onboarding)
-    assert form.runImport(index_of(form, "lutris")) is True
-    assert rows_by_key(form)["lutris"]["state"] == "importing"
-    assert form.runImport(index_of(form, "roms")) is True and rows_by_key(form)["roms"]["state"] == "queued", "the other importer waits its turn"
-    assert form.runImport(index_of(form, "heroic-gog")) is True, "an adoption runs beside it"
-    while form.stepId != "preferences":
-        form.next()
-    form.toggle(index_of(form, "launch.hdr"))
-    assert empty.core.settings()["launch"]["hdr"] is True, "a preference is written while the import runs"
+    assert form.looks == ["reprise", "switch2", "ps5"] and empty_api.theme.current == "reprise", "Universe is preselected"
     form.next()
-    states = {r["key"]: r["state"] for r in form.rows}
-    assert form.stepId == "done" and (states["lutris"], states["roms"]) == ("importing", "queued"), "the summary says so"
-    gate.set()
-    until(
-        lambda: {r["key"]: r["state"] for r in form.rows} == {"lutris": "imported", "roms": "imported", "heroic-gog": "imported"},
-        "and follows them to their end",
-    )
-    until(lambda: any(job["kind"] == "media" for job in empty.jobs()), "the emulator games' art comes after, as a job")
+    form.pickLook("ps5")
+    assert empty_api.theme.pick("ps5") is True and empty_api.theme.current == "ps5"
+    assert empty_api.theme.takeLanding() == "", "the setup carries on, not Settings' Themes"
+    form.load()
+    assert form.stepId == "games" and not form.loading, "the rebuilt look opens the setup on the step it was on"
 
 
-def test_the_install_folder_is_the_games_root_or_another_launchers(empty_api, empty):
-    form = loaded(empty_api.screens.onboarding)
-    while form.stepId != "install":
-        form.next()
-    assert [(r["key"], r["type"], r.get("dir")) for r in form.rows] == [
-        ("install_dir", "static", "/mnt/games/PC"),
-        ("install_dir", "action", "/mnt/games/Heroic"),
-        ("install_dir", "action", "/home/player/Games"),
-        ("paths.games_root", "path", None),
-    ], "the folder in use, then Heroic's and Lutris's, then any other"
-    assert form.runImport(1) is True
-    assert empty.core.settings()["paths"]["games_root"] == "/mnt/games/Heroic"
-    assert [r["type"] for r in form.rows[:2]] == ["action", "static"], "the one picked is the one in use"
-    assert form.setValue(index_of(form, "paths.games_root"), "/srv/games") is True
-    assert empty.core.settings()["paths"]["games_root"] == "/srv/games"
-    assert [r["dir"] for r in form.rows if r["type"] == "static"] == ["/srv/games"], "a folder of one's own joins the list, in use"
-
-
-def test_the_data_step_sets_the_prefixes_and_save_backups_roots(empty_api, empty):
-    form = loaded(empty_api.screens.onboarding)
-    while form.stepId != "data":
-        form.next()
-    assert {(r["key"], r["type"]) for r in form.rows} == {("paths.prefixes_root", "path"), ("paths.saves_root", "path"), ("saves.auto_backup", "bool")}
-    assert form.setValue(index_of(form, "paths.saves_root"), "/srv/saves") is True
-    assert empty.core.settings()["paths"]["saves_root"] == "/srv/saves"
-    form.toggle(index_of(form, "saves.auto_backup"))
-    assert empty.core.settings()["saves"]["auto_backup"] is False
-
-
-def test_preferences_write_the_family_and_hdr(empty_api, empty):
-    form = loaded(empty_api.screens.onboarding)
-    while form.stepId != "preferences":
-        form.next()
-    assert {form.rows[i]["key"] for g in form.groups for i in g["rows"]} == {"controller.family", "launch.hdr"}, "the upscaler upgrades stay in Settings"
-    assert form.setValue(index_of(form, "controller.family"), "Switch Pro Controller") is True
-    assert empty_api.screens.controller.family == "switch-pro" and empty_api.memory.get("controllerFamily") == "switch-pro"
-    form.toggle(index_of(form, "launch.hdr"))
-    assert empty.core.settings()["launch"]["hdr"] is True
+def test_without_a_pad_the_hints_are_keys(empty_api, empty):
+    assert empty_api.screens.controller.seen is False
+    assert empty_api.keys.mode == "keyboard"
+    assert empty_api.keys.labels["A"] and empty_api.keys.labels["B"]
 
 
 @pytest.fixture
@@ -266,7 +232,8 @@ def offline(monkeypatch):
 
 def test_an_offline_start_joins_a_network_first(offline, empty_api, empty):
     form = loaded(empty_api.screens.onboarding)
-    assert [s["id"] for s in form.steps][:2] == ["network", "found"], "the stores and the art need the internet: it comes first"
+    assert [s["id"] for s in form.steps][:3] == ["look", "network", "games"], "the stores and the art need the internet: it comes first"
+    form.next()
     until(lambda: [r for r in form.rows if r["key"] == "network"])
     rows = {r["ssid"]: r for r in form.rows if r["key"] == "network"}
     assert (rows["Home"]["saved"], rows["Home"]["active"], rows["Atelier"]["secured"], rows["Campus"]["joinable"]) == (True, False, True, False)
@@ -274,14 +241,17 @@ def test_an_offline_start_joins_a_network_first(offline, empty_api, empty):
     empty_api.screens.network.join("Home", "")
     until(lambda: next(r for r in form.rows if r.get("ssid") == "Home")["active"])
     form.next()
-    assert form.stepId == "found"
+    assert form.stepId == "games"
     until(lambda: empty.core.wifi.commands[-1] == {"cmd": "scan", "on": False})
 
 
 def test_wifi_switched_off_offers_its_switch(offline, empty_api, empty):
     empty.core.wifi.enabled = False
     form = loaded(empty_api.screens.onboarding)
+    assert form.stepId == "look"
+    form.next()
     assert form.stepId == "network"
+    until(lambda: any(r["key"] == "wifi" for r in form.rows), "the switch shows once the card has read the radio")
     form.toggle(index_of(form, "wifi"))
     until(lambda: empty_api.screens.network.enabled)
 
@@ -297,28 +267,10 @@ def test_online_or_without_networkmanager_the_setup_starts_at_the_machine(monkey
     client = CoreClient(FakeCore(FIXTURE, tmp_path / "core"))
     api = Api(client, memory_path=str(tmp_path / "memory.json"), power_root=FAKE)
     try:
-        assert loaded(api.screens.onboarding).steps[0]["id"] == "found"
+        assert loaded(api.screens.onboarding).steps[1]["id"] == "games"
     finally:
         api.shutdown()
         client.shutdown()
-
-
-@pytest.mark.parametrize(("config_owner", "owner"), [("home-manager", "home-manager"), ("", "config.toml")])
-def test_read_only_config_skips_preferences(empty_api, empty, config_owner, owner):
-    empty.core._config["config_writable"] = False
-    empty.core._config["config_owner"] = config_owner
-    signed_out(empty)
-    form = loaded(empty_api.screens.onboarding)
-    assert [s["id"] for s in form.steps] == ["found", "stores", "done"], "no install folder nor preferences: nothing to write them to"
-    rows = rows_by_key(form)
-    assert rows["heroic-gog"]["type"] == "static" and "/mnt/games/PC" in rows["heroic-gog"]["detail"] and owner in rows["heroic-gog"]["detail"]
-    assert rows["heroic-epic"]["type"] == "static" and "sources.enabled" in rows["heroic-epic"]["detail"], "Epic is off, and cannot be turned on"
-    assert form.runImport(index_of(form, "heroic-gog")) is False, "no scan_dirs write, so no scan"
-    assert "scan_dirs" not in empty.core._config.get("sources", {}).get("gog", {})
-    form.next()
-    assert form.stepId == "stores" and "enabled" not in [r["key"] for r in form.rows], "no switch the config cannot keep"
-    form.next()
-    assert form.stepId == "done" and form.rows[-1]["key"] == "read_only" and owner in form.rows[-1]["detail"]
 
 
 @pytest.fixture
@@ -351,7 +303,7 @@ def stores_signed_out(empty):
 
 
 SECOND = {"reprise": Qt.Key.Key_Down, "switch2": Qt.Key.Key_Right, "ps5": Qt.Key.Key_Right}
-TO_SETUP = {"reprise": [Qt.Key.Key_Up, Qt.Key.Key_Right], "switch2": [Qt.Key.Key_Right], "ps5": [Qt.Key.Key_Down, Qt.Key.Key_Right]}
+HELD = ("setupRows", "setupNav", "setupLooks")
 
 
 def opened(look):
@@ -361,11 +313,11 @@ def opened(look):
     return root.property("subOpen") is True and page_name(root.property("subSource")) == "onboardingPage"
 
 
-def focused(look, name):
-    """Whether the setup's `setupNav` (Back and Continue) or `setupRows` has the focus."""
+def focused(look, *names):
+    """Whether one of `setupLooks`, `setupNav` (Back and Continue) or `setupRows` has the focus."""
     page = look.root.property("topPage") if look.stacked else look.root
     # A closed page's items linger until deleted; only the live one can hold the focus.
-    return page is not None and any(item.property("activeFocus") is True for item in page.findChildren(QObject, name))
+    return page is not None and any(item.property("activeFocus") is True for name in names or HELD for item in page.findChildren(QObject, name))
 
 
 def question_of(look):
@@ -373,18 +325,18 @@ def question_of(look):
     return look.page("onboardingPage").findChild(QObject, "setupConfirm") if look.name == "reprise" else look.dialog()
 
 
+def left(look):
+    """The closed setup page is gone, with what it queued: a new one, or the window's end, comes after."""
+    if look.stacked:
+        until(lambda: not look.window.findChildren(QObject, "onboardingPage"), "the page has left")
+    else:
+        until(lambda: look.find("subLoader").property("active") is False, "the page has left")
+    settle(look.window)
+
+
 def reopen(look):
-    """The setup again: Settings › About on the PS5 look, the empty Home's Set up entry on the others."""
-    if look.name == "ps5":
-        about = look.settings("about")
-        until(lambda: about.property("activeFocus"))
-    # A setup closed from the Home leaves its cursor on Set up.
-    if look.name == "ps5" or not look.home().property("onSetup"):
-        for key in TO_SETUP[look.name]:
-            look.press(key)
-    if look.name != "ps5":
-        until(lambda: look.home().property("onSetup") is True)
-    look.press(Qt.Key.Key_Return)
+    left(look)
+    look.open("pages/OnboardingPage.qml", {"setup": True})
 
 
 def test_the_setup_in_each_look(stores_signed_out, held_sources, look, empty_api, empty, monkeypatch):
@@ -402,13 +354,8 @@ def test_the_setup_in_each_look(stores_signed_out, held_sources, look, empty_api
     for key in (Qt.Key.Key_Return, Qt.Key.Key_I):
         look.press(key)
         assert opened(look) and not empty.onboarded() and marked == []
-    look.press(Qt.Key.Key_Up)
-    assert focused(look, "setupNav"), "Up finds no row to reach while the machine is read"
-    until(lambda: not empty_api.screens.components.busy)
     settle(look.window)
-    assert form.loading and "none" not in rows_by_key(form), "nothing is said found before Universe has looked"
-    page = until(lambda: (p := look.page("onboardingPage")).property("visible") and p)
-    assert not page.findChild(QObject, "setupRows").property("visible"), "nor that there is nothing"
+    assert form.loading and not form.rows, "nothing is said found before Universe has looked"
     look.press(Qt.Key.Key_Escape)
     question = question_of(look)
     until(lambda: question.property("open"))
@@ -417,54 +364,75 @@ def test_the_setup_in_each_look(stores_signed_out, held_sources, look, empty_api
     assert opened(look) and not empty.onboarded() and marked == []
     trace = FocusTrace(look.window)
     gate.set()
-    until(lambda: not form.loading and focused(look, "setupRows"))
+    until(lambda: not form.loading and focused(look))
     settle(look.window)
-    assert trace.stop().foreign("setupRows", "setupNav") == []
-    until(lambda: opened(look) and not form.loading and form.stepId == "found" and form.count == 6)
+    assert trace.stop().foreign(*HELD) == []
+    assert form.stepId == "look" and steps_of(form) == ["look", "games", "stores"]
     look.press(Qt.Key.Key_I)
-    until(lambda: form.stepId == "stores", "X moves on")
+    until(lambda: form.stepId == "games", "X moves on")
     look.press(Qt.Key.Key_Escape)
-    until(lambda: form.stepId == "found" and opened(look), "B goes back a step, the setup stays")
-    look.press(Qt.Key.Key_Down, 7)
-    until(lambda: focused(look, "setupNav"), "Down past the last row reaches the buttons")
-    look.press(Qt.Key.Key_Return)
-    until(lambda: form.stepId == "stores", "A on Continue moves on")
-    look.press(Qt.Key.Key_Down, form.count)
-    look.press(Qt.Key.Key_Left)
-    look.press(Qt.Key.Key_Return)
-    until(lambda: form.stepId == "found", "the Back button goes back")
+    until(lambda: form.stepId == "look" and opened(look), "B goes back a step, the setup stays")
     look.press(Qt.Key.Key_Escape)
+    question = question_of(look)
+    until(lambda: question.property("open"), "B on the first step asks first")
     look.press(Qt.Key.Key_Return)
-    until(lambda: opened(look) and form.stepId == "found" and not empty.onboarded(), "B on the first step asks first: Keep going stays")
+    until(lambda: not question.property("open") and opened(look) and not empty.onboarded(), "Keep going stays")
     look.press(Qt.Key.Key_Escape)
     look.press(SECOND[look.name])
     look.press(Qt.Key.Key_Return)
     until(lambda: empty.onboarded() is True and not opened(look), "Skip skips it")
     reopen(look)
-    until(lambda: opened(look) and form.stepId == "found" and form.again, "it runs again")
-    until(lambda: focused(look, "setupRows"))
+    until(lambda: opened(look) and form.again and form.stepId == "games", "it runs again, without the look")
     look.press(Qt.Key.Key_Escape)
     until(lambda: not opened(look) and "onboardingPage" not in focus_names(look.window), "run again, B on its first step closes it without asking")
-    reopen(look)
-    until(lambda: opened(look) and form.stepId == "found")
-    until(lambda: focused(look, "setupRows"))
-    look.press(Qt.Key.Key_Down)
+    left(look)
+
+
+def test_the_picture_picked_sets_the_look(look, empty_api, empty):
+    form = empty_api.screens.onboarding
+    until(lambda: opened(look) and not form.loading and form.stepId == "look")
+    until(lambda: focused(look, "setupLooks"), "the pictures come first")
+    order = list(form.looks)
+    picked = "switch2" if look.name != "switch2" else "reprise"
+    assert empty_api.theme.current == look.name, "the look in use is the one lit"
+    step = order.index(picked) - order.index(look.name)
+    look.press(Qt.Key.Key_Right if step > 0 else Qt.Key.Key_Left, abs(step))
     look.press(Qt.Key.Key_Return)
-    until(lambda: empty_api.allGames.count == 2, "A on the Lutris row imports behind the setup")
-    assert form.added is True
-    look.press(Qt.Key.Key_Escape)
-    until(lambda: not opened(look), "with games in, B closes without asking")
+    until(lambda: empty_api.theme.current == picked)
+    look._root = None
+    look.name = picked
+    until(lambda: opened(look) and form.stepId == "look" and not form.loading, "the setup carries on in the look picked")
+    assert empty_api.theme.takeLanding() == "", "not on Settings' Themes page"
+
+
+def test_the_setup_ends_on_the_home_with_the_first_game_found(look, empty_api, empty):
+    form = empty_api.screens.onboarding
+    until(lambda: opened(look) and not form.loading and form.stepId == "look")
+    look.press(Qt.Key.Key_I)
+    until(lambda: form.stepId == "games" and focused(look, "setupRows"))
+    look.press(Qt.Key.Key_I)
+    until(lambda: not opened(look) and empty.onboarded() is True, "Add games ends the setup")
     page = look.home()
     until(
-        lambda: not page.property("tileSelected") and not page.property("onSetup") and (page.property("onAll") or page.property("currentGame") is not None),
-        "the Home that filled behind the setup leaves Set up for a game, or for All Software on Switch 2's row of played games",
+        lambda: not page.property("tileSelected") and (page.property("onAll") or page.property("currentGame") is not None),
+        "Home, with a game selected, not a tile or an empty hero",
     )
-    if look.name == "reprise":
-        look.press(Qt.Key.Key_Down)
-        look.press(Qt.Key.Key_Right, 2)
-        until(lambda: page.property("tileSelected") is True, "Down leaves the hero pills for the rail, Right past the last game reaches the Library tile")
-        look.press(Qt.Key.Key_Left)
-        until(lambda: page.property("tileSelected") is False and page.property("currentGame") is not None)
+    assert empty_api.allGames.count > 0
+
+
+def test_nothing_found_gives_three_choices_in_each_look(look, empty_api, empty):
+    empty.core._data["discover"]["launchers"] = []
+    empty.core._data["sources"] = []
+    form = empty_api.screens.onboarding
+    until(lambda: opened(look) and not form.loading)
+    form.load()
+    until(lambda: not form.loading)
+    look.press(Qt.Key.Key_I)
+    until(lambda: form.stepId == "empty" and focused(look, "setupRows"))
+    assert [r["choice"] for r in form.rows] == ["file", "roms", "store"]
+    activate(look.page("onboardingPage"), form.rows, choice="file")
+    until(lambda: empty.onboarded() is True and not opened(look), "the setup gives way to the Add page")
+    assert look.page("addGamePage")
 
 
 @pytest.mark.parametrize("answer", ["b", "keep going", "skip"])
@@ -477,7 +445,7 @@ def test_the_skip_question_keeps_the_focus_when_the_machine_is_read(held_sources
     until(lambda: question.property("open"))
     trace = FocusTrace(look.window)
     gate.set()
-    until(lambda: not form.loading and form.stepId == "found" and form.count == 6)
+    until(lambda: not form.loading and form.stepId == "look")
     settle(look.window)
     settle(look.window)
     assert question.property("open")
@@ -489,7 +457,7 @@ def test_the_skip_question_keeps_the_focus_when_the_machine_is_read(held_sources
         return
     look.press(Qt.Key.Key_Escape if answer == "b" else Qt.Key.Key_Return)
     until(lambda: not question.property("open"))
-    until(lambda: focused(look, "setupRows"), "back on the launchers the machine holds")
+    until(lambda: focused(look), "back on the setup")
     assert opened(look) and not empty.onboarded()
 
 
@@ -504,18 +472,20 @@ def test_the_power_question_over_the_reprise_setup_keeps_the_focus_when_the_mach
     until(lambda: question.property("open"))
     trace = FocusTrace(look.window)
     gate.set()
-    until(lambda: not form.loading and form.stepId == "found")
+    until(lambda: not form.loading and form.stepId == "look")
     settle(look.window)
     settle(look.window)
     assert trace.stop().foreign("confirm") == [], "the steps land under the question, as they do while the page still loads"
     look.press(Qt.Key.Key_Escape)
     until(lambda: not question.property("open"))
-    until(lambda: focused(look, "setupRows"), "and take the focus back once it closes")
+    until(lambda: focused(look), "and take the focus back once it closes")
 
 
 def test_the_offline_setup_joins_a_network_in_each_look(offline, look, empty_api, empty):
     form = empty_api.screens.onboarding
-    until(lambda: opened(look) and not form.loading and form.stepId == "network")
+    until(lambda: opened(look) and not form.loading and form.stepId == "look")
+    look.press(Qt.Key.Key_I)
+    until(lambda: form.stepId == "network")
     until(lambda: any(r.get("ssid") == "Atelier" for r in form.rows))
     activate(look.page("onboardingPage"), form.rows, key="network", ssid="Atelier")
     sheet = look.find("textSheet")
@@ -524,22 +494,6 @@ def test_the_offline_setup_joins_a_network_in_each_look(offline, look, empty_api
     look.press(SUBMIT[look.name])
     until(lambda: empty_api.screens.network.ssid == "Atelier")
     until(lambda: next(r for r in form.rows if r.get("ssid") == "Atelier")["active"], "the step shows it joined")
-
-
-def test_a_step_with_nothing_to_do_lands_on_its_button(look, empty_api, empty):
-    form = empty_api.screens.onboarding
-    until(lambda: opened(look) and not form.loading and form.stepId == "found")
-    until(lambda: focused(look, "setupRows"), "the found step's rows come first")
-    assert form.rows[0]["key"] == "everything"
-    look.press(Qt.Key.Key_Return)
-    until(lambda: form.idle is True and focused(look, "setupNav"), "Add everything leaves nothing to do: Continue has the focus")
-    until(lambda: not any(r.get("state") in ("queued", "importing") for r in form.rows), "the imports land")
-    for step in range(1, len(form.steps)):
-        look.press(Qt.Key.Key_I)
-        until(lambda step=step: form.step == step, "X moves on")
-    until(lambda: form.idle is True and focused(look, "setupNav"), "the summary does nothing: Finish has the focus")
-    look.press(Qt.Key.Key_Return)
-    until(lambda: empty.onboarded() is True and not opened(look), "A finishes")
 
 
 @pytest.mark.parametrize(

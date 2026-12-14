@@ -43,6 +43,7 @@ Item {
         Label {
             width: parent.width
             text: "Scan to sign in on your phone"
+            wrapMode: Text.WordWrap
         }
 
         Label {

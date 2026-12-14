@@ -20,7 +20,7 @@ def test_the_row_opens_on_the_last_game_with_the_welcome_hub_before_it(ps5):
     _window, root = ps5
     home = root.findChild(QObject, "homePage")
     kinds = [e["kind"] for e in read(home, "gameEntries")]
-    assert kinds[0] == "welcome" and kinds[-3:] == ["store", "gallery", "library"]
+    assert kinds[0] == "welcome" and kinds[-4:] == ["store", "addstore", "gallery", "library"]
     assert home.property("index") == 1 and home.property("currentGame").property("id") == "the-technomancer"
     assert home.property("heroShown") is True and home.property("zone") == "rail"
 

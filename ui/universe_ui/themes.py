@@ -134,6 +134,15 @@ class ThemeSelector(QObject):
         self._switch(theme, "themes")
         return True
 
+    # The setup's look pick: the rebuilt look carries on with the setup, not the Themes page.
+    @Slot(str, result=bool)
+    def pick(self, ident):
+        theme = self._by_id(ident)
+        if theme is None or theme["unavailable"]:
+            return False
+        self._switch(theme, "")
+        return True
+
     def _fall_back(self, notice):
         default = self._by_id(DEFAULT)
         if default is None or self._current is default:

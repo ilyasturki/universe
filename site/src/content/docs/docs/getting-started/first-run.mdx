@@ -7,9 +7,9 @@ sidebar:
 
 import Shot from '../../../../components/Shot.astro';
 
-The first time you open Universe with an empty library, a short setup brings in the games your other launchers installed, signs you in to your stores and installs what those games need. Every step can be skipped. It shows once, in Big Screen or in Universe Desktop, whichever you open first.
+The first time you open Universe with an empty library, a short setup picks how it looks, brings in the games your other launchers installed and signs you in to the stores you already use. It asks only what your machine makes a question of, and every step can be skipped. It shows once, in Big Screen or in Universe Desktop, whichever you open first.
 
-**A** on **Continue** goes to the next step and **B** goes back. **Skip setup**, on the first step, closes it after asking. Steps with nothing to do on your machine are left out, and games keep coming in while you move on.
+**A** on **Continue** goes to the next step and **B** goes back. **B** on the first step asks whether to skip the setup, and nothing is lost if you do. Steps with nothing to do on your machine are left out, and games keep coming in while you move on.
 
 **Continue** stays off until Universe has looked at your machine. The question to **Set up the buttons** of a [new controller](/docs/controllers/button-setup/) waits until the setup has closed.
 
@@ -17,14 +17,20 @@ The first time you open Universe with an empty library, a short setup brings in 
 
 ## The steps
 
-1. **Connect to the internet**, when the machine is offline and has Wi-Fi.
-2. **What's on this machine** lists the games Lutris, Steam, Heroic, the itch app and your emulators already hold. **Add** brings a launcher's games into the library and **Add everything** takes them all, without moving a file ([Lutris and Heroic](/docs/library/lutris-heroic/)). **Install**, under **Runners your games need**, fetches the Proton builds and emulators they run on. A launcher whose games can't come in says why, such as Steam's games while the Steam app isn't installed.
-3. **Your stores** signs you in to [GOG](/docs/library/gog/), [Epic Games](/docs/library/epic/), [itch.io](/docs/library/itch/) or [Steam](/docs/library/steam/). A store that is off has a **Use** switch, and its sign-in shows once you turn it on. Epic Games and itch.io fetch the tools they need themselves, without Heroic or the itch app. Steam is listed only when the Steam app is installed.
-4. **Where games install** picks the folder new installs go to, `~/Games` by default.
-5. **Where game data goes** picks where each Windows game's Wine prefix goes and where save backups go. **Back up saves after playing** is on by default.
-6. **Controller and screen** picks the buttons the hints show until you plug in a controller, and turns on **HDR** for an HDR screen.
-7. **You're set** sums up what came in.
+1. **Choose your look** shows Universe, Switch 2 and PS5 as pictures, with Universe picked. The steps after it are drawn in the look you pick, and you can change it later in Settings › [Appearance](/docs/settings/appearance/).
+2. **Connect to the internet**, when the machine is offline and has Wi-Fi.
+3. **Add your games** lists what [Lutris, Steam, Heroic, the itch app](/docs/library/lutris-heroic/) and your emulators already hold, each ticked. Adding moves no file. **Add games**, on the last step, brings in what is ticked. A launcher whose games can't come in says why, and **Install** fetches a runner your games need.
+4. **Your stores** signs you in to [GOG](/docs/library/gog/), [Epic Games](/docs/library/epic/), [itch.io](/docs/library/itch/) or [Steam](/docs/library/steam/). Only a store Universe found on this machine is listed; the others are added from Home with **Add a store**.
+5. **Where games install** is asked only when an SD card or a second disk is plugged in. Without one, new installs go to the default folder, and Settings shows it.
+
+When nothing is found, the setup offers three choices instead: **Add a game file**, **Choose a ROM folder** and **Sign in to a store**.
+
+The setup ends on Home with the first game it found selected. It says how many games came in, and which store still waits for a sign-in.
+
+## Buttons and keys
+
+The setup asks nothing about your controller. The hints show the buttons of the controller Universe detects, a Steam Deck's included. With none plugged in they show keyboard keys, such as **Enter** and **Esc**, and switch to a controller's buttons the first time you press one. The controller family stays a row in [Settings › Controller](/docs/settings/controller/).
 
 ## Running it again
 
-Settings › About › **First-run setup** › **Run again**. On an empty library, Home also has a **Set up** button.
+Settings › About › **First-run setup** › **Run again**. It skips the look, which is chosen once. From Home, **Add a store** signs you in to another store at any time.

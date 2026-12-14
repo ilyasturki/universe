@@ -6,7 +6,7 @@ Item {
     id: tile
 
     property var game: null
-    // "game", else the console tile it is: welcome, store, gallery, library, journal.
+    // "game", else the console tile it is: welcome, store, addstore, gallery, library, journal.
     property string kind: "game"
     property bool focused: false
 
@@ -20,7 +20,7 @@ Item {
             library: "library",
             journal: "journal",
             add: "plus",
-            setup: "settings"
+            addstore: "store"
         })
 
     TileArt {

@@ -31,6 +31,21 @@ FocusScope {
 
     Component.onCompleted: form.load()
 
+    onArgsChanged: if (args.start)
+        Qt.callLater(page.begin, args.start)
+
+    // The first setup's choices come here: a file to pick, or the stores to choose among.
+    function begin(start) {
+        for (var i = 0; i < content.length; i++) {
+            if (content[i].key === (start === "file" ? "pick_file" : "store")) {
+                rows.index = i;
+                if (start === "file")
+                    activate(i, content[i]);
+                return;
+            }
+        }
+    }
+
     readonly property var content: Forms.grouped(form.groups, form.rows, function (src, i) {
         return Object.assign({}, src, {
             form: i

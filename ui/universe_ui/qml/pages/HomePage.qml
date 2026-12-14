@@ -14,7 +14,7 @@ FocusScope {
     signal libraryRequested
     signal chromeRequested
     signal addRequested
-    signal setupRequested
+    signal storeRequested
     signal detailRequested(var game)
     signal menuRequested(var game, Item anchor)
 
@@ -37,7 +37,7 @@ FocusScope {
 
     property bool tileSelected: false
     readonly property int focusIndex: tileSelected ? railCount : rail.currentIndex
-    readonly property bool onSetup: tileSelected && empty && heroActions.activeFocus && heroActions.index === 1
+    readonly property bool onStore: tileSelected && heroActions.activeFocus && heroActions.index === 1
     // The hero keeps its lit button while the menu it opened is up.
     readonly property bool onHero: !tileSelected && (heroActions.activeFocus || (menuOpen && heroActions.focus))
 
@@ -46,7 +46,7 @@ FocusScope {
         if (tileSelected)
             out.push({
                 glyph: "A",
-                label: onSetup ? "Set up" : page.empty ? "Add a game" : "Open"
+                label: onStore ? "Add a store" : page.empty ? "Add a game" : "Open"
             });
         else
             out.push({
@@ -172,7 +172,7 @@ FocusScope {
             toggleFavourite();
         } else if (page.tileSelected && api.keys.isAccept(event)) {
             event.accepted = true;
-            page.onSetup ? page.setupRequested() : page.empty ? page.addRequested() : page.libraryRequested();
+            page.onStore ? page.storeRequested() : page.empty ? page.addRequested() : page.libraryRequested();
         } else if (page.tileSelected && api.keys.isDetails(event)) {
             event.accepted = true;
             Sound.edge();
@@ -318,7 +318,7 @@ FocusScope {
                 height: buttons.height
 
                 property int index: 0
-                readonly property int last: page.tileSelected ? (page.empty ? 1 : 0) : 2
+                readonly property int last: page.tileSelected ? 1 : 2
 
                 function step(d) {
                     index = Sound.stepped(index, d, last + 1);
@@ -380,8 +380,7 @@ FocusScope {
                     PillButton {
                         ghost: true
                         icon: ""
-                        label: "Set up"
-                        visible: page.empty
+                        label: "Add a store"
                         focused: heroActions.activeFocus && heroActions.index === 1
                         dimmed: heroActions.activeFocus && heroActions.index !== 1
                         onPicked: page.pointToAction(1)

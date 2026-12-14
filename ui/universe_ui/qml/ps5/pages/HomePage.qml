@@ -156,14 +156,9 @@ FocusScope {
                 });
             }
         }
-        // An empty library: first-run setup and a game file of this machine, first on the row, as Switch 2's discs.
+        // An empty library: a game file of this machine, first on the row, as Switch 2's disc.
         if (api.allGames.count === 0)
             out.push({
-                kind: "setup",
-                label: "Set Up",
-                tagline: "What other launchers hold, your stores, a few choices",
-                action: "Set Up"
-            }, {
                 kind: "add",
                 label: "Add a Game",
                 tagline: "A game file on this machine, a store's games, or your Lutris library",
@@ -180,6 +175,11 @@ FocusScope {
             label: "Store",
             tagline: "Browse and install from your stores' catalogues",
             action: "Open Store"
+        }, {
+            kind: "addstore",
+            label: "Add a Store",
+            tagline: "Sign in to Steam, GOG, Epic Games or itch.io",
+            action: "Add a Store"
         }, {
             kind: "gallery",
             label: "Media Gallery",
@@ -866,8 +866,10 @@ FocusScope {
             shell.push("pages/LibraryPage.qml", {});
         else if (e.kind === "journal")
             shell.push("pages/NewsPage.qml", {});
-        else if (e.kind === "setup")
-            shell.push("pages/OnboardingPage.qml", {});
+        else if (e.kind === "addstore")
+            shell.push("pages/AddGamePage.qml", {
+                start: "store"
+            });
         else if (e.kind === "add")
             shell.push("pages/AddGamePage.qml", {});
         else if (e.kind === "channel")

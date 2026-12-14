@@ -272,8 +272,8 @@ name = "first-run"
 look = "reprise"
 size = "1920x1080"
 kind = "still"
-keys = "Wait:4 Up Wait:1 Up Wait:1 Left Wait:1 Left Wait:2 Expect: Return Wait:3 Type:about Wait:3 Expect: Return Wait:2 Expect: Return Wait:3 Down Down Down Expect: Return Wait:6 Shot:"
-alt = "First-run setup, opened again from About, listing games found in other launchers"
+keys = "Wait:4 Up Wait:1 Up Wait:1 Left Wait:1 Left Wait:2 Expect: Return Wait:3 Type:about Wait:3 Expect: Return Wait:2 Expect: Return Wait:6 Shot:"
+alt = "First-run setup, opened again from About, listing the games found in other launchers, each ticked"
 fake = true
 
 [[take]]

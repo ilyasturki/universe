@@ -76,3 +76,16 @@ def test_backspace_cancels_but_holding_it_does_not_ask_to_quit(app):
     assert keys._hold.isActive()
     keys.eventFilter(window, key_event(Qt.Key.Key_Escape, pressed=False))
     assert not keys._hold.isActive()
+
+
+def test_the_hints_start_on_what_is_plugged_in(app):
+    keys = Keys()
+    keys.seedMode(True)
+    assert keys.mode == "pad", "a known pad: its glyphs"
+    keys.seedMode(False)
+    assert keys.mode == "keyboard", "none: the keys of the keyboard"
+    window = QWindow()
+    keys.watch(window)
+    keys.eventFilter(window, mouse_move())
+    keys.seedMode(True)
+    assert keys.mode == "mouse", "what a person pressed outranks what was plugged in"

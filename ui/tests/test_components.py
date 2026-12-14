@@ -169,6 +169,7 @@ def test_setup_offers_the_runners_the_library_needs(api, fake):
     form.load()
     settle(form)
     settle(api.screens.components)
+    form.next()
     needed = [(i, r) for i, r in enumerate(form.rows) if r.get("via") == "component"]
     assert [r["component"] for _, r in needed] == ["rpcs3"]
     finished = record(fake.jobFinished)
@@ -191,6 +192,7 @@ def test_a_notice_is_put_to_the_user_before_every_install_of_its_component(api, 
     setup.load()
     settle(setup)
     settle(form)
+    setup.next()
     index = next(i for i, r in enumerate(setup.rows) if r.get("component") == "eden")
     assert setup.rows[index]["detail"] == notice
     assert setup.runImport(index) is True

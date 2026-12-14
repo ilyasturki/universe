@@ -166,6 +166,7 @@ class Keys(QObject):
         self._hold.setInterval(CANCEL_HOLD_MS)
         self._hold.timeout.connect(self._held)
         self._mode = "pad"
+        self._used = False
         self._windows = []
         self._layout = {"name": "", "rows": {}}
 
@@ -214,7 +215,14 @@ class Keys(QObject):
 
         return QGuiApplication.focusWindow() or (self._windows[0] if self._windows else None)
 
+    # Before any input, the hints follow what is plugged in: a known pad's glyphs, else keyboard keys.
+    def seedMode(self, pad):
+        if not self._used:
+            self._set_mode("pad" if pad else "keyboard")
+
     def _set_mode(self, mode, event=None):
+        if event is not None:
+            self._used = True
         if mode == self._mode:
             return
         if os.environ.get("UNIVERSE_UI_INPUT_LOG"):
@@ -568,6 +576,8 @@ class Api(QObject):
             radio.changed.connect(lambda: self._system.setRadios(*(r.available for r in radios)))
         self._screens.addons.settled.connect(self._theme.rescan)
         controller = self._screens.controller
+        self._keys.seedMode(controller.seen)
+        controller.devicesChanged.connect(lambda: self._keys.seedMode(controller.seen))
         controller.testingChanged.connect(lambda: self._pad.setMuted(controller.testing or controller.walking))
         controller.walkChanged.connect(lambda: self._pad.setMuted(controller.testing or controller.walking))
         self._focus = Focus(client, parent=self)

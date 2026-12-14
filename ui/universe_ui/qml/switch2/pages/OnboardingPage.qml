@@ -2,6 +2,7 @@ import QtQuick
 import "../core"
 import "../sound"
 import "../ui"
+import "../../ui" as Base
 import "Forms.js" as Forms
 
 // First-run setup as a dialog over the shell: one row list per step (network, found, stores, preferences, done) over a Back / Continue button pair.
@@ -22,10 +23,11 @@ FocusScope {
     readonly property bool signing: qrCard.visible
 
     readonly property string backLabel: form.step > 0 ? "Back" : form.added || form.again ? "Close" : "Skip setup"
-    readonly property string nextLabel: last ? "Finish" : "Continue"
+    readonly property string nextLabel: form.nextLabel
+    readonly property bool picking: form.stepId === "look"
     readonly property var hints: {
         var row = rows.currentRow;
-        var label = nav.activeFocus ? (nav.index === 1 ? form.loading ? "" : nextLabel : backLabel) : form.loading ? "" : !row || row.heading || row.type === "info" || row.type === "static" ? "OK" : row.type === "bool" ? "Toggle" : row.type === "action" ? row.action || "Select" : "Change";
+        var label = nav.activeFocus ? (nav.index === 1 ? nextLabel : backLabel) : picking ? "Use this look" : form.loading ? "" : !row || row.heading || row.type === "info" || row.type === "static" ? "OK" : row.type === "bool" ? "Toggle" : row.type === "action" ? row.action || "Select" : "Change";
         return label ? [
             {
                 glyph: "A",
@@ -64,6 +66,13 @@ FocusScope {
                 if (value !== null && value !== "")
                     login.submit(value);
             });
+        } else if (row.choice === "file" || row.choice === "store") {
+            Sound.play("ok");
+            var start = row.choice;
+            form.finish();
+            page.shell.push("pages/AddGamePage.qml", {
+                start: start
+            });
         } else if (row.key === "network") {
             shell.joinNetwork(row);
         } else if (row.via !== undefined) {
@@ -79,7 +88,7 @@ FocusScope {
     }
 
     function advance() {
-        if (form.loading) {
+        if (form.loading || form.finishing) {
             Sound.play("edge");
             return;
         }
@@ -108,7 +117,7 @@ FocusScope {
     function settle() {
         rows.reset();
         nav.index = 1;
-        var target = form.idle ? nav : rows;
+        var target = picking ? looks : form.idle ? nav : rows;
         // The shell gives the page its focus back once the question over it closes.
         shell.modal ? target.focus = true : target.forceActiveFocus();
     }
@@ -125,6 +134,14 @@ FocusScope {
         }
     }
 
+    // A timer, not Qt.callLater: a call queued for a page that closes meanwhile would run on its torn-down rows.
+    Timer {
+        id: settling
+
+        interval: 0
+        onTriggered: page.settle()
+    }
+
     Connections {
         target: page.form
         function onMessage(text) {
@@ -134,7 +151,7 @@ FocusScope {
             page.shell.pop();
         }
         function onStepChanged() {
-            Qt.callLater(page.settle);
+            settling.restart();
         }
         // Nothing left to do on the step, the last row taken by an import: Continue takes the focus.
         function onIdleChanged() {
@@ -166,16 +183,14 @@ FocusScope {
         readonly property real pad: Theme.dp(56)
         readonly property real gap: Theme.dp(24)
         readonly property real room: parent.height - Theme.dp(Theme.hintBarHeight) - Theme.dp(120)
-        readonly property real loginRoom: qrCard.visible ? qrCard.height + gap : 0
         readonly property real navRoom: nav.height + gap
-        // A store's heading and two rows, the one in focus and the next: what the list keeps while the card is up.
-        readonly property real signRows: rows.headingHeight + rows.rowHeight * 2
-        readonly property real rowsRoom: room - pad * 2 - head.height - gap - rows.room - loginRoom - navRoom
+        readonly property real inner: width - pad * 2
+        readonly property real rowsRoom: room - pad - head.height - gap - rows.room - navRoom
 
         anchors.horizontalCenter: parent.horizontalCenter
         y: (parent.height - Theme.dp(Theme.hintBarHeight) - height) / 2
         width: Theme.dp(1200)
-        height: pad * 2 + head.height + gap + rows.room + rows.height + loginRoom + navRoom
+        height: room
         radius: Theme.dp(6)
         color: Theme.card
 
@@ -215,13 +230,13 @@ FocusScope {
             id: rows
 
             objectName: "setupRows"
-            visible: !page.form.loading
+            visible: !page.form.loading && !page.picking
             shell: page.shell
             x: card.pad
             y: head.y + head.height + card.gap + rows.room
-            width: parent.width - card.pad * 2
+            width: page.signing ? card.inner * 0.42 : card.inner
             // Whole rows only: a row cut in half reads as a layout fault, the scrollbar says there is more.
-            height: Math.min(rows.contentHeight + rows.room * 2, Math.max(page.signing ? card.signRows : 0, Math.floor((card.rowsRoom - rows.room * 2) / rows.rowHeight) * rows.rowHeight + rows.room * 2))
+            height: Math.min(rows.contentHeight + rows.room * 2, Math.floor((card.rowsRoom - rows.room * 2) / rows.rowHeight) * rows.rowHeight + rows.room * 2)
             // The settings page's bar hugs the screen's edge; the card's keeps to its margin.
             scrollbarRoom: card.pad / 2
             model: page.content
@@ -237,15 +252,44 @@ FocusScope {
             }
         }
 
+        Base.LookPicker {
+            id: looks
+
+            objectName: "setupLooks"
+            visible: page.picking && !page.form.loading
+            x: card.pad
+            y: head.y + head.height + (nav.y - head.y - head.height - height) / 2
+            width: parent.width - card.pad * 2
+            looks: page.form.looks
+            current: api.theme.current
+            unit: Theme.dp(100) / 100
+            ink: Theme.text
+            muted: Theme.textSecondary
+            accent: Theme.accent
+            fontFamily: Theme.sans
+            onPicked: function (look) {
+                if (look === api.theme.current)
+                    return;
+                Sound.play("ok");
+                page.form.pickLook(look);
+                api.theme.pick(look);
+            }
+            onEdge: Sound.play("edge")
+            Keys.onDownPressed: {
+                Sound.play("tick");
+                nav.forceActiveFocus();
+            }
+            Keys.onUpPressed: Sound.play("edge")
+        }
+
         LoginCard {
             id: qrCard
 
-            x: card.pad
-            y: rows.y + rows.height + card.gap
-            width: parent.width - card.pad * 2
+            x: rows.x + rows.width + card.gap
+            y: rows.y - rows.room
+            width: card.inner - rows.width - card.gap
             source: page.form.stepId === "stores" ? page.source : ""
-            // The code shrinks before the rows of the store it signs in to are cut.
-            qrSize: Math.max(Theme.dp(150), Math.min(Theme.dp(282), card.room - card.pad * 2 - head.height - card.gap - rows.room - card.signRows - card.navRoom - card.gap - Theme.dp(48)))
+            qrSize: Theme.dp(140)
         }
 
         FocusScope {

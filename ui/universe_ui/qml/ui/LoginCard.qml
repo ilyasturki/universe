@@ -60,6 +60,7 @@ Item {
             Text {
                 width: parent.width
                 text: "Scan to sign in on your phone"
+                wrapMode: Text.WordWrap
                 color: Theme.text
                 font.family: Theme.sans
                 font.weight: Font.Medium

@@ -15,8 +15,8 @@ FocusScope {
     readonly property bool empty: api.allGames.count === 0
     property int index: 0
     readonly property bool onAll: index === allIndex
-    readonly property bool onSetup: empty && index === allIndex + 1
-    readonly property var discs: empty ? ["plus", "settings"] : ["grid"]
+    readonly property bool onStore: index === allIndex + 1
+    readonly property var discs: [empty ? "plus" : "grid", "shop"]
     readonly property int last: allIndex + discs.length - 1
     readonly property var currentGame: anchor.game
     readonly property var session: api.universe.currentSession
@@ -24,7 +24,7 @@ FocusScope {
 
     readonly property bool onPlaying: currentGame !== null && currentGame.id === playingId
     readonly property bool onArriving: currentGame !== null && currentGame.installing
-    readonly property var hints: onAll || onSetup ? [
+    readonly property var hints: onAll || onStore ? [
         {
             glyph: "A",
             label: "OK"
@@ -110,9 +110,11 @@ FocusScope {
     }
 
     function activate() {
-        if (onSetup) {
+        if (onStore) {
             Sound.play("ok");
-            shell.push("pages/OnboardingPage.qml", {});
+            shell.push("pages/AddGamePage.qml", {
+                start: "store"
+            });
             return;
         }
         if (onAll) {
@@ -189,8 +191,8 @@ FocusScope {
         x: centre - width / 2
         y: Theme.dp(Theme.tileRowY) - Theme.dp(66)
         maxWidth: Math.max(0, Math.min(page.pitch * 2.5, room))
-        visible: page.activeFocus && (page.currentGame !== null || page.onAll || page.onSetup)
-        text: page.onSetup ? "Set up" : page.onAll ? (page.empty ? "Add a game" : "View More") : (page.currentGame ? page.currentGame.title : "")
+        visible: page.activeFocus && (page.currentGame !== null || page.onAll || page.onStore)
+        text: page.onStore ? "Add a store" : page.onAll ? (page.empty ? "Add a game" : "View More") : (page.currentGame ? page.currentGame.title : "")
         color: Theme.accent
         font.pixelSize: Theme.dp(33)
     }

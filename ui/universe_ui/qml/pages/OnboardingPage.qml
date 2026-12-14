@@ -20,11 +20,13 @@ FocusScope {
     readonly property bool signing: loginCard.visible
 
     signal closeRequested
+    signal addRequested(string start)
     signal message(string text)
 
     readonly property string backLabel: form.step > 0 ? "Back" : form.added || form.again ? "Close" : "Skip setup"
-    readonly property string nextLabel: last ? "Finish" : "Continue"
-    readonly property string acceptLabel: nav.activeFocus ? (nav.index === 1 ? form.loading ? "" : nextLabel : backLabel) : form.loading ? "" : selectLabel(cards.currentRow)
+    readonly property string nextLabel: form.nextLabel
+    readonly property bool picking: form.stepId === "look"
+    readonly property string acceptLabel: nav.activeFocus ? (nav.index === 1 ? nextLabel : backLabel) : picking ? "Use this look" : form.loading ? "" : selectLabel(cards.currentRow)
     readonly property var hints: prompts.open ? prompts.hints : editor.open ? editor.hints : confirm.open ? confirm.hints : [acceptLabel !== "" && {
             glyph: "A",
             label: acceptLabel,
@@ -34,7 +36,7 @@ FocusScope {
             glyph: "B",
             label: backLabel
         },
-        !form.loading && {
+        nextLabel !== "" && {
             glyph: "X",
             label: nextLabel
         }].filter(Boolean)
@@ -62,6 +64,10 @@ FocusScope {
             editor.prompt(row.prompt, "", function (code) {
                 login.submit(code);
             });
+        } else if (row.choice === "file" || row.choice === "store") {
+            Sound.enter();
+            form.finish();
+            page.addRequested(row.choice);
         } else if (row.key === "network") {
             joinNetwork(row);
         } else if (row.via !== undefined) {
@@ -140,7 +146,7 @@ FocusScope {
     }
 
     function advance() {
-        if (form.loading) {
+        if (form.loading || form.finishing) {
             Sound.edge();
             return;
         }
@@ -184,7 +190,7 @@ FocusScope {
         cards.reset();
         nav.index = 1;
         // Not forced: the machine may be read before the page has loaded, and the keys wait in the shell's hold until it is wired.
-        (form.idle ? nav : cards).focus = true;
+        (picking ? looks : form.idle ? nav : cards).focus = true;
     }
 
     Keys.onPressed: function (event) {
@@ -199,6 +205,14 @@ FocusScope {
         }
     }
 
+    // A timer, not Qt.callLater: a call queued for a page that closes meanwhile would run on its torn-down rows.
+    Timer {
+        id: settling
+
+        interval: 0
+        onTriggered: page.settle()
+    }
+
     Connections {
         target: page.form
         function onMessage(text) {
@@ -208,7 +222,7 @@ FocusScope {
             page.closeRequested();
         }
         function onStepChanged() {
-            Qt.callLater(page.settle);
+            settling.restart();
         }
         // Nothing left to do on the step, the last row taken by an import: Continue takes the focus.
         function onIdleChanged() {
@@ -242,16 +256,14 @@ FocusScope {
         readonly property real pad: Theme.dp(48)
         readonly property real gap: Theme.dp(24)
         readonly property real room: hintBar.y - Theme.dp(96)
-        readonly property real loginRoom: loginCard.visible ? loginCard.height + gap : 0
         readonly property real navRoom: nav.height + gap
-        // A store's heading and its three sign-in rows: what the list keeps while the card is up.
-        readonly property real signRows: Theme.dp(300)
-        readonly property real cardsRoom: room - pad * 2 - head.height - gap - loginRoom - navRoom
+        readonly property real cardsRoom: height - pad * 2 - head.height - gap - navRoom
+        readonly property real inner: width - pad * 2
 
         anchors.horizontalCenter: parent.horizontalCenter
         y: (hintBar.y - height) / 2
         width: Math.min(Theme.dp(1100), parent.width - Theme.dp(180))
-        height: pad * 2 + head.height + gap + cards.height + loginRoom + navRoom
+        height: Math.min(room, Theme.dp(690))
         radius: Theme.dp(28)
         color: "#1b1d24"
         border.width: 1
@@ -302,11 +314,11 @@ FocusScope {
             id: cards
 
             objectName: "setupRows"
-            visible: !page.form.loading
+            visible: !page.form.loading && !page.picking
             x: panel.pad
             y: head.y + head.height + panel.gap
-            width: parent.width - panel.pad * 2
-            height: Math.min(cards.layout.height + cards.captionHeight, Math.max(page.signing ? panel.signRows : 0, panel.cardsRoom))
+            width: page.signing ? panel.inner * 0.34 : panel.inner
+            height: panel.cardsRoom
             focus: true
             columns: 1
             compact: true
@@ -329,15 +341,44 @@ FocusScope {
             }
         }
 
+        LookPicker {
+            id: looks
+
+            objectName: "setupLooks"
+            visible: page.picking && !page.form.loading
+            x: panel.pad
+            y: cards.y + (cards.height - height) / 2
+            width: parent.width - panel.pad * 2
+            looks: page.form.looks
+            current: api.theme.current
+            unit: Theme.dp(100) / 100
+            ink: Theme.text
+            muted: Theme.textMuted
+            accent: Theme.accent
+            fontFamily: Theme.sans
+            onPicked: function (look) {
+                if (look === api.theme.current)
+                    return;
+                Sound.enter();
+                page.form.pickLook(look);
+                api.theme.pick(look);
+            }
+            onEdge: Sound.edge()
+            Keys.onDownPressed: {
+                Sound.tick();
+                nav.forceActiveFocus();
+            }
+            Keys.onUpPressed: Sound.edge()
+        }
+
         LoginCard {
             id: loginCard
 
-            x: panel.pad
-            y: cards.y + cards.height + panel.gap
-            width: parent.width - panel.pad * 2
+            x: cards.x + cards.width + panel.gap
+            y: cards.y
+            width: panel.inner - cards.width - panel.gap
             source: page.form.stepId === "stores" ? page.source : ""
-            // The code shrinks before the rows of the store it signs in to are cut.
-            qrSize: Math.max(Theme.dp(180), Math.min(Theme.dp(300), panel.room - panel.pad * 2 - head.height - panel.gap - panel.signRows - panel.navRoom - panel.gap - Theme.dp(150)))
+            qrSize: Theme.dp(160)
         }
 
         FocusScope {
@@ -369,6 +410,7 @@ FocusScope {
                 PillButton {
                     glyph: "X"
                     label: page.nextLabel
+                    visible: page.nextLabel !== ""
                     enabled: !page.form.loading
                     focused: nav.activeFocus && nav.index === 1
                     dimmed: page.form.loading || nav.activeFocus && nav.index !== 1
