@@ -809,7 +809,6 @@ FocusScope {
         id: sheet
         objectName: "textSheet"
         anchors.fill: parent
-        anchors.bottomMargin: hintBar.height
         z: 10
     }
 
@@ -823,7 +822,6 @@ FocusScope {
         id: folder
         objectName: "folder"
         shell: root
-        anchors.bottomMargin: hintBar.height
         z: 11
     }
 
