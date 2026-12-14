@@ -215,7 +215,11 @@ def test_an_installed_theme_lists_beside_the_looks_and_one_for_another_universe_
     assert selector.set("old") is False and selector.current == "reprise"
     assert selector.set("dusk") is True
     assert selector.entry == QUrl.fromLocalFile(DUSK["entry"]).toString()
-    assert (selector.overlay, selector.osd, selector.frame) == ("", "ui/VolumePill.qml", False)
+    default = next(t for t in selector.themes if t["id"] == "reprise")
+    assert (selector.overlay, selector.osd, selector.frame) == (default["overlay"], default["osd"], False), (
+        "a theme that sets none of them gets the Universe look's"
+    )
+    assert (selector.ground, selector.accent) == (default["ground"], default["accent"])
 
 
 def test_a_removed_theme_hands_over_to_the_default_look(app, tmp_path):
@@ -339,4 +343,57 @@ def test_home_held_on_the_pad_leaves_an_installed_theme_that_offers_no_way_back(
         api.theme.escape()
         assert api.theme.current == "switch2", "a built-in look is never left so"
     finally:
+        look.close()
+
+
+def install(fake, tmp_path, ident, overlay=""):
+    folder = tmp_path / ident
+    shutil.copytree(SAMPLE, folder)
+    (folder / "theme.toml").write_text((SAMPLE / "theme.toml").read_text().replace('id = "sample"', f'id = "{ident}"'))
+    if overlay:
+        (folder / "overlay.qml").write_text(f'import QtQuick\nItem {{\n    objectName: "{overlay}"\n}}\n')
+    fake.core.extension_install(str(folder), True)
+
+
+def test_an_installed_theme_draws_its_own_overlay_over_a_game_and_the_dock_without_one(api, fake, tmp_path):
+    from PySide6.QtCore import QObject
+
+    from universe_ui.themes import THEMES
+
+    install(fake, tmp_path, "plain")
+    install(fake, tmp_path, "owned", overlay="ownOverlay")
+    api.theme.rescan()
+    look = Look(api, "reprise")
+    overlay = host.create_overlay(look.engine, look.window.size())
+    api.home.attachOverlay(overlay)
+    try:
+        api.theme.set("plain")
+        assert api.theme.overlay == THEMES[0]["overlay"]
+        until(lambda: overlay.findChild(QObject, "dock") is not None, "a theme with no overlay.qml gets the Universe look's dock")
+        api.theme.set("owned")
+        assert api.theme.overlay.endswith("/owned/overlay.qml")
+        until(lambda: overlay.findChild(QObject, "ownOverlay") is not None and overlay.findChild(QObject, "dock") is None, "its own overlay.qml replaces it")
+    finally:
+        overlay.close()
+        look.close()
+
+
+def test_home_pressed_over_a_game_opens_an_installed_theme_s_overlay(api, fake, tmp_path):
+    install(fake, tmp_path, "plain")
+    api.theme.rescan()
+    look = Look(api, "reprise")
+    overlay = host.create_overlay(look.engine, look.window.size())
+    api.home.attachOverlay(overlay)
+    try:
+        api.theme.set("plain")
+        fake.launch("mirrors-edge", "")
+        until(lambda: api.home.shown == "game")
+        api.home.guide(True)
+        api.home.guide(False)
+        assert api.home.open, "the theme's QML cannot open the overlay: the overlay window answers HOME"
+        api.home.guide(True)
+        api.home.guide(False)
+        assert not api.home.open, "and HOME closes it again"
+    finally:
+        overlay.close()
         look.close()

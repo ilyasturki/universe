@@ -20,17 +20,19 @@ Window {
         focus: true
     }
 
-    // Alone over the game, HOME is answered here: the dock opens and closes, and a look without one brings up the app that launched.
+    // Alone over the game, and for an installed theme whose QML cannot open it, HOME is answered here: the overlay opens and closes.
     Connections {
         target: api.home
-        enabled: api.home.overlayOnly
+        enabled: api.home.overlayOnly || api.theme.installed
         function onPressed() {
             if (api.home.open)
                 api.home.closeDock();
-            else if (api.theme.overlay !== "")
-                api.home.openDock();
-            else
+            else if (api.home.shown !== "game")
+                return;
+            else if (api.theme.holdMs > 0)
                 api.home.toLauncher();
+            else
+                api.home.openDock();
         }
     }
 

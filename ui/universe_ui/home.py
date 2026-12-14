@@ -44,8 +44,21 @@ class Home(QObject):
     escapeHeld = Signal()
     nextFrameChanged = Signal()
 
-    def __init__(self, client, controller, screen_mode: Callable[[], dict] = dict, parent=None, frames=lambda: True, focus=None, boot=None, overlay_only=False):
+    # hold_overlay_ms: how long a HOME hold lasts for a look whose hold opens its overlay (Switch 2's Quick Settings), 0 for one whose hold goes home.
+    def __init__(
+        self,
+        client,
+        controller,
+        screen_mode: Callable[[], dict] = dict,
+        parent=None,
+        frames=lambda: True,
+        focus=None,
+        boot=None,
+        overlay_only=False,
+        hold_overlay_ms=lambda: 0,
+    ):
         super().__init__(parent)
+        self._hold_overlay_ms = hold_overlay_ms
         self._client = client
         # Alone over a game in its own gamescope: no launcher under the game, and a freeze would stop the gamescope that paints the dock.
         self._overlay_only = overlay_only
@@ -95,6 +108,9 @@ class Home(QObject):
         self._hold.setSingleShot(True)
         self._hold.timeout.connect(self._on_hold)
         self._hold_from_game = False
+        # A press from a game waits for its release when a hold opens the look's overlay: a tap is `pressed`, a hold opens the overlay instead.
+        self._tap_waits = False
+        self._hold_opened = False
         self._escape = QTimer(self)
         self._escape.setSingleShot(True)
         self._escape.timeout.connect(self.escapeHeld)
@@ -266,20 +282,33 @@ class Home(QObject):
             self._hold_from_game = self._shown == "game" and self._session() is not None
             if self._hold_from_game:
                 self._capture()
-            self._hold.start(int((self._controller.state or {}).get("hold_ms") or HOLD_MS))
+            hold_ms = int((self._controller.state or {}).get("hold_ms") or HOLD_MS)
+            overlay_ms = int(self._hold_overlay_ms() or 0) if self._hold_from_game else 0
+            self._tap_waits, self._hold_opened = overlay_ms > 0, False
+            self._hold.start(max(hold_ms, overlay_ms))
             self._escape.start(ESCAPE_MS)
-            self.pressed.emit()
+            if not self._tap_waits:
+                self.pressed.emit()
         else:
             self._hold.stop()
             self._escape.stop()
+            tapped = self._tap_waits and not self._hold_opened
+            self._tap_waits = False
             if self._thaw_on_release:
                 self._thaw_on_release = False
                 self._set_paused(False)
+            if tapped:
+                self.pressed.emit()
         self.changed.emit()
 
     def _on_hold(self):
-        if self._hold_from_game and self._shown == "game":
+        if not (self._hold_from_game and self._shown == "game"):
+            return
+        if not self._tap_waits:
             self.toLauncher()
+        elif not self._open:
+            self._hold_opened = True
+            self.openDock()
 
     @Slot()
     def openDock(self):

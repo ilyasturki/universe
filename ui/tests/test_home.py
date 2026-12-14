@@ -666,6 +666,58 @@ def reprise(api):
     look.close()
 
 
+@pytest.fixture
+def switch2(api):
+    """Switch 2's window, and the overlay its Quick Settings draw on over the game: (look, overlay)."""
+    look = Look(api, "switch2")
+    overlay = host.create_overlay(look.engine, look.window.size())
+    api.home.attachOverlay(overlay)
+    overlay.show()
+    settle(overlay)
+    yield look, overlay
+    overlay.close()
+    look.close()
+
+
+def test_switch2_home_tapped_goes_home_and_held_opens_quick_settings_that_b_or_home_close(api, fake, switch2, monkeypatch):
+    from universe_ui import home as home_module
+
+    monkeypatch.setattr(home_module, "HOLD_MS", 100)
+    monkeypatch.setitem(api.theme._current, "hold_ms", 150)
+    monkeypatch.setenv("GAMESCOPE_WAYLAND_DISPLAY", "gamescope-0")
+    _look, overlay = switch2
+    home = api.home
+    fake.launch("mirrors-edge", "")
+    until(lambda: home.shown == "game")
+    home.guide(True)
+    assert home.shown == "game" and not home.open, "a press from the game waits for its release: a hold may follow"
+    home.guide(False)
+    until(lambda: home.shown == "launcher", "a tap goes to the HOME menu, as on the console")
+    assert not home.open
+    home.toGame()
+    until(lambda: home.shown == "game")
+    home.guide(True)
+    until(lambda: home.open, "held, HOME opens Quick Settings over the game")
+    assert home.shown == "game", "and the game stays up"
+    home.guide(False)
+    assert home.open, "the release of a hold is no tap"
+    panel = overlay.findChild(QObject, "quickSettings")
+    overlay.requestActivate()
+    until(lambda: panel.property("activeFocus"))
+    rows = ids(read(panel, "rows"))
+    assert {"vol", "shot", "controller", "hud", "fps", "pause"} <= set(rows), "the rows of the dock a PC can honour, in the Switch 2 look"
+    key(overlay, Qt.Key.Key_Escape)
+    until(lambda: not home.open, "B closes them")
+    home.guide(True)
+    until(lambda: home.open)
+    home.guide(False)
+    home.guide(True)
+    home.guide(False)
+    until(lambda: not home.open, "a tap of HOME closes them too")
+    assert home.shown == "game", "without going home"
+    stop(api)
+
+
 def open_dock(api, overlay):
     api.home.openDock()
     overlay.requestActivate()

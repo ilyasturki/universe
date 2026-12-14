@@ -17,6 +17,7 @@ my-module/
 my-theme/
   theme.toml
   theme.qml          # the look's root, loaded in place of a built-in one
+  overlay.qml        # optional: what draws over a running game; without it, the Universe look's dock (frontends.md › Themes)
   screenshot.png     # what theme.toml's `screenshot` names: shown beside its name
   …                  # the rest of its QML tree, its pictures and sounds
 ```

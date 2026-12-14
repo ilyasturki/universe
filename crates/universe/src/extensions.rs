@@ -18,6 +18,8 @@ pub const KINDS: [&str; 3] = ["module", "source", "theme"];
 pub const BUILTIN_THEMES: [&str; 4] = ["reprise", "universe", "switch2", "ps5"];
 /// The root QML file universe-ui loads from a theme's folder, beside its `theme.toml`.
 pub const THEME_ENTRY: &str = "theme.qml";
+/// The file in a theme's folder that draws over a running game; a theme without one gets Universe's dock.
+pub const THEME_OVERLAY: &str = "overlay.qml";
 
 /// Why a manifest's `api` rules it out; `None` when this Universe runs it.
 pub fn unsupported(api: u32) -> Option<String> {
@@ -499,7 +501,7 @@ pub fn themes() -> Vec<serde_json::Value> {
             serde_json::json!({
                 "id": i.id, "name": i.name, "version": i.version, "description": i.description, "author": i.author,
                 "license": i.license, "origin": i.origin, "dir": i.dir.to_string_lossy(),
-                "entry": path(within(&i.dir, THEME_ENTRY)), "screenshot": path(within(&i.dir, &i.screenshot)),
+                "entry": path(within(&i.dir, THEME_ENTRY)), "overlay": path(within(&i.dir, THEME_OVERLAY)), "screenshot": path(within(&i.dir, &i.screenshot)),
                 "incompatible": unsupported(i.api).unwrap_or_default(),
             })
         })
@@ -951,6 +953,7 @@ mod tests {
         assert_eq!(listed[0]["id"], "dusk");
         assert_eq!(listed[0]["entry"], home.join(THEME_ENTRY).to_string_lossy().as_ref(), "the entry universe-ui loads");
         assert_eq!(listed[0]["screenshot"], home.join("screenshot.png").to_string_lossy().as_ref());
+        assert_eq!(listed[0]["overlay"], "", "no overlay.qml: universe-ui draws its own dock");
         assert_eq!((&listed[0]["author"], &listed[0]["license"], &listed[0]["incompatible"]), (&"Someone".into(), &"MIT".into(), &"".into()));
         let rows = core.extensions().await.unwrap();
         let row = rows["extensions"].as_array().unwrap().iter().find(|r| r["id"] == "dusk").cloned().unwrap();
@@ -1010,6 +1013,10 @@ mod tests {
         assert_eq!((&row("dusk")["origin"], &row("dusk")["dir"]), (&"local".into(), &own.to_string_lossy().as_ref().into()));
         assert_eq!(row("dusk")["entry"], own.join(THEME_ENTRY).to_string_lossy().as_ref(), "loaded in place, not copied");
         assert_eq!(row("dusk")["screenshot"], own.join("screenshot.png").to_string_lossy().as_ref());
+        assert_eq!(row("dusk")["overlay"], "");
+        std::fs::write(own.join(THEME_OVERLAY), "import QtQuick\nItem {}\n").unwrap();
+        let shipped = themes().into_iter().find(|r| r["id"] == "dusk").unwrap();
+        assert_eq!(shipped["overlay"], own.join(THEME_OVERLAY).to_string_lossy().as_ref(), "an overlay.qml in the folder is the theme's own overlay");
         assert!(row("old")["incompatible"].as_str().is_some_and(|w| w.contains("extension api")));
         assert!(core.doctor().await.iter().any(|c| c.check == "extension-api" && c.module == "old" && !c.ok));
 

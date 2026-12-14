@@ -260,3 +260,31 @@ def test_alone_over_a_desktop_launch_home_opens_the_quick_settings_without_pause
     api.home.stop()
     until(lambda: fake.currentSession is None, "Quit stops the game where it is")
     assert fake.core.frozen is False and fake.core.frames == 0 and api.home.frame == "", "nothing frozen, no frame taken for a flip"
+
+
+@pytest.mark.parametrize("alone", ["switch2"], indirect=True)
+def test_alone_over_a_desktop_launch_a_home_hold_opens_switch2_quick_settings_and_b_closes_them(alone, fake, monkeypatch):
+    from universe_ui import home as home_module
+
+    api, overlay = alone
+    monkeypatch.setattr(home_module, "HOLD_MS", 100)
+    monkeypatch.setitem(api.theme._current, "hold_ms", 150)
+    api.home.guide(True)
+    assert not api.home.open and fake.core.app_summons == 0, "the press waits to learn whether it is a hold"
+    until(lambda: api.home.open, "held, HOME opens Quick Settings over the game")
+    api.home.guide(False)
+    assert api.home.open and fake.core.app_summons == 0, "the release of a hold is no tap"
+    panel = overlay.findChild(QObject, "quickSettings")
+    overlay.requestActivate()
+    until(lambda: panel.property("activeFocus"))
+    rows = [r["id"] for r in read(panel, "rows")]
+    assert {"vol", "shot"} <= set(rows) and "pause" not in rows, "no Pause on HOME: it would freeze the gamescope that paints them"
+    QTest.keyClick(overlay, Qt.Key.Key_Escape)
+    until(lambda: not api.home.open, "B closes them")
+    api.home.guide(True)
+    until(lambda: api.home.open)
+    api.home.guide(False)
+    home_press(api)
+    until(lambda: not api.home.open, "a tap of HOME closes them too")
+    home_press(api)
+    until(lambda: fake.core.app_summons == 1, "and a tap with them shut raises the app that launched")

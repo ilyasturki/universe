@@ -22,7 +22,8 @@ THEMES = [
         "id": "switch2",
         "name": "Switch 2",
         "entry": "switch2/theme.qml",
-        "overlay": "",
+        "overlay": "switch2/ui/QuickSettings.qml",
+        "hold_ms": 1000,
         "osd": "ui/VolumePill.qml",
         "frame": False,
         "ground": "#ebebeb",
@@ -51,8 +52,8 @@ ALIASES = {"universe": "reprise"}
 MEMORY_KEY = "theme"
 BOOT_KEY = "bootIntro"
 HOME_MUSIC_KEY = "ps5HomeMusic"
-# What an installed theme cannot name: it draws in the main window alone, and the host's own pill shows the volume over a game.
-INSTALLED = {"overlay": "", "osd": "ui/VolumePill.qml", "frame": False, "ground": "#000000", "accent": "#ffffff", "unlocked": "ACHIEVEMENT UNLOCKED"}
+# What an installed theme does not set itself: the Universe look's parts. It draws no frame bridge, which only a look that answers `covered()` can.
+INSTALLED = {"frame": False}
 
 log = logging.getLogger("universe.themes")
 
@@ -65,10 +66,12 @@ def installed_look(theme):
     """A row of the core's `themes()` as a look; `unavailable` says why it cannot be picked."""
     unavailable = theme.get("incompatible") or ("" if theme.get("entry") else "its theme.qml is missing")
     return {
+        **{k: v for k, v in THEMES[0].items() if k not in ("id", "name", "entry", "detail")},
         **INSTALLED,
         "id": theme["id"],
         "name": theme.get("name") or theme["id"],
         "entry": _url(theme.get("entry")),
+        "overlay": _url(theme.get("overlay")) or THEMES[0]["overlay"],
         "detail": theme.get("description") or "",
         "screenshot": _url(theme.get("screenshot")),
         "installed": True,
@@ -253,6 +256,10 @@ class ThemeSelector(QObject):
     name = Property(str, lambda self: self._current["name"], notify=changed)
     entry = Property(str, lambda self: self._current["entry"], notify=changed)
     overlay = Property(str, lambda self: self._current["overlay"], notify=changed)
+    # An installed theme's QML never opens its overlay: the overlay window answers HOME for it.
+    # How long HOME is held over a game to open the overlay, for a look where that is the hold (Switch 2's Quick Settings; a press goes home); 0 where a hold goes home.
+    holdMs = Property(int, lambda self: int(self._current.get("hold_ms") or 0), notify=changed)
+    installed = Property(bool, lambda self: bool(self._current["installed"]), notify=changed)
     osd = Property(str, lambda self: self._current["osd"], notify=changed)
     # Whether the look bridges the swap with the game's last frame; without it HOME need not wait for one.
     frame = Property(bool, lambda self: bool(self._current["frame"]), notify=changed)

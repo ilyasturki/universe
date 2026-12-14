@@ -29,6 +29,7 @@ EXTENSION_INDEX = "https://raw.githubusercontent.com/ilyasturki/universe-extensi
 EXTENSION_API = 2
 BUILTIN_THEMES = ("reprise", "universe", "switch2", "ps5")
 THEME_ENTRY = "theme.qml"
+THEME_OVERLAY = "overlay.qml"
 # What an index theme installs here, where no archive exists to unpack.
 STUB_THEME = 'import QtQuick\nRectangle {\n    objectName: "stubTheme"\n    color: "#202024"\n}\n'
 GPU = {
@@ -2829,6 +2830,7 @@ class FakeCore:
                 "origin": "local" if local in folder.parents else (self._extensions.get(ident) or {}).get("origin") or "unlisted",
                 "dir": str(folder),
                 "entry": inside(THEME_ENTRY),
+                "overlay": inside(THEME_OVERLAY),
                 "screenshot": inside(m.get("screenshot") or ""),
                 "incompatible": "" if api == EXTENSION_API else f"written for extension api {api}: this Universe reads api {EXTENSION_API}",
             }

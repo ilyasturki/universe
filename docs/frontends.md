@@ -32,7 +32,7 @@ One context property, `api`:
 | `api.system` | what logind will do with the machine: `actions`, the ones of `suspend`, `reboot` and `power_off` it would carry out (the core's `power_actions()`, read once at startup), `run(action)` (`power(action)` off the UI thread; `reboot` and `power_off` stop a running session first, so its `session-end` runs before the machine goes down), `failed(action, message)` when logind refuses. `--fake` records the call and does nothing. `steam`: the launcher runs in Steam's Game Mode (the core's `under_steam()`): no power actions (the menu keeps Quit Universe alone, and says Steam's menu has the rest), no Sound section, no dock over a game, no MangoHud, frame limit or Pause on HOME rows. `session`: the launcher runs as the Universe session a display manager started (the core's `nest::session()`): its way out logs out, so every look's power menu says Log out for Quit Universe (action `logout`), and the PS5 Control Center's Power panel adds a Log Out of its own. `deck`: `lcd` or `oled` on a Steam Deck. `controls`: the core's `system_controls()`, read after `apply_system()` at startup, on `reload()` and as a session starts or ends (a game's own `[system]` goes on and off with it); `set(id, value)` (the machine's own), `setFor(game, id, value)` (the game's own, the machine's own for an empty `game`) and `setAll(game, id, value)` (the machine's own, the game letting its own go) show the value at once and write it off the UI thread, a refusal raising `controlFailed(id, message)` and reading the machine back; `control(id)` one of them. The Universe look lists them under Settings › Performance and in the dock's System group (a step writes once the cursor rests, 400 ms), Switch 2 under System Settings › Performance, the PS5 look under Settings › Performance and in the Control Center's System panel; `ui/Controls.js` turns one into rows any look uses. `network` / `bluetooth`: NetworkManager lists a Wi-Fi card / BlueZ an adapter, outside Game Mode: the looks' Network and Bluetooth pages show. `--fake` lists an OLED Deck's under `UNIVERSE_DECK`, and plays Game Mode under `GAMESCOPE_WAYLAND_DISPLAY` with `UNIVERSE_FAKE_STEAM=1`, the Universe session with `UNIVERSE_FAKE_SESSION=1` |
 | `api.screens` | data for the added screens (settings, sources, media, the folder picker, the controller, the journals being written, a game's sessions and their logs, a game's data and the storage view, the changelog, Wi-Fi and Bluetooth) |
 | `api.fullscreen` | whether the host runs fullscreen (the default; `--windowed` and `--size` turn it off) |
-| `api.theme` | the looks: `themes` (`id`, `name`, `entry`, `overlay`, `osd`, `frame`, `ground`, `accent`, `detail`, `unlocked`, `screenshot`, `installed`, `unavailable`; the built-in ones, then the installed themes, see "Themes"), `current`, `frame`, `ground` and `accent` (the current look's colours), `set(id)` (false for one that is `unavailable`), `rescan()`, `failed()`, `escape()`, `takeNotice()`, `landing` / `takeLanding()`, `fontPath` (the current look's own font file, stored under `<id>Font`: `switch2Font`, `ps5Font`; "" while what it names is no file, a folder or a font since gone), `boldFontPath` (the bold file of a look that takes a pair, the PS5's SST Light and Bold: `fontPath` is then the light one; stored under `<id>FontBold`, same rules), `soundsPath` (a folder of WAVs, stored under `<id>Sounds`) and `soundFiles` (`{name: url}` of the WAVs in it, the name lowercased: each replaces the look's bundled sound of that name, `sound/SoundPool.qml`'s `overrides`, a name's WAV standing for each of its `takes` (`tick-2.wav`…) the folder lacks; Switch 2 offers it in Settings › Appearance), `bootIntro` (the startup animation's switch, every look's: on until `ui-memory.json`'s `bootIntro` is false) |
+| `api.theme` | the looks: `themes` (`id`, `name`, `entry`, `overlay`, `osd`, `frame`, `ground`, `accent`, `detail`, `unlocked`, `hold_ms`, `screenshot`, `installed`, `unavailable`; the built-in ones, then the installed themes, see "Themes"), `current`, `frame`, `ground` and `accent` (the current look's colours), `set(id)` (false for one that is `unavailable`), `rescan()`, `failed()`, `escape()`, `takeNotice()`, `landing` / `takeLanding()`, `fontPath` (the current look's own font file, stored under `<id>Font`: `switch2Font`, `ps5Font`; "" while what it names is no file, a folder or a font since gone), `boldFontPath` (the bold file of a look that takes a pair, the PS5's SST Light and Bold: `fontPath` is then the light one; stored under `<id>FontBold`, same rules), `soundsPath` (a folder of WAVs, stored under `<id>Sounds`) and `soundFiles` (`{name: url}` of the WAVs in it, the name lowercased: each replaces the look's bundled sound of that name, `sound/SoundPool.qml`'s `overrides`, a name's WAV standing for each of its `takes` (`tick-2.wav`…) the folder lacks; Switch 2 offers it in Settings › Appearance), `bootIntro` (the startup animation's switch, every look's: on until `ui-memory.json`'s `bootIntro` is false) |
 | `api.home` | the HOME button over a running game (see "HOME and the dock"): `shown` (`game` / `launcher`), `underGame` (the game is on screen over the launcher, inside gamescope), `open`, `loading` (a session this client launched has no window up yet), `paused`, `pauseOnHome`, `pausable` (false in the overlay alone: the dock and the Control Center drop Pause on HOME), `overlayOnly` (`universe-ui --overlay`), `quitting` (`stop()` was asked and the session has not ended yet), `flipped`, `frame`, `nextFrame` (the frame the last Guide press took, as soon as it lands), `volumePercent`, `muted`, `outputs` (`loadOutputs()` fills it); `pressed()`, `stopping(title)`; `openDock()`, `closeDock()`, `dockClosed()`, `toGame()`, `toLauncher(landing?)` / `takeLanding()`, `covered()`, `stop()`, `setPauseOnHome(on)`, `screenshot()` (→ `screenshotGrabbed()` at the grab, then `screenshotTaken(path)`, and `screenshotLost()` when it fails after the grab), `volume(change, value)`, `setOutput(id)`, `runtime()` / `setRuntime(key, value)` (the running game's HUD, frame limit and filter, for this session alone), `launchChoices(key)`, `setLaunchValueAll(key, value)` (every game's default, the game following it), `screenRefresh()`, `escapeHeld()` (HOME held 5 s) |
 | `api.boot` | the startup animation (see "Startup animation"): `running`, `started()` (its first frame is on screen), `skipped()`, `landed(skipped)` (the ground opens: each look builds its home), `land()`, `finish()` |
 
@@ -205,8 +205,10 @@ QML file under `qml/` and switching one for another rebuilds the tree in place: 
 the new look opens on its own Settings › Appearance (`set(id)` leaves `landing = "themes"`, which the
 theme reads and `takeLanding()` clears). `overlay.qml` is the second window, the one gamescope
 paints over the game; its `Loader` takes `api.theme.overlay` — the Universe look's `ui/Dock.qml`, the PS5
-look's `ps5/ui/ControlCenter.qml`, nothing for the Switch 2 look, whose HOME goes straight to its HOME
-menu. A second `Loader` takes `api.theme.osd`, the level a pad's volume macro shows over the game for
+look's `ps5/ui/ControlCenter.qml`, the Switch 2 look's `switch2/ui/QuickSettings.qml`. The Switch 2 look's
+HOME press goes straight to its HOME menu and its hold opens the overlay: a row's `hold_ms` (1000 for
+Switch 2, `api.theme.holdMs`) makes the host hold a press from a game back until its release, emit
+`pressed()` then if the hold did not come, and `openDock()` at the hold instead of `toLauncher()`. A second `Loader` takes `api.theme.osd`, the level a pad's volume macro shows over the game for
 a moment while the dock is closed (`api.home.osd`): the Universe look's `ui/VolumeOsd.qml`, a card in its own
 colours, Archivo and timings; the PS5 and Switch 2 looks share `ui/VolumePill.qml`. Each scales by the
 window's `unit` (its height over 1080) the overlay hands it, not `Theme.dp`, which only the Universe look's root
@@ -228,10 +230,14 @@ removal, and whenever a look opens its Settings › Appearance. An installed the
 `installed`, `screenshot` (the manifest's picture as a file URL: the Universe look's Theme menu draws it by the
 name, the Switch 2 and PS5 rows in place of the swatch) and `unavailable` (why it cannot be picked:
 an `api` this Universe does not read, or no `theme.qml`); `set(id)` refuses such a one and the looks
-list it dimmed. It draws in the main window alone: its `overlay` is empty, so over a game a HOME
-hold brings the launcher back (the host's own `toLauncher()`) and a press does what the theme makes
-of `api.home`'s `pressed()`, as Switch 2's `theme.qml` does, its `osd` is the host's `ui/VolumePill.qml`, its `ground`
-black. A theme that fails to load (the `Loader`'s `status` turns `Error`; QML logs why) makes
+list it dimmed. It draws its main window and nothing else of its own, and every part of a look it leaves out is
+the Universe look's (`themes.py`'s `installed_look` starts from that row): its `overlay`, the `osd`, `ground`,
+`accent` and `unlocked` heading. A `overlay.qml` in its folder (the core's `themes()` row says where, `overlay`,
+empty without one) replaces the dock. Over a game the overlay window answers HOME for it (`api.theme.installed`):
+a press opens the overlay and the next closes it, and a hold brings the launcher back (the host's own `toLauncher()`).
+Its `frame` is false: only a look that answers `covered()` can bridge the swap with the game's frame.
+The overlay's QML imports Qt and its own files only, like the theme: `api.home`'s `open`, `closeDock()`,
+`dockClosed()` once faded out, `toLauncher()` and `stop()` are what it needs. A theme that fails to load (the `Loader`'s `status` turns `Error`; QML logs why) makes
 `main.qml` call `failed()`, which puts the default look back, writes it to `ui-memory.json` and leaves
 a notice that `main.qml` hands to `Notices.fail` once the default look has loaded (`takeNotice()`).
 So do the current theme gone or unusable on a `rescan()`, and a remembered theme found unusable at
@@ -256,7 +262,7 @@ see `extensions.md`) holds these, and an older theme keeps working while they on
 | `api.collections` | one per platform: `id`, `name`, `games` (`count`, `get(row)`) |
 | `api.memory` | `get`, `set`, `has`, `unset`; a theme keeps its keys under its own id (`<id>.…`) |
 | `api.theme` | `themes`, `current`, `set(id)`, `landing` / `takeLanding()` (`themes` when a switch has just landed on it: it opens the looks it offers) |
-| `api.home` | `shown`, `underGame`, `toGame()`, `stop()` |
+| `api.home` | `shown`, `underGame`, `toGame()`, `stop()`; in an `overlay.qml`: `open`, `closeDock()`, `dockClosed()`, `toLauncher()` |
 | `api.power`, `api.network` | as above, read only |
 | `api.system` | `actions`, `run(action)`, `steam`, `session` |
 | `api.boot` | `running`, `landed(skipped)` |
@@ -414,7 +420,8 @@ never from the SDL mapper — the game holds the focus, so no key would reach th
 `api.home` turns it into `pressed()`. The button is the launcher's alone: no macro binds on the
 `guide` slot (the core refuses one, `macros_for` ignores an old config's, the Controller section
 offers only Learn on its row), and a hold of `controller.hold_ms` from the game goes home
-(`toLauncher`) whatever the press opened. What a press does is the theme's: the Switch 2 look
+(`toLauncher`) whatever the press opened, except in a look with a `hold_ms` of its own (Switch 2's), whose hold
+opens its overlay and whose `pressed()` comes at the release of a tap. What a press does is the theme's: the Switch 2 look
 flips to its HOME menu over the game (`toLauncher`) and back (`toGame`); the Universe look opens its
 **dock** over the live game (`openDock`), a second press or B closes it, and from home a press
 resumes; the PS5 look opens its **Control Center** the same way (the dock contract: `open`,

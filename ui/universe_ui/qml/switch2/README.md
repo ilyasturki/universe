@@ -21,6 +21,11 @@ modelled on the console's own sound for that action: `tick` for lists, `tick-til
 `open`, `type`, `home` (reaching HOME, by the button or B), `launch`, and `icon-<icon>` for each
 bottom-bar icon on A. Settings › Appearance › Sound folder swaps any of them for a WAV of the same name.
 
+Over a running game a HOME tap goes to the HOME menu (`theme.qml`'s `pressed()`), and a hold of about a
+second (`holdMs` in `themes.py`) opens `ui/QuickSettings.qml`, the overlay window's item: the host holds a
+press back until its release for a look with `holdMs`, so a tap is `pressed()` and a hold opens the overlay.
+It reads `api.home` like the Universe dock and draws from this look's Theme.
+
 The focus ring's shader ships as `assets/shaders/ring.frag.qsb`, rebuilt from `ring.frag` with
 `qsb --glsl "100 es,120,150" --hlsl 50 --msl 12 -o ring.frag.qsb ring.frag`.
 

@@ -1056,7 +1056,12 @@ FocusScope {
 
     Connections {
         target: api.home
+        // A tap: the host holds HOME back until its release, since a hold opens Quick Settings.
         function onPressed() {
+            if (api.home.open) {
+                api.home.closeDock();
+                return;
+            }
             if (!root.sessionRunning || root.launching)
                 return;
             if (api.home.shown === "game") {
