@@ -34,7 +34,7 @@ Item {
 
     Row {
         anchors.right: parent.right
-        anchors.rightMargin: Theme.dp(Theme.columnRight - 24)
+        anchors.rightMargin: Theme.dp(Theme.columnRight)
         anchors.verticalCenter: parent.verticalCenter
         spacing: Theme.dp(36)
 
