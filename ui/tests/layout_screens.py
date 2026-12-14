@@ -35,7 +35,11 @@ class Variant:
 
 # A look that declares a colour mode (light, dark) or a text size adds a Variant here, keyed by look: every screen is then held to it in
 # each. Left empty, a look runs once in the state it starts in.
-COLOURS = {}
+def _colour_mode(mode):
+    return lambda look: setattr(look.api.theme, "colorMode", mode)
+
+
+COLOURS = {"switch2": [Variant("light", _colour_mode("light")), Variant("dark", _colour_mode("dark"))]}
 TEXT_SIZES = {}
 
 
