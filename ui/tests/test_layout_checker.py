@@ -192,3 +192,22 @@ Item {
 }
 """)
     assert [f for f in layout.check(view) if f.kind == "past-the-rule"] == []
+
+
+def test_a_rule_inside_an_overlay_is_not_the_margin_of_the_page_under_it(scene):
+    view = scene("""
+import QtQuick
+
+Item {
+    width: 400
+    height: 300
+
+    Text { objectName: "clock"; x: 260; y: 150; font.pixelSize: 14; text: "Thursday 20:25" }
+    Item {
+        objectName: "textSheet"
+        anchors.fill: parent
+        Rectangle { x: 10; y: 4; width: 300; height: 1; color: "#808080" }
+    }
+}
+""")
+    assert [f for f in layout.check(view) if f.kind == "past-the-rule"] == []

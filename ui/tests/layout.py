@@ -288,11 +288,12 @@ def _text_boxes(tree):
 
 
 def _past_the_rule(tree):
-    """A text that runs past the end of the rule under the page's header, the margin the rest of the page keeps."""
+    """A text that runs past the end of the rule under the page's header, the margin the rest of the page keeps; an overlay's own rules are not the page's."""
     rules = [
         n.rect
         for n in tree.nodes
         if n.kind == "rect"
+        and n.overlay is None
         and not n.scrolled
         and n.rect.height() <= RULE_HEIGHT
         and n.rect.width() >= RULE_SPAN * tree.screen.width()
