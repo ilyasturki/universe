@@ -3100,6 +3100,24 @@ mod steam_library {
     }
 
     #[test]
+    fn art_the_player_chose_stays_and_art_that_is_gone_comes_back() {
+        let deck = Deck::new();
+        let bin = deck.dir.path().join("bin/universe");
+        deck.user("1001", Some(STEAM));
+        assert!(deck.run(&["steam", "add"], &bin, &[]).status.success());
+        let grid = deck.config("1001").join("grid");
+        let names = deck.art("1001");
+        let hero = names.iter().find(|n| n.ends_with("_hero.png")).unwrap();
+        let logo = names.iter().find(|n| n.ends_with("_logo.png")).unwrap();
+        std::fs::write(grid.join(hero), "the player's own").unwrap();
+        std::fs::remove_file(grid.join(logo)).unwrap();
+
+        assert!(deck.run(&["steam", "add"], &bin, &[]).status.success());
+        assert_eq!(std::fs::read(grid.join(hero)).unwrap(), b"the player's own");
+        assert_eq!(deck.art("1001"), names);
+    }
+
+    #[test]
     fn remove_takes_out_only_universe_and_its_art() {
         let deck = Deck::new();
         let bin = deck.dir.path().join("bin/universe");

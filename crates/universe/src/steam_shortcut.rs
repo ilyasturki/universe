@@ -466,7 +466,7 @@ fn put_art(grid: &Path, id: u32) -> std::io::Result<bool> {
     let mut wrote = false;
     for (suffix, bytes) in ART {
         let path = grid.join(format!("{id}{suffix}"));
-        if std::fs::read(&path).ok().as_deref() != Some(bytes) {
+        if !path.exists() {
             std::fs::write(path, bytes)?;
             wrote = true;
         }
