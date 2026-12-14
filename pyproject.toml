@@ -53,6 +53,7 @@ include = [
   "modules/journal/bin",
   "modules/pads/bin",
   "modules/controls/bin",
+  "modules/retroachievements/bin",
   "sources/gog/bin",
   "sources/epic/bin",
   "sources/itch/bin",

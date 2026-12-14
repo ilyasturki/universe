@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ra
+
+
+def main():
+    settings = ra.load_settings()
+    user, key = ra.credentials(settings)
+    if not user or not key:
+        return 0
+    client = ra.Client(ra.setting(settings, "base_url", "https://retroachievements.org"), user, key, ra.data_dir(), 0)
+    line = {
+        "check": "retroachievements-account",
+        "label": "RetroAchievements account",
+        "fix": "check the user name and the web API key on retroachievements.org/settings",
+    }
+    try:
+        profile = client.profile()
+        line.update(
+            ok=bool(profile.get("User")), detail=f"{profile.get('User')}, {profile.get('TotalPoints', 0)} points" if profile.get("User") else "no such user"
+        )
+    except ra.ApiError as e:
+        line.update(ok=False, detail=str(e))
+    except ra.Offline as e:
+        line.update(ok=True, detail=f"not checked: {e}")
+    print(json.dumps(line))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

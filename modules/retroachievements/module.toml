@@ -1,0 +1,88 @@
+api = 2
+id = "retroachievements"
+name = "RetroAchievements"
+version = "0.0.19"
+description = "Lists the RetroAchievements of your emulator games, with the ones your account unlocked, in hardcore or not."
+
+[applies]
+runner_kinds = ["emulator"]
+platforms = [
+  "Nintendo 64",
+  "Nintendo SNES",
+  "Nintendo Game Boy",
+  "Nintendo Game Boy Advance",
+  "Nintendo DS",
+  "Nintendo GameCube",
+  "Nintendo Wii",
+  "Sony PlayStation",
+  "Sony PlayStation 2",
+  "Sony PlayStation Portable",
+  "Sega Dreamcast",
+]
+
+[hooks]
+achievements = "bin/list"
+check        = "bin/check"
+timeout_s    = 60
+
+[[settings]]
+key = "enabled"
+type = "bool"
+default = true
+label = "RetroAchievements"
+description = "List this game's achievements from retroachievements.org."
+scope = "game"
+
+[[settings]]
+key = "username"
+type = "string"
+default = ""
+label = "User name"
+description = "Your account on retroachievements.org."
+keywords = ["account", "login", "retro"]
+scope = "global"
+required = true
+
+[[settings]]
+key = "api_key"
+type = "secret"
+default = ""
+label = "Web API key"
+description = "From your settings page on retroachievements.org, under Keys."
+keywords = ["account", "token", "retro"]
+scope = "global"
+required = true
+
+[[settings]]
+key = "api_key_file"
+type = "path"
+default = ""
+label = "Web API key file"
+description = "A file holding the key, read when the key above is empty."
+scope = "global"
+advanced = true
+
+[[settings]]
+key = "base_url"
+type = "string"
+default = "https://retroachievements.org"
+label = "Site address"
+scope = "global"
+advanced = true
+
+[[settings]]
+key = "media_url"
+type = "string"
+default = "https://media.retroachievements.org"
+label = "Badge address"
+scope = "global"
+advanced = true
+
+[[settings]]
+key = "request_interval_s"
+type = "string"
+default = "1"
+label = "Seconds between requests"
+description = "The least wait between two requests to the site."
+scope = "global"
+advanced = true

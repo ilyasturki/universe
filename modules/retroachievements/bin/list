@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""The `achievements` hook: the game's RetroAchievements list with the account's unlocks, one JSON object a line."""
+
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ra
+import rahash
+
+DEFAULT_URL = "https://retroachievements.org"
+DEFAULT_MEDIA = "https://media.retroachievements.org"
+
+
+def fail(message):
+    print(message, file=sys.stderr)
+    return 1
+
+
+def game_id_of(client, game, path, directory):
+    """The RetroAchievements game id of the ROM: from its hash, kept per file until the file changes."""
+    stat = os.stat(path)
+    ident = f"{os.path.realpath(path)}|{stat.st_size}|{stat.st_mtime_ns}"
+    roms_path = os.path.join(directory, "roms.json")
+    roms = ra.read_json(roms_path)
+    roms = roms if isinstance(roms, dict) else {}
+    if ident in roms:
+        return roms[ident]["game"]
+    last = None
+    for console in rahash.consoles_for(game.get("platform", ""), path):
+        digest = rahash.hash_rom(console, path)
+        last = digest
+        found = client.game_ids(console).get(digest)
+        if found:
+            roms[ident] = {"console": console, "hash": digest, "game": found}
+            ra.write_json(roms_path, roms)
+            return found
+    raise ra.ApiError(f"RetroAchievements has no game for this file (hash {last})")
+
+
+def lines(game, media):
+    players = game.get("NumDistinctPlayers") or game.get("NumDistinctPlayersCasual") or 0
+    items = sorted(game["Achievements"].values(), key=lambda a: (a.get("DisplayOrder") or 0, a.get("ID") or 0))
+    for a in items:
+        badge = a.get("BadgeName") or ""
+        hardcore = ra.utc_iso(a.get("DateEarnedHardcore"))
+        yield {
+            "key": str(a.get("ID")),
+            "name": a.get("Title") or "",
+            "description": a.get("Description") or "",
+            "unlocked_at": ra.utc_iso(a.get("DateEarned")) or hardcore,
+            "hidden": False,
+            "icon": f"{media}/Badge/{badge}.png" if badge else "",
+            "icon_locked": f"{media}/Badge/{badge}_lock.png" if badge else "",
+            "rarity": round(a.get("NumAwarded", 0) / players * 100, 1) if players else None,
+            "hardcore": bool(hardcore),
+        }
+
+
+def main():
+    settings = ra.load_settings()
+    user, key = ra.credentials(settings)
+    if not user or not key:
+        return fail("add your RetroAchievements user name and web API key in this module's settings")
+    game = json.loads(os.environ.get("UNIVERSE_GAME_JSON") or "{}")
+    path = os.environ.get("GAME_EXE") or ""
+    if not os.path.isfile(path):
+        return fail(f"{path or 'the game'} is not a file Universe can hash")
+    try:
+        interval = float(ra.setting(settings, "request_interval_s", "1"))
+    except ValueError:
+        interval = 1.0
+    directory = ra.data_dir()
+    client = ra.Client(ra.setting(settings, "base_url", DEFAULT_URL), user, key, directory, interval)
+    try:
+        progress = client.progress(game_id_of(client, game, path, directory), 60)
+    except (ra.ApiError, ra.Offline, rahash.Unhashable) as e:
+        return fail(str(e))
+    media = ra.setting(settings, "media_url", DEFAULT_MEDIA).rstrip("/")
+    for item in lines(progress, media):
+        print(json.dumps(item, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
