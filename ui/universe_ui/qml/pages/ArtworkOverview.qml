@@ -180,6 +180,7 @@ FocusScope {
                     font.family: Theme.sans
                     font.weight: Font.DemiBold
                     font.pixelSize: Theme.sp(17)
+                    lineHeight: 1.2
                     wrapMode: Text.WordWrap
                     lineHeight: 1.15
                     maximumLineCount: 2
@@ -251,6 +252,7 @@ FocusScope {
                     font.family: Theme.sans
                     font.weight: onRow && view.activeFocus && !view.onButton ? Font.DemiBold : Font.Medium
                     font.pixelSize: Theme.sp(22)
+                    lineHeight: 1.2
                     wrapMode: Text.WordWrap
                     lineHeight: 1.15
                     maximumLineCount: 2

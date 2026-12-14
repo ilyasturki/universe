@@ -550,6 +550,7 @@ FocusScope {
         visible: cards.hasCaptions
         verticalAlignment: Text.AlignTop
         topPadding: Theme.dp(18)
+        lineHeight: 1.2
         wrapMode: Text.WordWrap
         lineHeight: 1.15
         maximumLineCount: 2
