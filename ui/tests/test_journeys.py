@@ -147,6 +147,9 @@ def journey(app, xdg, rendered_looks, tmp_path, monkeypatch, user_systemd):
     monkeypatch.setenv("UNIVERSE_EXTENSIONS_INDEX", str(index))
     home = root / "home"
     monkeypatch.setenv("HOME", str(home))
+    no_mounts = root / "mounts"
+    no_mounts.write_text("")
+    monkeypatch.setenv("UNIVERSE_MOUNTS", str(no_mounts))
     monkeypatch.setenv("XDG_CONFIG_HOME", str(home / ".config"))
     monkeypatch.setenv("XDG_DATA_HOME", str(home / ".local" / "share"))
     (root / "run").mkdir(mode=0o700)
@@ -562,27 +565,28 @@ def test_the_first_run_adds_what_lutris_installed_and_lands_on_home(journey):
     look = journey.start(onboarded=False)
     form = journey.api.screens.onboarding
     page = look.find("onboardingPage")
-    until(lambda: not form.loading and form.stepId == "found", "the setup opens on what this machine holds")
+    until(lambda: not form.loading and form.stepId == "look", "the setup opens on the look")
+    look.press(Qt.Key.Key_I)
+    until(lambda: form.stepId == "games", "X moves on to what this machine holds")
     rows = until(lambda: page.findChild(QObject, "setupRows"))
     until(lambda: rows.property("activeFocus"))
-    down_to(look, lambda: read(rows, "currentRow") or {}, key="lutris")
-    look.press(Qt.Key.Key_Return)
-    until(lambda: journey.api.allGames.byId("dishonored") is not None, "A on Lutris imports its games")
+    down_to(look, lambda: read(rows, "currentRow") or {}, pick="lutris")
+    assert read(rows, "currentRow")["value"] is True, "what is found is ticked"
+    while form.step < len(form.steps) - 1:
+        look.press(Qt.Key.Key_I)
+        until(lambda step=form.step: form.step > step, "X moves on")
+    look.press(Qt.Key.Key_I)
+    until(lambda: journey.api.allGames.byId("dishonored") is not None, "the last step adds what is ticked")
     game = journey.game("dishonored")
     assert (game["source"]["kind"], game["source"]["id"], game["source"]["dir"]) == ("gog", DISHONORED, str(scan / "Dishonored")), (
         "a GOG game by the manifest two folders above its exe"
     )
-    for step in range(form.step + 1, len(form.steps)):
-        look.press(Qt.Key.Key_I)
-        until(lambda step=step: form.step == step, "X moves on")
-    assert form.stepId == "done"
-    look.press(Qt.Key.Key_I)
-    until(journey.client.core.onboarded, "Finish marks the machine set up")
+    until(journey.client.core.onboarded, "the setup closing marks the machine set up")
     until(lambda: look.root.property("returnLaunches") == "dishonored", "Home, on the game")
 
 
 @pytest.mark.parametrize("name", LOOKS)
-def test_the_first_run_offers_every_store_it_can_turn_on_and_says_why_a_launcher_cant_be_added(journey, monkeypatch, name):
+def test_the_first_run_ticks_the_launchers_found_and_says_why_one_cant_be_added(journey, monkeypatch, name):
     lutris(journey, gog_games(journey))
     journey.write("home/.local/share/Steam/steamapps/appmanifest_620.acf", '"AppState"\n{\n\t"appid"\t\t"620"\n\t"name"\t\t"Portal 2"\n}\n')
     (journey.config / "config.toml").unlink()
@@ -592,26 +596,25 @@ def test_the_first_run_offers_every_store_it_can_turn_on_and_says_why_a_launcher
     (bin_dir / "gogdl").unlink()
     monkeypatch.setenv("PATH", os.pathsep.join(map(str, (TESTS / "shims", bin_dir, python))))
 
-    def stores():
+    def stores(**want):
         look = journey.start(onboarded=False, look=name)
         form = journey.api.screens.onboarding
-        until(lambda: not form.loading and form.stepId == "found", "the setup opens on what this machine holds")
+        until(lambda: not form.loading and form.stepId == "look", "the setup opens on the look")
+        look.press(Qt.Key.Key_I)
+        until(lambda: form.stepId == "games", "X moves on to what this machine holds")
         page = look.page("onboardingPage")
         until(lambda: (rows := page.findChild(QObject, "setupRows")) is not None and rows.property("activeFocus"))
-        found = down_to(look, lambda: read(page.findChild(QObject, "setupRows"), "currentRow") or {}, key="steam")
-        look.press(Qt.Key.Key_I)
-        until(lambda: form.stepId == "stores", "X moves on to the stores")
-        offered = {r["module"] for r in form.rows}
+        found = down_to(look, lambda: read(page.findChild(QObject, "setupRows"), "currentRow") or {}, **want)
+        steps = [s["id"] for s in form.steps]
         journey.quit_ui()
-        return found, offered
+        return found, steps
 
-    found, offered = stores()
+    found, steps = stores(key="steam")
     assert found.get("reason") == "missing", "Steam's games are shown, with why they can't come in"
-    assert offered == {"gog", "epic", "itch"}, "the stores whose tools Universe fetches itself, and no Steam without its client"
+    assert steps == ["look", "games"], "no store is signed in or found: they wait for Add a store on Home"
     (bin_dir / "steam").symlink_to(ROOT / "sources" / "steam" / "tests" / "shims" / "steam")
-    found, offered = stores()
-    assert found.get("action") == "Add" and not found.get("reason")
-    assert offered == {"gog", "epic", "itch", "steam"}
+    found, steps = stores(pick="steam")
+    assert found.get("value") is True and not found.get("reason"), "with its client Steam is ticked, and nothing says it cannot"
 
 
 def kid(item, qml_type):

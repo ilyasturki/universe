@@ -52,6 +52,8 @@ def first_run(app, xdg, tmp_path, monkeypatch):
     catalogue.write_text('{"schema": 1, "components": {}}')
     monkeypatch.setenv("UNIVERSE_CATALOGUE", catalogue.as_uri())
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    (tmp_path / "mounts").write_text("")
+    monkeypatch.setenv("UNIVERSE_MOUNTS", str(tmp_path / "mounts"))
     monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path / "run"))
     monkeypatch.setenv("DBUS_SESSION_BUS_ADDRESS", "unix:path=/dev/null/bus")
     client = CoreClient(universe_core.Core())
@@ -74,14 +76,16 @@ def rows(form):
 
 def test_offline_with_a_wifi_card_the_setup_joins_a_network_first(networkmanager, wifi, first_run):
     form = first_run()
-    assert [s["id"] for s in form.steps][:2] == ["network", "found"]
+    assert [s["id"] for s in form.steps][:2] == ["look", "network"]
+    form.next()
+    assert form.stepId == "network"
     until(lambda: {"Home", "Atelier"} <= set(rows(form)), "the card's networks, read through the watch")
     assert (rows(form)["Home"]["secured"], rows(form)["Atelier"]["secured"]) == (True, False)
     assert first_run.api.screens.network.join("Atelier", "")
     until(lambda: rows(form)["Atelier"]["active"], "the step shows the network joined")
     assert first_run.api.screens.network.link == "wifi"
     form.next()
-    assert form.stepId == "found"
+    assert form.stepId == "empty", "nothing is found on a clean profile: the three choices"
 
 
 @pytest.mark.parametrize("link", ["wifi", "wired"])
@@ -91,4 +95,4 @@ def test_online_the_setup_starts_at_the_machine(networkmanager, wifi, first_run,
     else:
         saved = networkmanager.AddWiFiConnection(wifi, "home", "Home", "wpa-psk")
         networkmanager.AddActiveConnection([wifi], saved, "/org/freedesktop/NetworkManager/AccessPoint/home", "home", 2)
-    assert first_run().steps[0]["id"] == "found"
+    assert [s["id"] for s in first_run().steps] == ["look", "empty"], "no network step when a link is up"
