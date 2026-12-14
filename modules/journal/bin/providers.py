@@ -7,6 +7,7 @@ import re
 import select
 import subprocess
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -24,7 +25,16 @@ LIMIT_FALLBACK_HOURS = 6
 # Signed out and a spent refresh token both fail the turn or the account read this way; only `codex login` ends it.
 SIGNED_OUT_RE = re.compile(r"\b401\b|unauthori[sz]ed|authentication required", re.IGNORECASE)
 SIGNED_OUT = "codex is signed out: run codex login"
-PROVIDERS = ("codex", "openai", "stub")
+# What the other CLIs print when the account refuses; their own words, in no one language.
+CLI_SIGNED_OUT_RE = re.compile(
+    SIGNED_OUT_RE.pattern
+    + r"|not (?:logged|signed) in|signed out|please (?:run )?/?login|run `?\w+ (?:auth )?login|login required|not authenticated|authentication (?:failed|error)|invalid (?:api key|token|credentials)",
+    re.IGNORECASE,
+)
+CLI_LIMIT_RE = re.compile(r"usage limit|rate.?limit|quota|too many requests|\b429\b|limit reached|resource_exhausted|out of (?:credits|usage)", re.IGNORECASE)
+# claude prints the reset as Unix seconds after a bar: "Claude AI usage limit reached|1760000000".
+BAR_RESET_RE = re.compile(r"limit reached\|(\d{9,11})", re.IGNORECASE)
+PROVIDERS = ("codex", "claude", "antigravity", "grok", "copilot", "vibe", "openai", "stub")
 # The model setting's value for Codex's own default, which follows its new models; an empty one means the same.
 LATEST = "latest"
 # While Codex cannot list a model's own, and for the OpenAI-compatible API, which has no way to say.
@@ -34,7 +44,7 @@ EFFORTS = ["low", "medium", "high"]
 class QuotaExceeded(Exception):
     """The account's window is spent: nothing to try until `until`."""
 
-    def __init__(self, until, provider="codex"):
+    def __init__(self, until, provider):
         super().__init__(f"{provider} usage limit until {until}")
         self.until = until
         self.provider = provider
@@ -261,7 +271,7 @@ def run_codex(opts, system, brief, images, work_dir, heartbeat=None):
             failures = failure_messages(res.stdout)
             output = "\n".join(failures) if failures else f"{res.stdout or ''}\n{res.stderr or ''}"
             if LIMIT_RE.search(output):
-                raise QuotaExceeded(read_limit_reset() or parse_limit_reset(output) or datetime.now() + timedelta(hours=LIMIT_FALLBACK_HOURS))
+                raise QuotaExceeded(read_limit_reset() or parse_limit_reset(output) or datetime.now() + timedelta(hours=LIMIT_FALLBACK_HOURS), "codex")
             if SIGNED_OUT_RE.search(output):
                 log(f"codex refused the account: {output.strip()[-400:]}")
                 raise SignedOut(SIGNED_OUT)
@@ -275,6 +285,217 @@ def run_codex(opts, system, brief, images, work_dir, heartbeat=None):
             continue
         return out
     raise Transient(last)
+
+
+# --- Subscription CLIs ----------------------------------------------------------------------
+# Each is the user's own binary, run headless as installed: its sign-in is never read or copied.
+
+
+class CliError(Exception):
+    """The CLI reported a failure in its own output; the text is classified like a failed exit."""
+
+
+@dataclass(frozen=True)
+class Cli:
+    provider: str
+    binary: str
+    login: str
+    # (argv, stdin text) for one headless run; `paths` are image files, passed only when `images` is set.
+    build: object
+    # The entry object read from stdout, or CliError(text).
+    parse: object
+    images: bool = False
+    # Argv of a command whose exit code says whether the account is signed in; None when the CLI has none.
+    signin: tuple = ()
+
+    def signed_out_message(self):
+        return f"{self.binary} is signed out: run {self.login}"
+
+
+NO_IMAGES = "You cannot be shown the images, only told about them: write from the text, and leave images.gallery empty."
+
+
+def one_prompt(system, brief):
+    return f"{system}\n\n---\n\n{brief}\n\n{schema_reminder()}"
+
+
+def image_list(paths):
+    return "Image files, in order (open each one):\n" + "\n".join(f"{i}: {p}" for i, p in enumerate(paths, 1))
+
+
+def claude_build(opts, system, brief, paths, work_dir):
+    args = [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--json-schema",
+        json.dumps(OUTPUT_SCHEMA),
+        "--system-prompt",
+        system,
+        "--no-session-persistence",
+        "--strict-mcp-config",
+        "--effort",
+        opts.effort,
+    ]
+    tools = ["Read"] + (["WebSearch"] if opts.web_search else [])
+    args += ["--tools", ",".join(tools), "--allowedTools", ",".join(tools)]
+    if pinned(opts.model):
+        args += ["--model", opts.model]
+    for folder in sorted({os.path.dirname(p) for p in paths}):
+        args += ["--add-dir", folder]
+    prompt = f"{brief}\n\n{image_list(paths)}" if paths else brief
+    return args, prompt
+
+
+def json_reply(stdout):
+    try:
+        reply = json.loads(stdout)
+    except ValueError as e:
+        raise CliError(f"not JSON: {(stdout or '').strip()[-200:]}") from e
+    if not isinstance(reply, dict):
+        raise CliError("not a JSON object")
+    return reply
+
+
+def claude_parse(stdout):
+    reply = json_reply(stdout)
+    if reply.get("is_error"):
+        raise CliError(str(reply.get("result") or reply.get("subtype") or "claude failed"))
+    out = reply.get("structured_output")
+    return out if isinstance(out, dict) and out.get("body") else parse_entry(str(reply.get("result") or ""))
+
+
+def antigravity_build(opts, system, brief, paths, work_dir):
+    args = ["agy", "-p", one_prompt(system, brief), "--output-format", "json", "--json-schema", json.dumps(OUTPUT_SCHEMA)]
+    if pinned(opts.model):
+        args += ["--model", opts.model]
+    return args, None
+
+
+def antigravity_parse(stdout):
+    reply = json_reply(stdout)
+    if reply.get("status") != "SUCCESS":
+        raise CliError(str(reply.get("error") or reply.get("status") or "agy failed"))
+    out = reply.get("structured_output")
+    return out if isinstance(out, dict) and out.get("body") else parse_entry(str(reply.get("response") or ""))
+
+
+def grok_build(opts, system, brief, paths, work_dir):
+    args = ["grok", "--no-auto-update", "--cwd", work_dir, "-p", one_prompt(system, brief), "--output-format", "plain"]
+    if pinned(opts.model):
+        args += ["-m", opts.model]
+    if not opts.web_search:
+        args.append("--disable-web-search")
+    return args, None
+
+
+def copilot_build(opts, system, brief, paths, work_dir):
+    args = ["copilot", "-p", one_prompt(system, brief), "-s", "--no-ask-user", "--no-auto-update"]
+    if pinned(opts.model):
+        args += ["--model", opts.model]
+    for path in paths:
+        args += ["--attachment", path]
+    return args, None
+
+
+def vibe_build(opts, system, brief, paths, work_dir):
+    args = ["vibe", "-p", one_prompt(system, brief), "--output", "text"]
+    if pinned(opts.model):
+        args += ["--model", opts.model]
+    return args, None
+
+
+def text_parse(stdout):
+    try:
+        return parse_entry(stdout or "")
+    except Transient as e:
+        raise CliError(str(e)) from e
+
+
+CLIS = {
+    c.provider: c
+    for c in (
+        Cli("claude", "claude", "claude auth login", claude_build, claude_parse, images=True, signin=("claude", "auth", "status")),
+        Cli("antigravity", "agy", "agy login", antigravity_build, antigravity_parse, signin=("agy", "login", "--status")),
+        Cli("grok", "grok", "grok login", grok_build, text_parse),
+        Cli("copilot", "copilot", "copilot login", copilot_build, text_parse, images=True),
+        Cli("vibe", "vibe", "vibe --setup", vibe_build, text_parse),
+    )
+}
+
+
+def cli_limit_reset(output):
+    m = BAR_RESET_RE.search(output)
+    if m:
+        return datetime.fromtimestamp(int(m.group(1)))
+    return parse_limit_reset(output) or datetime.now() + timedelta(hours=LIMIT_FALLBACK_HOURS)
+
+
+def run_cli(cli, opts, system, brief, images, work_dir, heartbeat=None):
+    paths = [im.file for im in images] if cli.images else []
+    if not cli.images:
+        brief = f"{brief}\n\n{NO_IMAGES}"
+    args, stdin = cli.build(opts, system, brief, paths, work_dir)
+    attempts = max(1, opts.attempts)
+    last = f"{cli.binary} gave no usable entry"
+    for attempt in range(1, attempts + 1):
+        if heartbeat:
+            heartbeat()
+        try:
+            res = subprocess.run(
+                args,
+                cwd=work_dir,
+                capture_output=True,
+                text=True,
+                timeout=opts.timeout_s,
+                input=stdin,
+                stdin=None if stdin is not None else subprocess.DEVNULL,
+                check=False,
+            )
+        except subprocess.TimeoutExpired:
+            last = f"{cli.binary} timed out after {opts.timeout_s}s"
+            log(f"{cli.binary} attempt {attempt}/{attempts} timed out after {opts.timeout_s}s")
+            continue
+        except OSError as e:
+            raise Permanent(f"{cli.binary} could not start: {e}") from e
+        failure = ""
+        if res.returncode == 0:
+            try:
+                return cli.parse(res.stdout)
+            except CliError as e:
+                failure = str(e)
+        else:
+            try:
+                cli.parse(res.stdout)
+            except CliError as e:
+                failure = str(e)
+            failure = f"{failure}\n{res.stderr or ''}".strip() or (res.stdout or "").strip()
+        if CLI_LIMIT_RE.search(failure):
+            raise QuotaExceeded(cli_limit_reset(failure), cli.provider)
+        if CLI_SIGNED_OUT_RE.search(failure):
+            log(f"{cli.binary} refused the account: {failure[-400:]}")
+            raise SignedOut(cli.signed_out_message())
+        last = f"{cli.binary} exited {res.returncode}: {failure[-200:]}"
+        log(f"{cli.binary} attempt {attempt}/{attempts}: {failure[-400:]}")
+    raise Transient(last)
+
+
+def cli_signed_in(cli, timeout_s=APP_SERVER_TIMEOUT_S):
+    """(signed in, detail), None when the CLI has no check or cannot say."""
+    if not cli.signin:
+        return None, "no sign-in check"
+    try:
+        res = subprocess.run(list(cli.signin), capture_output=True, text=True, timeout=timeout_s, stdin=subprocess.DEVNULL, check=False)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return None, f"{cli.binary} gave no answer: {e}"
+    if cli.provider == "claude":
+        try:
+            logged = json.loads(res.stdout).get("loggedIn")
+        except (ValueError, AttributeError):
+            return None, f"{cli.binary} gave no answer"
+        return (True, "signed in") if logged else (False, "signed out")
+    return (True, "signed in") if res.returncode == 0 else (False, "signed out")
 
 
 # --- OpenAI-compatible endpoint -------------------------------------------------------------
@@ -291,10 +512,14 @@ RATE_LIMIT_MINUTES = 10
 SPENT_HOURS = 12
 
 
+def is_local(url):
+    return (urllib.parse.urlparse(url or "").hostname or "") in ("localhost", "127.0.0.1", "::1")
+
+
 def api_key(opts):
     key = (opts.api_key or "").strip()
-    if not key:
-        raise Permanent("no API key: set journal.api_key or journal.api_key_file")
+    if not key and not is_local(opts.base_url):
+        raise Permanent("no API key: set journal.api_key or journal.api_key_file (a local endpoint such as Ollama needs none)")
     return key
 
 
@@ -377,7 +602,7 @@ def post_json(url, key, payload, timeout_s):
         url,
         data=json.dumps(payload).encode("utf-8"),
         method="POST",
-        headers={"Content-Type": "application/json", "Accept": "application/json", "Authorization": f"Bearer {key}"},
+        headers={"Content-Type": "application/json", "Accept": "application/json", **({"Authorization": f"Bearer {key}"} if key else {})},
     )
     try:
         with urllib.request.urlopen(req, timeout=timeout_s) as res:
@@ -489,7 +714,9 @@ def openai_models(opts, data_dir=""):
     """The endpoint's model ids for the settings page: the last list it gave while it cannot say, else none."""
     cache = os.path.join(data_dir, "models.json") if data_dir else ""
     try:
-        req = urllib.request.Request(endpoint(opts, "/models"), headers={"Authorization": f"Bearer {api_key(opts)}", "Accept": "application/json"})
+        req = urllib.request.Request(
+            endpoint(opts, "/models"), headers={"Accept": "application/json", **({"Authorization": f"Bearer {key}"} if (key := api_key(opts)) else {})}
+        )
         with urllib.request.urlopen(req, timeout=15) as res:
             data = json.loads(res.read().decode("utf-8"))
     except (Permanent, urllib.error.URLError, urllib.error.HTTPError, TimeoutError, OSError, ValueError) as e:
@@ -518,11 +745,17 @@ def models(opts, data_dir=""):
         return [LATEST] + [r["model"] for r in codex_catalog()]
     if opts.provider == "openai":
         return openai_models(opts, data_dir)
+    if opts.provider == "claude":
+        return [LATEST, "opus", "sonnet", "haiku"]
+    if opts.provider in CLIS:
+        return [LATEST]
     return []
 
 
 def efforts(opts):
     """The chosen model's reasoning efforts, Latest's being those of Codex's default."""
+    if opts.provider == "claude":
+        return ["low", "medium", "high", "xhigh", "max"]
     if opts.provider != "codex":
         return EFFORTS
     model = pinned(opts.model)
@@ -553,9 +786,10 @@ def run_stub(title, images, forced_lang=None):
 
 def check_signed_in(opts):
     """Raises SignedOut before any work when codex's account refuses; nothing when it cannot say, the run will."""
-    if opts.provider != "codex":
-        return
-    if codex_signed_in()[0] is False:
+    cli = CLIS.get(opts.provider)
+    if cli and cli_signed_in(cli)[0] is False:
+        raise SignedOut(cli.signed_out_message())
+    if opts.provider == "codex" and codex_signed_in()[0] is False:
         raise SignedOut(SIGNED_OUT)
 
 
@@ -564,6 +798,8 @@ def generate(opts, *, title, system, brief, images, work_dir, forced_lang=None, 
         return run_stub(title, images, forced_lang)
     if opts.provider == "codex":
         return run_codex(opts, system, brief, images, work_dir, heartbeat)
+    if opts.provider in CLIS:
+        return run_cli(CLIS[opts.provider], opts, system, brief, images, work_dir, heartbeat)
     if opts.provider == "openai":
         return run_openai(opts, system, brief, images, work_dir, heartbeat)
     raise Permanent(f"unknown writing model {opts.provider!r}")

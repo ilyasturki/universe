@@ -11,15 +11,20 @@ After each session, the Play journal has a model write an entry about it, from t
 
 Turn it on in Settings › **Features** › **Play journal**, then pick a **Writing model**. Until you do, its row reads **Set it up**.
 
-- **Codex** runs the `codex` command, which has to be installed and signed in (`codex login` in a terminal). Its **Model**, **Latest** by default, follows Codex's newest model.
-- **OpenAI-compatible API** sends the request to the **API endpoint** with your **API key**. Pick its **Model** by name, one that reads images: **Latest** works with Codex only.
+- **Codex** runs the `codex` command, which has to be installed and signed in (`codex login` in a terminal). Its **Model**, **Latest** by default, follows Codex's newest model. The other commands work the same way: each has to be installed and signed in, and **Latest** leaves the choice of model to them. Universe runs them as they are installed and never reads their sign-in.
+- **Claude** runs the `claude` command with your Claude subscription (`claude auth login` in a terminal). It reads the pictures.
+- **Google AI (Antigravity)** runs the `agy` command, which serves Google AI Pro and Ultra now that Gemini CLI no longer does (`agy login`). It reads the text only.
+- **Grok** runs the `grok` command with SuperGrok or X Premium+ (`grok login`). It reads the text only.
+- **GitHub Copilot** runs the `copilot` command with your Copilot plan (`copilot login`). It reads the pictures.
+- **Mistral Vibe** runs the `vibe` command (`vibe --setup`). It reads the text only.
+- **OpenAI-compatible API** sends the request to the **API endpoint** with your **API key**. Pick its **Model** by name, one that reads images: **Latest** works with the commands above only. For Ollama on your computer, set the endpoint to `http://localhost:11434/v1` and leave the key empty.
 - **Stub (no model)** writes a placeholder entry, to check that the rest works.
 
 The journal also needs ffmpeg.
 
 ## What the model gets
 
-The session's pictures, the game's title, when you played and for how long, the previous entry, and what the journal remembers of the game so far, such as its characters and places. With **Let the model look the game up on the web** on, the model is also asked to search the web for the game.
+The session's pictures, the game's title, when you played and for how long, the previous entry, and what the journal remembers of the game so far, such as its characters and places. With **Let the model look the game up on the web** on, the model is also asked to search the web for the game. A provider that reads the text only gets none of the pictures, so its entries have no gallery.
 
 ## Settings
 

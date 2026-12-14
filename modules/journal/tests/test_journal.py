@@ -418,6 +418,122 @@ def test_the_check_hook_says_whether_codex_is_signed_in(tmp_path, fakebin):
     assert check("openai") == [] and check("") == []
 
 
+CLI_LOGIN = {"claude": "claude auth login", "antigravity": "agy login", "grok": "grok login", "copilot": "copilot login", "vibe": "vibe --setup"}
+CLI_BIN = {"claude": "claude", "antigravity": "agy", "grok": "grok", "copilot": "copilot", "vibe": "vibe"}
+CLIS_UNDER_TEST = list(CLI_LOGIN)
+
+
+def cli_success(provider):
+    if provider == "claude":
+        return json.dumps({"is_error": False, "result": "{}", "structured_output": ANSWER})
+    if provider == "antigravity":
+        return json.dumps({"status": "SUCCESS", "response": json.dumps(ANSWER), "structured_output": ANSWER})
+    return "```json\n" + json.dumps(ANSWER) + "\n```"
+
+
+def cli_failure(provider, text, reset=None):
+    """What `provider` prints when `text` is the account's complaint."""
+    if provider == "claude":
+        return json.dumps({"is_error": True, "result": text + (f"|{reset}" if reset else "")}), ""
+    if provider == "antigravity":
+        return json.dumps({"status": "ERROR", "error": text}), ""
+    return "", text
+
+
+def fake_cli(fakebin, provider, stdout="", stderr="", code=0, signed_in=None):
+    """The `provider` CLI as a shim: records argv and stdin of a run, answers the sign-in check with `signed_in`."""
+    binary = CLI_BIN[provider]
+    check = ""
+    if provider == "claude":
+        reply = json.dumps({"loggedIn": signed_in})
+        check = f'if [ "$1 $2" = "auth status" ]; then echo \'{reply}\'; exit 0; fi\n'
+    if provider == "antigravity":
+        check = f'if [ "$1 $2" = "login --status" ]; then exit {0 if signed_in else 1}; fi\n'
+    write_shim(
+        fakebin / binary,
+        f"""{check}echo run >> "{fakebin}/{binary}.runs"
+printf '%s\\n' "$@" > "{fakebin}/{binary}.args"
+cat > "{fakebin}/{binary}.stdin"
+cat <<'OUT'
+{stdout}
+OUT
+echo '{stderr}' >&2
+exit {code}""",
+    )
+
+
+@pytest.mark.parametrize("provider", CLIS_UNDER_TEST)
+def test_a_subscription_cli_is_run_headless_and_its_entry_lands(tmp_path, fakebin, provider):
+    add_shot(tmp_path)
+    fake_cli(fakebin, provider, cli_success(provider), signed_in=True)
+    res, journal_dir = run_process(tmp_path, fakebin, {"provider": provider, "model": "m-x"})
+    assert res.returncode == 0, res.stderr
+    binary = CLI_BIN[provider]
+    args = (fakebin / f"{binary}.args").read_text().splitlines()
+    sent = "\n".join(args) + (fakebin / f"{binary}.stdin").read_text()
+    shot = str(tmp_path / "games" / "testgame" / "screenshots" / SHOT)
+    assert args[0] in ("-p", "--no-auto-update") and "m-x" in args
+    assert (shot in sent) == (provider in ("claude", "copilot")), "only the CLIs that take a picture are handed its path"
+    assert (providers.NO_IMAGES in sent) == (provider not in ("claude", "copilot"))
+    if provider in ("claude", "antigravity"):
+        assert json.loads(args[args.index("--json-schema") + 1]) == pr.OUTPUT_SCHEMA
+    if provider == "claude":
+        assert "--add-dir" in args and "Read,WebSearch" in args
+    if provider == "copilot":
+        assert args[args.index("--attachment") + 1] == shot
+    entry = json.loads((fakebin / "universe.args").read_text().splitlines()[2])
+    assert entry["title"] == ANSWER["title"] and state_files(journal_dir) == []
+
+
+@pytest.mark.parametrize("provider", CLIS_UNDER_TEST)
+def test_a_subscription_cli_out_of_quota_defers_the_session(tmp_path, fakebin, provider):
+    add_shot(tmp_path)
+    resets_at = int((datetime.now() + timedelta(days=2)).replace(microsecond=0).timestamp())
+    stdout, stderr = cli_failure(provider, "Claude AI usage limit reached" if provider == "claude" else "rate limit exceeded: quota", resets_at)
+    fake_cli(fakebin, provider, stdout, stderr, code=1, signed_in=True)
+    for _ in range(2):
+        res, journal_dir = run_process(tmp_path, fakebin, {"provider": provider})
+        assert res.returncode == 75, res.stderr
+        entry = deferred_file(journal_dir)
+        assert entry["reason"] == f"{provider} quota reached" and entry["attempts"] == 0
+    until = datetime.fromisoformat(entry["until"])
+    if provider == "claude":
+        assert until.timestamp() == resets_at, "claude says when the window reopens"
+    else:
+        assert timedelta(hours=5) < until - datetime.now().astimezone() <= timedelta(hours=6)
+    assert (fakebin / f"{CLI_BIN[provider]}.runs").read_text().count("run") == 1, "the second run reads the wall from the file and asks nothing"
+
+
+@pytest.mark.parametrize("provider", CLIS_UNDER_TEST)
+def test_a_signed_out_subscription_cli_puts_the_session_off_without_a_try(tmp_path, fakebin, provider):
+    add_shot(tmp_path)
+    stdout, stderr = cli_failure(provider, "Not logged in. Please run /login")
+    fake_cli(fakebin, provider, stdout, stderr, code=1, signed_in=False)
+    res, journal_dir = run_process(tmp_path, fakebin, {"provider": provider})
+    assert res.returncode == 75, res.stderr
+    entry = deferred_file(journal_dir)
+    assert entry["reason"] == f"{CLI_BIN[provider]} is signed out: run {CLI_LOGIN[provider]}" and entry["attempts"] == 0
+    asked_before_any_work = provider in ("claude", "antigravity")
+    assert (tmp_path / "data" / "work" / SID).exists() != asked_before_any_work, "a CLI that can say refuses before a frame is taken"
+
+
+def test_the_check_hook_says_whether_a_subscription_cli_is_signed_in(tmp_path, fakebin):
+    def check(provider):
+        env = {**os.environ, "PATH": f"{fakebin}:{os.environ.get('PATH', '')}", "MODULE_SETTINGS_JSON": json.dumps({"provider": provider})}
+        res = subprocess.run([sys.executable, str(BIN_DIR / "check")], env=env, capture_output=True, text=True, check=False)
+        assert res.returncode == 0, res.stderr
+        return [(c["check"], c["ok"], c["fix"]) for c in map(json.loads, res.stdout.splitlines())]
+
+    for provider in ("claude", "antigravity"):
+        fake_cli(fakebin, provider, signed_in=False)
+        assert check(provider) == [(f"{provider}-signin", False, f"run {CLI_LOGIN[provider]} in a terminal")]
+        fake_cli(fakebin, provider, signed_in=True)
+        assert check(provider)[0][:2] == (f"{provider}-signin", True)
+    for provider in ("grok", "copilot", "vibe"):
+        fake_cli(fakebin, provider, signed_in=True)
+        assert check(provider) == [], "no sign-in command to ask"
+
+
 def test_blank_recording_marks_the_session_failed(tmp_path, fakebin):
     rec = tmp_path / "rec.mkv"
     make_mkv(rec, "color=c=black", 60, size="64x48", rate=1)
@@ -785,13 +901,20 @@ def test_the_endpoints_failures_are_told_apart(tmp_path, endpoint):
             assert low < wait and (high is None or wait < high), case
             assert info.value.provider == "openai"
     for opts in (
-        providers.Options(provider="openai", model="m", base_url=endpoint.url),
+        providers.Options(provider="openai", model="m", base_url="https://api.example.com/v1"),
         providers.Options(provider="openai", base_url=endpoint.url, api_key="k"),
         providers.Options(provider="openai", model="latest", base_url=endpoint.url, api_key="k"),
     ):
         with pytest.raises(providers.Permanent):
             providers.run_openai(opts, "S", "B", [], str(tmp_path))
     assert len(endpoint.seen) == len(FAILURES), "no key or no model asks nothing"
+
+
+def test_a_local_endpoint_such_as_ollama_needs_no_key(tmp_path, endpoint):
+    endpoint.answer = lambda payload: (200, chat_reply(), {})
+    opts = providers.Options(provider="openai", model="llava", base_url=endpoint.url)
+    assert providers.run_openai(opts, "S", "B", [], str(tmp_path))["body"]
+    assert [s.auth for s in endpoint.seen] == [None], "no key, no Authorization header"
 
 
 def test_the_payload_drops_frames_until_the_request_fits(tmp_path, monkeypatch):

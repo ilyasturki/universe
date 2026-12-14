@@ -12,17 +12,27 @@ from _common import load_settings, setting_str
 PROBE_TIMEOUT_S = 10
 
 
+def cli_signed_in(cli):
+    return providers.cli_signed_in(cli, PROBE_TIMEOUT_S)
+
+
 def main():
-    # Without codex the module is unavailable, and doctor already says so.
-    if setting_str(load_settings(), "provider") != "codex" or shutil.which("codex") is None:
+    provider = setting_str(load_settings(), "provider")
+    cli = providers.CLIS.get(provider)
+    # Without its binary the module is unavailable, and doctor already says so.
+    if cli is None and provider != "codex":
         return 0
-    signed_in, detail = providers.codex_signed_in(PROBE_TIMEOUT_S)
+    binary = cli.binary if cli else "codex"
+    if shutil.which(binary) is None or (cli and not cli.signin):
+        return 0
+    signed_in, detail = cli_signed_in(cli) if cli else providers.codex_signed_in(PROBE_TIMEOUT_S)
+    login = cli.login if cli else "codex login"
     line = {
-        "check": "codex-signin",
-        "label": "Codex sign-in",
+        "check": f"{provider}-signin",
+        "label": f"{provider.capitalize()} sign-in",
         "ok": signed_in is not False,
         "detail": detail if signed_in is not None else f"not checked: {detail}",
-        "fix": "run codex login in a terminal",
+        "fix": f"run {login} in a terminal",
     }
     print(json.dumps(line))
     return 0

@@ -1,7 +1,7 @@
 api = 2
 id = "journal"
 name = "Play journal"
-version = "0.0.19"
+version = "0.0.20"
 description = "After each session, a model writes an entry from the recording, when Video capture is on, and from the screenshots you took. A session with neither gets no entry."
 
 [requires]
@@ -41,19 +41,19 @@ type = "enum"
 default = ""
 label = "Writing model"
 description = "The provider that writes the entries."
-keywords = ["openai", "codex", "claude", "model", "ai"]
-choice_labels = { codex = "Codex", openai = "OpenAI-compatible API", stub = "Stub (no model)" }
+keywords = ["openai", "codex", "claude", "gemini", "google", "antigravity", "grok", "xai", "copilot", "mistral", "ollama", "model", "ai"]
+choice_labels = { codex = "Codex", claude = "Claude", antigravity = "Google AI (Antigravity)", grok = "Grok", copilot = "GitHub Copilot", vibe = "Mistral Vibe", openai = "OpenAI-compatible API (Ollama too)", stub = "Stub (no model)" }
 scope = "global"
 required = true
-choices = ["codex", "openai", "stub"]
-requires_bins = { codex = ["codex"] }
+choices = ["codex", "claude", "antigravity", "grok", "copilot", "vibe", "openai", "stub"]
+requires_bins = { codex = ["codex"], claude = ["claude"], antigravity = ["agy"], grok = ["grok"], copilot = ["copilot"], vibe = ["vibe"] }
 
 [[settings]]
 key = "model"
 type = "string"
 default = "latest"
 label = "Model"
-description = "The model the provider is asked for. Latest is Codex's newest; the OpenAI-compatible API needs a model picked by name."
+description = "The model the provider is asked for. Latest is the CLI's own default; the OpenAI-compatible API needs a model picked by name."
 keywords = ["gpt", "claude", "llm", "ai", "latest"]
 choice_labels = { latest = "Latest" }
 scope = "global"
@@ -65,7 +65,7 @@ key = "base_url"
 type = "string"
 default = "https://api.openai.com/v1"
 label = "API endpoint"
-description = "For the OpenAI-compatible API."
+description = "For the OpenAI-compatible API. Ollama: http://localhost:11434/v1."
 scope = "global"
 
 [[settings]]
@@ -73,7 +73,7 @@ key = "api_key"
 type = "string"
 default = ""
 label = "API key"
-description = "For the OpenAI-compatible API."
+description = "For the OpenAI-compatible API. A local endpoint needs none."
 scope = "global"
 
 [[settings]]
