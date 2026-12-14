@@ -304,7 +304,12 @@ def _past_the_rule(tree):
     return [
         Finding("past-the-rule", [n.name], _tuple(n.ink), f"the text ends at {n.ink.right():.0f}, past the header rule's end at {edge:.0f}")
         for n in tree.texts()
-        if n.overlay is None and not n.toast and "hint" not in n.name.lower() and n.ink.right() > edge + SLACK and n.ink.left() < edge and not n.seen().isEmpty()
+        if n.overlay is None
+        and not n.toast
+        and "hint" not in n.name.lower()
+        and n.ink.right() > edge + SLACK
+        and n.ink.left() < edge
+        and not n.seen().isEmpty()
     ]
 
 
