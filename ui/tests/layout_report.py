@@ -25,6 +25,10 @@ def load(raw):
     return found
 
 
+def _keeps(entry, screen, kind, items):
+    return entry["kind"] == kind and entry.get("screen", screen) == screen and entry["item"] in " | ".join(items)
+
+
 def write(raw, out):
     out = Path(out)
     (out / "shots").mkdir(parents=True, exist_ok=True)
@@ -42,6 +46,11 @@ def write(raw, out):
                 shutil.copy(Path(raw) / "shots" / e["shot"], out / "shots" / e["shot"])
                 lines.append(f"- Shot: shots/{e['shot']}")
             lines.append("")
+        stale = [e for e in layout.ALLOWED.get(name, []) if not any(_keeps(e, screen, kind, items) for (screen, kind, items) in entries)]
+        if stale:
+            lines += (
+                ["## Allowlist entries no finding matches any more", ""] + [f"- {e['kind']} {e.get('screen', 'anywhere')} {e['item']}" for e in stale] + [""]
+            )
         (out / f"{name}.md").write_text("\n".join(lines))
 
 

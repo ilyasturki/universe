@@ -22,9 +22,3 @@ kind = "text-over-text"
 screen = "page:AchievementsPage"
 item = "emptyLabel"
 reason = "The empty-state line is drawn over the game-name heading of the page."
-
-[[switch2]]
-kind = "occluded"
-screen = "page:OnboardingPage"
-item = "topBar/Row/Label"
-reason = "The clock in the top bar sits partly under the onboarding page's background."

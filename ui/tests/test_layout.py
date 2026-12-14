@@ -18,8 +18,8 @@ from test_stats import played_today
 OUT = os.environ.get("UNIVERSE_LAYOUT_OUT")
 # 16:10 handheld, 16:9 at four heights, and an ultrawide.
 SIZES = [(1280, 800), (1280, 720), (1920, 1080), (2560, 1440), (3840, 2160), (2560, 1080)]
-# A screen that decodes video, or lays out a long changelog, does not fit a 2 s test: it runs in the matrix.
-HEAVY = ("PlayerPage", "ChangelogPage")
+# A screen that decodes video, lays out a long changelog or starts a game under an overlay window does not fit a 2 s test: it runs in the matrix.
+HEAVY = ("PlayerPage", "ChangelogPage", "window:overlay")
 
 
 def cases():
@@ -36,7 +36,7 @@ def look_at(look, name, variant, screen, size):
     if variant.apply:
         variant.apply(look)
     screens.show(look, screen)
-    found = layout.watch(look.window)
+    found = layout.watch(screens.target(look))
     if OUT:
         record(look, name, variant, screen, size, found)
     return found
@@ -53,7 +53,7 @@ def test_screen_has_no_layout_finding(api, fake, name, variant, screen, size):
     except Exception:  # noqa: BLE001
         pytest.fail(traceback.format_exc(), pytrace=False)
     finally:
-        look.close()
+        screens.close(look)
     loose = [f for f in found if not layout.allowed(name, f.kind, " | ".join(f.items), screen.id)]
     assert loose == [], "\n".join(f"{f.kind}: {' | '.join(f.items)} at {f.rect}: {f.detail}" for f in loose)
 
@@ -72,7 +72,7 @@ def record(look, name, variant, screen, size, found):
     shot = ""
     if found:
         shot = f"{stem}.png"
-        layout.highlight(look.window.grabWindow(), found).save(str(out / "shots" / shot))
+        layout.highlight(screens.target(look).grabWindow(), found).save(str(out / "shots" / shot))
     rows = [{"kind": f.kind, "items": f.items, "rect": f.rect, "detail": f.detail} for f in found]
     (out / f"{stem}.json").write_text(
         json.dumps({"look": name, "variant": variant.id, "screen": screen.id, "size": list(size), "shot": shot, "findings": rows})

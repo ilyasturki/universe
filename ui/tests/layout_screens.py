@@ -16,8 +16,10 @@ from universe_ui import host
 from universe_ui.fake_core import FIXTURE
 
 GAME = "the-technomancer"
-# Pages that open only as a part of something else, or on the first run.
-NOT_OPENED = {"HomePage"}
+# Pages that open only as a part of something else; the setup's steps are the screens `setup:<step>`.
+NOT_OPENED = {"HomePage", "OnboardingPage"}
+ONBOARDING = "screens/onboarding.py"
+DISK = {"kind": "sd", "label": "SD", "dir": "/run/media/player/SD", "free": 400 << 30, "total": 512 << 30}
 DIRS = {"reprise": "pages", "switch2": "switch2/pages", "ps5": "ps5/pages"}
 SECTION_FILES = {"reprise": "ui/Sections.js", "switch2": "switch2/pages/SettingsPage.qml", "ps5": "ps5/pages/Sections.js"}
 THEMES = {"reprise": "theme.qml", "switch2": "switch2/theme.qml", "ps5": "ps5/theme.qml"}
@@ -190,9 +192,18 @@ OVERLAYS = {
 FOLDER = {"switch2": _folder, "ps5": _folder}
 
 
+def setup_steps():
+    """The steps the setup plans, read from the quoted ids of its `_plan`."""
+    text = (host.QML_DIR.parent / ONBOARDING).read_text()
+    body = text[text.index("def _plan") :]
+    return list(dict.fromkeys(re.findall(r'"([a-z]+)"', body[: body.index("return steps")])))
+
+
 def catalog(name):
     out = [Screen("home")] + [Screen(f"home:bar{n}") for n in range(5)]
     out += [Screen(f"page:{stem}") for stem in pages(name)]
+    out += [Screen(f"setup:{step}") for step in setup_steps()]
+    out.append(Screen("window:overlay"))
     out += [Screen(f"settings:{s}") for s in sections(name)]
     out += [Screen("search"), Screen("game:menu")]
     out += [Screen(f"overlay:{k}") for k in OVERLAYS]
@@ -217,6 +228,59 @@ def _settings(look, section):
     return page
 
 
+def _setup(look, step):
+    """The setup page on the step: a machine that has never run it, with what that step needs to be asked."""
+    core = look.api.universe.core
+    data = core._data
+    onboarded = core._root / "state" / "onboarded"
+    onboarded.unlink(missing_ok=True)
+    for source in data["sources"]:
+        source["logged_in"] = False
+    data["disks"] = [DISK]
+    if step == "empty":
+        data["discover"]["launchers"], data["sources"], data["disks"] = [], [], []
+    if step == "network":
+        for network in core.wifi.networks:
+            network["active"] = False
+    form = look.api.screens.onboarding
+    open_page(look, "OnboardingPage")
+    until(lambda: not form.busy and not form.loading, "the setup is still looking")
+    while form.stepId != step:
+        if form.stepId == form.steps[-1]["id"]:
+            raise Unreachable(f"the setup has no {step} step on this machine")
+        form.next()
+    pump(150)
+    return look.page("onboardingPage")
+
+
+def _overlay_window(look):
+    """The overlay window the look draws over a running game, open: Dock, Quick Settings or Control Center."""
+    api = look.api
+    window = host.create_overlay(look.engine, look.window.size())
+    api.home.attachOverlay(window)
+    window.show()
+    api.universe.launch(GAME, "")
+    until(lambda: api.home.shown == "game", "the game never started")
+    api.home.openDock()
+    window.requestActivate()
+    until(lambda: window.isActive() and api.home.open, "the overlay never opened")
+    pump(300)
+    look.layout_window = window
+    look.layout_cleanup = [api.home.stop, lambda: until(lambda: api.universe.currentSession is None), window.close]
+    return window
+
+
+def target(look):
+    """The window the screen is drawn in: the look's own, or the overlay's."""
+    return getattr(look, "layout_window", None) or look.window
+
+
+def close(look):
+    for step in getattr(look, "layout_cleanup", []):
+        step()
+    look.close()
+
+
 def show(look, screen):
     """Opens `screen` on `look`: the page or overlay's own name when it has one, so a test can tell what it is looking at."""
     kind, _, what = screen.id.partition(":")
@@ -231,6 +295,10 @@ def show(look, screen):
         return open_page(look, what)
     if kind == "settings":
         return _settings(look, what)
+    if kind == "setup":
+        return _setup(look, what)
+    if kind == "window":
+        return _overlay_window(look)
     if kind == "search":
         return _search(look)
     if kind == "game":
