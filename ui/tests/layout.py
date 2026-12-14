@@ -26,6 +26,7 @@ LAYER = 0.85
 OPAQUE = 0.92
 # How long after a screen opens its arrival is judged: an animation that starts wrong shows in the first frames.
 ARRIVAL_MS = 400
+SETTLE_MS = 350
 MIN_FRAMES = 10
 MAX_WAIT_MS = 3000
 # A fill fainter than this, drawn past an edge, is a shadow.
@@ -407,7 +408,7 @@ def calm(window, max_ms=700, each=None):
         cur = window.grabWindow().scaled(160, 90, Qt.AspectRatioMode.IgnoreAspectRatio)
         if prev is not None and _same(prev, cur):
             quiet += 1
-            if quiet >= 2:
+            if quiet >= 2 and clock.elapsed() >= SETTLE_MS:
                 return True
         else:
             quiet = 0
