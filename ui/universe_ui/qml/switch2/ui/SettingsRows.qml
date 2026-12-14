@@ -275,6 +275,7 @@ FocusScope {
         visible: rows.model.length === 0
         text: rows.emptyText
         wrapMode: Text.WordWrap
+        lineHeight: 1.2
         horizontalAlignment: Text.AlignHCenter
         color: Theme.textMuted
     }
@@ -364,6 +365,8 @@ FocusScope {
                     }
 
                     Label {
+                        id: headingTitle
+
                         x: Theme.dp(20)
                         anchors.verticalCenter: parent.verticalCenter
                         anchors.verticalCenterOffset: Theme.dp(8)
@@ -375,9 +378,15 @@ FocusScope {
                         anchors.rightMargin: rows.inset
                         anchors.verticalCenter: parent.verticalCenter
                         anchors.verticalCenterOffset: Theme.dp(8)
+                        width: Math.min(implicitWidth, parent.width - rows.inset - headingTitle.x - headingTitle.width - Theme.dp(40))
                         text: row.entry.display || ""
                         color: Theme.textSecondary
                         font.pixelSize: Theme.dp(Theme.fontSmall)
+                        lineHeight: 1.2
+                        horizontalAlignment: Text.AlignRight
+                        wrapMode: Text.WordWrap
+                        maximumLineCount: 2
+                        elide: Text.ElideRight
                     }
 
                     Hairline {

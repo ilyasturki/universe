@@ -1,6 +1,7 @@
 import os
 import shutil
 
+import layout
 import pytest
 from layout_screens import args_for
 from looks import (
@@ -610,6 +611,19 @@ def test_the_switch2_player_hides_its_own_hints_while_a_dialog_shows_the_dialogs
     until(lambda: hints.property("visible"), "the player shows its hints")
     invoke(look.root, "dialogAsk", {"message": "Remove this recording?", "buttons": ["Cancel", "Remove"]}, None)
     until(lambda: not hints.property("visible"), "the dialog's hints take the bar")
+
+
+@switch2
+def test_a_switch2_heading_wraps_a_long_note_beside_its_title(look):
+    page = look.open("pages/PlayRecordsPage.qml", args_for(look, "PlayRecordsPage"))
+    rows = descendant(page, "playRecords")
+    until(lambda: page.isVisible(), "the page is shown")
+    note = "Install these from your distribution: upstream ships no build Universe can fetch"
+    rows.setProperty("width", 560)
+    rows.setProperty("model", [{"heading": True, "label": "No download", "display": note}, {"label": "MAME", "type": "info"}])
+    settle(look.window)
+    until(lambda: rows.property("width") == 560, "the list is narrowed")
+    assert [f for f in layout.check(look.window) if f.kind in ("text-over-text", "text-overflow")] == []
 
 
 @switch2
