@@ -15,6 +15,11 @@
       pkgs = nixpkgs.legacyPackages.${system};
       lib = pkgs.lib;
       version = (fromTOML (builtins.readFile ./Cargo.toml)).workspace.package.version;
+      meta = {
+        homepage = "https://universe.ilyasturki.com";
+        license = lib.licenses.mit;
+        platforms = lib.platforms.linux;
+      };
       # What `universe --version` puts behind the version, set by the wrappers alone: in a Rust build it would rebuild every crate on each commit.
       gitRev = self.shortRev or self.dirtyShortRev or "";
       revArgs = lib.optionalString (gitRev != "") "--set UNIVERSE_GIT_REV ${gitRev}";
@@ -239,7 +244,10 @@
             installShellCompletion --cmd universe --fish gen/universe.fish --bash gen/universe.bash --zsh gen/_universe
             installManPage gen/man/*.1
           '';
-          meta.mainProgram = "universe";
+          meta = meta // {
+            description = "Universe: gamepad-first game launcher for Linux, command line";
+            mainProgram = "universe";
+          };
         }
       );
 
@@ -314,6 +322,9 @@
         # The zipped wheel hides its libraries from nix: out of the sandbox, the fixup's rpath shrink would drop them
         buildInputs = rustLibs;
         pythonImportsCheck = [ "universe_core" ];
+        meta = meta // {
+          description = "Universe: Python bindings of the game launcher's core";
+        };
       };
 
       treePkg =
@@ -321,6 +332,9 @@
         pkgs.stdenvNoCC.mkDerivation {
           pname = "universe-${kind}";
           inherit version src;
+          meta = meta // {
+            description = "Universe: ${kind} of the gamepad-first game launcher";
+          };
           nativeBuildInputs = [ pkgs.python3 ];
           installPhase = ''
             mkdir -p $out/share/universe
@@ -348,6 +362,9 @@
           runHook postInstall
         '';
         passthru.extensionUuid = "universe@ilyasturki.github.io";
+        meta = meta // {
+          description = "Universe: GNOME Shell extension for the game launcher";
+        };
       });
 
       # No gpu-screen-recorder here: it must match the host's setcap gsr-kms-server (nixos.nix pins that package).
@@ -368,6 +385,10 @@
         pkgs.appimageTools.defaultFhsEnvArgs
         // {
           name = "universe-fhs";
+          meta = meta // {
+            description = "Universe: FHS environment for the game launcher's catalogue builds";
+            mainProgram = "universe-fhs";
+          };
           # Host libraries catalogue builds expect beyond appimageTools' list: flycast libpng16, snes9x glibmm and libXv, SharpEmu ICU and SDL3.
           targetPkgs =
             p:
@@ -503,7 +524,10 @@
             -DTARGET='"'"$out/bin/.universe-ui-qt"'"' -o $out/bin/universe-ui ${./nix/steam-safe.c}
         '';
         doCheck = false;
-        meta.mainProgram = "universe-ui";
+        meta = meta // {
+          description = "Universe: gamepad-first game launcher for Linux, Qt interface";
+          mainProgram = "universe-ui";
+        };
       };
 
       # Compiled apart from its wrapper: the wrapper names the CLI, the modules and the rev, which change far more often than this crate.
@@ -566,7 +590,10 @@
             --set UNIVERSE_SOURCES_PATH ${sourcesDir} \
             --prefix PATH : ${runtimePath}
         '';
-        meta.mainProgram = "universe-desktop";
+        meta = meta // {
+          description = "Universe: gamepad-first game launcher for Linux, desktop app";
+          mainProgram = "universe-desktop";
+        };
       };
 
       universe = pkgs.symlinkJoin {
@@ -580,7 +607,10 @@
         postBuild = ''
           wrapProgram $out/bin/universe ${revArgs} --set UNIVERSE_MODULES_PATH "${modulesDir}" --set UNIVERSE_SOURCES_PATH "${sourcesDir}" --prefix PATH : "${runtimePath}"
         '';
-        meta.mainProgram = "universe";
+        meta = meta // {
+          description = "Universe: a gamepad-first game launcher for Linux";
+          mainProgram = "universe";
+        };
       };
 
       desktopTest =
@@ -745,14 +775,20 @@
       );
 
       # CI's build job links it, so its saved store keeps every dependency build, the lint and core-test jobs' included, through the save's garbage collection
-      rustDeps = pkgs.linkFarm "universe-rust-deps" {
-        core = coreDeps;
-        desktop = desktopDeps;
-        py = pyDeps;
-        test = testDeps;
-        lint = lintDeps;
-        vendor = rustCommon.cargoVendorDir;
-      };
+      rustDeps =
+        (pkgs.linkFarm "universe-rust-deps" {
+          core = coreDeps;
+          desktop = desktopDeps;
+          py = pyDeps;
+          test = testDeps;
+          lint = lintDeps;
+          vendor = rustCommon.cargoVendorDir;
+        }).overrideAttrs
+          {
+            meta = meta // {
+              description = "Universe: vendored Rust dependencies and their build caches";
+            };
+          };
 
       # What the VM check runs: the pad replayer, the recorded pads, and the uhid plumbing it shares with the pads module
       vmSrc = lib.cleanSourceWith {
