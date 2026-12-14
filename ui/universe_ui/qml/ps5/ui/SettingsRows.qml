@@ -640,7 +640,7 @@ FocusScope {
                         verticalAlignment: Text.AlignTop
                         text: row.entry.detail || ""
                         color: Theme.textMuted
-                        elide: Text.ElideRight
+                        elide: /^[\/~]/.test(text) ? Text.ElideMiddle : Text.ElideRight
                         font.pixelSize: Theme.sp(Theme.fontSmall)
                     }
 

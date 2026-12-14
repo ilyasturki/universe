@@ -323,21 +323,19 @@ FocusScope {
             }
 
             Repeater {
-                model: [
-                    {
-                        glyph: "B",
-                        label: page.backLabel
-                    },
-                    {
-                        glyph: api.keys.mode === "pad" ? "X" : nav.activeFocus && nav.index === 1 ? "A" : "",
-                        label: page.nextLabel
-                    }
-                ]
+                model: 2
 
                 Item {
                     id: button
 
                     readonly property bool focused: nav.activeFocus && index === nav.index
+                    readonly property var modelData: index === 0 ? {
+                        glyph: "B",
+                        label: page.backLabel
+                    } : {
+                        glyph: api.keys.mode === "pad" ? "X" : nav.activeFocus && nav.index === 1 ? "A" : "",
+                        label: page.nextLabel
+                    }
 
                     Accessible.role: Accessible.Button
                     Accessible.name: modelData.label
@@ -380,6 +378,14 @@ FocusScope {
                             anchors.verticalCenter: parent.verticalCenter
                             text: modelData.label
                             color: Theme.accent
+                        }
+                    }
+
+                    Touch {
+                        direct: true
+                        onPicked: {
+                            nav.index = index;
+                            nav.forceActiveFocus();
                         }
                     }
                 }

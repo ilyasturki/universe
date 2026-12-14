@@ -5,6 +5,8 @@ import pytest
 from looks import SUBMIT, FocusTrace, Look, activate, focus_names, invoke, page_name, read, settle
 from PySide6.QtCore import QObject, Qt
 from PySide6.QtGui import QAccessible
+from PySide6.QtQml import QQmlEngine, QQmlExpression
+from PySide6.QtTest import QTest
 from uitest import index_of, record, until
 
 from universe_ui.fake_radios import PASSWORD
@@ -272,6 +274,62 @@ def test_the_empty_home_has_one_way_to_add_a_game_and_one_to_add_a_store(name, e
         icons = read(tile, "icons")
         assert icons["store"] != icons["addstore"], "browsing the catalogue and signing in do not wear the same icon"
     look.close()
+
+
+DEEP = "/run/media/player/Games-Disk/Universe/Installed/Windows/Prefixes/Games/Second-Library/Large-Games/Strategy/Turn-Based/Collection"
+
+
+def drawn(item):
+    """Every item under `item`, delegates of a Repeater or a list included."""
+    return [item] + [below for child in item.childItems() for below in drawn(child)]
+
+
+@pytest.fixture
+def a_deep_default_folder(empty):
+    empty.core._data["disks"] = [DISK]
+    empty.core._config["paths"]["games_root"] = DEEP
+
+
+def test_a_long_folder_loses_its_middle_not_its_end(a_deep_default_folder, look, empty_api, empty):
+    form = empty_api.screens.onboarding
+    until(lambda: opened(look) and steps_of(form) and not form.loading)
+    for _ in range(6):
+        if form.stepId == "folders":
+            break
+        form.next()
+    assert form.stepId == "folders", steps_of(form)
+    until(lambda: any(r["detail"] == DEEP for r in form.rows))
+    settle(look.window)
+    shown = until(lambda: [t for t in drawn(look.window.contentItem()) if t.property("text") == DEEP and t.property("visible")], "the path is drawn")
+    middle = {t: QQmlExpression(QQmlEngine.contextForObject(t), t, "elide === Text.ElideMiddle").evaluate()[0] for t in shown}
+    assert [t for t in shown if t.property("truncated") and not middle[t]] == [], "a path too long for its row is cut in the middle, or shown whole"
+
+
+def button_named(iface, name):
+    if iface.role() == QAccessible.Role.Button and iface.text(QAccessible.Text.Name) == name and not iface.state().invisible:
+        return iface
+    for i in range(iface.childCount()):
+        if (child := iface.child(i)) is not None and (found := button_named(child, name)) is not None:
+            return found
+    return None
+
+
+def click_button(look, name):
+    """A left click in the middle of the button a screen reader finds under `name`."""
+    iface = until(lambda: button_named(QAccessible.queryAccessibleInterface(look.window), name), f"no button {name}")
+    QTest.mouseClick(look.window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, look.window.mapFromGlobal(iface.rect().center()))
+
+
+def test_the_mouse_moves_through_the_setup_by_its_buttons(look, empty_api, empty):
+    QAccessible.setActive(True)
+    form = empty_api.screens.onboarding
+    until(lambda: opened(look) and steps_of(form) and not form.loading and form.stepId == "look")
+    settle(look.window)
+    click_button(look, "Continue")
+    until(lambda: form.stepId == "games", "a click on Continue moves on")
+    settle(look.window)
+    click_button(look, "Back")
+    until(lambda: form.stepId == "look", "a click on Back goes back")
 
 
 def test_without_a_pad_the_hints_are_keys(empty_api, empty):

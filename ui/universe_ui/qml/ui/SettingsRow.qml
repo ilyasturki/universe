@@ -244,7 +244,7 @@ Item {
         color: row.focused ? row.onFocus : Theme.textSecondary
         font.family: Theme.sans
         font.pixelSize: Theme.sp(row.compact ? 20 : 21)
-        elide: Text.ElideRight
+        elide: /^[\/~]/.test(text) ? Text.ElideMiddle : Text.ElideRight
     }
 
     component OriginText: Text {
