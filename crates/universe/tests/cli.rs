@@ -3206,6 +3206,8 @@ mod steam_library {
         let said = |needle: &str| report["result"]["steps"].as_array().unwrap().iter().find(|s| s["message"].as_str().unwrap().contains(needle)).cloned();
         assert_eq!(said("Steam is running").expect("it says why nothing was added")["ok"], true, "waiting for Steam to close is not a failure");
         assert_eq!(said("1002").expect("it names the file that did not read")["ok"], false);
+    }
+}
 
 /// A DualSense's sysfs as hid-playstation lays it out: the event node, its input device (with the pad's address) and the HID device the LEDs hang off.
 fn dualsense_sysfs(root: &std::path::Path, uniq: &str) -> std::path::PathBuf {
