@@ -133,7 +133,10 @@ def test_the_play_log_lists_the_sessions_and_reads_one(ps5, api):
     rows = until(lambda: page.findChild(QObject, "settingsRows"))
     click(window, Qt.Key.Key_Down)
     until(lambda: rows.property("cursorShown") and rows.property("index") == 1, "the cursor on the second session")
-    until(lambda: len({round(call(rows, "heightOf", i)) for i in range(len(entries))}) == 1, "the row under the cursor is as tall as the others, or the list jumps as it moves")
+    until(
+        lambda: len({round(call(rows, "heightOf", i)) for i in range(len(entries))}) == 1,
+        "the row under the cursor is as tall as the others, or the list jumps as it moves",
+    )
     click(window, Qt.Key.Key_Up)
     until(lambda: rows.property("index") == 0)
     crashed = {r["session"] for r in store.rows if r["bad"]}
