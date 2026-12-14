@@ -375,13 +375,7 @@ fn back_up(file: &Path) -> std::io::Result<()> {
     let Some(name) = file.file_name().map(|n| n.to_string_lossy().into_owned()) else { return Ok(()) };
     let stamp = chrono::Local::now().format("%Y%m%d-%H%M%S");
     let prefix = format!("{name}.universe-");
-    let mut backup = file.with_file_name(format!("{prefix}{stamp}.bak"));
-    for n in 1.. {
-        if !backup.exists() {
-            break;
-        }
-        backup = file.with_file_name(format!("{prefix}{stamp}-{n}.bak"));
-    }
+    let backup = (0..).map(|n| file.with_file_name(format!("{prefix}{stamp}-{n:03}.bak"))).find(|b| !b.exists()).expect("an unused backup name");
     std::fs::copy(file, &backup)?;
     let dir = file.parent().unwrap_or(Path::new("."));
     let mut kept: Vec<String> = std::fs::read_dir(dir)?
@@ -510,7 +504,7 @@ pub fn remove(root: &Path, steam_running: &dyn Fn() -> bool) -> Vec<(String, Res
                 let mut doc = Shortcuts::parse(&old)?;
                 let expected = untouched(&doc, true);
                 let ids = doc.strip();
-                if ids.is_empty() && doc.to_bytes() == old {
+                if ids.is_empty() {
                     return Ok(Change::Absent);
                 }
                 save(&file, &old, &expected, &doc.to_bytes(), steam_running)?;

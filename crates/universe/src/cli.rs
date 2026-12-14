@@ -2339,7 +2339,8 @@ pub async fn run(cli: Cli) -> anyhow::Result<()> {
             if crate::deck::model().is_some() {
                 let out = crate::steam_shortcut::sync(false, false);
                 steps.extend(out.users.iter().map(|u| (true, format!("Steam user {}: {} ({})", u.user, steam_change(u.change), crate::steam_shortcut::NAME))));
-                steps.extend(out.notes.iter().map(|n| (out.ok || out.blocked, n.clone())));
+                let last = out.notes.len().saturating_sub(1);
+                steps.extend(out.notes.iter().enumerate().map(|(i, n)| (out.ok || (out.blocked && i == last), n.clone())));
             }
             let checks = core.doctor().await;
             let ok = steps.iter().all(|(ok, _)| *ok) && checks.iter().all(|c| c.ok);

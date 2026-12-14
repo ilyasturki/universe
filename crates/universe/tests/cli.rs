@@ -3116,6 +3116,19 @@ mod steam_library {
     }
 
     #[test]
+    fn remove_leaves_a_user_with_no_shortcuts_file_without_one() {
+        let deck = Deck::new();
+        let bin = deck.dir.path().join("bin/universe");
+        let bare = deck.user("1001", None);
+        std::fs::create_dir_all(deck.dir.path().join(".local/share/Steam/userdata/1002")).unwrap();
+
+        let out = deck.run(&["steam", "remove"], &bin, &[]);
+        assert!(out.status.success(), "{}{}", text(&out.stdout), text(&out.stderr));
+        assert!(!bare.exists(), "nothing of ours to take out, so nothing is written");
+        assert!(!deck.config("1002").exists());
+    }
+
+    #[test]
     fn a_file_that_does_not_read_is_never_written_and_the_other_users_still_are() {
         let deck = Deck::new();
         let bin = deck.dir.path().join("bin/universe");
