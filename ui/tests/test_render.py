@@ -589,6 +589,20 @@ def test_the_switch2_add_tile_sits_in_the_grid_cell_after_the_last_game(look):
 
 
 @switch2
+def test_the_switch2_software_tabs_swap_without_the_focus_leaving_the_page(look):
+    page = look.open("pages/AllSoftwarePage.qml")
+    settle(look.window)
+    trace = FocusTrace(look.window)
+    look.press(Qt.Key.Key_E)
+    until(lambda: page.property("tab") == 1, "RB opens the groups")
+    settle(look.window)
+    look.press(Qt.Key.Key_Q)
+    until(lambda: page.property("tab") == 0, "LB returns to the software")
+    settle(look.window)
+    assert trace.stop().foreign("allSoftwarePage") == [], "the focus stays on the page through both swaps"
+
+
+@switch2
 def test_each_switch2_news_card_offers_what_its_state_allows(look, fake):
     game = "the-technomancer"
     failed = next(e for e in fake.core._data["journal"][game] if e["session"] == "20260907-224100")
