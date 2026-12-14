@@ -106,7 +106,20 @@ pub fn scan(config: &Config, existing: &[PathBuf]) -> Report {
 }
 
 fn scan_under(config: &Config, existing: &[PathBuf], cfg: &Path, data: &Path) -> Report {
-    let folders = folders_under(config, cfg, data);
+    read_folders(folders_under(config, cfg, data), existing)
+}
+
+/// The games of every installed emulator under one folder the user points at, as the emulators' own lists are read.
+pub fn scan_dir(config: &Config, existing: &[PathBuf], dir: &Path) -> Report {
+    let folders = runners::RUNNERS
+        .iter()
+        .filter(|s| s.kind == Kind::Emulator && !runners::locate(s, config).program.is_empty())
+        .map(|s| Folder { runner: s.id.into(), dir: dir.to_string_lossy().into(), recursive: true })
+        .collect();
+    read_folders(folders, existing)
+}
+
+fn read_folders(folders: Vec<Folder>, existing: &[PathBuf]) -> Report {
     let mut known: HashSet<FileKey> = existing.iter().filter_map(|p| FileKey::of(p)).collect();
     let mut report = Report { folders: folders.clone(), ..Default::default() };
     let mut titles: std::collections::BTreeMap<String, String> = std::collections::BTreeMap::new();

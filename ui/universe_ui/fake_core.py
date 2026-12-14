@@ -1371,6 +1371,24 @@ class FakeCore:
                 self.add_game({"runner": found["runner"], "exe": found["path"], "title": found["title"]})
         return {**report, "applied": bool(apply)}
 
+    def import_folder(self, dir, apply):
+        path = os.path.expanduser(str(dir))
+        if not os.path.isdir(path):
+            raise UniverseError("Invalid", f"{path} is not a folder")
+        by_extension = {".gba": "mgba", ".sfc": "snes9x", ".nds": "melonds", ".z64": "mupen64plus", ".iso": "dolphin"}
+        known = {g["id"] for g in self._data["games"]}
+        found = []
+        for root, _dirs, files in os.walk(path):
+            for name in sorted(files):
+                stem, extension = os.path.splitext(name)
+                runner = by_extension.get(extension.lower())
+                if runner and _slug(stem) not in known:
+                    found.append({"id": _slug(stem), "title": stem, "runner": runner, "path": os.path.join(root, name)})
+        if apply:
+            for f in found:
+                self.add_game({"runner": f["runner"], "exe": f["path"], "title": f["title"]})
+        return {"folders": [], "imported": found, "skipped": [], "applied": bool(apply)}
+
     def rescan(self):
         return self.import_roms(True)
 
@@ -2827,6 +2845,23 @@ class FakeCore:
                 pending = self.import_roms(False)["imported"]
                 launcher["games"], launcher["titles"] = len(pending), [f["title"] for f in pending][:6]
         return report
+
+    def first_run(self):
+        report = self.discover()
+        stores = []
+        for source in self.sources():
+            launcher = next((l for l in report["launchers"] if l["found"] and l["via"] == source["id"]), None)
+            if source.get("logged_in") or launcher:
+                stores.append(
+                    {
+                        "id": source["id"],
+                        "name": source.get("name") or source["id"],
+                        "signed_in": bool(source.get("logged_in")),
+                        "launcher": launcher["id"] if launcher else "",
+                        "games": launcher["games"] if launcher else 0,
+                    }
+                )
+        return {**report, "stores": stores, "disks": copy.deepcopy(self._data.get("disks") or [])}
 
     def settings(self):
         computed = {"config_file": str(self._root / "config" / "config.toml"), "data_home": self.data_home(), "os": "other"}

@@ -195,6 +195,9 @@ impl Core {
     fn import_roms(&self, py: Python<'_>, apply: bool) -> PyResult<Py<PyAny>> {
         self.value(py, |c| c.import_roms(apply))
     }
+    fn import_folder(&self, py: Python<'_>, dir: String, apply: bool) -> PyResult<Py<PyAny>> {
+        self.value(py, |c| async move { c.import_folder(&dir, apply).await })
+    }
     fn rescan(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
         self.value(py, |c| c.rescan())
     }
@@ -638,6 +641,9 @@ impl Core {
     }
     fn discover(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
         self.value_infallible(py, |c| c.discover())
+    }
+    fn first_run(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        self.value_infallible(py, |c| c.first_run())
     }
 
     fn controller_state(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {

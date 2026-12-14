@@ -674,12 +674,39 @@ impl Core {
         blocking(move || Ok(crate::discover::run(&config))).await.unwrap_or_default()
     }
 
+    /// What a first run shows, one read for every frontend: `discover()`, the stores already on the machine (signed in, or with their launcher found) and the SD card or second disk, if any.
+    pub async fn first_run(&self) -> crate::discover::Setup {
+        let report = self.discover().await;
+        let sources = self.sources().await;
+        let config = self.config.read().await.clone();
+        blocking(move || Ok(crate::discover::setup(report, &sources, &config))).await.unwrap_or_default()
+    }
+
     /// The games under the emulators' own folders that are not in the library, added when `apply`; their art is the caller's
     /// to fetch after (`media_refresh_many`), so the games are in before the network is asked.
     pub async fn import_roms(&self, apply: bool) -> Result<crate::roms::Report> {
+        self.import_roms_in(apply, None).await
+    }
+
+    /// `import_roms` for one folder the user points at, read for every installed emulator.
+    pub async fn import_folder(&self, dir: &str, apply: bool) -> Result<crate::roms::Report> {
+        let dir = paths::expand(dir);
+        if !dir.is_dir() {
+            return Err(Error::Invalid(format!("{} is not a folder", dir.display())));
+        }
+        self.import_roms_in(apply, Some(dir)).await
+    }
+
+    async fn import_roms_in(&self, apply: bool, dir: Option<PathBuf>) -> Result<crate::roms::Report> {
         let config = self.config.read().await.clone();
         let existing: Vec<PathBuf> = self.games.read().await.iter().map(|g| paths::expand(&g.game.launch.exe)).filter(|p| !p.as_os_str().is_empty()).collect();
-        let mut report = blocking(move || Ok(crate::roms::scan(&config, &existing))).await?;
+        let mut report = blocking(move || {
+            Ok(match dir {
+                Some(dir) => crate::roms::scan_dir(&config, &existing, &dir),
+                None => crate::roms::scan(&config, &existing),
+            })
+        })
+        .await?;
         if !apply {
             return Ok(report);
         }

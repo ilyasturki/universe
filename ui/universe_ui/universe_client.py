@@ -265,6 +265,10 @@ class CoreClient(QObject):
     def discover(self):
         return self._guarded({}, self._core.discover)
 
+    @Slot(result="QVariant")
+    def firstRun(self):
+        return self._guarded({}, self._core.first_run)
+
     @Slot(str, str, str, result=str)
     def addGame(self, runner, path, title):
         ident = self._guarded("", self._core.add_game, {"runner": runner, "exe": path, "title": title})
