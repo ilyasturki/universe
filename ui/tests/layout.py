@@ -28,7 +28,7 @@ OPAQUE = 0.92
 ARRIVAL_MS = 400
 SETTLE_MS = 350
 MIN_FRAMES = 10
-MAX_WAIT_MS = 3000
+MAX_WAIT_MS = 6000
 # A fill fainter than this, drawn past an edge, is a shadow.
 SHADOW = 0.2
 # A fill this dense, drawn over a text, muddles it though it does not hide it.

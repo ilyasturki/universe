@@ -42,6 +42,8 @@ def look_at(look, name, variant, screen, size):
     return found
 
 
+# The fixture's clips are not video: the player says so once it has had the time to try, and a thumbnail's ffmpeg may still run when the window closes.
+@pytest.mark.qt_log_ignore("Could not open media", "QProcess: Destroyed while process")
 @pytest.mark.parametrize(("name", "variant", "screen", "size"), list(cases()))
 def test_screen_has_no_layout_finding(api, fake, name, variant, screen, size):
     played_today(fake, ("control", 95), ("the-technomancer", 40))
