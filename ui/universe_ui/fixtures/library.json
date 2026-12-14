@@ -1237,7 +1237,7 @@
       "source": "gog",
       "fetched_at": "2026-09-18T19:02:00+02:00",
       "items": [
-        {"key": "prisoner", "name": "Prisoner's Awakening", "description": "Leave the Prisoners' Quarters.", "unlocked_at": "2026-09-18T19:30:00+02:00", "hidden": false, "icon": "", "icon_locked": "", "rarity": 91.0},
+        {"key": "prisoner", "name": "Prisoner's Awakening", "description": "Leave the Prisoners' Quarters.", "unlocked_at": "2026-09-18T19:30:00+02:00", "hidden": false, "icon": "", "icon_locked": "", "rarity": 91.0, "hardcore": true},
         {"key": "concierge", "name": "Brutal Brute", "description": "Kill the Concierge.", "unlocked_at": "", "hidden": false, "icon": "", "icon_locked": "", "rarity": 47.5},
         {"key": "hand", "name": "Hand of the King", "description": "Kill the Hand of the King.", "unlocked_at": "", "hidden": false, "icon": "", "icon_locked": "", "rarity": 6.3},
         {"key": "bsc5", "name": "It's a Walk in the Park", "description": "Defeat the final boss with 5 Boss Cells active.", "unlocked_at": "", "hidden": false, "icon": "", "icon_locked": "", "rarity": 0.6},

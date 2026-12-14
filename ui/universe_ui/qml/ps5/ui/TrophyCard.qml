@@ -98,7 +98,7 @@ Item {
         Label {
             anchors.right: parent.right
             visible: text !== ""
-            text: Trophy.rarity(card.trophy.rarity)
+            text: [card.trophy.hardcore ? "Hardcore" : "", Trophy.rarity(card.trophy.rarity)].filter(Boolean).join("  ·  ")
             color: Theme.textMuted
             font.pixelSize: Theme.dp(Theme.fontTiny)
         }
