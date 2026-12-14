@@ -8,6 +8,7 @@ FocusScope {
     objectName: "settingsRows"
 
     property var model: []
+    property string emptyText: "Nothing here yet."
     property int index: 0
     property var shell: null
     readonly property bool cursorShown: activeFocus
@@ -270,8 +271,11 @@ FocusScope {
     Label {
         objectName: "emptyLabel"
         anchors.centerIn: parent
+        width: Math.min(implicitWidth, parent.width - Theme.dp(80))
         visible: rows.model.length === 0
-        text: "Nothing here yet."
+        text: rows.emptyText
+        wrapMode: Text.WordWrap
+        horizontalAlignment: Text.AlignHCenter
         color: Theme.textMuted
     }
 

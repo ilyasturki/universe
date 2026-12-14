@@ -207,6 +207,8 @@ FocusScope {
 
         Item {
             id: addCell
+            objectName: "addCell"
+            parent: view.contentItem
 
             readonly property bool focused: grid.cursorShown && grid.atAddTile
 

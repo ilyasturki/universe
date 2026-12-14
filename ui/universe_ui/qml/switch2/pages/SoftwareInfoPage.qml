@@ -350,6 +350,7 @@ FocusScope {
                                 width: parent.width - Theme.dp(280)
                                 text: modelData.value
                                 wrapMode: Text.WordWrap
+                                lineHeight: 1.2
                                 font.pixelSize: Theme.dp(Theme.fontSmall)
                             }
                         }

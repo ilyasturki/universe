@@ -228,6 +228,7 @@ FocusScope {
                 text: entry.caption
                 color: entry.kind === "now" && page.picked ? Theme.accent : Theme.textSecondary
                 font.pixelSize: Theme.dp(Theme.fontTiny)
+                lineHeight: 1.2
                 wrapMode: Text.WordWrap
                 maximumLineCount: 2
                 elide: Text.ElideRight

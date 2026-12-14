@@ -70,13 +70,6 @@ FocusScope {
         trailing: page.store.total > 0 ? page.store.unlocked + " / " + page.store.total : ""
     }
 
-    Label {
-        anchors.centerIn: list
-        visible: page.rows.length === 0
-        text: page.store.loading ? "Checking with the store…" : page.store.error !== "" ? page.store.error : "This software lists no achievements."
-        color: Theme.textMuted
-    }
-
     SettingsRows {
         id: list
 
@@ -87,6 +80,7 @@ FocusScope {
         height: parent.height - y - Theme.dp(Theme.hintBarHeight) - Theme.dp(20)
         focus: true
         model: page.entries
+        emptyText: page.store.loading ? "Checking with the store…" : page.store.error !== "" ? page.store.error : "This software lists no achievements."
 
         onActivated: Sound.play("edge")
         onEscapedLeft: Sound.play("edge")

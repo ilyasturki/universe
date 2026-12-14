@@ -588,6 +588,7 @@ FocusScope {
                             color: cell.focused ? Theme.accent : Theme.text
                             wrapMode: Text.WordWrap
                             maximumLineCount: 2
+                            lineHeight: 1.2
                             elide: Text.ElideRight
                             font.pixelSize: Theme.dp(Theme.fontSmall)
                         }
@@ -598,6 +599,7 @@ FocusScope {
                             color: g && (g.pending || g.busy) ? Theme.accent : Theme.textSecondary
                             wrapMode: Text.WordWrap
                             maximumLineCount: 2
+                            lineHeight: 1.2
                             elide: Text.ElideRight
                             font.pixelSize: Theme.dp(Theme.fontTiny)
                         }

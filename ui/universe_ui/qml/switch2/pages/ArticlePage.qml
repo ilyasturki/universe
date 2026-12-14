@@ -76,7 +76,7 @@ FocusScope {
     signal closeRequested
 
     readonly property real columnX: Theme.dp(253)
-    readonly property real columnWidth: Theme.dp(1667 - 253)
+    readonly property real columnWidth: Math.min(Theme.dp(1667 - 253), page.width - columnX * 2)
     readonly property real shotWidth: Theme.dp(440)
     readonly property real shotHeight: Math.round(shotWidth * 9 / 16)
 

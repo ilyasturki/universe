@@ -224,6 +224,7 @@ FocusScope {
         text: page.search.query.trim() === "" ? "Every page, every runner, module and game: by name, by what a setting does, by its value. A game's title narrows to it." : "Nothing matches that."
         color: Theme.textSecondary
         wrapMode: Text.WordWrap
+        lineHeight: 1.3
         font.pixelSize: Theme.dp(Theme.fontSmall)
     }
 

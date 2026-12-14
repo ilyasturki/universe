@@ -12,6 +12,9 @@ Item {
 
     implicitHeight: Theme.dp(112)
 
+    readonly property real gap: Theme.dp(100)
+    readonly property real tabWidth: Math.max(0, Math.min(Theme.dp(330), (width - Theme.dp(Theme.edgeMargin) * 2 - gap * (names.length + 1) - leading.width - trailing.width) / Math.max(1, names.length)))
+
     function step(d) {
         var next = index + d;
         if (next < 0 || next >= names.length) {
@@ -32,9 +35,10 @@ Item {
 
     Row {
         anchors.horizontalCenter: parent.horizontalCenter
-        spacing: Theme.dp(100)
+        spacing: tabs.gap
 
         Bumper {
+            id: leading
             glyph: "LB"
 
             Touch {
@@ -50,7 +54,7 @@ Item {
             Item {
                 readonly property bool open: index === tabs.index
 
-                width: Theme.dp(330)
+                width: tabs.tabWidth
                 height: Theme.dp(92)
 
                 Label {
@@ -80,6 +84,7 @@ Item {
         }
 
         Bumper {
+            id: trailing
             glyph: "RB"
 
             Touch {

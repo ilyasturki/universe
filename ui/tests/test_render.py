@@ -576,6 +576,19 @@ def test_a_switch2_move_leaves_the_old_ring_fading_while_the_new_one_is_whole(lo
 
 
 @switch2
+def test_the_switch2_add_tile_sits_in_the_grid_cell_after_the_last_game(look):
+    page = look.open("pages/AllSoftwarePage.qml")
+    grid = page.findChild(QQuickItem, "grid")
+    add = descendant(grid, "addCell")
+    settle(look.window)
+    count, columns = grid.property("count"), grid.property("columns")
+    cell = grid.mapToScene(grid.boundingRect().topLeft())
+    at = add.mapToScene(add.boundingRect().topLeft())
+    assert at.x() == pytest.approx(cell.x() + count % columns * grid.property("pitch"), abs=1)
+    assert at.y() == pytest.approx(cell.y() + count // columns * grid.property("cellHeight"), abs=1)
+
+
+@switch2
 def test_each_switch2_news_card_offers_what_its_state_allows(look, fake):
     game = "the-technomancer"
     failed = next(e for e in fake.core._data["journal"][game] if e["session"] == "20260907-224100")

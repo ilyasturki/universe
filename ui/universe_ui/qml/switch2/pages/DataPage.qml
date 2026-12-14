@@ -99,7 +99,7 @@ FocusScope {
 
         x: Theme.dp(530)
         y: Theme.dp(226)
-        width: Theme.dp(1150)
+        width: Math.min(Theme.dp(1150), parent.width - x - Theme.dp(240))
         height: parent.height - y - Theme.dp(Theme.hintBarHeight) - Theme.dp(20)
         focus: true
         shell: page.shell
