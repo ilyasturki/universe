@@ -3129,6 +3129,34 @@ mod steam_library {
     }
 
     #[test]
+    fn uninstall_on_a_pc_without_universe_in_steam_is_clean_even_with_steam_open() {
+        let deck = Deck::new();
+        let bin = deck.dir.path().join("bin/universe");
+
+        let out = deck.run(&["steam", "remove"], &bin, &[]);
+        assert!(out.status.success(), "no Steam at all: {}{}", text(&out.stdout), text(&out.stderr));
+
+        let file = deck.user("1001", Some(STEAM));
+        deck.steam_runs();
+        let out = deck.run(&["steam", "remove"], &bin, &[]);
+        assert!(out.status.success(), "{}{}", text(&out.stdout), text(&out.stderr));
+        assert_eq!(std::fs::read(&file).unwrap(), STEAM);
+    }
+
+    #[test]
+    fn remove_with_steam_open_fails_when_universe_is_in_the_library() {
+        let deck = Deck::new();
+        let bin = deck.dir.path().join("bin/universe");
+        deck.user("1001", Some(STEAM));
+        assert!(deck.run(&["steam", "add"], &bin, &[]).status.success());
+        deck.steam_runs();
+
+        let out = deck.run(&["steam", "remove"], &bin, &[]);
+        assert!(!out.status.success());
+        assert!(text(&out.stdout).contains("universe steam remove --restart"), "{}", text(&out.stdout));
+    }
+
+    #[test]
     fn a_file_that_does_not_read_is_never_written_and_the_other_users_still_are() {
         let deck = Deck::new();
         let bin = deck.dir.path().join("bin/universe");
@@ -3151,5 +3179,14 @@ mod steam_library {
         let on_deck = deck.run(&["setup"], &bin, &[("UNIVERSE_DECK", "oled")]);
         assert!(std::fs::read(&file).unwrap().len() > STEAM.len(), "{}{}", text(&on_deck.stdout), text(&on_deck.stderr));
         assert!(text(&on_deck.stdout).contains("Steam user 1001"));
+
+        deck.user("1002", Some(b"not a shortcuts file"));
+        deck.user("1003", Some(STEAM));
+        deck.steam_runs();
+        let blocked = deck.run(&["--json", "setup"], &bin, &[("UNIVERSE_DECK", "oled")]);
+        let report: serde_json::Value = serde_json::from_str(&text(&blocked.stdout)).unwrap();
+        let said = |needle: &str| report["result"]["steps"].as_array().unwrap().iter().find(|s| s["message"].as_str().unwrap().contains(needle)).cloned();
+        assert_eq!(said("Steam is running").expect("it says why nothing was added")["ok"], true, "waiting for Steam to close is not a failure");
+        assert_eq!(said("1002").expect("it names the file that did not read")["ok"], false);
     }
 }

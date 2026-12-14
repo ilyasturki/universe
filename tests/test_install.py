@@ -68,10 +68,17 @@ done""",
     assert run.returncode == 0, run.stderr
     assert (prefix / "bin/universe-ui").exists()
 
+
+def test_uninstall_takes_universe_out_of_steam_before_its_binary_goes(tmp_path):
+    dist, prefix = tmp_path / "dist", tmp_path / "prefix"
+    release_tree(dist)
     log = tmp_path / "universe.log"
-    script(prefix / "lib/universe/bin/universe", f'echo "$@" >> "{log}"')
+    script(prefix / "lib/universe/bin/universe", "exit 0")
+    script(prefix / "bin/universe", f'[ -x "{prefix}/lib/universe/bin/universe" ] || exit 1\necho "$@" >> "{log}"')
+    env = {**os.environ, "HOME": str(tmp_path)}
+
     run = subprocess.run([dist / "install.sh", "--prefix", prefix, "--uninstall"], check=False, env=env, capture_output=True, text=True)
 
     assert run.returncode == 0, run.stderr
-    assert log.read_text() == "steam remove\n", "Steam's library is cleaned before the binary goes"
+    assert log.read_text() == "steam remove\n"
     assert not (prefix / "lib/universe").exists()

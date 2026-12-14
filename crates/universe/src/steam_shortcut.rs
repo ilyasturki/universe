@@ -375,9 +375,14 @@ fn back_up(file: &Path) -> std::io::Result<()> {
     let Some(name) = file.file_name().map(|n| n.to_string_lossy().into_owned()) else { return Ok(()) };
     let stamp = chrono::Local::now().format("%Y%m%d-%H%M%S");
     let prefix = format!("{name}.universe-");
-    let backup = (0..).map(|n| file.with_file_name(format!("{prefix}{stamp}-{n:03}.bak"))).find(|b| !b.exists()).expect("an unused backup name");
-    std::fs::copy(file, &backup)?;
     let dir = file.parent().unwrap_or(Path::new("."));
+    let same_second = format!("{prefix}{stamp}-");
+    let next = std::fs::read_dir(dir)?
+        .flatten()
+        .filter_map(|e| e.file_name().to_string_lossy().strip_prefix(&same_second)?.strip_suffix(".bak")?.parse::<u32>().ok())
+        .max()
+        .map_or(0, |n| n + 1);
+    std::fs::copy(file, dir.join(format!("{same_second}{next:03}.bak")))?;
     let mut kept: Vec<String> = std::fs::read_dir(dir)?
         .flatten()
         .map(|e| e.file_name().to_string_lossy().into_owned())
@@ -554,7 +559,6 @@ pub fn sync(remove_it: bool, restart: bool) -> Outcome {
     let mut out = Outcome { ok: true, blocked: false, users: Vec::new(), notes: Vec::new() };
     let roots = roots();
     if roots.is_empty() {
-        out.ok = !remove_it;
         if !remove_it {
             out.notes.push("Steam has no user here yet: open Steam and sign in once, then run `universe steam add`".into());
         }
@@ -737,5 +741,22 @@ mod tests {
         let mut doc = Shortcuts::parse(&file(&[a.clone(), entry("1", 0x8000_0042, "Universe", "\"/x/universe-ui\"")])).unwrap();
         assert_eq!(doc.strip(), [0x8000_0042]);
         assert_eq!(doc.to_bytes(), file(&[a]));
+    }
+
+    #[test]
+    fn the_newest_backup_is_the_one_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("shortcuts.vdf");
+        for n in 0..KEEP_BACKUPS + 3 {
+            std::fs::write(&file, [n as u8]).unwrap();
+            back_up(&file).unwrap();
+        }
+        let mut kept: Vec<_> =
+            std::fs::read_dir(dir.path()).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "bak")).collect();
+        kept.sort();
+        assert_eq!(kept.len(), KEEP_BACKUPS);
+        let newest = (KEEP_BACKUPS + 2) as u8;
+        assert_eq!(std::fs::read(kept.last().unwrap()).unwrap(), [newest]);
+        assert_eq!(std::fs::read(&kept[0]).unwrap(), [newest - KEEP_BACKUPS as u8 + 1]);
     }
 }
