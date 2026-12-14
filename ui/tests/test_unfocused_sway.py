@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 
 import pytest
+from uitest import scaled
 
 LAUNCHER = Path(sys.executable).with_name("universe-ui")
 ESCAPE = 0x01000000
@@ -63,7 +64,7 @@ class Sway:
         return next((w["app_id"] for w in self.windows() if w["focused"]), "")
 
     def wait(self, predicate, what, timeout=20):
-        deadline = time.monotonic() + timeout
+        deadline = time.monotonic() + scaled(timeout)
         while not predicate():
             if time.monotonic() > deadline:
                 raise AssertionError(f"{what}: {self.windows()}")
@@ -87,7 +88,7 @@ def sway(tmp_path):
         env["WLR_RENDERER"] = "pixman"
     with open(tmp_path / "sway.log", "w") as log:
         proc = subprocess.Popen(["sway", "-c", str(config)], env=env, stdout=log, stderr=subprocess.STDOUT)
-    deadline = time.monotonic() + 10
+    deadline = time.monotonic() + scaled(10)
     while not (ready.exists() and ready.read_text().strip()):
         if proc.poll() is not None or time.monotonic() > deadline:
             proc.kill()

@@ -1,4 +1,17 @@
 import inspect
+import os
+
+
+def wait_scale():
+    """`UNIVERSE_TEST_WAIT_SCALE`: the factor every wall-clock wait of the suite is stretched by, 1 unless set."""
+    try:
+        return max(float(os.environ.get("UNIVERSE_TEST_WAIT_SCALE", "1")), 1.0)
+    except ValueError:
+        return 1.0
+
+
+def scaled(timeout):
+    return timeout * wait_scale()
 
 
 def pump(ms):
@@ -13,7 +26,7 @@ def until(predicate, message="", timeout_ms=5000):
     """Runs the event loop until `predicate()` is truthy and returns that value, failing once `timeout_ms` passes without it."""
     from PySide6.QtCore import QDeadlineTimer
 
-    deadline = QDeadlineTimer(timeout_ms)
+    deadline = QDeadlineTimer(int(scaled(timeout_ms)))
     while not (value := predicate()):
         if deadline.hasExpired():
             raise AssertionError(message or f"never held within {timeout_ms} ms: {_source(predicate)}")

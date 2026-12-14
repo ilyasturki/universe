@@ -15,6 +15,7 @@ from types import SimpleNamespace
 
 import pytest
 from looks import LOOKS
+from uitest import scaled
 
 from universe_ui import host
 
@@ -71,7 +72,7 @@ def gamescope(tmp_path):
         return lines
 
     def run(mode, *argv, **extra):
-        done = subprocess.run([str(LAUNCHER), *argv], env={**env, "FAKE_GAMESCOPE": mode, **extra}, capture_output=True, text=True, timeout=30, check=False)
+        done = subprocess.run([str(LAUNCHER), *argv], env={**env, "FAKE_GAMESCOPE": mode, **extra}, capture_output=True, text=True, timeout=scaled(30), check=False)
         gamescopes = [dict(zip(("session", "own", "wayland", "x11", "desktop"), row.split(), strict=True)) for row in lines("gamescopes")]
         return SimpleNamespace(
             code=done.returncode, stderr=done.stderr, gamescopes=gamescopes, launchers=[row.split() for row in lines("launchers")], libraries=lines("libraries")
@@ -141,12 +142,12 @@ def test_a_core_that_will_not_open_holds_a_page_that_retries_starts_on_the_defau
     argv = [str(LAUNCHER), "--windowed", "--no-gamepad", "--key-delay", "300", "--key-gap", "50", "--keys", keys]
     ui = subprocess.Popen(argv, env={**env, host.READY_ENV: str(up), host.DONE_ENV: str(done)}, stdin=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     try:
-        deadline = time.monotonic() + 30
+        deadline = time.monotonic() + scaled(30)
         while not shot.exists() and ui.poll() is None and time.monotonic() < deadline:
             time.sleep(0.02)
         assert up.exists() and shot.exists(), "the page is on screen, and gamescope told so"
         config.write_text("")
-        _, stderr = ui.communicate("\n", timeout=30)
+        _, stderr = ui.communicate("\n", timeout=scaled(30))
     finally:
         ui.kill()
     assert ui.returncode == 0 and "mark home" in stderr and "Traceback" not in stderr, stderr
@@ -205,7 +206,7 @@ def test_a_lost_display_stops_the_paused_game_and_ends_the_launcher_with_0(games
     pid = None
     try:
         try:
-            deadline = time.monotonic() + 20
+            deadline = time.monotonic() + scaled(20)
             while (started := game_started()) is None and ui.poll() is None and time.monotonic() < deadline:
                 time.sleep(0.02)
             assert started, "the game runs: " + (tmp_path / "ui.log").read_text()
@@ -215,7 +216,7 @@ def test_a_lost_display_stops_the_paused_game_and_ends_the_launcher_with_0(games
         finally:
             server.kill()
             server.wait()
-        assert ui.wait(timeout=20) == 0, (tmp_path / "ui.log").read_text()
+        assert ui.wait(timeout=scaled(20)) == 0, (tmp_path / "ui.log").read_text()
     finally:
         ui.kill()
         ui.wait()
@@ -263,7 +264,7 @@ def run_script(tmp_path, script, restarts=0):
     relaunch.chmod(0o755)
     env = {**os.environ, "QT_QPA_PLATFORM": "offscreen", "PYTHONPATH": os.pathsep.join(sys.path), host.RESTARTS_ENV: str(restarts)}
     proc = subprocess.Popen([sys.executable, "-c", script.format(relaunch=str(relaunch))], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-    out, err = proc.communicate(timeout=20)
+    out, err = proc.communicate(timeout=scaled(20))
     return SimpleNamespace(pid=proc.pid, code=proc.returncode, out=out, err=err, child=int(out.split()[out.split().index("child") + 1]))
 
 
@@ -359,7 +360,7 @@ sys.exit(code)
 def test_a_quit_after_a_slot_raised_tears_the_look_down_before_the_app(name, route, tmp_path, fixture_art):
     env = {**os.environ, "QT_QPA_PLATFORM": "offscreen", "PIPEWIRE_REMOTE": "/nonexistent", "PYTHONPATH": os.pathsep.join(sys.path), "HOME": str(tmp_path)}
     argv = ["--fake", "--no-gamepad", "--no-boot", "--theme", name, "--size", "1280x720", "--quit-after", "30000"]
-    run = subprocess.run([sys.executable, "-c", QUIT.format(route=route), *argv], env=env, capture_output=True, text=True, timeout=60, check=False)
+    run = subprocess.run([sys.executable, "-c", QUIT.format(route=route), *argv], env=env, capture_output=True, text=True, timeout=scaled(60), check=False)
     assert "quitting" in run.stdout, "home came up with its games before the quit: " + run.stderr
     assert "page gone" in run.stdout, "the failure page is gone once Home is up"
     assert "torn down" in run.stdout, "the look is gone once the launcher returns, not left to the interpreter's exit"
@@ -442,7 +443,7 @@ def test_a_thousand_game_library_opens_on_home_within_its_budget(tmp_path, fixtu
     argv = ["--fake", "--no-gamepad", "--size", "1280x720", "--key-delay", "0", "--key-gap", "10", "--keys", "Ready Mark:home Quit", "--quit-after", "60000"]
     started = time.time()
     run = subprocess.run(
-        [sys.executable, "-c", "from universe_ui import host; host.main()", *argv], env=env, capture_output=True, text=True, timeout=90, check=False
+        [sys.executable, "-c", "from universe_ui import host; host.main()", *argv], env=env, capture_output=True, text=True, timeout=scaled(90), check=False
     )
     marks = [line.split()[-1] for line in run.stderr.splitlines() if line.startswith("universe.gamepad: mark home ")]
     assert run.returncode == 0 and marks, run.stderr
@@ -472,7 +473,7 @@ def test_the_ui_keeps_qts_cache_in_the_profile_when_one_is_set(tmp_path, fixture
         env["UNIVERSE_CACHE_HOME"] = str(tmp_path / "profile-cache")
     argv = ["--fake", "--no-gamepad", "--size", "1280x720", "--key-delay", "0", "--keys", "Ready Quit", "--quit-after", "60000"]
     run = subprocess.run(
-        [sys.executable, "-c", "from universe_ui import host; host.main()", *argv], env=env, capture_output=True, text=True, timeout=90, check=False
+        [sys.executable, "-c", "from universe_ui import host; host.main()", *argv], env=env, capture_output=True, text=True, timeout=scaled(90), check=False
     )
     assert run.returncode == 0, run.stderr
     home = tmp_path / "profile-cache" if sealed else outside["xdg-cache"]

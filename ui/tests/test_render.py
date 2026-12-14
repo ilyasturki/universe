@@ -26,7 +26,7 @@ from PySide6.QtCore import QCoreApplication, QDeadlineTimer, QEvent, QObject, Qt
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtQuick import QQuickItem
 from PySide6.QtTest import QTest
-from uitest import descendant, descendants, own, pump, record, until
+from uitest import descendant, descendants, own, pump, record, scaled, until
 
 from universe_ui import host
 from universe_ui.errors import UniverseError
@@ -1730,7 +1730,7 @@ def test_the_reprise_library_s_covers_come_in_reading_order(look, api):
         return round(at.y()), round(at.x())
 
     root.goToTab(root.property("libraryTab"))
-    deadline = QDeadlineTimer(5000)
+    deadline = QDeadlineTimer(int(scaled(5000)))
     while len(came) < api.allGames.count:
         assert not deadline.hasExpired(), f"{len(came)} of {api.allGames.count} covers came in"
         page = root.property("activePage")
