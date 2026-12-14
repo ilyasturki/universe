@@ -307,7 +307,7 @@ FocusScope {
 
                 width: parent.width
                 topPadding: menu.centered ? 0 : Theme.dp(9)
-                bottomPadding: menu.centered ? 0 : Theme.dp(9)
+                bottomPadding: Theme.dp(menu.centered ? 12 : 9)
                 text: menu.title
                 color: menu.centered ? Theme.text : Theme.textSecondary
                 font.family: Theme.sans
