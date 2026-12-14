@@ -2787,19 +2787,40 @@ impl Core {
     /// `{source, fetched_at, total, unlocked, items}` from the game's cache; through its source's `achievements`
     /// verb, else an enabled module's `achievements` hook, when `refresh` or when there is no cache yet.
     pub async fn achievements(&self, id: &str, refresh: bool) -> Result<serde_json::Value> {
-        use crate::achievements::{self as ach, Cache};
+        use crate::achievements::{self as ach, Achievement};
         let r = self.get(id).await?;
-        let path = ach::path(&r.game);
-        let cached = ach::read(&path);
+        let cached = ach::read(&ach::path(&r.game));
         if let (Some(c), false) = (&cached, refresh) {
             return Ok(c.to_json());
         }
-        let Some((provider, items)) = self.fetch_achievements(&r).await? else {
-            return match cached {
+        let capable = self.sources.read().await.iter().any(|s| s.id() == r.game.source.kind && s.can("achievements"));
+        let listed = if capable && !r.game.source.id.is_empty() {
+            let m = self.source(&r.game.source.kind).await?;
+            let events = self.run_verb(&m, "achievements", std::slice::from_ref(&r.game.source.id), None).await?;
+            let items = events
+                .into_iter()
+                .filter_map(
+                    |e| if let SourceEvent::Achievement(a) = e { serde_json::from_value::<Achievement>(serde_json::Value::Object(a)).ok() } else { None },
+                )
+                .collect();
+            Some((m.id().to_string(), items))
+        } else {
+            self.provided_achievements(&r).await?
+        };
+        match listed {
+            Some((provider, items)) => self.file_achievements(&r, provider, items).await,
+            None => match cached {
                 Some(c) if !refresh => Ok(c.to_json()),
                 _ => Err(Error::Unavailable(format!("{}: no source or module lists its achievements", r.game.title))),
-            };
-        };
+            },
+        }
+    }
+
+    /// Files a fresh list as the game's cache, keeping an unlock the provider has not heard of yet.
+    async fn file_achievements(&self, r: &Resolved, provider: String, items: Vec<crate::achievements::Achievement>) -> Result<serde_json::Value> {
+        use crate::achievements::{self as ach, Achievement, Cache};
+        let path = ach::path(&r.game);
+        let items = items.into_iter().filter(|a| !a.key.is_empty()).map(|a| Achievement { unlocked_at: ach::normalized_time(&a.unlocked_at), ..a }).collect();
         let fresh = Cache { source: provider, fetched_at: chrono::Local::now().to_rfc3339(), items, ..Default::default() };
         // Read again: an unlock a hook filed while the store answered must not be lost.
         let cache = ach::read(&path).map(|c| c.refreshed(fresh.clone())).unwrap_or(fresh);
@@ -2808,52 +2829,41 @@ impl Core {
         Ok(cache.to_json())
     }
 
-    /// The game's list from its source's `achievements` verb, else from an enabled module's `achievements` hook (one line of
-    /// the Achievement JSON each, as the verb prints them); the provider's id with it, `None` when neither can.
-    async fn fetch_achievements(&self, r: &Resolved) -> Result<Option<(String, Vec<crate::achievements::Achievement>)>> {
-        use crate::achievements::{self as ach, Achievement};
-        let from_event = |a: serde_json::Map<String, serde_json::Value>| serde_json::from_value::<Achievement>(serde_json::Value::Object(a)).ok();
-        let mut events = Vec::new();
-        let provider;
-        let capable = self.sources.read().await.iter().any(|s| s.id() == r.game.source.kind && s.can("achievements"));
-        if capable && !r.game.source.id.is_empty() {
-            let m = self.source(&r.game.source.kind).await?;
-            provider = m.id().to_string();
-            for e in self.run_verb(&m, "achievements", std::slice::from_ref(&r.game.source.id), None).await? {
-                if let SourceEvent::Achievement(a) = e {
-                    events.extend(from_event(a));
-                }
-            }
-        } else {
-            let cfg = self.config.read().await.clone();
-            let Some(m) = self.modules_with_hook(&cfg, Some(&r.game), "achievements").await.into_iter().next() else { return Ok(None) };
-            provider = m.id().to_string();
-            let h = Hooker::Module(m);
-            let env = self.module_env(&h, Some(&r.game), &cfg, &self.hook_env_base(r));
-            let out = modules::run_lines(&h, "achievements", &env, |_| {}).await?;
-            if out.status != 0 {
-                return Err(Error::Io(format!("{provider}: {}", out.stderr.trim().lines().last().unwrap_or("the achievements hook failed"))));
-            }
-            for line in out.stdout.lines() {
-                if let Ok(serde_json::Value::Object(a)) = serde_json::from_str(line) {
-                    if a.get("event").and_then(|e| e.as_str()).is_none_or(|e| e == "achievement") {
-                        events.extend(from_event(a));
-                    }
-                }
-            }
+    /// The list an enabled module's `achievements` hook prints (one Achievement JSON object a line) for a game no source
+    /// lists, with the module's id; `None` when no module serves the game.
+    async fn provided_achievements(&self, r: &Resolved) -> Result<Option<(String, Vec<crate::achievements::Achievement>)>> {
+        let cfg = self.config.read().await.clone();
+        let Some(m) = self.modules_with_hook(&cfg, Some(&r.game), "achievements").await.into_iter().next() else { return Ok(None) };
+        let provider = m.id().to_string();
+        let h = Hooker::Module(m);
+        let env = self.module_env(&h, Some(&r.game), &cfg, &self.hook_env_base(r));
+        let out = modules::run_lines(&h, "achievements", &env, |_| {}).await?;
+        if out.status != 0 {
+            return Err(Error::Io(format!("{provider}: {}", out.stderr.trim().lines().last().unwrap_or("the achievements hook failed"))));
         }
-        let items = events.into_iter().filter(|a| !a.key.is_empty()).map(|a| Achievement { unlocked_at: ach::normalized_time(&a.unlocked_at), ..a }).collect();
+        let items = out
+            .stdout
+            .lines()
+            .filter_map(|l| serde_json::from_str::<serde_json::Map<String, serde_json::Value>>(l).ok())
+            .filter(|a| a.get("event").and_then(|e| e.as_str()).is_none_or(|e| e == "achievement"))
+            .filter_map(|a| serde_json::from_value(serde_json::Value::Object(a)).ok())
+            .collect();
         Ok(Some((provider, items)))
     }
 
     /// After a session: the cache of a game a module lists the achievements of, from what the session earned.
     pub(crate) async fn refresh_provided_achievements(&self, r: &Resolved) {
-        let cfg = self.config.read().await.clone();
         let sourced = self.sources.read().await.iter().any(|s| s.id() == r.game.source.kind && s.can("achievements")) && !r.game.source.id.is_empty();
-        if !sourced && !self.modules_with_hook(&cfg, Some(&r.game), "achievements").await.is_empty() {
-            if let Err(e) = self.achievements(&r.game.id, true).await {
-                tracing::warn!("{}: achievements: {e}", r.game.id);
-            }
+        if sourced {
+            return;
+        }
+        let filed = match self.provided_achievements(r).await {
+            Ok(Some((provider, items))) => self.file_achievements(r, provider, items).await.map(drop),
+            Ok(None) => Ok(()),
+            Err(e) => Err(e),
+        };
+        if let Err(e) = filed {
+            tracing::warn!("{}: achievements: {e}", r.game.id);
         }
     }
 
@@ -3986,7 +3996,11 @@ echo 'not json'"#,
     #[tokio::test]
     async fn a_game_the_module_does_not_serve_still_has_no_provider() {
         let dir = provider_sandbox("echo '{\"key\":\"1\"}'");
-        std::fs::write(dir.path().join("modules/trophies/module.toml"), "api = 2\nid = \"trophies\"\n[applies]\nrunner_kinds = [\"emulator\"]\n[hooks]\nachievements = \"bin/list\"\n").unwrap();
+        std::fs::write(
+            dir.path().join("modules/trophies/module.toml"),
+            "api = 2\nid = \"trophies\"\n[applies]\nrunner_kinds = [\"emulator\"]\n[hooks]\nachievements = \"bin/list\"\n",
+        )
+        .unwrap();
         assert!(matches!(open().await.achievements("sample", false).await, Err(Error::Unavailable(_))));
     }
 

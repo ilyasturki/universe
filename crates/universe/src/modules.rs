@@ -138,7 +138,8 @@ pub struct Module {
     pub unset: Vec<String>,
 }
 
-pub const HOOKS: [&str; 11] = ["pre-launch", "post-launch", "freeze", "thaw", "reconnect", "session-end", "post-process", "screenshot", "achievements", "check", "pads"];
+pub const HOOKS: [&str; 11] =
+    ["pre-launch", "post-launch", "freeze", "thaw", "reconnect", "session-end", "post-process", "screenshot", "achievements", "check", "pads"];
 
 impl Module {
     pub fn id(&self) -> &str {
