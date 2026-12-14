@@ -61,10 +61,10 @@ Item {
     Text { x: 100; y: 10; font.pixelSize: 10; text: "Past a scrolled rule" }
     Item { objectName: "hintGlyph"; Text { x: 372; y: 280; font.pixelSize: 12; text: "Esc" } }
     Flickable {
-        x: 300; y: 100; width: 90; height: 80; contentHeight: 200; clip: true
+        x: 250; y: 100; width: 130; height: 80; contentHeight: 200; clip: true
         Text { y: 60; font.pixelSize: 20; text: "Scrolled line" }
     }
-    Text { x: 300; y: 150; font.pixelSize: 20; text: "Fixed" }
+    Text { x: 250; y: 150; font.pixelSize: 20; text: "Fixed" }
 }
 """
 
