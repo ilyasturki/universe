@@ -244,3 +244,26 @@ Item {{
     found = [f for f in layout.check(scene(page(10))) if f.kind == "misaligned"]
     assert len(found) == 1 and "line" in found[0].items[1]
     assert [f for f in layout.check(scene(page(-10))) if f.kind == "misaligned"] == []
+
+
+def test_a_label_that_ends_on_the_edge_of_a_tile_under_it_is_found_unless_a_scrim_holds_it(scene):
+    def page(gap, scrim=""):
+        return f"""
+import QtQuick
+
+Item {{
+    width: 400
+    height: 200
+
+    Rectangle {{ objectName: "tile"; x: 20; y: 100; width: 120; height: 80; color: "#555555" }}
+    {scrim}
+    Text {{ objectName: "label"; x: 30; y: {100 - gap - 24}; font.pixelSize: 20; text: "Settings" }}
+}}
+"""
+
+    scrim = 'Rectangle { objectName: "scrim"; x: 0; y: 60; width: 400; height: 60; gradient: Gradient { GradientStop { position: 0; color: "#00000000" } GradientStop { position: 1; color: "#aa000000" } } }'
+    for gap in (-6, 1):
+        found = [f for f in layout.check(scene(page(gap))) if f.kind == "touching"]
+        assert len(found) == 1 and "label" in found[0].items[0]
+    assert [f for f in layout.check(scene(page(12))) if f.kind == "touching"] == []
+    assert [f for f in layout.check(scene(page(-6, scrim))) if f.kind == "touching"] == []

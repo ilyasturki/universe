@@ -103,7 +103,7 @@ Item {
 
             x: bar.iconsRight - Theme.dp((bar.icons.length - 1 - index) * 105) - width
             y: Theme.dp(Theme.barY) - height / 2
-            width: Theme.dp(66)
+            width: Theme.dp(54)
             height: width
 
             Rectangle {
@@ -146,10 +146,10 @@ Item {
             Label {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.top: parent.bottom
-                anchors.topMargin: Theme.dp(4)
+                anchors.topMargin: 0
                 text: modelData.label
                 opacity: icon.focused ? 1.0 : 0.0
-                font.pixelSize: Theme.sp(Theme.fontSmall)
+                font.pixelSize: Math.min(Theme.sp(Theme.fontSmall - 3), Theme.dp(21))
 
                 Behavior on opacity {
                     Ease {}

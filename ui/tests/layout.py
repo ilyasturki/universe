@@ -1,6 +1,6 @@
 """The layout checker: walks a window's live QML item tree and reports what a player would call a broken screen.
 
-Kinds: off-screen, text-overflow, text-cut, text-cramped, past-the-rule, misaligned, occluded, text-over-text, overshoot, weight. Geometry only: the items' own rectangles in scene
+Kinds: off-screen, text-overflow, text-cut, text-cramped, past-the-rule, misaligned, touching, occluded, text-over-text, overshoot, weight. Geometry only: the items' own rectangles in scene
 coordinates, in paint order, so it needs no pixels and judges the same on the software scenegraph as on the GPU.
 """
 
@@ -46,10 +46,25 @@ RULE_SPAN = 0.7
 CRAMPED = 1.1
 # A hero's logo draws its ink within this many pixels of the left edge of the texts and buttons under it, or it reads as misplaced.
 ALIGNED = 4.0
+# A text that ends less than this above the top edge of a tile or picture that is not its own, or whose last lines dip under it by up to this share of its height, touches it.
+TOUCH = 4.0
+DIP = 0.4
 # How far below a hero logo the lines it heads run, and how far from its ink one may start and still be taken as a line of the same column.
 COLUMN_DEPTH = 300
 COLUMN_REACH = 60
-KINDS = ("off-screen", "text-overflow", "text-cut", "text-cramped", "past-the-rule", "misaligned", "occluded", "text-over-text", "overshoot", "weight")
+KINDS = (
+    "off-screen",
+    "text-overflow",
+    "text-cut",
+    "text-cramped",
+    "past-the-rule",
+    "misaligned",
+    "touching",
+    "occluded",
+    "text-over-text",
+    "overshoot",
+    "weight",
+)
 # The weights a look draws its text in, by look: the PS5 is Light, with DemiBold or Bold for emphasis; the others are not held to one.
 WEIGHTS = {"ps5": {QFont.Weight.Light.value, QFont.Weight.DemiBold.value, QFont.Weight.Bold.value}}
 
@@ -88,7 +103,7 @@ class Finding:
 
 
 # Kinds added after the other looks were cleared: held only to the looks whose briefs have cleared them.
-HELD_TO = {"text-cramped": {"reprise", "switch2", "ps5"}, "past-the-rule": {"reprise", "switch2", "ps5"}}
+HELD_TO = {"text-cramped": {"reprise", "switch2", "ps5"}, "past-the-rule": {"reprise", "switch2", "ps5"}, "touching": {"ps5"}}
 ALLOWED = tomllib.loads(Path(__file__).with_name("layout_allowlist.toml").read_text())
 
 
@@ -242,6 +257,7 @@ def check(window, weights=None):
     found += _text_boxes(tree)
     found += _past_the_rule(tree)
     found += _misaligned(tree)
+    found += _touching(tree)
     found += _occlusion(tree)
     found += _text_over_text(tree)
     found += _overshoot(tree)
@@ -323,6 +339,29 @@ def _past_the_rule(tree):
         and not n.seen().isEmpty()
         and not _under_a_layer(n, _later(tree, n), window)
     ]
+
+
+def _touching(tree):
+    """A text that ends within a few pixels of the top edge of a tile or picture that is not its own, or dips a little under it: a label crowded onto the row below."""
+    out = []
+    window = _area(tree.screen)
+    for t in tree.texts():
+        if t.scrolled or t.toast or _area(t.seen()) < 4:
+            continue
+        for x in _later(tree, t) + [n for n in tree.nodes if n.order < t.order and n.kind in ("rect", "image") and not _ancestor(n, t)]:
+            if _layer(x, window) or x.scrolled or min(x.rect.width(), x.rect.height()) < 8 or (x.kind == "rect" and not _opaque(x, MUDDLES)):
+                continue
+            across = min(t.ink.right(), x.rect.right()) - max(t.ink.left(), x.rect.left())
+            gap = x.rect.top() - t.ink.bottom()
+            if across > 0.5 * t.ink.width() and -DIP * t.ink.height() < gap < TOUCH and not _backed(tree, t, x):
+                out.append(Finding("touching", [t.name, x.name], _tuple(t.ink), f"the text ends {gap:.0f} px from the top edge of {x.name}"))
+                break
+    return out
+
+
+def _backed(tree, t, x):
+    """Whether something painted between a tile and the text over it, a scrim or a button, holds the whole text: the text is read against that, not the tile."""
+    return any(b.kind == "rect" and x.order < b.order < t.order and b.rect.contains(t.ink) and (_faded(b) or _opaque(b, MUDDLES)) for b in tree.nodes)
 
 
 def _logo_ink(n):
