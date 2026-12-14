@@ -122,7 +122,7 @@ Modal {
         x: menu.at ? Math.max(Theme.dp(40), Math.min(menu.at.x, menu.width - width - Theme.dp(40))) : menu.width - width - Theme.dp(88)
         y: menu.at ? Math.max(Theme.dp(40), Math.min(menu.at.y, menu.height - height - Theme.dp(40))) : (menu.height - height) / 2 + Theme.dp(40)
         radius: Theme.dp(Theme.radiusCard)
-        color: Qt.rgba(0.1, 0.11, 0.14, 0.97)
+        color: Qt.rgba(0.1, 0.11, 0.14, 1.0)
         border.width: 1
         border.color: Theme.glassEdge
         opacity: menu.open ? 1.0 : 0.0
