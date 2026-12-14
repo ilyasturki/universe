@@ -10,6 +10,7 @@ from collections import deque
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import layout
 from looks import Look
 from PySide6.QtCore import QElapsedTimer, QObject, QRectF, Qt
 from PySide6.QtQml import QQmlExpression
@@ -311,6 +312,7 @@ class Explorer:
             if window.activeFocusItem() is focus and unseen():
                 found.append(("focus-unseen", f"the focused {state.chain[-1]} is hidden or off screen"))
         found.extend(("truncated", text) for text in self.truncated())
+        found.extend((f"layout:{f.kind}", f"{' | '.join(f.items)}: {f.detail}") for f in layout.check(window))
         return found
 
     def truncated(self):

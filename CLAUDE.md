@@ -26,6 +26,8 @@ A test racing processes (a signal, a terminal, a pause shim) starts with `races_
 
 A pad change is checked against the recorded pads in tests/pads: `just test-pads` replays each as a uinput pad on this desktop, `just test vm` through the real kernel drivers in a VM; `universe controller dump --walk --json` records a new one.
 
+A screen is held to the layout check (ui/tests/layout.py: off-screen, text overflow, occlusion, text over text, overshoot) by `ui/tests/test_layout.py`, over every page, Settings section and overlay each look has, at six window sizes; a finding passes only through ui/tests/layout_allowlist.toml, where a look's own brief deletes its entries. A look that gains a colour mode or a text size declares it in `COLOURS` or `TEXT_SIZES` of ui/tests/layout_screens.py. `just layout-findings` writes every finding per look, with shots; `just crawl` reports them per state, at `UNIVERSE_CRAWL_SIZE=WxH`.
+
 A test of a transition (a page, a menu or a list swapped) traces it frame by frame with `FocusTrace` (ui/tests/looks.py).
 
 The full check is `just verify` (lint and every suite; the pre-push hook runs it). To see a UI change, follow the run-ui skill (.claude/skills/run-ui/SKILL.md). For a navigation change, `just crawl` walks every screen of each look by its keys and fails on lost focus, dead ends and pages no key reaches; `just crawl-report` shows every screen before and after the change. Neither is part of `just verify`.

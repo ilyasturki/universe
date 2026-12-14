@@ -1,0 +1,79 @@
+"""Every screen of every look held to the layout checker (layout.py), at the sizes a player has.
+
+A finding passes only through layout_allowlist.toml: a section per look, each entry a kind, the screen (any when left out), a piece of an
+item's name and the reason it stays. The look briefs empty their sections.
+"""
+
+import json
+import os
+import traceback
+from pathlib import Path
+
+import layout
+import layout_screens as screens
+import pytest
+from looks import LOOKS, Look
+from test_stats import played_today
+
+OUT = os.environ.get("UNIVERSE_LAYOUT_OUT")
+# 16:10 handheld, 16:9 at four heights, and an ultrawide.
+SIZES = [(1280, 800), (1280, 720), (1920, 1080), (2560, 1440), (3840, 2160), (2560, 1080)]
+# A screen that decodes video, or lays out a long changelog, does not fit a 2 s test: it runs in the matrix.
+HEAVY = ("PlayerPage", "ChangelogPage")
+
+
+def cases():
+    for name in LOOKS:
+        for variant in screens.variants(name):
+            for screen in screens.catalog(name):
+                for size in SIZES:
+                    slow = size != SIZES[0] or screen.id.endswith(HEAVY)
+                    tag = f"{variant.id}-" if variant.id else ""
+                    yield pytest.param(name, variant, screen, size, id=f"{name}-{tag}{size[0]}x{size[1]}-{screen.id}", marks=[pytest.mark.slow] if slow else [])
+
+
+def look_at(look, name, variant, screen, size):
+    if variant.apply:
+        variant.apply(look)
+    screens.show(look, screen)
+    found = layout.watch(look.window)
+    if OUT:
+        record(look, name, variant, screen, size, found)
+    return found
+
+
+@pytest.mark.parametrize(("name", "variant", "screen", "size"), list(cases()))
+def test_screen_has_no_layout_finding(api, fake, name, variant, screen, size):
+    played_today(fake, ("control", 95), ("the-technomancer", 40))
+    look = Look(api, name, *size)
+    try:
+        found = look_at(look, name, variant, screen, size)
+    except screens.Unreachable as why:
+        pytest.skip(str(why))
+    except Exception:  # noqa: BLE001
+        pytest.fail(traceback.format_exc(), pytrace=False)
+    finally:
+        look.close()
+    loose = [f for f in found if not layout.allowed(name, f.kind, " | ".join(f.items), screen.id)]
+    assert loose == [], "\n".join(f"{f.kind}: {' | '.join(f.items)} at {f.rect}: {f.detail}" for f in loose)
+
+
+def test_allowlist_entries_name_a_look_a_kind_and_a_reason():
+    assert set(layout.ALLOWED) <= set(LOOKS)
+    for entries in layout.ALLOWED.values():
+        for e in entries:
+            assert e["kind"] in layout.KINDS and e["item"] and e["reason"], e
+
+
+def record(look, name, variant, screen, size, found):
+    out = Path(OUT)
+    (out / "shots").mkdir(parents=True, exist_ok=True)
+    stem = f"{name}-{variant.id + '-' if variant.id else ''}{size[0]}x{size[1]}-{screen.id.replace(':', '_')}"
+    shot = ""
+    if found:
+        shot = f"{stem}.png"
+        layout.highlight(look.window.grabWindow(), found).save(str(out / "shots" / shot))
+    rows = [{"kind": f.kind, "items": f.items, "rect": f.rect, "detail": f.detail} for f in found]
+    (out / f"{stem}.json").write_text(
+        json.dumps({"look": name, "variant": variant.id, "screen": screen.id, "size": list(size), "shot": shot, "findings": rows})
+    )

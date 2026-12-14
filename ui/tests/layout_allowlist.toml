@@ -1,0 +1,30 @@
+# What the layout check finds today, each with why it stays. A look brief fixes its own and deletes the entry.
+
+[[ps5]]
+kind = "occluded"
+item = "TopBar/Item/Label"
+reason = "The focused top-bar label (Search, Settings, Power) hangs into the games rail, whose tiles paint over it."
+
+[[reprise]]
+kind = "overshoot"
+screen = "page:StatsPage"
+item = "statsChart/Item/Rectangle"
+reason = "Every chart bar is first drawn taller than its chart, then shrinks to its share."
+
+[[reprise]]
+kind = "off-screen"
+screen = "search"
+item = "Column/Row/Rectangle/Text"
+reason = "The search overlay's on-screen keyboard has its first row of keys below the window's bottom edge."
+
+[[switch2]]
+kind = "text-over-text"
+screen = "page:AchievementsPage"
+item = "emptyLabel"
+reason = "The empty-state line is drawn over the game-name heading of the page."
+
+[[switch2]]
+kind = "occluded"
+screen = "page:OnboardingPage"
+item = "topBar/Row/Label"
+reason = "The clock in the top bar sits partly under the onboarding page's background."

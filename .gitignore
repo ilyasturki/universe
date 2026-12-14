@@ -8,6 +8,7 @@ __pycache__/
 /.dev
 /.dev-*
 /.crawl
+/.layout-findings
 /.claude/settings.local.json
 /site/src/assets/media/
 /site/public/media/

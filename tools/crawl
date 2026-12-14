@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # tools/crawl OUT [TREE]: every look of TREE (default: this checkout) walked by its keys on the fake core, the
 # explorer's graph, findings and a shot per screen under OUT/<look>. The explorer is this checkout's, copied into TREE.
+# UNIVERSE_CRAWL_SIZE=WxH sets the window (default 1280x720).
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 [ $# -ge 1 ] || { sed -n '2,3s/^# //p' "$0" >&2; exit 2; }
 out="$(realpath -m "$1")"
 tree="$(realpath "${2:-$here}")"
 if [ "$tree" != "$here" ]; then
-    cp "$here/ui/tests/explorer.py" "$here/ui/tests/crawl.py" "$tree/ui/tests/"
+    cp "$here/ui/tests/explorer.py" "$here/ui/tests/crawl.py" "$here/ui/tests/layout.py" "$here/ui/tests/layout_allowlist.toml" "$tree/ui/tests/"
 fi
 mkdir -p "$out"
 faketime="$(dirname "$(command -v faketime)")/../lib/libfaketimeMT.so.1"

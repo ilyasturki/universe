@@ -144,6 +144,19 @@ crawl dir="": develop
     [ -n "$out" ] || out=".crawl/$(git rev-parse --short HEAD)$(git diff --quiet HEAD -- ui || echo -dirty)"
     tools/crawl "$out"
 
+# One run of the layout check over every screen, size and mode of each look: DIR/<look>.md lists the findings (counts by kind, then each with its screen, sizes, items and a shot in DIR/shots). Not part of verify
+layout-findings dir=".layout-findings": develop
+    #!/usr/bin/env -S nix develop --quiet --command bash
+    set -euo pipefail
+    cd "{{ justfile_directory() }}"
+    raw="$(mktemp -d)"
+    trap 'rm -rf "$raw"' EXIT
+    workers=$(( $(nproc) / 3 )); workers=$(( workers < 1 ? 1 : workers > 8 ? 8 : workers ))
+    status=0
+    UNIVERSE_LAYOUT_OUT="$raw" tools/reap "{{ python }}" -m pytest -q -n "$workers" -p no:cacheprovider ui/tests/test_layout.py || status=$?
+    "{{ python }}" ui/tests/layout_report.py "$raw" "{{ dir }}"
+    exit "$status"
+
 # The screens before and after this checkout: a crawl of main and one of this checkout (a finished `just crawl` of a clean commit is taken as is), then .crawl/<commit>/report.html, the screens that changed first. A report: it never fails on a change
 crawl-report: develop
     #!/usr/bin/env -S nix develop --quiet --command bash

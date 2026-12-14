@@ -1,0 +1,87 @@
+import layout
+import pytest
+from PySide6.QtCore import QCoreApplication, QEvent, QUrl
+from PySide6.QtQuick import QQuickView
+from uitest import pump, until
+
+BROKEN = """
+import QtQuick
+
+Item {
+    width: 400
+    height: 300
+
+    Text { objectName: "wide"; x: 10; y: 10; width: 60; text: "A label far longer than its box" }
+    Text { objectName: "covered"; x: 10; y: 50; font.pixelSize: 20; text: "Covered" }
+    Rectangle { objectName: "lid"; x: 10; y: 50; width: 40; height: 30; color: "#202020" }
+    Text { objectName: "first"; x: 10; y: 100; font.pixelSize: 20; text: "First line" }
+    Text { objectName: "second"; x: 14; y: 104; font.pixelSize: 20; text: "Another one" }
+    Item {
+        x: 200; y: 200; width: 100; height: 20
+        Rectangle { objectName: "bar"; anchors.bottom: parent.bottom; width: 100; height: 60; color: "#3070ff" }
+    }
+    Text { objectName: "edge"; x: 360; y: 250; font.pixelSize: 20; text: "Past the edge" }
+}
+"""
+
+SOUND = """
+import QtQuick
+
+Item {
+    width: 400
+    height: 300
+
+    Text { x: 10; y: 10; width: 60; elide: Text.ElideRight; text: "A label far longer than its box" }
+    Text { x: 10; y: 40; width: 60; wrapMode: Text.WordWrap; text: "A label that wraps in its box" }
+    Rectangle { x: 20; y: 100; width: 80; height: 50; color: "#303030" }
+    Rectangle { x: 20; y: 100; width: 80; height: 50; scale: 1.1; color: "transparent"; border.color: "white"; border.width: 3 }
+    Rectangle { x: 20; y: 100; width: 30; height: 14; color: "#ff4060"; Text { anchors.centerIn: parent; text: "NEW"; font.pixelSize: 10 } }
+    Rectangle { x: 150; y: 100; width: 200; height: 10; radius: 5; color: "#404040"; Rectangle { x: -4; y: -4; width: 18; height: 18; radius: 9; color: "white" } }
+    Rectangle { x: 150; y: 140; width: 100; height: 40; color: "#202020"; Rectangle { x: -3; y: -3; width: 106; height: 46; z: -1; color: "#10000000" } }
+    Rectangle { anchors.fill: parent; color: "#aa000000"; opacity: 0 }
+    Item {
+        y: 200; width: 400; height: 100
+        Rectangle { anchors.fill: parent; color: "#cc000000" }
+        Rectangle { x: 100; y: 20; width: 200; height: 60; color: "#303030"; Text { anchors.centerIn: parent; text: "Popup"; font.pixelSize: 20 } }
+    }
+    Text { x: 10; y: 200; font.pixelSize: 20; color: "white"; text: "Under the scrim" }
+}
+"""
+
+
+@pytest.fixture
+def scene(api, tmp_path):
+    views = []
+
+    def load(source):
+        path = tmp_path / f"scene{len(views)}.qml"
+        path.write_text(source)
+        view = QQuickView()
+        view.setSource(QUrl.fromLocalFile(str(path)))
+        assert view.status() == QQuickView.Status.Ready, view.errors()
+        view.show()
+        until(view.isExposed)
+        pump(50)
+        views.append(view)
+        return view
+
+    yield load
+    for view in views:
+        view.close()
+        view.deleteLater()
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+
+def test_each_kind_of_broken_layout_is_found_and_names_its_items(scene):
+    found = {(f.kind, name) for f in layout.check(scene(BROKEN)) for name in ("wide", "covered", "second", "bar", "edge") if name in " ".join(f.items)}
+    assert found >= {
+        ("text-overflow", "wide"),
+        ("occluded", "covered"),
+        ("text-over-text", "second"),
+        ("overshoot", "bar"),
+        ("off-screen", "edge"),
+    }
+
+
+def test_a_focus_ring_a_badge_a_knob_a_shadow_a_scrim_and_elided_text_are_not_findings(scene):
+    assert layout.check(scene(SOUND)) == []
