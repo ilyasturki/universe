@@ -479,7 +479,7 @@
       "enabled": true,
       "available": true,
       "missing": [],
-      "applies": {"runner_kinds": ["emulator"]},
+      "applies": {"runner_kinds": ["emulator"], "runners": []},
       "settings": [
         {
           "key": "enabled",
