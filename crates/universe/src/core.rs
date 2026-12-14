@@ -689,7 +689,23 @@ impl Core {
         let report = self.discover().await;
         let sources = self.sources().await;
         let config = self.config.read().await.clone();
-        blocking(move || Ok(crate::discover::setup(report, &sources, &config))).await.unwrap_or_default()
+        let steam = !self.under_steam();
+        blocking(move || {
+            let mut setup = crate::discover::setup(report, &sources, &config);
+            setup.steam = if steam { crate::steam_shortcut::offer() } else { None };
+            Ok(setup)
+        })
+        .await
+        .unwrap_or_default()
+    }
+
+    /// Universe in every Steam user's library, Steam closed first and started again when it runs: the first run's one button on a Deck.
+    pub async fn steam_add(&self) -> Result<crate::steam_shortcut::Outcome> {
+        let out = blocking(move || Ok(crate::steam_shortcut::sync(false, true))).await?;
+        match out.ok {
+            true => Ok(out),
+            false => Err(Error::Unavailable(out.notes.join("; "))),
+        }
     }
 
     /// The games under the emulators' own folders that are not in the library, added when `apply`; their art is the caller's

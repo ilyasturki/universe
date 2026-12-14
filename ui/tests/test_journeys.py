@@ -592,6 +592,48 @@ def test_the_first_run_adds_what_lutris_installed_and_lands_on_home(journey):
     until(lambda: look.root.property("returnLaunches") == "dishonored", "Home, on the game")
 
 
+@pytest.mark.parametrize("running", [True, False])
+def test_a_decks_first_run_adds_universe_to_steam_closing_and_reopening_a_running_one(journey, monkeypatch, running):
+    shortcuts = journey.write(
+        "home/.local/share/Steam/userdata/1001/config/shortcuts.vdf", (ROOT / "crates/universe/tests/fixtures/steam/shortcuts.vdf").read_bytes()
+    )
+    before = shortcuts.read_bytes()
+    journey.write("bin/universe-ui", "#!/bin/sh\n").chmod(0o755)
+    proc, log = journey.root / "proc", journey.root / "steam.log"
+    if running:
+        journey.write("proc/4242/comm", "steam\n")
+    else:
+        proc.mkdir()
+    shim = journey.write("bin/steam", f'#!/bin/sh\necho "$1" >> {log}\nif [ "$1" = -shutdown ]; then rm -rf {proc}/4242; fi\n')
+    shim.chmod(0o755)
+    monkeypatch.setenv("UNIVERSE_DECK", "oled")
+    monkeypatch.setenv("UNIVERSE_PROC_DIR", str(proc))
+    look = journey.start(onboarded=False)
+    form = journey.api.screens.onboarding
+    until(lambda: not form.loading and form.stepId == "look", "the setup opens on the look")
+    look.press(Qt.Key.Key_I)
+    until(lambda: form.stepId == "steam", "X moves on to Steam")
+    page = look.page("onboardingPage")
+    rows = until(lambda: page.findChild(QObject, "setupRows"))
+    until(lambda: rows.property("activeFocus"))
+    assert read(rows, "currentRow")["via"] == "steam"
+    assert shortcuts.read_bytes() == before, "nothing is written before the button"
+    look.press(Qt.Key.Key_Return)
+    until(lambda: b"Universe Big Screen" in shortcuts.read_bytes(), "the library has Universe")
+    assert shortcuts.read_bytes().startswith(before[:-2]), "what was there is kept"
+    until(lambda: [r["type"] for r in form.rows] == ["static"], "the step says it is done")
+    if running:
+        until(lambda: log.exists() and "-silent" in log.read_text(), "the Steam that ran is started again")
+        assert log.read_text().split() == ["-shutdown", "-silent"], "closed first, then started"
+    else:
+        assert not log.exists(), "a closed Steam is neither closed nor started"
+    assert [s["id"] for s in form.steps][1] == "steam"
+    journey.quit_ui()
+    look = journey.start(onboarded=False)
+    until(lambda: not journey.api.screens.onboarding.loading and journey.api.screens.onboarding.steps)
+    assert "steam" not in [s["id"] for s in journey.api.screens.onboarding.steps], "a library that has it is not offered it again"
+
+
 @pytest.mark.parametrize("name", LOOKS)
 def test_the_first_run_ticks_the_launchers_found_and_says_why_one_cant_be_added(journey, monkeypatch, name):
     lutris(journey, gog_games(journey))

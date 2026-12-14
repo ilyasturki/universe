@@ -2895,7 +2895,12 @@ class FakeCore:
                         "games": launcher["games"] if launcher else 0,
                     }
                 )
-        return {**report, "stores": stores, "disks": copy.deepcopy(self._data.get("disks") or [])}
+        offer = self._data.get("steam") if not self.under_steam() else None
+        return {**report, "stores": stores, "disks": copy.deepcopy(self._data.get("disks") or []), "steam": copy.deepcopy(offer)}
+
+    def steam_add(self):
+        self._data["steam"] = None
+        return {"ok": True, "blocked": False, "users": [{"user": "1001", "change": "added"}], "notes": []}
 
     def settings(self):
         computed = {"config_file": str(self._root / "config" / "config.toml"), "data_home": self.data_home(), "os": "other"}

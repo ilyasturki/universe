@@ -63,6 +63,7 @@ pub struct Setup {
     pub install_dirs: Vec<InstallDir>,
     pub stores: Vec<Store>,
     pub disks: Vec<Disk>,
+    pub steam: Option<crate::steam_shortcut::Offer>,
 }
 
 const MIN_DISK: u64 = 8 << 30;
@@ -138,7 +139,7 @@ pub fn mounts_text() -> String {
 pub fn setup(report: Report, sources: &[serde_json::Value], config: &Config) -> Setup {
     let stores = stores(&report.launchers, sources);
     let disks = disks(&mounts_text(), &config.games_root(), crate::data::free_space);
-    Setup { launchers: report.launchers, gog_dirs: report.gog_dirs, install_dirs: report.install_dirs, stores, disks }
+    Setup { launchers: report.launchers, gog_dirs: report.gog_dirs, install_dirs: report.install_dirs, stores, disks, steam: None }
 }
 
 const TITLES: usize = 6;

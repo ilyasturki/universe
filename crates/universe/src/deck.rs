@@ -40,12 +40,12 @@ pub fn model_in(dmi: &Path) -> Option<Model> {
 /// `UNIVERSE_DECK=lcd|oled|none` stands in for the DMI read, so a desktop can play one.
 pub fn model() -> Option<Model> {
     static MODEL: OnceLock<Option<Model>> = OnceLock::new();
-    *MODEL.get_or_init(|| match std::env::var("UNIVERSE_DECK").as_deref() {
+    match std::env::var("UNIVERSE_DECK").as_deref() {
         Ok("lcd") => Some(Model::Lcd),
         Ok("oled") => Some(Model::Oled),
         Ok("none") => None,
-        _ => model_in(Path::new("/sys/class/dmi/id")),
-    })
+        _ => *MODEL.get_or_init(|| model_in(Path::new("/sys/class/dmi/id"))),
+    }
 }
 
 #[cfg(test)]

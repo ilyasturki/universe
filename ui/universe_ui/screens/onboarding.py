@@ -19,6 +19,7 @@ RUNNING = ("queued", "importing")
 TITLES = {
     "look": "Choose your look",
     "network": "Connect to the internet",
+    "steam": "Add Universe to Steam",
     "games": "Add your games",
     "stores": "Your stores",
     "folders": "Where games install",
@@ -28,6 +29,7 @@ TITLES = {
 SUBTITLES = {
     "look": "You can change it later in Settings.",
     "network": "Pick a Wi-Fi network, or plug in a cable.",
+    "steam": "Game Mode starts it from the Steam library.",
     "games": "Found on this machine. Adding them moves nothing.",
     "stores": "Optional: you can also sign in later, in Settings.",
     "folders": "New installs go here. Games already installed stay where they are.",
@@ -153,6 +155,8 @@ class Onboarding(RowsForm):
         self._gog_dirs = []
         self._stores = []
         self._disks = []
+        self._steam = None
+        self._steam_state = ""
         self._picked = {}
         self._finishing = False
         self._resume = False
@@ -207,6 +211,7 @@ class Onboarding(RowsForm):
         self._set_resume(False)
         self._steps, self._step, self._scans, self._queue, self._signed_in = [_step("games")], 0, {}, [], []
         self._launchers, self._gog_dirs, self._sources, self._stores, self._disks, self._picked = [], [], [], [], [], {}
+        self._steam, self._steam_state = None, ""
         self._finishing = False
         self._set_loading(True)
         self._set_rows([], [])
@@ -230,6 +235,7 @@ class Onboarding(RowsForm):
             self._gog_dirs = [str(d) for d in report.get("gog_dirs") or []]
             self._stores = list(report.get("stores") or [])
             self._disks = list(report.get("disks") or []) if self._writable else []
+            self._steam = report.get("steam")
             self._first_root = self._games_root()
             self._launchers = [{**launcher, "state": "", "count": 0, "error": "", "blocked": ""} for launcher in report.get("launchers") or []]
             # A source that is off is offered only where the config takes the write that turns it on.
@@ -303,6 +309,8 @@ class Onboarding(RowsForm):
         steps = [] if self._client.onboarded() else ["look"]
         if offline:
             steps.append("network")
+        if self._steam:
+            steps.append("steam")
         tickable, signable = bool(self._tickable()), bool(self._signable())
         if tickable:
             steps.append("games")
@@ -457,6 +465,14 @@ class Onboarding(RowsForm):
                 entries.append(("", {**row, "via": "folder", "dir": target, "display": "Use", "action": "Use", "verb": True}, False))
         return entries
 
+    def _steam_entries(self):
+        if self._steam_state == "added":
+            return [("", _static("steam", "Universe", "Added", "It is in your Steam library."), False)]
+        busy = self._steam_state == "adding"
+        detail = "Steam closes and opens again to take it in." if (self._steam or {}).get("running") else "It joins your Steam library."
+        row = _row("", "steam", "Add to Steam", "action", "", detail=detail)
+        return [("", {**row, "via": "steam", "display": "Adding…" if busy else "Add", "action": "" if busy else "Add", "verb": True}, False)]
+
     def _choice_entries(self):
         entries = []
         for key, label, detail in CHOICES:
@@ -478,6 +494,8 @@ class Onboarding(RowsForm):
             entries = self._choice_entries()
         elif step == "network":
             entries = network_entries(self._wifi)
+        elif step == "steam":
+            entries = self._steam_entries()
         elif step == "stores":
             entries = self._store_entries()
         elif step == "folders":
@@ -555,10 +573,27 @@ class Onboarding(RowsForm):
             ok = self._write({"key": "paths.games_root"}, row["dir"])
             self._refresh()
             return bool(ok)
+        if row.get("via") == "steam":
+            return self._add_to_steam()
         if row.get("via") == "component":
             ident = row["component"]
             return not self._components.busyOn(ident) and (self._components.propose(ident) or self._components.installById(ident))
         return False
+
+    def _add_to_steam(self):
+        if self._steam_state:
+            return False
+        self._steam_state = "adding"
+        self._refresh()
+
+        def done(_, error):
+            self._steam_state = "" if error else "added"
+            if error:
+                self.message.emit(f"Could not add Universe to Steam: {error}")
+            self._refresh()
+
+        self._run(self._client.core.steam_add, done)
+        return True
 
     @Slot(str, result=bool)
     def importFolder(self, path):

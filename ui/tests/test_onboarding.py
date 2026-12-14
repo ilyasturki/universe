@@ -9,6 +9,7 @@ from PySide6.QtQml import QQmlEngine, QQmlExpression
 from PySide6.QtTest import QTest
 from uitest import index_of, record, until
 
+from universe_ui.errors import UniverseError
 from universe_ui.fake_radios import PASSWORD
 
 
@@ -177,6 +178,33 @@ def test_a_rom_folder_pointed_at_joins_the_library(empty_api, empty, tmp_path):
     until(lambda: empty_api.allGames.count > 0, "what the emulators play in that folder")
     until(lambda: messages and messages[-1][0].endswith("added."))
     until(lambda: empty.onboarded() is True)
+
+
+def test_a_deck_without_universe_in_steam_is_offered_it_once(empty_api, empty, monkeypatch):
+    form = loaded(empty_api.screens.onboarding)
+    assert "steam" not in steps_of(form), "a machine with no Steam to add to is not asked"
+    empty.core._data["steam"] = {"running": True}
+    form = loaded(form)
+    assert steps_of(form) == ["look", "steam", "games"]
+    while form.stepId != "steam":
+        form.next()
+    assert [(r["type"], r["via"]) for r in form.rows] == [("action", "steam")]
+    messages = []
+    form.message.connect(messages.append)
+    real = empty.core.steam_add
+
+    def refused():
+        raise UniverseError("Unavailable", "Steam is still open a minute after being asked to close")
+
+    monkeypatch.setattr(empty.core, "steam_add", refused)
+    assert form.runImport(0) is True
+    until(lambda: messages, "a refusal is told")
+    assert [r["type"] for r in form.rows] == ["action"], "and the button is there to try again"
+    monkeypatch.setattr(empty.core, "steam_add", real)
+    assert form.runImport(0) is True
+    until(lambda: [r["type"] for r in form.rows] == ["static"], "the library has it")
+    assert empty.core._data["steam"] is None and form.runImport(0) is False, "once added, the button does nothing"
+    assert "steam" not in steps_of(loaded(form)), "and the next run does not offer it"
 
 
 def test_folders_are_asked_only_with_a_second_disk(empty_api, empty):

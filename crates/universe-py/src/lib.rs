@@ -651,6 +651,9 @@ impl Core {
     fn first_run(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
         self.value_infallible(py, |c| c.first_run())
     }
+    fn steam_add(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        self.value(py, |c| c.steam_add())
+    }
 
     fn controller_state(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
         self.value_infallible(py, |c| c.controller_state())

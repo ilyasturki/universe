@@ -328,6 +328,22 @@ pub fn roots() -> Vec<PathBuf> {
     roots
 }
 
+/// A first run's offer to put Universe in the Steam library: every user's file lacks it, and a running Steam is closed and started again to take it in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct Offer {
+    pub running: bool,
+}
+
+/// What a Deck's first run offers: `Some` while some Steam user's library lacks Universe and there is a launcher to add.
+pub fn offer() -> Option<Offer> {
+    crate::deck::model()?;
+    launcher()?;
+    let listed =
+        |dir: &Path| read(&dir.join("config/shortcuts.vdf")).ok().and_then(|bytes| Shortcuts::parse(&bytes).ok()).is_some_and(|doc| doc.ours().is_some());
+    let missing = roots().iter().flat_map(|root| users(root)).any(|(_, dir)| !listed(&dir));
+    missing.then(|| Offer { running: running() })
+}
+
 /// A Steam of this user is running: a process named `steam`, in `/proc` (`UNIVERSE_PROC_DIR` names another).
 pub fn running() -> bool {
     let proc = std::env::var_os("UNIVERSE_PROC_DIR").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/proc"));

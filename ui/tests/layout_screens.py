@@ -272,6 +272,8 @@ def _setup(look, step):
     data["disks"] = [DISK]
     if step == "empty":
         data["discover"]["launchers"], data["sources"], data["disks"] = [], [], []
+    if step == "steam":
+        data["steam"] = {"running": True}
     if step == "network":
         for network in core.wifi.networks:
             network["active"] = False
