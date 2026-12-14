@@ -72,7 +72,9 @@ def gamescope(tmp_path):
         return lines
 
     def run(mode, *argv, **extra):
-        done = subprocess.run([str(LAUNCHER), *argv], env={**env, "FAKE_GAMESCOPE": mode, **extra}, capture_output=True, text=True, timeout=scaled(30), check=False)
+        done = subprocess.run(
+            [str(LAUNCHER), *argv], env={**env, "FAKE_GAMESCOPE": mode, **extra}, capture_output=True, text=True, timeout=scaled(30), check=False
+        )
         gamescopes = [dict(zip(("session", "own", "wayland", "x11", "desktop"), row.split(), strict=True)) for row in lines("gamescopes")]
         return SimpleNamespace(
             code=done.returncode, stderr=done.stderr, gamescopes=gamescopes, launchers=[row.split() for row in lines("launchers")], libraries=lines("libraries")
