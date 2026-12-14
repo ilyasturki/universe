@@ -3,7 +3,7 @@ from looks import Look, call
 from looks import read as value
 from PySide6.QtCore import Q_ARG, QMetaObject, QObject, Qt
 from PySide6.QtTest import QTest
-from uitest import descendants, record, until
+from uitest import descendants, pump, record, until
 
 PAGES = (
     "AchievementsPage",
@@ -107,6 +107,24 @@ def test_the_information_opens_a_screenshot_full_screen(ps5, api):
     shown = [f["value"] for f in until(lambda: value(page, "facts"))]
     assert any(v.endswith("TheTechnomancer.exe") for v in shown), "where it lives on disk"
     assert str(game.property("playCount")) in shown, "how often it was played"
+
+
+def test_the_information_fades_out_its_foot_while_there_is_more_below(ps5):
+    window, root = ps5
+    page = push(root, "pages/SoftwareInfoPage.qml", {"gameId": "the-technomancer"})
+    more = page.findChild(QObject, "moreBelow")
+    until(lambda: more.property("opacity") == 1.0, "the page is longer than the screen: its foot fades")
+    click(window, Qt.Key.Key_Down)
+    until(lambda: page.property("zone") == "text")
+    for _ in range(8):
+        if page.property("zone") == "shots":
+            break
+        click(window, Qt.Key.Key_Down)
+        pump(450)
+    until(lambda: page.property("zone") == "shots", "Down runs out of text into the screenshots")
+    until(lambda: more.property("opacity") == 0.0, "at the end there is nothing below to hint at")
+    click(window, Qt.Key.Key_Up)
+    until(lambda: more.property("opacity") == 1.0, "and back up it fades again")
 
 
 def test_a_game_s_pages_title_with_their_name_beside_the_game_s_tile(ps5, api):

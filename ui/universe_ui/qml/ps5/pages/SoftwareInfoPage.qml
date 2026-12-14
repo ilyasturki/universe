@@ -505,6 +505,31 @@ FocusScope {
         }
     }
 
+    Rectangle {
+        objectName: "moreBelow"
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: Theme.dp(96)
+        opacity: flick.contentY + flick.height < body.height + Theme.dp(40) - 1 ? 1.0 : 0.0
+        gradient: Gradient {
+            GradientStop {
+                position: 0.0
+                color: Qt.rgba(0, 0, 0, 0)
+            }
+            GradientStop {
+                position: 1.0
+                color: Qt.rgba(0, 0, 0, 0.7)
+            }
+        }
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Theme.durQuick
+            }
+        }
+    }
+
     Swipe {
         flickable: flick
         ease: scrollEase
