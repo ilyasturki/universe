@@ -2936,3 +2936,207 @@ fn stats_cut_the_day_at_six_count_a_session_where_it_began_and_undated_hours_in_
     let failed: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!((out.status.code(), &failed["ok"], &failed["error"]), (Some(1), &false.into(), &"invalid".into()));
 }
+
+mod steam_library {
+    use super::*;
+    use std::path::{Path, PathBuf};
+
+    const STEAM: &[u8] = include_bytes!("fixtures/steam/shortcuts.vdf");
+
+    struct Deck {
+        dir: tempfile::TempDir,
+    }
+
+    impl Deck {
+        fn new() -> Deck {
+            let deck = Deck { dir: no_desktop() };
+            std::fs::create_dir_all(deck.proc()).unwrap();
+            deck.launcher("bin");
+            deck
+        }
+
+        fn proc(&self) -> PathBuf {
+            self.dir.path().join("proc")
+        }
+
+        /// A `universe-ui` beside where the wrapper's `universe` would be.
+        fn launcher(&self, at: &str) -> PathBuf {
+            let bin = self.dir.path().join(at);
+            std::fs::create_dir_all(&bin).unwrap();
+            std::fs::write(bin.join("universe-ui"), "#!/bin/sh\n").unwrap();
+            bin.join("universe")
+        }
+
+        fn config(&self, user: &str) -> PathBuf {
+            self.dir.path().join(".local/share/Steam/userdata").join(user).join("config")
+        }
+
+        fn user(&self, id: &str, shortcuts: Option<&[u8]>) -> PathBuf {
+            let config = self.config(id);
+            std::fs::create_dir_all(&config).unwrap();
+            if let Some(bytes) = shortcuts {
+                std::fs::write(config.join("shortcuts.vdf"), bytes).unwrap();
+            }
+            config.join("shortcuts.vdf")
+        }
+
+        fn steam_runs(&self) {
+            std::fs::create_dir_all(self.proc().join("4242")).unwrap();
+            std::fs::write(self.proc().join("4242/comm"), "steam\n").unwrap();
+        }
+
+        fn run(&self, args: &[&str], bin: &Path, env: &[(&str, &str)]) -> std::process::Output {
+            let proc = self.proc();
+            let mut all = vec![("UNIVERSE_BIN", bin.to_str().unwrap()), ("UNIVERSE_PROC_DIR", proc.to_str().unwrap()), ("UNIVERSE_DECK", "none")];
+            all.extend_from_slice(env);
+            universe(&self.dir, args, &all)
+        }
+
+        fn backups(&self, user: &str) -> Vec<PathBuf> {
+            let mut found: Vec<_> =
+                std::fs::read_dir(self.config(user)).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "bak")).collect();
+            found.sort();
+            found
+        }
+
+        fn art(&self, user: &str) -> Vec<String> {
+            let mut found: Vec<_> = std::fs::read_dir(self.config(user).join("grid"))
+                .map(|d| d.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect())
+                .unwrap_or_default();
+            found.sort();
+            found
+        }
+    }
+
+    /// The app id in the entry past `steam`'s own: the four bytes after its `appid` key.
+    fn ours_app_id(file: &[u8]) -> u32 {
+        let key = b"\x02appid\0";
+        let at = file[STEAM.len() - 2..].windows(key.len()).position(|w| w == key).expect("an appid in ours") + STEAM.len() - 2 + key.len();
+        u32::from_le_bytes(file[at..at + 4].try_into().unwrap())
+    }
+
+    #[test]
+    fn add_puts_universe_in_every_users_library_beside_what_is_there_and_a_rerun_changes_nothing() {
+        let deck = Deck::new();
+        let bin = deck.dir.path().join("bin/universe");
+        let one = deck.user("1001", Some(STEAM));
+        let two = deck.user("1002", None);
+        std::fs::create_dir_all(deck.dir.path().join(".local/share/Steam/userdata/0/config")).unwrap();
+
+        let out = deck.run(&["steam", "add"], &bin, &[]);
+        assert!(out.status.success(), "{}", text(&out.stderr));
+
+        let first = std::fs::read(&one).unwrap();
+        assert!(first.starts_with(&STEAM[..STEAM.len() - 2]), "every entry that was there is kept byte for byte");
+        assert!(first.len() > STEAM.len() && first.ends_with(&[8, 8]));
+        let backups = deck.backups("1001");
+        assert_eq!(backups.len(), 1, "a backup beside the file");
+        assert_eq!(std::fs::read(&backups[0]).unwrap(), STEAM);
+        assert!(deck.backups("1002").is_empty(), "a new file has nothing to back up");
+        assert!(std::fs::read(&two).unwrap().len() > 10, "a user without shortcuts gets a file");
+        assert!(!deck.config("0").join("shortcuts.vdf").exists(), "the anonymous user is skipped");
+
+        let id = ours_app_id(&first);
+        assert_eq!(id & 0x8000_0000, 0x8000_0000);
+        let want: Vec<String> = [".png", "_hero.png", "_icon.png", "_logo.png", "p.png"].iter().map(|s| format!("{id}{s}")).collect();
+        assert_eq!(deck.art("1001"), want, "grid, hero, logo and icon under the shortcut's app id");
+
+        let again = deck.run(&["steam", "add"], &bin, &[]);
+        assert!(again.status.success());
+        assert_eq!(std::fs::read(&one).unwrap(), first, "a rerun neither duplicates nor changes");
+        assert_eq!(deck.backups("1001").len(), 1, "and writes no backup");
+    }
+
+    #[test]
+    fn a_moved_binary_updates_the_entry_and_the_art_stays_under_its_id() {
+        let deck = Deck::new();
+        let one = deck.user("1001", Some(STEAM));
+        assert!(deck.run(&["steam", "add"], &deck.dir.path().join("bin/universe"), &[]).status.success());
+        let before = std::fs::read(&one).unwrap();
+        let art = deck.art("1001");
+
+        assert!(deck.run(&["steam", "add"], &deck.launcher("moved"), &[]).status.success());
+        let after = std::fs::read(&one).unwrap();
+        assert!(after.starts_with(&STEAM[..STEAM.len() - 2]));
+        assert!(text(&after).contains("/moved/universe-ui\"") && !text(&after).contains("/bin/universe-ui\""));
+        assert_eq!(ours_app_id(&after), ours_app_id(&before));
+        assert_eq!(deck.art("1001"), art);
+        assert_eq!(text(&after).matches("Universe Big Screen").count(), 1);
+    }
+
+    #[test]
+    fn a_running_steam_is_left_alone_until_asked_to_restart() {
+        if races_processes("closes and starts a Steam shim") {
+            return;
+        }
+        let deck = Deck::new();
+        let bin = deck.dir.path().join("bin/universe");
+        let file = deck.user("1001", Some(STEAM));
+        deck.steam_runs();
+        let shims = deck.dir.path().join("shims");
+        std::fs::create_dir_all(&shims).unwrap();
+        let log = deck.dir.path().join("steam.log");
+        let shim = format!("#!/bin/sh\necho \"$1\" >> {}\nif [ \"$1\" = -shutdown ]; then rm -rf {}/4242; fi\n", log.display(), deck.proc().display());
+        std::fs::write(shims.join("steam"), shim).unwrap();
+        std::fs::set_permissions(shims.join("steam"), std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+        let path = format!("{}:{}", shims.display(), std::env::var("PATH").unwrap());
+
+        let out = deck.run(&["steam", "add"], &bin, &[("PATH", &path)]);
+        assert!(!out.status.success(), "nothing was added");
+        assert!(text(&out.stdout).contains("universe steam add --restart"), "it says how to go on: {}", text(&out.stdout));
+        assert_eq!(std::fs::read(&file).unwrap(), STEAM, "the file is untouched");
+        assert!(deck.backups("1001").is_empty() && deck.art("1001").is_empty());
+        assert!(!log.exists(), "Steam was not asked to close");
+
+        let out = deck.run(&["steam", "add", "--restart"], &bin, &[("PATH", &path)]);
+        assert!(out.status.success(), "{}{}", text(&out.stdout), text(&out.stderr));
+        assert!(std::fs::read(&file).unwrap().len() > STEAM.len());
+        let started = std::time::Instant::now();
+        while !std::fs::read_to_string(&log).unwrap_or_default().contains("-silent") {
+            assert!(started.elapsed().as_secs() < 5, "Steam was not started again: {:?}", std::fs::read_to_string(&log));
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        assert_eq!(std::fs::read_to_string(&log).unwrap().lines().next(), Some("-shutdown"), "closed first, started after");
+    }
+
+    #[test]
+    fn remove_takes_out_only_universe_and_its_art() {
+        let deck = Deck::new();
+        let bin = deck.dir.path().join("bin/universe");
+        let file = deck.user("1001", Some(STEAM));
+        assert!(deck.run(&["steam", "add"], &bin, &[]).status.success());
+        let other_art = deck.config("1001").join("grid/12345p.png");
+        std::fs::write(&other_art, "someone else's").unwrap();
+
+        let out = deck.run(&["steam", "remove"], &bin, &[]);
+        assert!(out.status.success(), "{}", text(&out.stderr));
+        assert_eq!(std::fs::read(&file).unwrap(), STEAM, "the other shortcuts are as they were");
+        assert_eq!(deck.art("1001"), ["12345p.png"]);
+        assert!(deck.backups("1001").len() == 2, "each write has its backup");
+    }
+
+    #[test]
+    fn a_file_that_does_not_read_is_never_written_and_the_other_users_still_are() {
+        let deck = Deck::new();
+        let bin = deck.dir.path().join("bin/universe");
+        let broken = deck.user("1001", Some(b"\0shortcuts\0\0\x30\0odd"));
+        let fine = deck.user("1002", Some(STEAM));
+
+        let out = deck.run(&["steam", "add"], &bin, &[]);
+        assert!(!out.status.success());
+        assert!(text(&out.stdout).contains("1001") && text(&out.stdout).contains("not touched"), "{}", text(&out.stdout));
+        assert_eq!(std::fs::read(&broken).unwrap(), b"\0shortcuts\0\0\x30\0odd");
+        assert!(deck.backups("1001").is_empty() && deck.art("1001").is_empty());
+        assert!(std::fs::read(&fine).unwrap().len() > STEAM.len());
+    }
+
+    #[test]
+    fn setup_adds_universe_on_a_deck() {
+        let deck = Deck::new();
+        let bin = deck.dir.path().join("bin/universe");
+        let file = deck.user("1001", Some(STEAM));
+        let on_deck = deck.run(&["setup"], &bin, &[("UNIVERSE_DECK", "oled")]);
+        assert!(std::fs::read(&file).unwrap().len() > STEAM.len(), "{}{}", text(&on_deck.stdout), text(&on_deck.stderr));
+        assert!(text(&on_deck.stdout).contains("Steam user 1001"));
+    }
+}

@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+    cat <<'USAGE'
+usage: tools/steam-art
+
+Renders the artwork `universe steam add` gives Universe Big Screen in Steam's
+library from brand/ and the app icon, into crates/universe/assets/steam/:
+  grid.png (wide capsule), portrait.png, hero.png, logo.png, icon.png
+Needs ImageMagick with its librsvg delegate.
+USAGE
+}
+
+case "${1:-}" in
+    "") ;;
+    -h | --help) usage; exit 0 ;;
+    *) usage >&2; exit 2 ;;
+esac
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+out="$repo/crates/universe/assets/steam"
+ground='#0e0f13'
+mkdir -p "$out"
+svg() { magick -background none -density 600 "$1" -resize "$2" -strip "${@:3}"; }
+png=(-define png:compression-level=9)
+
+svg "$repo/ui/icons/hicolor/scalable/apps/universe-ui.svg" 256x256 "${png[@]}" PNG32:"$out/icon.png"
+svg "$repo/brand/universe-lockup-dark.svg" 1280x "${png[@]}" PNG32:"$out/logo.png"
+
+stacked="$(mktemp --suffix=.png)"
+trap 'rm -f "$stacked"' EXIT
+capsule() { # size lockup-width file [gravity opacity offset]: Steam lays the logo over the hero, so the hero's mark is faint
+    svg "$repo/brand/universe-lockup-stacked-dark.svg" "$2" PNG32:"$stacked"
+    magick -size "$1" "radial-gradient:#1b1d27-$ground" \( "$stacked" -channel A -evaluate multiply "${5:-1}" +channel \) -gravity "${4:-center}" -geometry "${6:-+0+0}" -composite -strip "${png[@]}" PNG24:"$3"
+}
+capsule 600x900 440x "$out/portrait.png"
+capsule 920x430 420x "$out/grid.png"
+capsule 1920x620 640x "$out/hero.png" center 0.22 +420+0
+ls -l "$out"

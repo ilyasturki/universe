@@ -326,6 +326,11 @@ pub enum Cmd {
     Doctor,
     /// After an install: put the desktop's part in place (GNOME's shell extension), then run doctor
     Setup,
+    /// Universe Big Screen in Steam's library, for Game Mode
+    Steam {
+        #[command(subcommand)]
+        action: SteamCmd,
+    },
     /// Global config
     Config {
         #[command(subcommand)]
@@ -756,6 +761,22 @@ pub enum ModuleCmd {
 }
 
 #[derive(Subcommand, Debug)]
+pub enum SteamCmd {
+    /// Add Universe Big Screen, with its artwork, to every Steam user's non-Steam games, or update it; their other shortcuts stay as they are, with a backup of each file beside it. A running Steam is left alone
+    Add {
+        /// Close Steam first and start it again after: Steam rewrites its shortcuts when it exits
+        #[arg(long)]
+        restart: bool,
+    },
+    /// Take Universe Big Screen and its artwork out of every Steam user's non-Steam games
+    Remove {
+        /// Close Steam first and start it again after
+        #[arg(long)]
+        restart: bool,
+    },
+}
+
+#[derive(Subcommand, Debug)]
 pub enum ConfigCmd {
     /// Resolved config, or one dotted key
     Get {
@@ -1059,6 +1080,31 @@ fn print_sources(list: &[Value], json: bool) -> anyhow::Result<()> {
     Ok(())
 }
 
+fn steam_change(c: crate::steam_shortcut::Change) -> &'static str {
+    use crate::steam_shortcut::Change;
+    match c {
+        Change::Added => "added to the library",
+        Change::Updated => "updated",
+        Change::Current => "already in the library",
+        Change::Removed => "removed from the library",
+        Change::Absent => "not in the library",
+    }
+}
+
+fn steam_shortcut(remove: bool, restart: bool, json: bool) -> anyhow::Result<()> {
+    let out = crate::steam_shortcut::sync(remove, restart);
+    if !json {
+        for u in &out.users {
+            println!("Steam user {}: {}", u.user, steam_change(u.change));
+        }
+        for note in &out.notes {
+            println!("{note}");
+        }
+    }
+    let message = if json { out.notes.join("; ") } else { String::new() };
+    outcome(json, out.ok, message, &out)
+}
+
 fn print_json(v: &impl serde::Serialize) -> anyhow::Result<()> {
     println!("{}", serde_json::to_string_pretty(v)?);
     Ok(())
@@ -1245,6 +1291,13 @@ pub async fn run(cli: Cli) -> anyhow::Result<()> {
             return Ok(());
         }
         Cmd::Osd { icon, label, level } => return crate::desktop::show_osd(desktop_profile(), icon, label, *level).await.map_err(|e| anyhow::anyhow!("{e}")),
+        Cmd::Steam { action } => {
+            let (remove, restart) = match action {
+                SteamCmd::Add { restart } => (false, *restart),
+                SteamCmd::Remove { restart } => (true, *restart),
+            };
+            return steam_shortcut(remove, restart, json);
+        }
         Cmd::Network { action } => return network(action.as_ref().unwrap_or(&NetworkCmd::Ls), json).await,
         Cmd::Bluetooth { action } => return bluetooth(action.as_ref().unwrap_or(&BluetoothCmd::Ls), json).await,
         _ => {}
@@ -2283,6 +2336,11 @@ pub async fn run(cli: Cli) -> anyhow::Result<()> {
                     Err(e) => steps.push((false, format!("to enable {uuid}: {e}"))),
                 }
             }
+            if crate::deck::model().is_some() {
+                let out = crate::steam_shortcut::sync(false, false);
+                steps.extend(out.users.iter().map(|u| (true, format!("Steam user {}: {} ({})", u.user, steam_change(u.change), crate::steam_shortcut::NAME))));
+                steps.extend(out.notes.iter().map(|n| (out.ok || out.blocked, n.clone())));
+            }
             let checks = core.doctor().await;
             let ok = steps.iter().all(|(ok, _)| *ok) && checks.iter().all(|c| c.ok);
             if json {
@@ -2413,6 +2471,7 @@ pub async fn run(cli: Cli) -> anyhow::Result<()> {
         | Cmd::DesktopShot { .. }
         | Cmd::Network { .. }
         | Cmd::Bluetooth { .. }
+        | Cmd::Steam { .. }
         | Cmd::Osd { .. } => unreachable!(),
     }
     Ok(())
