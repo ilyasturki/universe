@@ -161,7 +161,7 @@ FocusScope {
             out.push({
                 kind: "add",
                 label: "Add a Game",
-                tagline: "A game file on this machine, a store's games, or your Lutris library",
+                tagline: "A game file or a ROM folder on this machine",
                 action: "Add a Game"
             });
         var guest = guestId !== "" && !ids[guestId] ? api.allGames.byId(guestId) : null;

@@ -37,7 +37,7 @@ FocusScope {
 
     property bool tileSelected: false
     readonly property int focusIndex: tileSelected ? railCount : rail.currentIndex
-    readonly property bool onStore: tileSelected && heroActions.activeFocus && heroActions.index === 1
+    readonly property bool onStore: tileSelected && heroActions.activeFocus
     // The hero keeps its lit button while the menu it opened is up.
     readonly property bool onHero: !tileSelected && (heroActions.activeFocus || (menuOpen && heroActions.focus))
 
@@ -298,7 +298,7 @@ FocusScope {
                 id: emptyNote
                 anchors.top: heroLogo.bottom
                 anchors.topMargin: Theme.dp(28)
-                text: "Add a game from this machine, a store or Lutris."
+                text: "Add a game file or a ROM folder, or sign in to a store: Steam, GOG, Epic or itch."
                 color: Theme.textSecondary
                 font.family: Theme.sans
                 font.pixelSize: Theme.sp(24)
@@ -318,7 +318,7 @@ FocusScope {
                 height: buttons.height
 
                 property int index: 0
-                readonly property int last: page.tileSelected ? 1 : 2
+                readonly property int last: page.tileSelected ? 0 : 2
 
                 function step(d) {
                     index = Sound.stepped(index, d, last + 1);
@@ -370,20 +370,10 @@ FocusScope {
                     }
 
                     PillButton {
-                        icon: page.empty ? "plus" : "library"
-                        label: page.empty ? "Add a game" : "Open"
-                        focused: heroActions.activeFocus && heroActions.index === 0
-                        dimmed: heroActions.activeFocus && heroActions.index !== 0
-                        onPicked: page.pointToAction(0)
-                    }
-
-                    PillButton {
-                        ghost: true
-                        icon: ""
+                        icon: "plus"
                         label: "Add a store"
-                        focused: heroActions.activeFocus && heroActions.index === 1
-                        dimmed: heroActions.activeFocus && heroActions.index !== 1
-                        onPicked: page.pointToAction(1)
+                        focused: heroActions.activeFocus
+                        onPicked: page.pointToAction(0)
                     }
                 }
 

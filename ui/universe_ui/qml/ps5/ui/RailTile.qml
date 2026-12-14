@@ -36,7 +36,7 @@ Item {
             library: "library",
             journal: "journal",
             add: "plus",
-            addstore: "store"
+            addstore: "key"
         })
 
     TileArt {

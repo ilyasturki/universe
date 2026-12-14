@@ -373,7 +373,7 @@ FocusScope {
         visible: page.empty
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.WordWrap
-        text: "Nothing in the library yet. Add a file on this machine, a store's games, or your Lutris library."
+        text: "Nothing in the library yet. Add a game file or a ROM folder, or sign in to a store."
         color: Theme.textSecondary
         font.pixelSize: Theme.sp(Theme.fontSmall)
         lineHeight: 1.3
