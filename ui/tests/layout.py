@@ -301,6 +301,7 @@ def _past_the_rule(tree):
     if not rules:
         return []
     edge = min(r.right() for r in rules)
+    window = _area(tree.screen)
     return [
         Finding("past-the-rule", [n.name], _tuple(n.ink), f"the text ends at {n.ink.right():.0f}, past the header rule's end at {edge:.0f}")
         for n in tree.texts()
@@ -310,6 +311,7 @@ def _past_the_rule(tree):
         and n.ink.right() > edge + SLACK
         and n.ink.left() < edge
         and not n.seen().isEmpty()
+        and not _under_a_layer(n, _later(tree, n), window)
     ]
 
 
@@ -348,19 +350,28 @@ def _occlusion(tree):
     for t in tree.texts():
         if _area(t.seen()) < 4:
             continue
-        mine = t.overlay
-        later = [
-            x
-            for x in tree.nodes
-            if x.order > t.order and x.kind in ("rect", "image") and not _ancestor(x, t) and not x.toast and (mine is not None or x.overlay is None)
-        ]
-        if any(_layer(x, window) and _meets(t.seen(), x.seen()) >= _area(t.seen()) * 0.5 for x in later):
+        later = _later(tree, t)
+        if _under_a_layer(t, later, window):
             continue
         for x in later:
             if (_opaque(x, MUDDLES) or x.kind == "image") and _covers(x, t) >= HIDDEN and _covers(x, t) < 0.999:
                 out.append(Finding("occluded", [t.name, x.name], _tuple(t.seen()), f"{_covers(x, t):.0%} of the text is under it"))
                 break
     return out
+
+
+def _later(tree, t):
+    """The rectangles and images painted after the text, other than its own parents and the toasts, that its screen layer can see."""
+    return [
+        x
+        for x in tree.nodes
+        if x.order > t.order and x.kind in ("rect", "image") and not _ancestor(x, t) and not x.toast and (t.overlay is not None or x.overlay is None)
+    ]
+
+
+def _under_a_layer(t, later, window):
+    """A text a page's later layer (an overlay's scrim, a page over it) mostly covers: the page under it is not judged."""
+    return any(_layer(x, window) and _meets(t.seen(), x.seen()) >= _area(t.seen()) * 0.5 for x in later)
 
 
 def _ancestor(node, of):

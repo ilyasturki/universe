@@ -176,3 +176,19 @@ Item {
 """)
     found = [f for f in layout.check(view) if f.kind == "past-the-rule"]
     assert len(found) == 1 and "halfcut" in found[0].items[0]
+
+
+def test_a_text_past_the_rule_that_a_scrim_covers_is_not_a_finding(scene):
+    view = scene("""
+import QtQuick
+
+Item {
+    width: 400
+    height: 300
+
+    Text { objectName: "clock"; x: 260; y: 150; font.pixelSize: 14; text: "Thursday 20:25" }
+    Rectangle { anchors.fill: parent; color: "#101010" }
+    Rectangle { x: 10; y: 4; width: 300; height: 1; color: "#808080" }
+}
+""")
+    assert [f for f in layout.check(view) if f.kind == "past-the-rule"] == []
