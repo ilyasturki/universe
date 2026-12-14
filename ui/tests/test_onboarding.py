@@ -674,6 +674,28 @@ def test_the_offline_setup_joins_a_network_in_each_look(offline, look, empty_api
     until(lambda: next(r for r in form.rows if r.get("ssid") == "Atelier")["active"], "the step shows it joined")
 
 
+def test_a_pad_alone_types_into_the_setups_text_sheet(offline, look, empty_api, empty):
+    from universe_ui.gamepad import post_key
+
+    def pad(key):
+        for pressed in (True, False):
+            post_key(key, pressed, window=look.window, source="pad")
+        settle(look.window)
+
+    form = empty_api.screens.onboarding
+    until(lambda: opened(look) and not form.loading and form.stepId == "look")
+    look.press(Qt.Key.Key_I)
+    until(lambda: form.stepId == "network")
+    until(lambda: any(r.get("ssid") == "Atelier" for r in form.rows))
+    activate(look.page("onboardingPage"), form.rows, key="network", ssid="Atelier")
+    sheet = look.find("textSheet")
+    until(lambda: sheet.property("open") is True)
+    settle(look.window)
+    for key in (Qt.Key.Key_Return, Qt.Key.Key_Right, Qt.Key.Key_Return):
+        pad(key)
+    assert len(sheet.property("text")) == 2, "A on the on-screen keys types, the d-pad moves between them"
+
+
 @pytest.mark.parametrize(
     ("empty_api", "connected"),
     [(True, "intro"), (False, "load"), (False, "loaded"), (False, "imported")],
