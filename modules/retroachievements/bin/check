@@ -13,7 +13,7 @@ def main():
     if not user or not key:
         return 0
     client = ra.Client(ra.setting(settings, "base_url", "https://retroachievements.org"), user, key, ra.data_dir(), 0)
-    line = {
+    line: dict[str, object] = {
         "check": "retroachievements-account",
         "label": "RetroAchievements account",
         "fix": "check the user name and the web API key on retroachievements.org/settings",

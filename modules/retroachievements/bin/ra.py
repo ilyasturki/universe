@@ -128,8 +128,7 @@ class Client:
         """The game's list with this user's unlocks; the last answer when it is younger than `ttl_s` or the site is out of reach."""
         path = os.path.join(self.dir, f"game-{game_id}-{self.user.lower()}.json")
         kept = read_json(path)
-        fresh = isinstance(kept, dict) and time.time() - kept.get("at", 0) < ttl_s
-        if fresh:
+        if isinstance(kept, dict) and time.time() - kept.get("at", 0) < ttl_s:
             return kept["game"]
         try:
             game = self.get("API_GetGameInfoAndUserProgress.php", g=game_id, u=self.user)

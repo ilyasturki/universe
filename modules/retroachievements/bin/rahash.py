@@ -267,7 +267,7 @@ def _playstation(console, path):
         found = disc.find(name) if name else None
         if not found and console == 12:
             name, found = "PSX.EXE", disc.find("PSX.EXE")
-        if not found:
+        if not name or not found:
             raise Unhashable("no primary executable on the disc")
         sector, size = found
         if console == 12:
