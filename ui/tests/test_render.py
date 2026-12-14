@@ -2119,7 +2119,7 @@ def test_the_reprise_game_menu_hides_the_media_a_game_has_none_of(look, api, fak
     look.press(Qt.Key.Key_F1)
     until(lambda: menu.property("open") is True)
     items = {i["action"]: i for i in read(menu, "items")}
-    assert set(items) == {"play", "details", "favourite", "settings", "media", "manage"}
+    assert set(items) == {"play", "details", "favourite", "settings", "search", "media", "manage"}
     assert items["media"]["more"] is True and items["manage"]["more"] is True
     media = actions().index("media")
     look.press(Qt.Key.Key_Down, media)
@@ -2141,7 +2141,10 @@ def test_the_reprise_game_menu_hides_the_media_a_game_has_none_of(look, api, fak
     until(lambda: menu.property("open") is False)
 
     invoke(look.root, "openMenu", api.allGames.byId("mini-metro"), page.property("menuAnchor"))
-    until(lambda: menu.property("open") is True and set(actions()) == {"play", "details", "favourite", "settings", "manage"}, "nothing to browse: no Media row")
+    until(
+        lambda: menu.property("open") is True and set(actions()) == {"play", "details", "favourite", "settings", "search", "manage"},
+        "nothing to browse: no Media row",
+    )
     look.press(Qt.Key.Key_Down, actions().index("manage"))
     look.press(Qt.Key.Key_Return)
     until(lambda: depth() == 1 and set(actions()) == {"artwork", "sessions", "data", "remove"})
@@ -2586,6 +2589,22 @@ def test_the_hero_shows_the_focused_game_s_background_on_home_and_on_its_page(lo
     invoke(root, "openDetail", game)
     until(lambda: root.findChild(QObject, "detailPage"))
     until(lambda: art_shown(root, ident, "background"), "the game page's hero")
+
+
+def test_a_game_page_searches_the_web_where_the_session_opens_links_and_shows_a_qr_code_where_it_cannot(look, api, fake):
+    page = look.game_page("mini-metro")
+    assert "search" in look.game_actions(page)
+    title = fake.core._game("mini-metro")["title"].replace(" ", "%20")
+    fake.core._data["opener"] = "steam"
+    look.search_on(page, "protondb")
+    until(lambda: fake.core.opened_urls == [f"https://www.protondb.com/search?q={title}"], "the search handed to the session's opener")
+
+    fake.core._data["opener"] = "none"
+    look.search_on(page, "howlongtobeat")
+    link = look.page("linkPage")
+    assert link.findChild(QObject, "linkUrl").property("text") == f"https://howlongtobeat.com/?q={title}"
+    assert len(api.screens.links.matrix(f"https://howlongtobeat.com/?q={title}")) > 0
+    assert len(fake.core.opened_urls) == 1, "no opener, nothing opened"
 
 
 UNSURE = {

@@ -589,6 +589,12 @@ FocusScope {
                 more: true
             });
         look.push({
+            icon: "search",
+            label: "Search on…",
+            action: "search",
+            more: true
+        });
+        look.push({
             icon: "sliders",
             label: "Manage",
             action: "manage",
@@ -623,6 +629,19 @@ FocusScope {
         var openPage = function (action) {
             root.openGamePage(game, action);
         };
+        var sites = api.screens.links.sites(game.id).map(function (site) {
+            return {
+                label: site.label,
+                action: "search:" + site.id
+            };
+        });
+        var searchOn = function (picked) {
+            var site = api.screens.links.sites(game.id).filter(function (s) {
+                return "search:" + s.id === picked;
+            })[0];
+            root.restoreFocus();
+            root.openLink(game, site);
+        };
         var askRemove = function () {
             Sound.panel();
             gameMenu.push([
@@ -644,6 +663,11 @@ FocusScope {
             });
         };
         gameMenu.show(items, anchor, Qt.rect(0, 0, anchor.width, anchor.height), "", function (action) {
+            if (action === "search") {
+                Sound.enter();
+                gameMenu.push(sites, "Search on…", searchOn);
+                return;
+            }
             if (action === "media" || action === "manage") {
                 Sound.enter();
                 gameMenu.push(action === "media" ? media : manage, action === "media" ? "Media" : "Manage", function (picked) {
@@ -669,6 +693,19 @@ FocusScope {
             else if (action === "achievements" || action === "settings")
                 openPage(action);
         });
+    }
+
+    // The search where this session opens links; with none, a page shows the link as a QR code.
+    function openLink(game, site) {
+        if (!site)
+            return;
+        if (api.screens.links.open(site.url) === "none")
+            openSub("pages/LinkPage.qml", {
+                game: game,
+                site: site
+            });
+        else
+            Sound.enter();
     }
 
     readonly property var gamePages: ({

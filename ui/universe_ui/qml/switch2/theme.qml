@@ -311,6 +311,27 @@ FocusScope {
         picker.show(spec, after(done));
     }
 
+    function searchOn(game) {
+        var sites = api.screens.links.sites(game.id);
+        pick({
+            title: "Search on",
+            choices: sites.map(function (site) {
+                return site.label;
+            }),
+            acts: sites.map(function (site) {
+                return "search:" + site.id;
+            })
+        }, function (i) {
+            if (i < 0)
+                return;
+            if (api.screens.links.open(sites[i].url) === "none")
+                push("pages/LinkPage.qml", {
+                    gameId: game.id,
+                    site: sites[i]
+                });
+        });
+    }
+
     function joinNetwork(n) {
         var wifi = api.screens.network;
         if (n.active) {

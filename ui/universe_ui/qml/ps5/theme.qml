@@ -484,6 +484,25 @@ FocusScope {
         });
     }
 
+    function searchOn(game) {
+        var sites = api.screens.links.sites(game.id);
+        menu("Search on", sites.map(function (site) {
+            return {
+                label: site.label,
+                act: "search:" + site.id
+            };
+        }), function (act) {
+            var site = sites.filter(function (s) {
+                return "search:" + s.id === act;
+            })[0];
+            if (api.screens.links.open(site.url) === "none")
+                push("pages/LinkPage.qml", {
+                    gameId: game.id,
+                    site: site
+                });
+        });
+    }
+
     function gameOption(act, id) {
         var g = api.allGames.byId(id);
         if (!g)
@@ -495,6 +514,8 @@ FocusScope {
             resume();
         else if (act === "close")
             closeSoftware(g);
+        else if (act === "search")
+            searchOn(g);
         else if (act === "update")
             api.updateGame(id);
         else if (act === "favourite") {

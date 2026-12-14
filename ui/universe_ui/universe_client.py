@@ -665,6 +665,14 @@ class CoreClient(QObject):
     def sources(self):
         return self._guarded([], self._core.sources)
 
+    @Slot(str, result="QVariant")
+    def searchLinks(self, ident):
+        return self._guarded([], self._core.search_links, ident)
+
+    @Slot(str, result="QVariant")
+    def openUrl(self, url):
+        return self._guarded({"opened": False, "via": "none", "url": url}, self._core.open_url, url)
+
     @Slot(str, result=str)
     def loginUrl(self, source):
         return self._guarded("", self._core.login_url, source)

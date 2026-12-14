@@ -15,6 +15,7 @@ import tomllib
 import zlib
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
+from urllib.parse import quote
 
 from .errors import UniverseError
 from .fake_radios import FakeBluetooth, FakeWifi
@@ -31,6 +32,14 @@ BUILTIN_THEMES = ("reprise", "universe", "switch2", "ps5")
 THEME_ENTRY = "theme.qml"
 THEME_OVERLAY = "overlay.qml"
 # What an index theme installs here, where no archive exists to unpack.
+SEARCH_SITES = [
+    ("igdb", "IGDB", "https://www.igdb.com/search?type=1&q="),
+    ("steamgriddb", "SteamGridDB", "https://www.steamgriddb.com/search/grids?term="),
+    ("protondb", "ProtonDB", "https://www.protondb.com/search?q="),
+    ("pcgamingwiki", "PCGamingWiki", "https://www.pcgamingwiki.com/w/index.php?search="),
+    ("lutris", "Lutris", "https://lutris.net/games?q="),
+    ("howlongtobeat", "HowLongToBeat", "https://howlongtobeat.com/?q="),
+]
 STUB_THEME = 'import QtQuick\nRectangle {\n    objectName: "stubTheme"\n    color: "#202024"\n}\n'
 GPU = {
     "vendor": "amd",
@@ -580,6 +589,7 @@ class FakeCore:
         self._media_stop = False
         self._fetched = set()
         self.library_calls = []
+        self.opened_urls = []
         self._backups = {}
         self._cloud = {
             "the-technomancer": {
@@ -1056,6 +1066,17 @@ class FakeCore:
 
     def get(self, ident):
         return self._resolved(self._game(ident))
+
+    def search_links(self, ident):
+        title = quote(self._game(ident)["title"], safe="-_.~")
+        return [{"id": i, "label": label, "url": prefix + title} for i, label, prefix in SEARCH_SITES]
+
+    def open_url(self, url):
+        """The fixture's `opener` (or `UNIVERSE_FAKE_OPENER`) is the session's: browser, steam, or none (nothing opens, the UI shows the link)."""
+        via = self._data.get("opener") or os.environ.get("UNIVERSE_FAKE_OPENER") or "browser"
+        if via != "none":
+            self.opened_urls.append(url)
+        return {"opened": via != "none", "via": via, "url": url}
 
     def resolve(self, query):
         q = query.casefold()

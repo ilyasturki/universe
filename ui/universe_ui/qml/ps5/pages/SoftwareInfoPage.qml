@@ -170,6 +170,10 @@ FocusScope {
             label: "Artwork",
             glyph: "image",
             act: "artwork"
+        }, {
+            label: "Search on…",
+            glyph: "search",
+            act: "search"
         });
         var id = game.id;
         shell.showMenu({

@@ -13,6 +13,7 @@ from .components import ComponentsForm
 from .controller import ControllerScreen
 from .data import GameData, Storage
 from .launch import LaunchForm
+from .links import Links
 from .media import JournalList, MediaTimeline, PendingJournals, RecordingsList, ScreenshotsList, Thumbs
 from .network import Network, WifiScreen
 from .onboarding import Onboarding
@@ -50,6 +51,7 @@ class Screens(QObject):
         self._launch = LaunchForm(client, screen_mode, self)
         self._sources = SourcesBrowser(client, games, self)
         self._login = LoginFlow(client, self)
+        self._links = Links(client, self)
         self._login.finished.connect(lambda ok, text: (self._sourceList.load(), self._source.reload()))
         self._thumbs = Thumbs(self)
         self._recordings = RecordingsList(client, self)
@@ -94,6 +96,7 @@ class Screens(QObject):
     launch = Property(QObject, lambda self: self._launch, constant=True)
     sources = Property(QObject, lambda self: self._sources, constant=True)
     login = Property(QObject, lambda self: self._login, constant=True)
+    links = Property(QObject, lambda self: self._links, constant=True)
     recordings = Property(QObject, lambda self: self._recordings, constant=True)
     journal = Property(QObject, lambda self: self._journal, constant=True)
     shots = Property(QObject, lambda self: self._shots, constant=True)

@@ -301,6 +301,16 @@ class Look:
             self.press(Qt.Key.Key_Down, [i["act"] for i in read(menu, "items")].index(key) - menu.property("index"))
             self.press(Qt.Key.Key_Return)
 
+    def search_on(self, page, site):
+        """Opens the "Search on…" list of a game page and picks `site`."""
+        self.game_action(page, "search")
+        menu, key = self.menu(), f"search:{site}"
+        field = {"reprise": "action", "switch2": None, "ps5": "act"}[self.name]
+        keys = lambda: read(menu, "acts") if field is None else [i[field] for i in read(menu, "items")]
+        until(lambda: key in keys(), "the Search on list")
+        self.press(Qt.Key.Key_Down, keys().index(key) - menu.property("index"))
+        self.press(Qt.Key.Key_Return)
+
     def update_mark(self, page):
         """The update mark a game page draws, by key: Reprise's beside the play time, Switch 2's in its header; None on the PS5's
         Information, which keeps its full fact sheet."""

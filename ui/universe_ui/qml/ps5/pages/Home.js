@@ -80,6 +80,7 @@ function options(game, playing) {
         { label: "Play Log", glyph: "clock", act: "log" },
         { label: "Saved Data and Storage", glyph: "storage", act: "data" },
         { label: "Artwork", glyph: "image", act: "artwork" },
+        { label: "Search on…", glyph: "search", act: "search" },
         { label: "Favourite", glyph: "star", toggle: game.favorite, act: "favourite", gap: true },
         { label: "Remove from Library…", glyph: "trash", act: "remove", gap: true }
     );

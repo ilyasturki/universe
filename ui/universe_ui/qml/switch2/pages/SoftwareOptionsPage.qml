@@ -124,6 +124,11 @@ FocusScope {
                 page: "pages/ArtworkPage.qml"
             },
             {
+                key: "search",
+                label: "Search on…",
+                type: "action"
+            },
+            {
                 key: "remove",
                 label: "Remove from Library…",
                 type: "action"
@@ -160,6 +165,9 @@ FocusScope {
         } else if (row.key === "favourite") {
             game.favorite = !game.favorite;
             Sound.play("select");
+        } else if (row.key === "search") {
+            Sound.play("ok");
+            shell.searchOn(game);
         } else if (row.key === "remove") {
             Sound.play("ok");
             var id = game.id, title = game.title;
