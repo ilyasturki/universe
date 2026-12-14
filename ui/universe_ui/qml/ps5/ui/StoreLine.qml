@@ -84,6 +84,8 @@ Item {
             width: parent.width
             text: line.title
             elide: Text.ElideRight
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: Theme.dp(14)
         }
 
         Label {
@@ -92,6 +94,8 @@ Item {
             text: line.meta
             color: line.loud ? "#9cc8ff" : Theme.textSecondary
             elide: Text.ElideRight
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: Theme.dp(14)
             font.pixelSize: Theme.sp(Theme.fontTiny)
         }
 

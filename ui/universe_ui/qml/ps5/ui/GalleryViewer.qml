@@ -87,6 +87,8 @@ Rectangle {
         width: parent.width * 0.6
         text: viewer.caption
         elide: Text.ElideRight
+        fontSizeMode: Text.HorizontalFit
+        minimumPixelSize: Theme.dp(14)
         color: Theme.textSecondary
         font.pixelSize: Theme.sp(Theme.fontSmall)
     }

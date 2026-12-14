@@ -323,6 +323,8 @@ FocusScope {
                     text: grid.groups && cell.entry ? cell.entry.name : ""
                     color: cell.focused ? Theme.accent : Theme.text
                     elide: Text.ElideRight
+                    fontSizeMode: Text.HorizontalFit
+                    minimumPixelSize: Theme.dp(14)
                     font.pixelSize: Theme.sp(Theme.fontSmall)
                 }
 

@@ -177,6 +177,8 @@ FocusScope {
             font.weight: Font.Bold
             font.pixelSize: Theme.sp(46)
             elide: Text.ElideRight
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: Theme.dp(14)
         }
 
         Row {

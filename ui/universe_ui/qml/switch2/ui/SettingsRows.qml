@@ -516,6 +516,11 @@ FocusScope {
                         textFormat: row.path !== "" ? Text.StyledText : Text.PlainText
                         color: row.ink
                         elide: Text.ElideRight
+                        wrapMode: Text.WordWrap
+                        maximumLineCount: 2
+                        lineHeight: 1.2
+                        fontSizeMode: Text.Fit
+                        minimumPixelSize: Theme.dp(18)
                     }
 
                     Label {
@@ -528,6 +533,8 @@ FocusScope {
                         text: row.entry.secondary || ""
                         color: row.disabled || row.entry.dim === true ? Theme.textDisabled : Theme.textSecondary
                         elide: /^[\/~]/.test(text) ? Text.ElideMiddle : Text.ElideRight
+                        fontSizeMode: Text.HorizontalFit
+                        minimumPixelSize: Theme.dp(14)
                         font.pixelSize: Theme.sp(Theme.fontSmall)
                     }
 
@@ -613,7 +620,7 @@ FocusScope {
                             radius: width / 2
                             color: row.entry.value === true ? Theme.accentStrong : "transparent"
                             border.width: Theme.dp(2)
-                            border.color: row.entry.value === true ? Theme.accentStrong : Theme.radioRing
+                            border.color: row.entry.value === true ? Theme.accentStrong : Theme.hairline
 
                             Rectangle {
                                 anchors.centerIn: parent
@@ -647,6 +654,8 @@ FocusScope {
                             color: row.disabled ? Theme.textDisabled : row.entry.inherited === true || row.entry.type === "static" ? Theme.textSecondary : Theme.accent
                             elide: Text.ElideMiddle
                             width: Math.min(implicitWidth, row.width * 0.5)
+                            fontSizeMode: Text.HorizontalFit
+                            minimumPixelSize: Theme.dp(14)
                         }
 
                         Row {
@@ -662,6 +671,8 @@ FocusScope {
                                 color: Theme.textSecondary
                                 font.pixelSize: Theme.sp(Theme.fontSmall)
                                 elide: Text.ElideMiddle
+                                fontSizeMode: Text.HorizontalFit
+                                minimumPixelSize: Theme.dp(14)
                                 width: Math.min(implicitWidth, row.width * 0.5)
                             }
 
@@ -671,7 +682,7 @@ FocusScope {
                                 width: Theme.dp(36)
                                 height: width
                                 radius: width / 2
-                                color: row.entry.value ? Theme.okGreen : Theme.barRed
+                                color: row.entry.value ? Theme.okGreen : Theme.danger
 
                                 Glyph {
                                     anchors.fill: parent

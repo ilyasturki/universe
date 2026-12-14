@@ -21,6 +21,8 @@ Item {
         width: parent.width - (closer.visible ? closer.width + Theme.dp(12) : 0)
         text: line.job ? line.job.message + (line.job.ok === true ? " ✓" : line.job.ok === false && !line.job.cancelled ? " ✗" : "") : ""
         elide: Text.ElideRight
+        fontSizeMode: Text.HorizontalFit
+        minimumPixelSize: Theme.dp(14)
         color: Theme.textSecondary
         font.pixelSize: Theme.sp(Theme.fontSmall)
     }

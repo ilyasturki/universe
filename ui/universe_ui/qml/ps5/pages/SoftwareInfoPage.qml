@@ -332,6 +332,8 @@ FocusScope {
                     text: page.game ? Home.tagline(page.game) : ""
                     color: Theme.textSecondary
                     elide: Text.ElideRight
+                    fontSizeMode: Text.HorizontalFit
+                    minimumPixelSize: Theme.dp(14)
                     font.pixelSize: Theme.sp(Theme.fontBody)
                 }
 
@@ -412,6 +414,8 @@ FocusScope {
                             text: modelData.label
                             color: Theme.textMuted
                             elide: Text.ElideRight
+                            fontSizeMode: Text.HorizontalFit
+                            minimumPixelSize: Theme.dp(14)
                             font.pixelSize: Theme.sp(Theme.fontSmall)
                         }
 

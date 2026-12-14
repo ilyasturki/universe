@@ -121,6 +121,8 @@ Item {
             text: card.heading
             color: card.pending || card.blank ? Theme.textSecondary : Theme.text
             elide: Text.ElideRight
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: Theme.dp(14)
             bold: true
             font.pixelSize: Theme.sp(29)
         }
@@ -131,6 +133,8 @@ Item {
             text: card.line
             color: card.phase === "failed" ? Theme.danger : Theme.textMuted
             elide: Text.ElideRight
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: Theme.dp(14)
             font.pixelSize: Theme.sp(Theme.fontSmall)
         }
     }

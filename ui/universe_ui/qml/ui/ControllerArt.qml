@@ -264,6 +264,8 @@ Item {
                         text: entry.label || ""
                         color: parent.ink
                         elide: Text.ElideRight
+                        fontSizeMode: Text.HorizontalFit
+                        minimumPixelSize: Theme.dp(14)
                         font.family: Theme.sans
                         font.weight: Font.Medium
                         font.pixelSize: Theme.sp(20)

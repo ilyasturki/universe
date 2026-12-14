@@ -164,6 +164,8 @@ FocusScope {
                         font.family: "monospace"
                         font.pixelSize: Theme.sp(Theme.fontTiny)
                         elide: Text.ElideRight
+                        fontSizeMode: Text.HorizontalFit
+                        minimumPixelSize: Theme.dp(14)
                     }
 
                     Label {

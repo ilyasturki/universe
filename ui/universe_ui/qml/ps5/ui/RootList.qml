@@ -152,6 +152,8 @@ FocusScope {
                     width: parent.width
                     text: modelData.label
                     elide: Text.ElideRight
+                    fontSizeMode: Text.HorizontalFit
+                    minimumPixelSize: Theme.dp(14)
                     font.pixelSize: Theme.sp(Theme.fontTitle)
                 }
 
@@ -161,6 +163,8 @@ FocusScope {
                     text: modelData.detail || ""
                     color: Theme.textMuted
                     elide: Text.ElideRight
+                    fontSizeMode: Text.HorizontalFit
+                    minimumPixelSize: Theme.dp(14)
                     font.pixelSize: Theme.sp(Theme.fontTiny)
                 }
             }

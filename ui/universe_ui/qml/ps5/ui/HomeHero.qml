@@ -93,6 +93,8 @@ Item {
             width: Math.min(Theme.dp(760), hero.width - x - Theme.dp(Theme.sideTile + Theme.columnRight + 60))
             text: hero.isGame ? Home.tagline(hero.game) : hero.entry ? hero.entry.tagline || "" : ""
             elide: Text.ElideRight
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: Theme.dp(14)
             color: Qt.rgba(1, 1, 1, 0.92)
             font.pixelSize: Theme.sp(30)
         }

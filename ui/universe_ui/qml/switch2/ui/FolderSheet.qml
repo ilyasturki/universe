@@ -278,6 +278,8 @@ Modal {
                     width: parent.width - x - Theme.dp(24)
                     text: index === 0 ? ".." : (parent.entry ? parent.entry.name : "")
                     elide: Text.ElideMiddle
+                    fontSizeMode: Text.HorizontalFit
+                    minimumPixelSize: Theme.dp(14)
                 }
             }
         }

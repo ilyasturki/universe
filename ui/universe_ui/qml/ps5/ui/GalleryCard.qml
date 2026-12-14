@@ -117,6 +117,8 @@ Item {
             width: parent.width
             text: card.row && card.row.title ? card.row.title : ""
             elide: Text.ElideRight
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: Theme.dp(14)
             bold: true
             font.pixelSize: Theme.sp(26)
         }

@@ -5,3 +5,88 @@ kind = "weight"
 screen = "setup:look"
 item = "look-"
 reason = "onboarding brief"
+
+# Labels cut at the largest text size: a line the console itself ends with an ellipsis, or a user's own data that cannot be made to fit.
+[[ps5]]
+kind = "elided"
+item = 'Label "/'
+reason = "a file path stays on one line, and the console cuts it the same way"
+
+[[ps5]]
+kind = "elided"
+item = "HubCard"
+reason = "a game's description or news line stops at its card's last line, as the PS5's own game hub does"
+
+[[ps5]]
+kind = "elided"
+item = "JournalCard"
+reason = "a journal entry stops at its card's last line, as the PS5's own news cards do"
+
+[[ps5]]
+kind = "elided"
+screen = "search"
+item = "Label"
+reason = "a search hit's path and description stay on one line each"
+
+[[ps5]]
+kind = "elided"
+screen = "settings:runners"
+item = "Label"
+reason = "an idle row's description stays on one line; the focused row shows it whole"
+
+[[ps5]]
+kind = "elided"
+screen = "settings:modules"
+item = "Label"
+reason = "an idle row's description stays on one line; the focused row shows it whole"
+
+[[reprise]]
+kind = "elided"
+item = "dockBand"
+reason = "a game's title with one word wider than the dock's column is cut, as the console cuts a long title"
+
+[[reprise]]
+kind = "elided"
+item = "settingsCards/Text"
+reason = "a card's caption stops at its last line"
+
+[[reprise]]
+kind = "elided"
+screen = "search"
+item = "settingsRow/Text"
+reason = "a search hit's path stays on one line"
+
+[[switch2]]
+kind = "elided"
+item = 'Label "/'
+reason = "a file path stays on one line, and the console cuts it the same way"
+
+[[switch2]]
+kind = "elided"
+screen = "settings:bluetooth"
+item = "Label"
+reason = "a device's own name is cut when it is wider than the row, as the Switch cuts a long controller name"
+
+[[switch2]]
+kind = "elided"
+screen = "settings:doctor"
+item = "Label"
+reason = "a program's own name and path are cut when wider than the row"
+
+[[switch2]]
+kind = "elided"
+screen = "settings:runners"
+item = "Label"
+reason = "a program's own name and its note are cut when wider than the row"
+
+[[switch2]]
+kind = "elided"
+screen = "page:ArtworkSlotPage"
+item = "Label"
+reason = "a caption under a picture stops at its second line"
+
+[[switch2]]
+kind = "elided"
+screen = "page:InstallPage"
+item = "Label"
+reason = "a game's title and download status are cut in a tile that cannot widen, as the Switch cuts a long title"

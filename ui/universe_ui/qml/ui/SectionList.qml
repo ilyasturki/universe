@@ -146,6 +146,8 @@ FocusScope {
                         font.weight: active ? Font.DemiBold : Font.Medium
                         font.pixelSize: Theme.sp(21)
                         elide: Text.ElideRight
+                        fontSizeMode: Text.HorizontalFit
+                        minimumPixelSize: Theme.dp(14)
                     }
 
                     Rectangle {

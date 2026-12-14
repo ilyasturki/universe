@@ -197,6 +197,8 @@ Modal {
             text: sheet.pair ? (sheet.typing === 0 ? sheet.text : sheet.values[0]) : sheet.masked
             color: !sheet.pair || sheet.typing === 0 ? sheet.ink : sheet.inkIdle
             elide: Text.ElideLeft
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: Theme.dp(14)
             font.pixelSize: Theme.sp(48)
             font.letterSpacing: Theme.dp(1)
         }
@@ -237,6 +239,8 @@ Modal {
             text: sheet.typing === 1 ? sheet.text : sheet.values[1]
             color: sheet.typing === 1 ? sheet.ink : sheet.inkIdle
             elide: Text.ElideLeft
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: Theme.dp(14)
             font.pixelSize: Theme.sp(48)
             font.letterSpacing: Theme.dp(1)
         }

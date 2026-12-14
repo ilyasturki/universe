@@ -356,6 +356,8 @@ FocusScope {
                         width: parent.width * 0.6
                         text: cell.gamelist ? cell.gamelist.name : ""
                         elide: Text.ElideRight
+                        fontSizeMode: Text.HorizontalFit
+                        minimumPixelSize: Theme.dp(14)
                         font.pixelSize: Theme.sp(28)
                     }
 
@@ -417,6 +419,8 @@ FocusScope {
             horizontalAlignment: Text.AlignHCenter
             text: grid.current && !grid.lists && grid.current.title ? grid.current.title : ""
             elide: Text.ElideRight
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: Theme.dp(14)
             font.pixelSize: Theme.sp(Theme.fontTiny)
         }
     }

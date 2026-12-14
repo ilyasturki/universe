@@ -195,6 +195,8 @@ Sheet {
         font.weight: Font.Bold
         font.pixelSize: Theme.sp(30)
         elide: Text.ElideMiddle
+        fontSizeMode: Text.HorizontalFit
+        minimumPixelSize: Theme.dp(14)
     }
 
     ListView {
@@ -267,6 +269,8 @@ Sheet {
                 font.weight: row.focused ? Font.DemiBold : Font.Medium
                 font.pixelSize: Theme.sp(23)
                 elide: Text.ElideMiddle
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: Theme.dp(14)
             }
         }
 

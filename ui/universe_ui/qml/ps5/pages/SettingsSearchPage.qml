@@ -191,6 +191,8 @@ FocusScope {
             width: parent.width - x - count.width - Theme.dp(60)
             text: page.search.query
             elide: Text.ElideLeft
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: Theme.dp(14)
             bold: true
             font.pixelSize: Theme.sp(Theme.fontTitle)
         }

@@ -52,6 +52,8 @@ Item {
             font.weight: Font.Medium
             font.pixelSize: Theme.sp(20)
             elide: Text.ElideRight
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: Theme.dp(14)
         }
     }
 }

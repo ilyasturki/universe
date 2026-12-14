@@ -84,6 +84,8 @@ Item {
                     font.weight: Font.Medium
                     font.pixelSize: 20 * root.unit
                     elide: Text.ElideRight
+                    fontSizeMode: Text.HorizontalFit
+                    minimumPixelSize: Theme.dp(14)
                 }
 
                 Text {

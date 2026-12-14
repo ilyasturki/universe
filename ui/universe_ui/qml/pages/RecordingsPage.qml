@@ -906,11 +906,15 @@ FocusScope {
         anchors.top: pane.bottom
         anchors.topMargin: Theme.dp(22)
         anchors.left: pane.left
+        width: pane.width * 0.55 - Theme.dp(24)
         visible: page.current !== null
         text: page.current ? page.current.dateText + "  ·  " + page.current.durationText + "  ·  " + page.current.sizeText : ""
         color: Theme.textSecondary
         font.family: Theme.sans
         font.pixelSize: Theme.sp(22)
+        elide: Text.ElideRight
+        fontSizeMode: Text.HorizontalFit
+        minimumPixelSize: Theme.dp(14)
     }
 
     Text {
@@ -925,6 +929,8 @@ FocusScope {
         font.family: Theme.sans
         font.pixelSize: Theme.sp(20)
         elide: Text.ElideMiddle
+        fontSizeMode: Text.HorizontalFit
+        minimumPixelSize: Theme.dp(14)
     }
 
     Item {
@@ -980,6 +986,8 @@ FocusScope {
                 font.weight: Font.DemiBold
                 font.pixelSize: Theme.sp(26)
                 elide: Text.ElideRight
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: Theme.dp(14)
             }
 
             Text {

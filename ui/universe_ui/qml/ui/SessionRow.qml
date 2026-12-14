@@ -48,6 +48,8 @@ Rectangle {
             font.weight: Font.DemiBold
             font.pixelSize: Theme.sp(24)
             elide: Text.ElideRight
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: Theme.dp(14)
         }
 
         Text {
@@ -57,6 +59,8 @@ Rectangle {
             font.family: Theme.sans
             font.pixelSize: Theme.sp(20)
             elide: Text.ElideRight
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: Theme.dp(14)
         }
     }
 

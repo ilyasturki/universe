@@ -315,6 +315,8 @@ FocusScope {
                             font.family: "monospace"
                             font.pixelSize: Theme.sp(19)
                             elide: Text.ElideRight
+                            fontSizeMode: Text.HorizontalFit
+                            minimumPixelSize: Theme.dp(14)
                         }
 
                         Text {

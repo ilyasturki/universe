@@ -688,6 +688,8 @@ FocusScope {
                             text: entry.label || ""
                             color: parent.ink
                             elide: Text.ElideRight
+                            fontSizeMode: Text.HorizontalFit
+                            minimumPixelSize: Theme.dp(14)
                             font.pixelSize: Theme.sp(Theme.fontSmall)
                         }
 

@@ -1024,6 +1024,8 @@ FocusScope {
                         font.pixelSize: Theme.sp(Theme.fontTiny)
                         width: Math.min(implicitWidth, Theme.dp(360))
                         elide: Text.ElideRight
+                        fontSizeMode: Text.HorizontalFit
+                        minimumPixelSize: Theme.dp(14)
 
                         Behavior on opacity {
                             NumberAnimation {
@@ -1227,6 +1229,8 @@ FocusScope {
                     color: Theme.textSecondary
                     font.pixelSize: Theme.sp(Theme.fontTiny)
                     elide: Text.ElideRight
+                    fontSizeMode: Text.HorizontalFit
+                    minimumPixelSize: Theme.dp(14)
                 }
 
                 HintGlyph {
@@ -1395,6 +1399,8 @@ FocusScope {
                                 width: parent.width
                                 text: modelData.hidden ? modelData.hidden + (modelData.hidden === 1 ? " hidden trophy" : " hidden trophies") : modelData.name
                                 elide: Text.ElideRight
+                                fontSizeMode: Text.HorizontalFit
+                                minimumPixelSize: Theme.dp(14)
                                 color: modelData.unlocked ? Theme.text : Theme.textSecondary
                             }
 
@@ -1402,6 +1408,8 @@ FocusScope {
                                 width: parent.width
                                 text: modelData.description
                                 elide: Text.ElideRight
+                                fontSizeMode: Text.HorizontalFit
+                                minimumPixelSize: Theme.dp(14)
                                 color: Theme.textMuted
                                 font.pixelSize: Theme.sp(Theme.fontSmall)
                             }

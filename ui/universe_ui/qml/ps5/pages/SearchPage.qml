@@ -299,6 +299,8 @@ FocusScope {
             text: page.query !== "" ? page.query : page.tab === 0 ? "Search your games" : "Search every setting"
             color: page.query !== "" ? Theme.text : Theme.textMuted
             elide: Text.ElideLeft
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: Theme.dp(14)
             bold: page.query !== ""
             font.pixelSize: Theme.sp(Theme.fontTitle)
         }
@@ -441,6 +443,8 @@ FocusScope {
                     width: art.width
                     text: modelData.title
                     elide: Text.ElideRight
+                    fontSizeMode: Text.HorizontalFit
+                    minimumPixelSize: Theme.dp(14)
                     color: cell.focused ? Theme.text : Theme.textSecondary
                     font.pixelSize: Theme.sp(Theme.fontSmall)
                 }

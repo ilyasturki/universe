@@ -47,5 +47,7 @@ Item {
         text: Base.Notices.text
         font.pixelSize: Theme.sp(Theme.fontSmall)
         elide: Text.ElideRight
+        fontSizeMode: Text.HorizontalFit
+        minimumPixelSize: Theme.dp(14)
     }
 }

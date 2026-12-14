@@ -207,6 +207,8 @@ FocusScope {
                 width: parent.width - pill.width - Theme.dp(16)
                 text: entry.label
                 elide: Text.ElideRight
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: Theme.dp(14)
                 bold: true
                 font.pixelSize: Theme.sp(28)
             }

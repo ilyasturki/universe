@@ -408,6 +408,8 @@ FocusScope {
             font.weight: Font.DemiBold
             font.pixelSize: Theme.sp(24)
             elide: Text.ElideRight
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: Theme.dp(14)
         }
 
         Text {
@@ -420,6 +422,8 @@ FocusScope {
             font.family: Theme.sans
             font.pixelSize: Theme.sp(18)
             elide: Text.ElideRight
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: Theme.dp(14)
         }
     }
 
@@ -563,6 +567,8 @@ FocusScope {
                 font.weight: Font.DemiBold
                 font.pixelSize: Theme.sp(20)
                 elide: Text.ElideRight
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: Theme.dp(14)
             }
 
             Text {
@@ -862,6 +868,8 @@ FocusScope {
                             font.weight: Font.DemiBold
                             font.pixelSize: Theme.sp(24)
                             elide: Text.ElideRight
+                            fontSizeMode: Text.HorizontalFit
+                            minimumPixelSize: Theme.dp(14)
                         }
 
                         KindBadge {

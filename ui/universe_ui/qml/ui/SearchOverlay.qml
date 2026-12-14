@@ -381,6 +381,8 @@ FocusScope {
             font.family: Theme.sans
             font.pixelSize: Theme.sp(22)
             elide: Text.ElideRight
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: Theme.dp(14)
         }
 
         SettingsCards {

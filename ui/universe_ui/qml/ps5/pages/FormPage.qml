@@ -334,6 +334,8 @@ FocusScope {
             textFormat: Text.StyledText
             color: Theme.textSecondary
             elide: Text.ElideRight
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: Theme.dp(14)
             font.pixelSize: Theme.sp(Theme.fontSmall)
         }
 

@@ -47,6 +47,8 @@ Item {
             text: api.home.volumeOutput
             color: "#ffffff"
             elide: Text.ElideRight
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: 9 * root.unit
             font.pixelSize: 16 * root.unit
         }
 

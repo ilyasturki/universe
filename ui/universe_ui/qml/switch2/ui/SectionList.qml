@@ -188,6 +188,8 @@ FocusScope {
                         text: modelData.label
                         color: line.open ? Theme.accent : Theme.text
                         elide: Text.ElideRight
+                        fontSizeMode: Text.HorizontalFit
+                        minimumPixelSize: Theme.dp(18)
                     }
 
                     Label {

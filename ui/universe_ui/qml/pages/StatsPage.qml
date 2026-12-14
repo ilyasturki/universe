@@ -427,6 +427,8 @@ FocusScope {
                     width: parent.width
                     text: modelData.title
                     elide: Text.ElideRight
+                    fontSizeMode: Text.HorizontalFit
+                    minimumPixelSize: Theme.dp(14)
                     color: entry.lit ? Theme.onLight : Theme.text
                     font.family: Theme.sans
                     font.weight: Font.DemiBold
@@ -555,6 +557,8 @@ FocusScope {
                         width: parent.width
                         text: page.row ? page.row.title : ""
                         elide: Text.ElideRight
+                        fontSizeMode: Text.HorizontalFit
+                        minimumPixelSize: Theme.dp(14)
                         color: Theme.text
                         font.family: Theme.sans
                         font.weight: Font.Bold
@@ -577,6 +581,8 @@ FocusScope {
                                 width: parent.width
                                 text: modelData.value
                                 elide: Text.ElideRight
+                                fontSizeMode: Text.HorizontalFit
+                                minimumPixelSize: Theme.dp(14)
                                 color: Theme.text
                                 font.family: Theme.sans
                                 font.weight: Font.DemiBold

@@ -65,6 +65,8 @@ Item {
         text: header.trailing
         color: Theme.textSecondary
         elide: Text.ElideMiddle
+        fontSizeMode: Text.HorizontalFit
+        minimumPixelSize: Theme.dp(14)
         font.pixelSize: Theme.sp(26)
     }
 

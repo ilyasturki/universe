@@ -51,6 +51,8 @@ Item {
             text: card.hidden > 0 ? card.hidden + (card.hidden === 1 ? " hidden trophy" : " hidden trophies") : card.trophy.name || ""
             color: card.unlocked ? Theme.text : Theme.textSecondary
             elide: Text.ElideRight
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: Theme.dp(14)
             bold: true
             font.pixelSize: Theme.sp(26)
         }
@@ -61,6 +63,8 @@ Item {
             text: card.trophy.description || ""
             color: Theme.textMuted
             elide: Text.ElideRight
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: Theme.dp(14)
             font.pixelSize: Theme.sp(Theme.fontSmall)
         }
     }

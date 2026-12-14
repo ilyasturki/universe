@@ -1159,6 +1159,8 @@ FocusScope {
                     text: page.statusOf(page.current)
                     color: page.current && (page.current.pending || page.current.busy) ? "#9cc8ff" : Theme.text
                     elide: Text.ElideRight
+                    fontSizeMode: Text.HorizontalFit
+                    minimumPixelSize: Theme.dp(14)
                     bold: true
                     font.pixelSize: Theme.sp(26)
                 }
@@ -1168,6 +1170,8 @@ FocusScope {
                     text: page.sizesOf(page.current)
                     color: Theme.textSecondary
                     elide: Text.ElideRight
+                    fontSizeMode: Text.HorizontalFit
+                    minimumPixelSize: Theme.dp(14)
                     font.pixelSize: Theme.sp(Theme.fontSmall)
                 }
 
@@ -1429,6 +1433,8 @@ FocusScope {
                 width: Math.min(implicitWidth, parent.width * 0.35)
                 text: page.gamesDir
                 elide: Text.ElideMiddle
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: Theme.dp(14)
                 font.pixelSize: Theme.sp(Theme.fontSmall)
             }
 
@@ -1684,6 +1690,8 @@ FocusScope {
                 text: page.statusOf(page.cardEntry)
                 color: page.cardEntry && (page.cardEntry.pending || page.cardEntry.busy) ? "#9cc8ff" : Theme.text
                 elide: Text.ElideRight
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: Theme.dp(14)
                 bold: true
                 font.pixelSize: Theme.sp(28)
             }

@@ -362,6 +362,8 @@ FocusScope {
                 anchors.verticalCenter: parent.verticalCenter
                 text: modelData.title
                 elide: Text.ElideRight
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: Theme.dp(14)
                 bold: entry.focused
             }
 

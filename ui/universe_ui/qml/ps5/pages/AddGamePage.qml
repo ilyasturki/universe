@@ -212,6 +212,8 @@ FocusScope {
         text: page.form.busy ? "Reading the Lutris library…" : api.allGames.count === 0 ? "Your first game: a file on this machine, a store, or what Lutris already has." : ""
         color: Theme.textSecondary
         elide: Text.ElideRight
+        fontSizeMode: Text.HorizontalFit
+        minimumPixelSize: Theme.dp(14)
         font.pixelSize: Theme.sp(Theme.fontSmall)
     }
 

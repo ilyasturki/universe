@@ -133,6 +133,8 @@ Window {
                         font.weight: Font.DemiBold
                         font.pixelSize: 26 * unlocks.s
                         elide: Text.ElideRight
+                        fontSizeMode: Text.HorizontalFit
+                        minimumPixelSize: Theme.dp(14)
                     }
 
                     Text {
@@ -143,6 +145,8 @@ Window {
                         font.family: Theme.sans
                         font.pixelSize: 18 * unlocks.s
                         elide: Text.ElideRight
+                        fontSizeMode: Text.HorizontalFit
+                        minimumPixelSize: Theme.dp(14)
                     }
                 }
             }

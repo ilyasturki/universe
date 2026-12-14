@@ -303,6 +303,8 @@ FocusScope {
                 font.weight: Font.Bold
                 font.pixelSize: Theme.sp(36)
                 elide: Text.ElideRight
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: Theme.dp(14)
             }
 
             Text {
@@ -313,6 +315,8 @@ FocusScope {
                 font.family: Theme.sans
                 font.pixelSize: Theme.sp(24)
                 elide: Text.ElideRight
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: Theme.dp(14)
             }
         }
 

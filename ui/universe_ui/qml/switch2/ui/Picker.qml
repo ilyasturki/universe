@@ -133,6 +133,8 @@ Modal {
         color: Theme.textSecondary
         font.pixelSize: Theme.sp(Theme.fontSmall)
         elide: Text.ElideRight
+        fontSizeMode: Text.HorizontalFit
+        minimumPixelSize: Theme.dp(14)
     }
 
     ListView {
@@ -207,6 +209,8 @@ Modal {
                     text: modelData
                     color: (picker.anchored ? parent.focused : parent.chosen) ? Theme.accent : Theme.text
                     elide: Text.ElideRight
+                    fontSizeMode: Text.HorizontalFit
+                    minimumPixelSize: Theme.dp(14)
                 }
 
                 Touch {

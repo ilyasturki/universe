@@ -274,6 +274,8 @@ Modal {
                 width: parent.width - x - Theme.dp(24)
                 text: index === 0 ? ".." : (line.entry ? line.entry.name : "")
                 elide: Text.ElideMiddle
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: Theme.dp(14)
             }
 
             Touch {

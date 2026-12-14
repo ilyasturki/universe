@@ -166,6 +166,8 @@ FocusScope {
         width: Theme.dp(1500)
         text: page.game ? page.game.title : ""
         elide: Text.ElideRight
+        fontSizeMode: Text.HorizontalFit
+        minimumPixelSize: Theme.dp(14)
         font.pixelSize: Theme.sp(Theme.fontTitle)
     }
 
@@ -343,6 +345,8 @@ FocusScope {
                                 text: modelData.label
                                 color: Theme.textSecondary
                                 elide: Text.ElideRight
+                                fontSizeMode: Text.HorizontalFit
+                                minimumPixelSize: Theme.dp(14)
                                 font.pixelSize: Theme.sp(Theme.fontSmall)
                             }
 

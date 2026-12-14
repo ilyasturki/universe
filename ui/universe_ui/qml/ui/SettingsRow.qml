@@ -228,6 +228,8 @@ Item {
         font.weight: row.focused ? Font.DemiBold : Font.Medium
         font.pixelSize: Theme.sp(row.compact ? 22 : 23)
         elide: Text.ElideRight
+        fontSizeMode: Text.HorizontalFit
+        minimumPixelSize: Theme.dp(14)
     }
 
     Text {
@@ -373,6 +375,8 @@ Item {
                 font.family: Theme.sans
                 font.pixelSize: Theme.sp(21)
                 elide: Text.ElideMiddle
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: Theme.dp(14)
                 width: Math.min(implicitWidth, row.valueMax)
             }
 
@@ -414,6 +418,8 @@ Item {
                 font.family: Theme.sans
                 font.pixelSize: Theme.sp(20)
                 elide: Text.ElideMiddle
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: Theme.dp(14)
                 width: Math.min(implicitWidth, row.valueMax)
             }
 

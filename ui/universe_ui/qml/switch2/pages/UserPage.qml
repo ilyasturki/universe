@@ -476,6 +476,8 @@ FocusScope {
                 width: parent.width
                 text: gameRow.title
                 elide: Text.ElideRight
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: Theme.dp(14)
             }
 
             Rectangle {

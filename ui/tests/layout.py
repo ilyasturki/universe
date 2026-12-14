@@ -1,6 +1,6 @@
 """The layout checker: walks a window's live QML item tree and reports what a player would call a broken screen.
 
-Kinds: off-screen, text-overflow, text-cut, text-cramped, past-the-rule, misaligned, touching, occluded, text-over-text, overshoot, weight. Geometry only: the items' own rectangles in scene
+Kinds: off-screen, text-overflow, text-cut, text-cramped, past-the-rule, misaligned, elided (at larger text), touching, occluded, text-over-text, overshoot, weight. Geometry only: the items' own rectangles in scene
 coordinates, in paint order, so it needs no pixels and judges the same on the software scenegraph as on the GPU.
 """
 
@@ -59,6 +59,7 @@ KINDS = (
     "text-cramped",
     "past-the-rule",
     "misaligned",
+    "elided",
     "touching",
     "occluded",
     "text-over-text",
@@ -132,7 +133,7 @@ def _named(item, depth=4):
 
 # Text.ElideNone: the enum's value, as the binding reads it.
 ELIDE_NONE = 3
-FACTS = "[horizontalAlignment, verticalAlignment, elide, wrapMode, contentWidth, contentHeight, implicitHeight, lineCount, font.pixelSize > 0 ? font.pixelSize : font.pointSize * 4 / 3]"
+FACTS = "[horizontalAlignment, verticalAlignment, elide, wrapMode, contentWidth, contentHeight, implicitHeight, lineCount, fontInfo.pixelSize]"
 
 
 def _facts(item):
@@ -233,7 +234,7 @@ def _meets(a, b):
     return _area(a.intersected(b))
 
 
-def watch(window, weights=None):
+def watch(window, weights=None, larger=False):
     """The findings of the screen once it settles, and of an overshoot as it arrives: a bar that animates in from a stale height is wrong
     for a few frames only, while a page sliding in overlaps the one it replaces by design."""
     found = {}
@@ -244,17 +245,20 @@ def watch(window, weights=None):
 
     arriving()
     calm(window, each=arriving)
-    for f in check(window, weights):
+    for f in check(window, weights, larger):
         found.setdefault(f.key(), f)
     return list(found.values())
 
 
-def check(window, weights=None):
-    """Every finding on the screen the window shows now; `weights` is the set a text may be drawn in, when the look keeps to one."""
+def check(window, weights=None, larger=False):
+    """Every finding on the screen the window shows now; `weights` is the set a text may be drawn in, when the look keeps to one; `larger`
+    holds the screen to the largest text size, where a label that elides has not been made to fit."""
     tree = Tree(window)
     found = []
     found += _off_screen(tree)
     found += _text_boxes(tree)
+    if larger:
+        found += _elided(tree)
     found += _past_the_rule(tree)
     found += _misaligned(tree)
     found += _touching(tree)
@@ -310,6 +314,15 @@ def _text_boxes(tree):
         if not n.scrolled and not scrolling and _area(shown) > 0 and _area(n.ink) - _area(shown) > 4 + SLACK * n.ink.height():
             out.append(Finding("text-cut", [n.name], _tuple(n.ink), "an ancestor's clip cuts the text"))
     return out
+
+
+def _elided(tree):
+    """A text that cuts itself short with an ellipsis: at the largest text size a label wraps or fits, it is not cut."""
+    return [
+        Finding("elided", [n.name], _tuple(n.ink), f"shows {n.item.property('text')!r} cut short by an ellipsis")
+        for n in tree.texts()
+        if n.item.property("truncated")
+    ]
 
 
 def _past_the_rule(tree):

@@ -191,6 +191,8 @@ FocusScope {
                         text: line.row.label || ""
                         color: line.row.disabled ? Theme.textDisabled : Theme.text
                         elide: Text.ElideRight
+                        fontSizeMode: Text.HorizontalFit
+                        minimumPixelSize: Theme.dp(14)
                         bold: line.row.button === true
                         font.pixelSize: Theme.sp(line.row.button ? 28 : 30)
                     }
@@ -205,6 +207,8 @@ FocusScope {
                         text: line.row.value || ""
                         color: Theme.textSecondary
                         elide: Text.ElideRight
+                        fontSizeMode: Text.HorizontalFit
+                        minimumPixelSize: Theme.dp(14)
                         font.pixelSize: Theme.sp(Theme.fontSmall)
                     }
 

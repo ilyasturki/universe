@@ -227,6 +227,8 @@ FocusScope {
             Accessible.role: Accessible.Heading
             Accessible.name: text
             elide: Text.ElideRight
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: Theme.dp(14)
             font.pixelSize: Theme.sp(52)
         }
 
@@ -240,6 +242,8 @@ FocusScope {
             text: page.form.loading ? "Looking at this machine…" : page.form.subtitle
             color: Theme.textSecondary
             elide: Text.ElideRight
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: Theme.dp(14)
             font.pixelSize: Theme.sp(Theme.fontSmall)
         }
 

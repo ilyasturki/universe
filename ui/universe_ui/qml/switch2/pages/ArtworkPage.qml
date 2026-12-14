@@ -201,6 +201,8 @@ FocusScope {
                         width: parent.width
                         text: row.entry.label
                         elide: Text.ElideRight
+                        fontSizeMode: Text.HorizontalFit
+                        minimumPixelSize: Theme.dp(14)
                     }
 
                     Label {
@@ -209,6 +211,8 @@ FocusScope {
                         color: Theme.textSecondary
                         font.pixelSize: Theme.sp(Theme.fontSmall)
                         elide: Text.ElideRight
+                        fontSizeMode: Text.HorizontalFit
+                        minimumPixelSize: Theme.dp(14)
                     }
                 }
 

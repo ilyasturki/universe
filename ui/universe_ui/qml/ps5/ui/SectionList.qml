@@ -127,6 +127,8 @@ FocusScope {
                     text: modelData.label
                     color: line.open ? Theme.text : Theme.textMuted
                     elide: Text.ElideRight
+                    fontSizeMode: Text.HorizontalFit
+                    minimumPixelSize: Theme.dp(14)
                     font.pixelSize: Theme.sp(Theme.fontTitle)
 
                     Behavior on color {
@@ -142,6 +144,8 @@ FocusScope {
                     text: modelData.detail || ""
                     color: Theme.textMuted
                     elide: Text.ElideRight
+                    fontSizeMode: Text.HorizontalFit
+                    minimumPixelSize: Theme.dp(14)
                     font.pixelSize: Theme.sp(Theme.fontTiny)
                 }
             }

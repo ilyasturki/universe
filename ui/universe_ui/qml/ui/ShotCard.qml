@@ -107,6 +107,8 @@ Item {
             font.weight: Font.Medium
             font.pixelSize: Theme.sp(19)
             elide: Text.ElideRight
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: Theme.dp(14)
         }
 
         Text {
@@ -117,6 +119,8 @@ Item {
             font.family: Theme.sans
             font.pixelSize: Theme.sp(17)
             elide: Text.ElideRight
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: Theme.dp(14)
         }
     }
 }

@@ -267,3 +267,21 @@ Item {{
         assert len(found) == 1 and "label" in found[0].items[0]
     assert [f for f in layout.check(scene(page(12))) if f.kind == "touching"] == []
     assert [f for f in layout.check(scene(page(-6, scrim))) if f.kind == "touching"] == []
+
+
+def test_a_text_cut_short_by_an_ellipsis_is_found_at_larger_text_unless_it_wraps_or_shrinks_to_fit(scene):
+    view = scene("""
+import QtQuick
+
+Item {
+    width: 400
+    height: 200
+
+    Text { objectName: "cut"; x: 10; y: 10; width: 80; font.pixelSize: 20; elide: Text.ElideRight; text: "A label far longer than its box" }
+    Text { objectName: "fitted"; x: 10; y: 50; width: 80; font.pixelSize: 20; elide: Text.ElideRight; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 8; text: "A label far longer" }
+    Text { objectName: "short"; x: 10; y: 90; width: 300; font.pixelSize: 20; elide: Text.ElideRight; text: "Fits" }
+}
+""")
+    assert [f for f in layout.check(view) if f.kind == "elided"] == []
+    found = [f for f in layout.check(view, larger=True) if f.kind == "elided"]
+    assert len(found) == 1 and "cut" in found[0].items[0]

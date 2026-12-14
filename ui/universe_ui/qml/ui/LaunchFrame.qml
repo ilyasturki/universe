@@ -208,6 +208,8 @@ Item {
             font.weight: Font.Bold
             font.pixelSize: Theme.sp(58)
             elide: Text.ElideRight
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: Theme.dp(14)
         }
     }
 }

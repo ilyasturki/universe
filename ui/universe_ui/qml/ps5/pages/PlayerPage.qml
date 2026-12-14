@@ -322,6 +322,8 @@ FocusScope {
             text: page.row ? page.row.path : ""
             color: Theme.textSecondary
             elide: Text.ElideMiddle
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: Theme.dp(14)
             font.pixelSize: Theme.sp(Theme.fontSmall)
         }
     }
@@ -487,6 +489,8 @@ FocusScope {
                     width: parent.width
                     text: page.entry ? page.entry.title || "" : ""
                     elide: Text.ElideRight
+                    fontSizeMode: Text.HorizontalFit
+                    minimumPixelSize: Theme.dp(14)
                     bold: true
                     font.pixelSize: Theme.sp(26)
                 }

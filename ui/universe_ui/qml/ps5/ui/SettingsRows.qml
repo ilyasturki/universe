@@ -484,6 +484,8 @@ FocusScope {
                         color: row.ink
                         font.pixelSize: Theme.sp(Theme.fontTitle)
                         elide: Text.ElideRight
+                        fontSizeMode: Text.HorizontalFit
+                        minimumPixelSize: Theme.dp(14)
                     }
 
                     Rectangle {
@@ -590,6 +592,8 @@ FocusScope {
                             text: row.entry.display || ""
                             color: row.disabled ? Theme.textDisabled : Theme.textSecondary
                             elide: Text.ElideMiddle
+                            fontSizeMode: Text.HorizontalFit
+                            minimumPixelSize: Theme.dp(14)
                             width: Math.min(implicitWidth, row.width * 0.5)
                             font.pixelSize: Theme.sp(26)
                         }
@@ -607,6 +611,8 @@ FocusScope {
                                 color: Theme.textSecondary
                                 font.pixelSize: Theme.sp(Theme.fontSmall)
                                 elide: Text.ElideMiddle
+                                fontSizeMode: Text.HorizontalFit
+                                minimumPixelSize: Theme.dp(14)
                                 width: Math.min(implicitWidth, row.width * 0.5)
                             }
 
@@ -641,6 +647,8 @@ FocusScope {
                         text: row.entry.detail || ""
                         color: Theme.textMuted
                         elide: /^[\/~]/.test(text) ? Text.ElideMiddle : Text.ElideRight
+                        fontSizeMode: Text.HorizontalFit
+                        minimumPixelSize: Theme.dp(14)
                         font.pixelSize: Theme.sp(Theme.fontSmall)
                     }
 

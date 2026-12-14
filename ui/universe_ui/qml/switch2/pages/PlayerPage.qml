@@ -286,6 +286,8 @@ FocusScope {
             text: page.row ? page.row.path : ""
             color: Theme.onArtMuted
             elide: Text.ElideMiddle
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: Theme.dp(14)
             font.pixelSize: Theme.sp(Theme.fontSmall)
         }
     }

@@ -49,6 +49,8 @@ Item {
         width: trailingText.x - x - Theme.dp(40)
         text: header.title
         elide: Text.ElideRight
+        fontSizeMode: Text.HorizontalFit
+        minimumPixelSize: Theme.dp(14)
         font.pixelSize: Theme.sp(header.badged ? Theme.fontTitle : Theme.fontPage)
     }
 
@@ -60,6 +62,8 @@ Item {
         width: Math.max(0, Math.min(implicitWidth, header.width - anchors.rightMargin - titleText.x - Math.min(titleText.implicitWidth, header.width / 2) - Theme.dp(40)))
         text: header.trailing
         elide: Text.ElideMiddle
+        fontSizeMode: Text.HorizontalFit
+        minimumPixelSize: Theme.dp(14)
         color: Theme.textSecondary
         font.pixelSize: Theme.sp(Theme.fontSmall)
     }

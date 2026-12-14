@@ -136,6 +136,8 @@ Item {
             text: card.caption
             color: Theme.textSecondary
             elide: Text.ElideRight
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: Theme.dp(14)
             font.pixelSize: Theme.sp(Theme.fontSmall)
         }
 
@@ -144,6 +146,8 @@ Item {
             visible: card.title !== ""
             text: card.title
             elide: Text.ElideRight
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: Theme.dp(14)
             bold: true
             font.pixelSize: Theme.sp(29)
         }

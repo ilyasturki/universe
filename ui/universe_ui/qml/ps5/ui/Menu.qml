@@ -154,6 +154,8 @@ Modal {
             visible: menu.title !== ""
             text: menu.title
             elide: Text.ElideRight
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: Theme.dp(14)
             color: Theme.textSecondary
             font.pixelSize: Theme.sp(Theme.fontSmall)
         }
@@ -277,6 +279,8 @@ Modal {
                             text: row.item.label || ""
                             color: row.item.danger ? Theme.danger : Theme.text
                             elide: Text.ElideRight
+                            fontSizeMode: Text.HorizontalFit
+                            minimumPixelSize: Theme.dp(14)
                         }
 
                         Label {

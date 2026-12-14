@@ -216,6 +216,8 @@ Modal {
                 text: field.value
                 color: field.active ? Theme.text : Theme.textSecondary
                 elide: Text.ElideLeft
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: Theme.dp(14)
                 bold: true
                 font.pixelSize: Theme.sp(Theme.fontTitle)
             }

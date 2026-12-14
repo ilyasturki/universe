@@ -223,6 +223,8 @@ Sheet {
             font.weight: Font.Medium
             font.pixelSize: Theme.sp(27)
             elide: Text.ElideLeft
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: Theme.dp(14)
         }
 
         Rectangle {

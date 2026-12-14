@@ -393,6 +393,8 @@ FocusScope {
                             text: qs.valueText(line.modelData)
                             color: Theme.textSecondary
                             elide: Text.ElideLeft
+                            fontSizeMode: Text.HorizontalFit
+                            minimumPixelSize: Theme.dp(14)
                             font.family: Theme.sans
                             font.pixelSize: Theme.sp(Theme.fontSmall)
                         }

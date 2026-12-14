@@ -442,6 +442,8 @@ FocusScope {
                             width: parent.width - count.width - Theme.dp(16)
                             text: modelData.title
                             elide: Text.ElideRight
+                            fontSizeMode: Text.HorizontalFit
+                            minimumPixelSize: Theme.dp(14)
                             font.pixelSize: Theme.sp(Theme.fontSmall)
                         }
 

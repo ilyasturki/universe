@@ -828,6 +828,8 @@ FocusScope {
                             text: line.g ? line.g.title : ""
                             color: line.focused ? Theme.accent : Theme.text
                             elide: Text.ElideRight
+                            fontSizeMode: Text.HorizontalFit
+                            minimumPixelSize: Theme.dp(14)
                         }
 
                         Label {
@@ -838,6 +840,8 @@ FocusScope {
                             text: line.meta
                             color: line.g && (line.g.busy || line.g.pending) ? Theme.accent : Theme.textSecondary
                             elide: Text.ElideRight
+                            fontSizeMode: Text.HorizontalFit
+                            minimumPixelSize: Theme.dp(14)
                             font.pixelSize: Theme.sp(Theme.fontTiny)
                         }
 

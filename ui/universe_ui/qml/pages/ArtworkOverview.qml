@@ -184,6 +184,8 @@ FocusScope {
                     lineHeight: 1.15
                     maximumLineCount: 2
                     elide: Text.ElideRight
+                    fontSizeMode: Text.Fit
+                    minimumPixelSize: Theme.dp(14)
                 }
             }
         }
