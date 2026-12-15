@@ -59,8 +59,12 @@ pub fn key_of(uniq: &str) -> Option<String> {
 pub enum Lightbar {
     /// a DualSense's `inputN:rgb:indicator`: `multi_intensity` is the colour, `brightness` scales it
     Multi(PathBuf),
-    /// a DualShock 4's `inputN:red`, `:green`, `:blue` and the on/off `:global`
+    /// a DualShock 4's red, green, blue and the on/off global LEDs, named `inputN:<colour>` by hid-playstation and `<HID device>:<colour>` by older kernels' hid-sony
     Split { red: PathBuf, green: PathBuf, blue: PathBuf, global: PathBuf },
+}
+
+fn is_input_name(owner: &str) -> bool {
+    owner.strip_prefix("input").is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
 }
 
 pub fn find(device: &Path) -> Option<Lightbar> {
@@ -69,8 +73,14 @@ pub fn find(device: &Path) -> Option<Lightbar> {
     if let Some(n) = names.iter().find(|n| n.ends_with(":rgb:indicator")) {
         return Some(Lightbar::Multi(leds.join(n)));
     }
-    let of = |suffix: &str| names.iter().find(|n| n.ends_with(suffix) && n.matches(':').count() == 1).map(|n| leds.join(n));
-    Some(Lightbar::Split { red: of(":red")?, green: of(":green")?, blue: of(":blue")?, global: of(":global")? })
+    let hid = device.file_name()?.to_string_lossy().into_owned();
+    let of = |color: &str| {
+        names
+            .iter()
+            .find(|n| n.strip_suffix(color).and_then(|rest| rest.strip_suffix(':')).is_some_and(|owner| owner == hid || is_input_name(owner)))
+            .map(|n| leds.join(n))
+    };
+    Some(Lightbar::Split { red: of("red")?, green: of("green")?, blue: of("blue")?, global: of("global")? })
 }
 
 impl Lightbar {
@@ -170,17 +180,35 @@ mod tests {
         assert_eq!(bar.read(), Some(Light { color: [255, 0, 128], percent: 60 }));
     }
 
-    #[test]
-    fn a_dualshock_4_lightbar_takes_each_channel_scaled() {
-        let dev = tempfile::tempdir().unwrap();
-        for c in ["red", "green", "blue"] {
-            led(dev.path(), &format!("input9:{c}"), &[("brightness", "0")]);
+    /// A DualShock 4's HID device in sysfs, its LEDs named the way `owner` says.
+    fn dualshock_4(owner: &str) -> (tempfile::TempDir, PathBuf) {
+        let root = tempfile::tempdir().unwrap();
+        let dev = root.path().join("0003:054C:05C4.0007");
+        for c in ["red", "green", "blue", "global"] {
+            led(&dev, &format!("{owner}:{c}"), &[("brightness", "0")]);
         }
-        led(dev.path(), "input9:global", &[("brightness", "0")]);
-        led(dev.path(), "input9:white:player-1", &[("brightness", "0")]);
-        let bar = find(dev.path()).unwrap();
-        bar.set(Light { color: [200, 100, 0], percent: 50 }).unwrap();
-        let v = |n: &str| std::fs::read_to_string(dev.path().join("leds").join(n).join("brightness")).unwrap();
-        assert_eq!((v("input9:red").as_str(), v("input9:green").as_str(), v("input9:blue").as_str(), v("input9:global").as_str()), ("100", "50", "0", "1"));
+        (root, dev)
+    }
+
+    #[test]
+    fn a_dualshock_4_lightbar_takes_each_channel_scaled_under_either_drivers_names() {
+        // drivers/hid/hid-playstation.c ps_led_register ("%s:%s", input device name + colour); hid-sony.c sony_leds_init used dev_name(hdev) before it dropped the DS4
+        for owner in ["input9", "0003:054C:05C4.0007"] {
+            let (_root, dev) = dualshock_4(owner);
+            led(&dev, "input9:white:player-1", &[("brightness", "0")]);
+            let bar = find(&dev).unwrap_or_else(|| panic!("{owner}: no lightbar found"));
+            bar.set(Light { color: [200, 100, 0], percent: 50 }).unwrap();
+            let v = |c: &str| std::fs::read_to_string(dev.join("leds").join(format!("{owner}:{c}")).join("brightness")).unwrap();
+            assert_eq!((v("red").as_str(), v("green").as_str(), v("blue").as_str(), v("global").as_str()), ("100", "50", "0", "1"), "{owner}");
+        }
+    }
+
+    #[test]
+    fn leds_another_device_owns_are_no_dualshock_4_lightbar() {
+        let (_root, dev) = dualshock_4("0003:054C:0268.0001");
+        assert_eq!(find(&dev), None, "named for some other HID device");
+        let (_root, dev) = dualshock_4("input9");
+        std::fs::remove_dir_all(dev.join("leds/input9:global")).unwrap();
+        assert_eq!(find(&dev), None, "a Move-like set without the global LED");
     }
 }
