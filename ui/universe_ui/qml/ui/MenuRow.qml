@@ -98,6 +98,7 @@ Rectangle {
             font.family: Theme.sans
             font.weight: row.focused ? Font.DemiBold : Font.Medium
             font.pixelSize: Theme.sp(25)
+            lineHeight: 1.2
             wrapMode: Text.WordWrap
             maximumLineCount: 2
             elide: Text.ElideRight
@@ -111,6 +112,7 @@ Rectangle {
             font.family: Theme.sans
             font.weight: Font.Medium
             font.pixelSize: Theme.sp(21)
+            lineHeight: 1.2
             wrapMode: Text.WordWrap
             maximumLineCount: 2
             elide: Text.ElideRight

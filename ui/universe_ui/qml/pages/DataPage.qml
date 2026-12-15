@@ -155,6 +155,7 @@ FocusScope {
             color: Theme.textMuted
             font.family: Theme.sans
             font.pixelSize: Theme.sp(26)
+            lineHeight: 1.2
             wrapMode: Text.WordWrap
         }
 

@@ -362,6 +362,7 @@ FocusScope {
                             font.pixelSize: Theme.sp(23)
                             fontSizeMode: Text.Fit
                             minimumPixelSize: Theme.dp(17)
+                            lineHeight: 1.2
                             wrapMode: Text.WordWrap
                             elide: Text.ElideRight
                         }

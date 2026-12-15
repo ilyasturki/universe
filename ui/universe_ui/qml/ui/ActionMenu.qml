@@ -313,6 +313,7 @@ FocusScope {
                 font.family: Theme.sans
                 font.weight: menu.centered ? Font.DemiBold : Font.Medium
                 font.pixelSize: Theme.sp(menu.centered ? 28 : 21)
+                lineHeight: 1.2
                 wrapMode: Text.WordWrap
                 maximumLineCount: menu.centered ? 3 : 2
                 elide: Text.ElideRight

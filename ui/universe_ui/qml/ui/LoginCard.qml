@@ -66,6 +66,7 @@ Item {
             Text {
                 width: parent.width
                 text: "Scan to sign in on your phone"
+                lineHeight: 1.2
                 wrapMode: Text.WordWrap
                 color: Theme.text
                 font.family: Theme.sans
@@ -91,6 +92,7 @@ Item {
                 color: Theme.textMuted
                 font.family: Theme.sans
                 font.pixelSize: Theme.sp(20)
+                lineHeight: 1.2
                 wrapMode: Text.WordWrap
             }
         }

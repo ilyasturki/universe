@@ -306,6 +306,7 @@ FocusScope {
         visible: page.games.length === 0
         width: ranking.width - Theme.dp(80)
         horizontalAlignment: Text.AlignHCenter
+        lineHeight: 1.2
         wrapMode: Text.WordWrap
         text: page.recap.previous || page.recap.next ? "Nothing played in this period." : "Games you play show up here with their time."
         color: Theme.textSecondary

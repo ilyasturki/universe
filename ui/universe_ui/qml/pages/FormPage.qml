@@ -408,6 +408,7 @@ FocusScope {
                 color: Theme.textMuted
                 font.family: Theme.sans
                 font.pixelSize: Theme.sp(21)
+                lineHeight: 1.2
                 wrapMode: Text.WordWrap
                 maximumLineCount: 3
                 elide: Text.ElideRight

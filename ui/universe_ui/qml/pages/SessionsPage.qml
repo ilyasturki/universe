@@ -325,6 +325,7 @@ FocusScope {
                             color: modelData.error ? "#f0757a" : Theme.text
                             font.family: "monospace"
                             font.pixelSize: Theme.sp(19)
+                            lineHeight: 1.2
                             wrapMode: Text.WrapAnywhere
                         }
                     }

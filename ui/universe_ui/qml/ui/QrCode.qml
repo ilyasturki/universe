@@ -43,6 +43,7 @@ Rectangle {
         width: parent.width - root.quiet * 2
         text: "No QR encoder (python qrcode missing)"
         color: "#101116"
+        lineHeight: 1.2
         wrapMode: Text.WordWrap
         horizontalAlignment: Text.AlignHCenter
         font.family: Theme.sans

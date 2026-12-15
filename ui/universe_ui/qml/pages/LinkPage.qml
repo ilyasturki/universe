@@ -78,6 +78,7 @@ FocusScope {
             width: parent.width
             text: "No browser here. Scan this with your phone to search on " + (page.site.label || "") + "."
             color: Theme.text
+            lineHeight: 1.2
             wrapMode: Text.WordWrap
             font.family: Theme.sans
             font.pixelSize: Theme.sp(26)
@@ -88,6 +89,7 @@ FocusScope {
             width: parent.width
             text: page.site.url || ""
             color: Theme.textSecondary
+            lineHeight: 1.2
             wrapMode: Text.WrapAnywhere
             maximumLineCount: 4
             elide: Text.ElideRight

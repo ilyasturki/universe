@@ -539,6 +539,7 @@ FocusScope {
                 font.family: Theme.sans
                 font.weight: Font.Bold
                 font.pixelSize: Theme.sp(38)
+                lineHeight: 1.2
                 wrapMode: Text.WordWrap
             }
 
