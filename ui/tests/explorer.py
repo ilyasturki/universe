@@ -47,6 +47,7 @@ SATURATED = 6
 PER_PAGE = 40
 # How many presses nearer a state counts when its page names a page not yet reached.
 DIRECTED = 8
+FORCED = 100
 # Longer text is an excerpt, cut on purpose.
 EXCERPT = 60
 # Long enough for any sheet to show once it has the focus.
@@ -524,7 +525,7 @@ class Explorer:
             far = len(near[s.key]) if s.key in near else 99
             crowded = capped and not s.expanded and expanded.get(s.region, 0) >= PER_REGION
             # Pages whose file names a page the walk has yet to reach are asked first: the way to it is one of their keys.
-            bonus = DIRECTED if self.opens.get(s.page, set()) & unreached else 0
+            bonus = (DIRECTED if capped else FORCED) if self.opens.get(s.page, set()) & unreached else 0
             full = capped and by_page.get(s.page, 0) >= PER_PAGE
             for key in untried:
                 new = not any(key in t.edges for t in self.alike(s))

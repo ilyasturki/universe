@@ -57,6 +57,16 @@ def test_a_page_naming_a_page_not_yet_reached_is_walked_to_before_a_nearer_one()
     assert explorer.next_goal({})[0].key == "s0"
 
 
+def test_a_page_naming_a_page_not_yet_reached_is_walked_to_however_far_once_the_caps_are_off():
+    chain = [_state(f"s{i}", "plainPage", ["Right"], Right=f"s{i + 1}") for i in range(1, 30)]
+    states = [_state("s0", "plainPage", ["Down"]), *chain, _state("s30", "openerPage", ["Down"])]
+    states[0].edges["Right"] = "s1"
+    explorer = _explorer(states, states[0])
+    assert explorer.next_goal({})[0].key == "s0"
+    explorer.uncapped = True
+    assert explorer.next_goal({})[0].key == "s30"
+
+
 def test_a_page_that_steps_is_found_by_its_file():
     assert "allSoftwarePage" in page_steppers("switch2")
 
