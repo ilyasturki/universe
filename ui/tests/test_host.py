@@ -485,3 +485,11 @@ def test_the_ui_keeps_qts_cache_in_the_profile_when_one_is_set(tmp_path, fixture
         written = [p for p in tmp_path.rglob("*") if p.is_file() and not p.is_relative_to(tmp_path / "profile-cache")]
         stray = [p for p in written if p != outside["xdg-config"] / "pulse" / "cookie"]
         assert not stray, f"the UI wrote outside its profile: {stray}"
+
+
+def test_a_fixture_palette_is_valid_for_the_hash_byte_that_maps_to_the_last_hue():
+    from universe_ui.fixtures.art import _palette
+
+    # sha1("x57") starts with the byte 0xff, which a naive scale to degrees puts at hue 360.
+    light, dark = _palette("x57")
+    assert light.isValid() and dark.isValid()
