@@ -513,6 +513,18 @@ def test_a_subscription_cli_out_of_quota_defers_the_session(tmp_path, fakebin, p
     assert (fakebin / f"{CLI_BIN[provider]}.runs").read_text().count("run") == 1, "the second run reads the wall from the file and asks nothing"
 
 
+@pytest.mark.parametrize("provider", ["claude", "antigravity"])
+def test_an_answer_that_mentions_quota_or_signing_in_is_no_failure_of_the_account(tmp_path, fakebin, provider):
+    add_shot(tmp_path)
+    text = "Out of quota again, so I had to sign in: not logged in, please run /login, error 429 and 401"
+    fake_cli(fakebin, provider, text, signed_in=True)
+    res, journal_dir = run_process(tmp_path, fakebin, {"provider": provider})
+    assert (fakebin / f"{CLI_BIN[provider]}.runs").read_text().count("run") == providers.ATTEMPTS, "a try each, as for any answer that is no entry"
+    assert not (tmp_path / "data" / "quota.json").exists(), "no wall is recorded"
+    reason = deferred_file(journal_dir)["reason"]
+    assert "quota reached" not in reason and "signed out" not in reason, res.stderr
+
+
 @pytest.mark.parametrize("provider", CLIS_UNDER_TEST)
 def test_a_signed_out_subscription_cli_puts_the_session_off_without_a_try(tmp_path, fakebin, provider):
     add_shot(tmp_path)

@@ -292,7 +292,11 @@ def run_codex(opts, system, brief, images, work_dir, heartbeat=None):
 
 
 class CliError(Exception):
-    """The CLI reported a failure in its own output; the text is classified like a failed exit."""
+    """A CLI's reply that is no entry. `refused` marks one the CLI itself reported as an error, whose text is classified like a failed exit; any other is the model's own answer, which is never read for a quota or a sign-out."""
+
+    def __init__(self, text, refused=False):
+        super().__init__(text)
+        self.refused = refused
 
 
 @dataclass(frozen=True)
@@ -370,7 +374,7 @@ def entry_of(text):
 def claude_parse(stdout):
     reply = json_reply(stdout)
     if reply.get("is_error"):
-        raise CliError(str(reply.get("result") or reply.get("subtype") or "claude failed"))
+        raise CliError(str(reply.get("result") or reply.get("subtype") or "claude failed"), refused=True)
     out = reply.get("structured_output")
     return out if isinstance(out, dict) and out.get("body") else entry_of(str(reply.get("result") or ""))
 
@@ -385,7 +389,7 @@ def antigravity_build(opts, system, brief, paths, work_dir):
 def antigravity_parse(stdout):
     reply = json_reply(stdout)
     if reply.get("status") != "SUCCESS":
-        raise CliError(str(reply.get("error") or reply.get("status") or "agy failed"))
+        raise CliError(str(reply.get("error") or reply.get("status") or "agy failed"), refused=True)
     out = reply.get("structured_output")
     return out if isinstance(out, dict) and out.get("body") else entry_of(str(reply.get("response") or ""))
 
@@ -474,11 +478,12 @@ def run_cli(cli, opts, system, brief, images, work_dir, heartbeat=None):
         except OSError as e:
             raise Permanent(f"{cli.binary} could not start: {e}") from e
         failure = ""
+        answer = ""
         if res.returncode == 0:
             try:
                 return cli.parse(res.stdout)
             except CliError as e:
-                failure = str(e)
+                failure, answer = (str(e), "") if e.refused else ("", str(e))
         else:
             try:
                 cli.parse(res.stdout)
@@ -490,6 +495,7 @@ def run_cli(cli, opts, system, brief, images, work_dir, heartbeat=None):
         if CLI_SIGNED_OUT_RE.search(failure):
             log(f"{cli.binary} refused the account: {failure[-400:]}")
             raise SignedOut(cli.signed_out_message())
+        failure = failure or answer
         last = f"{cli.binary} exited {res.returncode}: {failure[-200:]}"
         log(f"{cli.binary} attempt {attempt}/{attempts}: {failure[-400:]}")
     raise Transient(last)
