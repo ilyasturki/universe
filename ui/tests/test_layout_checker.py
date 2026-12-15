@@ -70,8 +70,54 @@ Item {
         Text { y: 60; font.pixelSize: 20; text: "Scrolled line" }
     }
     Text { x: 250; y: 150; font.pixelSize: 20; text: "Fixed" }
+    Item {
+        x: 20; y: 160; width: 80; height: 30; clip: true
+        Item { width: parent.width; height: parent.height; Rectangle { x: 60; width: 80; height: 30; color: "#306090" } Rectangle { x: -90; width: 80; height: 30; color: "#306090" } }
+    }
 }
 """
+
+
+CROWDED = """
+import QtQuick
+
+Item {
+    width: 400
+    height: 300
+
+    Text { x: 20; y: 100; font.pixelSize: 20; color: "white"; text: "Behind" }
+    Rectangle { objectName: "scrim"; anchors.fill: parent; color: "#aa000000"; visible: SCRIM }
+    Rectangle { x: 10; y: 126; width: 380; height: 150; color: "#202020" }
+}
+"""
+
+
+def touching(scene, scrim):
+    return [f for f in layout.check(scene(CROWDED.replace("SCRIM", scrim))) if f.kind == "touching"]
+
+
+def test_a_line_crowding_a_tile_is_touching_unless_a_scrim_dims_it_behind_the_sheet(scene):
+    assert touching(scene, "false") != []
+    assert touching(scene, "true") == []
+
+
+PADDED = """
+import QtQuick
+
+Item {
+    width: 400
+    height: 300
+
+    Text { x: 20; y: 100; width: 100; height: 30; verticalAlignment: Text.AlignBottom; bottomPadding: PAD; font.pixelSize: 20; color: "white"; text: "Heading" }
+    Rectangle { x: 10; y: 130; width: 380; height: 100; color: "#202020" }
+}
+"""
+
+
+def test_a_line_set_up_from_the_bottom_of_its_box_is_judged_where_its_padding_puts_it(scene):
+    found = lambda pad: [f for f in layout.check(scene(PADDED.replace("PAD", pad))) if f.kind == "touching"]  # noqa: E731
+    assert found("0") != []
+    assert found("8") == []
 
 
 CURSORS = """

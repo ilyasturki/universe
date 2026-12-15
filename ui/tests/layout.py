@@ -153,6 +153,8 @@ def _text_ink(item):
     box = item.mapRectToScene(QRectF(left, top, item.width() - left - right, item.height() - top - bottom))
     h, v, _, _, cw, ch = facts[:6]
     h, v = int(h), int(v)
+    left, right, top, bottom = (item.property(f"{side}Padding") or 0 for side in ("left", "right", "top", "bottom"))
+    box = box.adjusted(left, top, -right, -bottom)
     x = box.x() if h in (1, 8) or h == 0 else box.right() - cw if h == 2 else box.x() + (box.width() - cw) / 2
     y = box.y() if v == 32 else box.bottom() - ch if v == 64 else box.y() + (box.height() - ch) / 2
     return QRectF(x, y, cw, ch)
@@ -371,10 +373,15 @@ def _touching(tree):
                 continue
             across = min(t.ink.right(), x.rect.right()) - max(t.ink.left(), x.rect.left())
             gap = x.rect.top() - t.ink.bottom()
-            if across > 0.5 * t.ink.width() and -DIP * t.ink.height() < gap < TOUCH and not _backed(tree, t, x):
+            if across > 0.5 * t.ink.width() and -DIP * t.ink.height() < gap < TOUCH and not _backed(tree, t, x) and not _dimmed(tree, t, x, window):
                 out.append(Finding("touching", [t.name, x.name], _tuple(t.ink), f"the text ends {gap:.0f} px from the top edge of {x.name}"))
                 break
     return out
+
+
+def _dimmed(tree, t, x, window):
+    """Whether a scrim is painted between the text and the sheet over it: the text is the page behind, not a line of the sheet."""
+    return any(_layer(b, window) and t.order < b.order < x.order for b in tree.nodes)
 
 
 def _backed(tree, t, x):
@@ -510,9 +517,9 @@ def _overshoot(tree):
         if n.kind not in ("rect", "image") or n.parent is None or n.scrolled:
             continue
         p = n.parent.rect
-        r = n.rect
+        r = n.rect.intersected(n.hard)
         if (
-            not r.intersects(n.hard)
+            r.isEmpty()
             or p.isEmpty()
             or _shadow(n)
             or _handle(n)
