@@ -143,8 +143,8 @@ def test_a_hub_card_with_a_long_body_stops_it_above_its_caption(api, fake):
 
 @pytest.mark.parametrize("name", ["ps5"])
 def test_a_notice_over_the_top_bar_hides_what_is_under_it(api, fake, name):
-    from looks import call
     from looks import _notices_probe as probe_of
+    from looks import call
     from uitest import pump
 
     look = Look(api, name, 1280, 720)

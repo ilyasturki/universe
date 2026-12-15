@@ -166,7 +166,7 @@ def page_objects(look):
     """Each page file's stem against the objectName the page carries, which is the stem's own unless the file says otherwise."""
     out = {}
     for path in (host.QML_DIR / LOOK_DIRS[look][1]).glob("*.qml"):
-        named = re.search(r'^\s*objectName: "(\w+)"', path.read_text(), re.M)
+        named = re.search(r'^\s*objectName: "(\w+)"', path.read_text(), re.MULTILINE)
         out[path.stem[0].lower() + path.stem[1:]] = named.group(1) if named else path.stem[0].lower() + path.stem[1:]
     return out
 

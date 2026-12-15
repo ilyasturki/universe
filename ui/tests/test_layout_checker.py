@@ -115,7 +115,7 @@ Item {
 
 
 def test_a_line_set_up_from_the_bottom_of_its_box_is_judged_where_its_padding_puts_it(scene):
-    found = lambda pad: [f for f in layout.check(scene(PADDED.replace("PAD", pad))) if f.kind == "touching"]  # noqa: E731
+    found = lambda pad: [f for f in layout.check(scene(PADDED.replace("PAD", pad))) if f.kind == "touching"]
     assert found("0") != []
     assert found("8") == []
 
