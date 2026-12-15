@@ -199,6 +199,13 @@ def test_a_deck_without_universe_in_steam_is_offered_it_once(empty_api, empty, m
     monkeypatch.setattr(empty.core, "steam_add", refused)
     assert form.runImport(0) is True
     until(lambda: messages, "a refusal is told")
+    signed_out = UniverseError("Unavailable", "Steam has no user here yet: open Steam and sign in once, then try again")
+    monkeypatch.setattr(empty.core, "steam_add", lambda: (_ for _ in ()).throw(signed_out))
+    messages.clear()
+    assert form.runImport(0) is True
+    until(lambda: messages and "sign in once" in messages[-1], "a Steam never signed in says what to do")
+    assert form.stepId == "steam" and [r["type"] for r in form.rows] == ["action"], "the step is still there to retry"
+    monkeypatch.setattr(empty.core, "steam_add", refused)
     assert [r["type"] for r in form.rows] == ["action"], "and the button is there to try again"
     monkeypatch.setattr(empty.core, "steam_add", real)
     assert form.runImport(0) is True

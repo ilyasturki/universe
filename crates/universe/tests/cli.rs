@@ -3175,6 +3175,20 @@ mod steam_library {
     }
 
     #[test]
+    fn a_steam_never_signed_in_is_an_error_to_add_to_and_nothing_to_remove() {
+        let deck = Deck::new();
+        let bin = deck.dir.path().join("bin/universe");
+        std::fs::create_dir_all(deck.dir.path().join(".local/share/Steam/userdata")).unwrap();
+        let out = deck.run(&["steam", "add"], &bin, &[]);
+        assert!(!out.status.success(), "{}", text(&out.stdout));
+        assert!(text(&out.stdout).contains("sign in once, then try again"), "{}", text(&out.stdout));
+        let json = deck.run(&["--json", "steam", "add"], &bin, &[]);
+        let report: serde_json::Value = serde_json::from_str(&text(&json.stdout)).unwrap();
+        assert_eq!(report["ok"], false);
+        assert!(deck.run(&["steam", "remove"], &bin, &[]).status.success(), "there is nothing to take out");
+    }
+
+    #[test]
     fn a_file_that_does_not_read_is_never_written_and_the_other_users_still_are() {
         let deck = Deck::new();
         let bin = deck.dir.path().join("bin/universe");

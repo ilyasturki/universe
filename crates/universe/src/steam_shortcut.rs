@@ -562,6 +562,8 @@ pub struct Outcome {
     pub notes: Vec<String>,
 }
 
+const NO_USER: &str = "Steam has no user here yet: open Steam and sign in once, then try again";
+
 const CLOSE_WITHIN: std::time::Duration = std::time::Duration::from_secs(60);
 
 fn close_steam() -> Result<()> {
@@ -591,7 +593,8 @@ pub fn sync(remove_it: bool, restart: bool) -> Outcome {
     let roots = roots();
     if roots.is_empty() {
         if !remove_it {
-            out.notes.push("Steam has no user here yet: open Steam and sign in once, then run `universe steam add`".into());
+            out.ok = false;
+            out.notes.push(NO_USER.into());
         }
         return out;
     }
@@ -627,6 +630,10 @@ pub fn sync(remove_it: bool, restart: bool) -> Outcome {
                 }
             }
         }
+    }
+    if !remove_it && out.ok && !out.blocked && out.users.is_empty() {
+        out.ok = false;
+        out.notes.push(NO_USER.into());
     }
     if out.blocked {
         out.ok = false;
