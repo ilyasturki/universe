@@ -158,3 +158,33 @@ def test_a_notice_over_the_top_bar_hides_what_is_under_it(api, fake, name):
         assert found == [], [f.items for f in found]
     finally:
         look.close()
+
+
+def test_an_artwork_hit_marked_current_keeps_its_name_clear_of_its_id(api, fake):
+    from uitest import pump, until
+
+    look = Look(api, "reprise", 1280, 720)
+    try:
+        fake.core._game("lego-batman")["title"] = "Batman: Arkham Asylum Game of the Year Edition"
+        page = look.open("pages/ArtworkPage.qml", {"game": api.allGames.byId("lego-batman"), "slot": "logo"})
+        form = api.screens.artwork
+        until(lambda: form.gameId == "lego-batman")
+        page.searchFor("Batman")
+        until(lambda: len(form.hits) > 1, "the search lists its hits")
+        form.pin(form.hits[1]["id"])
+        until(lambda: form.hits[1]["current"])
+        pump(300)
+        crossed = [f for f in layout.check(look.window, layout.WEIGHTS.get("reprise")) if f.kind == "text-over-text"]
+        assert crossed == [], [f.items for f in crossed]
+    finally:
+        look.close()
+
+
+def test_a_module_page_with_a_long_description_sets_its_lines_apart(api, fake):
+    look = Look(api, "switch2", 1280, 720)
+    try:
+        screens.push(look, "pages/FormPage.qml", {"module": "journal"})
+        cramped = [f for f in layout.watch(look.window, layout.WEIGHTS.get("switch2")) if f.kind == "text-cramped"]
+        assert cramped == [], [(f.items, f.detail) for f in cramped]
+    finally:
+        look.close()
