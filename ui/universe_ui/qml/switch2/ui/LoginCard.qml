@@ -50,6 +50,7 @@ Item {
             width: parent.width
             text: "Scan to sign in on your phone"
             wrapMode: Text.WordWrap
+            lineHeight: 1.15
         }
 
         Label {
@@ -57,6 +58,7 @@ Item {
             text: card.login.url
             color: Theme.accent
             wrapMode: Text.WrapAnywhere
+            lineHeight: 1.15
             maximumLineCount: 4
             elide: Text.ElideRight
             font.pixelSize: Theme.sp(Theme.fontTiny)
@@ -67,6 +69,7 @@ Item {
             text: card.login.status
             color: Theme.textSecondary
             wrapMode: Text.WordWrap
+            lineHeight: 1.15
             font.pixelSize: Theme.sp(Theme.fontSmall)
         }
     }

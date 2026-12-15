@@ -188,3 +188,26 @@ def test_a_module_page_with_a_long_description_sets_its_lines_apart(api, fake):
         assert cramped == [], [(f.items, f.detail) for f in cramped]
     finally:
         look.close()
+
+
+def test_a_sign_in_card_sets_its_lines_apart(api, fake):
+    from PySide6.QtQml import QQmlComponent, qmlContext, qmlEngine
+    from uitest import pump
+
+    from universe_ui import host
+
+    look = Look(api, "switch2", 1280, 720)
+    try:
+        api.screens.login.begin("gog")
+        engine = qmlEngine(look.root)
+        component = QQmlComponent(engine)
+        source = f'import QtQuick\nimport "{(host.QML_DIR / "switch2" / "ui").as_uri()}"\nLoginCard {{ x: 100; y: 100; width: 1000; source: "gog" }}'
+        component.setData(source.encode(), host.QML_DIR.as_uri() + "/x.qml")
+        card = component.create(qmlContext(look.root))
+        assert card is not None, component.errorString()
+        card.setParentItem(look.window.contentItem())
+        pump(300)
+        cramped = [f for f in layout.check(look.window, layout.WEIGHTS.get("switch2")) if f.kind == "text-cramped"]
+        assert cramped == [], [(f.items, f.detail) for f in cramped]
+    finally:
+        look.close()
