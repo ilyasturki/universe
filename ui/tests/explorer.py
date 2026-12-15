@@ -41,6 +41,8 @@ CONFIRMED = 15
 WALK_SHARE = 0.75
 # Tries of a button in a region that found no page earlier ones had: the button is worked out there.
 SATURATED = 6
+# States of one page expanded before only the keys no state of its region has tried are still walked to.
+PER_PAGE = 40
 # How many presses nearer a state counts when its page names a page not yet reached.
 DIRECTED = 8
 # Longer text is an excerpt, cut on purpose.
@@ -95,6 +97,7 @@ class State:
     expanded: bool = False
     picture: object = None
     region: str = ""
+    shape: str = ""
 
     def untried(self):
         return [k for k in self.keys if k not in self.edges]
@@ -156,22 +159,32 @@ def _cursor_props(item):
     return out
 
 
+def page_objects(look):
+    """Each page file's stem against the objectName the page carries, which is the stem's own unless the file says otherwise."""
+    out = {}
+    for path in (host.QML_DIR / LOOK_DIRS[look][1]).glob("*.qml"):
+        named = re.search(r'^\s*objectName: "(\w+)"', path.read_text(), re.M)
+        out[path.stem[0].lower() + path.stem[1:]] = named.group(1) if named else path.stem[0].lower() + path.stem[1:]
+    return out
+
+
 def page_names(look):
     """The objectName of every page the look opens: the pages/ files its QML names, not the components that sit beside them."""
     files = [p for d in LOOK_DIRS[look] for p in (host.QML_DIR / d).glob("*.qml")]
-    pages = {p.stem for p in (host.QML_DIR / LOOK_DIRS[look][1]).glob("*.qml")}
-    named = {m for f in files for m in re.findall(r'"(?:pages/)?([A-Z]\w*Page)(?:\.qml)?"', f.read_text())}
-    return {m[0].lower() + m[1:] for m in named & pages}
+    objects = page_objects(look)
+    named = {m[0].lower() + m[1:] for f in files for m in re.findall(r'"(?:pages/)?([A-Z]\w*Page)(?:\.qml)?"', f.read_text())}
+    return {objects[m] for m in named & objects.keys()}
 
 
 def page_links(look):
     """For each page or sheet a look's files define, the pages its file names: where its keys may lead."""
-    pages = page_names(look)
+    objects = page_objects(look)
     out = {}
     for d in LOOK_DIRS[look]:
         for path in [*(host.QML_DIR / d).glob("*.qml"), *(host.QML_DIR / d).glob("*.js")]:
             named = {m[0].lower() + m[1:] for m in re.findall(r'"(?:pages/)?([A-Z]\w*Page)(?:\.qml)?"', path.read_text())}
-            out.setdefault(path.stem[0].lower() + path.stem[1:], set()).update(named & pages)
+            stem = path.stem[0].lower() + path.stem[1:]
+            out.setdefault(objects.get(stem, stem), set()).update(objects[m] for m in named & objects.keys())
     return out
 
 
@@ -265,7 +278,7 @@ class Explorer:
             10000,
         )
 
-    def hints(self):
+    def hint_list(self):
         root = self.look.root
         if self.look.stacked:
             hints = root.property("hints")
@@ -273,10 +286,17 @@ class Explorer:
             bar = self.look.window.findChild(QObject, "hintBar")
             hints = bar.property("hints") if bar is not None else []
         hints = hints.toVariant() if hasattr(hints, "toVariant") else hints
+        return hints or []
+
+    def hints(self):
         glyphs = set()
-        for h in hints or []:
+        for h in self.hint_list():
             glyphs.update(str(h.get("glyph", "")).split())
         return glyphs
+
+    def hint_shape(self):
+        """What the hint bar says, glyphs and labels: a tile that answers a key differently from its neighbours hints differently."""
+        return "|".join(sorted(f"{h.get('glyph', '')}:{h.get('label', '')}" for h in self.hint_list()))
 
     def is_home(self):
         root = self.look.root
@@ -365,6 +385,7 @@ class Explorer:
         keys = list(KEYS) + sorted(k for k in HINTED if k in hinted or (not hinted and k in BUTTONS) or (k in ("LB", "RB") and steps))
         state = State(key, page, chain, cursor, list(path), home, keys)
         state.picture = picture
+        state.shape = self.hint_shape()
         state.region = region
         self.by_region.setdefault(state.region, []).append(state)
         self.states[key] = state
@@ -469,18 +490,27 @@ class Explorer:
         known = self.states.get(target)
         return known.page if known is not None else target.partition(":")[0]
 
+    def alike(self, state):
+        """The states of this one's region that hint the same: the tiles that answer a key as it does."""
+        return [s for s in self.by_region.get(state.region, ()) if s.shape == state.shape]
+
+    def diverse(self, state, key):
+        """Whether `key` led to more than one page across this state's region: a menu's rows, not a grid's tiles."""
+        return len({self.outcome(s, key) for s in self.alike(state) if key in s.edges}) > 1
+
     def saturated(self, state, key):
         """Whether `key` in this state's region stopped finding pages: its last tries led only where earlier ones had."""
-        tries = [self.outcome(s, key) for s in self.by_region.get(state.region, ()) if key in s.edges]
+        tries = [self.outcome(s, key) for s in self.alike(state) if key in s.edges]
         return len(tries) >= SATURATED and set(tries[:-SATURATED]) >= set(tries[-SATURATED:]) and bool(tries[:-SATURATED])
 
     def next_goal(self, failed):
         self.depth = self.routes(self.origin)
         near = self.routes(self.current)
-        expanded = {}
+        expanded, by_page = {}, {}
         for s in self.states.values():
             if s.expanded:
                 expanded[s.region] = expanded.get(s.region, 0) + 1
+                by_page[s.page] = by_page.get(s.page, 0) + 1
         best = None
         unreached = self.pages - self.discovered.keys()
         for s in self.states.values():
@@ -491,11 +521,18 @@ class Explorer:
             crowded = not s.expanded and expanded.get(s.region, 0) >= PER_REGION
             # Pages whose file names a page the walk has yet to reach are asked first: the way to it is one of their keys.
             bonus = DIRECTED if self.opens.get(s.page, set()) & unreached else 0
+            full = not bonus and by_page.get(s.page, 0) >= PER_PAGE
             for key in untried:
+                new = not any(key in t.edges for t in self.alike(s))
                 if key in MOVES:
-                    rank = 9 if crowded else 1
-                elif not any(key in t.edges for t in self.by_region[s.region]):
+                    # Moving within a crowded region only finds more of the same rows.
+                    if crowded or full:
+                        continue
+                    rank = 1
+                elif new:
                     rank = 0
+                elif full and not self.diverse(s, key):
+                    continue
                 else:
                     rank = 9 if crowded or self.saturated(s, key) else 1
                 # Nearest first: a button the region never tried is worth a walk of four presses; at a tie, a button before a move.

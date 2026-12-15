@@ -12,7 +12,7 @@ from universe_ui.errors import UniverseError
 
 OUT = Path(os.environ.get("UNIVERSE_CRAWL_OUT", ".crawl/run"))
 SIZE = tuple(int(n) for n in os.environ.get("UNIVERSE_CRAWL_SIZE", "1280x720").split("x"))
-PRESSES = int(os.environ.get("UNIVERSE_CRAWL_PRESSES", "6000"))
+PRESSES = int(os.environ.get("UNIVERSE_CRAWL_PRESSES", "12000"))
 BUDGET_S = float(os.environ.get("UNIVERSE_CRAWL_BUDGET_S", "3600"))
 
 # What the crawl found and its owners have yet to settle, each (kind, page or the detail's start): a finding not listed
@@ -22,7 +22,6 @@ KNOWN = {
     "switch2": set(),
     "ps5": {
         ("truncated", "Batman: Arkham Asylum Game of the Year Edition"),
-        ("warning", "QColor::fromHsl: HSL parameters out of range"),
     },
 }
 
