@@ -2737,3 +2737,9 @@ def test_the_consoles_updates_list_the_games_updated_by_hand_and_behind_a_switch
     look.press(Qt.Key.Key_Return)
     until(lambda: fake.game("the-technomancer")["version"]["status"] == "current")
     until(lambda: "the-technomancer" not in games(), "confirmed, it leaves the list")
+
+
+def test_a_fixture_game_whose_hash_starts_on_the_last_byte_still_gets_a_palette_in_range():
+    from universe_ui.fixtures.art import _palette
+
+    assert all(c.isValid() for c in _palette("game-434"))

@@ -18,7 +18,7 @@ SLOTS = {
 
 def _palette(ident):
     h = hashlib.sha1(ident.encode()).digest()
-    hue = h[0] * 360 // 255
+    hue = h[0] * 360 // 256
     return QColor.fromHsl(hue, 120, 60), QColor.fromHsl((hue + 40) % 360, 140, 28)
 
 
