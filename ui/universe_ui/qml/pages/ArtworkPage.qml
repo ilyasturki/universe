@@ -807,6 +807,7 @@ FocusScope {
             color: Theme.textSecondary
             font.family: Theme.sans
             font.pixelSize: Theme.sp(21)
+            lineHeight: 1.2
             wrapMode: Text.WordWrap
         }
 
@@ -863,6 +864,7 @@ FocusScope {
 
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
+                            width: Math.min(implicitWidth, parent.width - (current.visible ? current.width + parent.spacing : 0))
                             text: modelData.name
                             color: lit ? Theme.onLight : Theme.text
                             font.family: Theme.sans
@@ -874,6 +876,8 @@ FocusScope {
                         }
 
                         KindBadge {
+                            id: current
+
                             anchors.verticalCenter: parent.verticalCenter
                             visible: modelData.current
                             kind: "default"

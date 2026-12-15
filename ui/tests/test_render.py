@@ -1867,6 +1867,21 @@ def test_the_reprise_artwork_page_opens_on_a_slot_and_lists_its_candidates(look,
 
 
 @reprise
+def test_a_long_candidate_name_leaves_room_for_its_badge_and_ids(look, api, fake):
+    fake.set("dead-cells", "title", "Batman: Arkham Asylum Game of the Year Edition")
+    api.universe.libraryChanged.emit([])
+    page = look.open("pages/ArtworkPage.qml", {"game": api.allGames.byId("dead-cells"), "slot": "logo"})
+    page.searchFor("")
+    form = api.screens.artwork
+    until(lambda: form.hits and not page.property("searching"), "the candidates of the game")
+    form.pin(form.hits[1]["id"])
+    until(lambda: form.hits[1]["current"] and not page.property("searching"), "the longer name is the current one")
+    settle(look.window)
+    layout.calm(look.window)
+    assert [f.items for f in layout.check(look.window) if f.kind in ("text-over-text", "text-overflow")] == []
+
+
+@reprise
 def test_a_background_too_tall_for_the_home_is_marked(look, api):
     form = api.screens.artwork
     page = look.open("pages/ArtworkPage.qml", {"game": api.allGames.byId("dead-cells"), "slot": "background"})
