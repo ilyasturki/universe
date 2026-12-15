@@ -133,7 +133,7 @@ def _named(item, depth=4):
 
 # Text.ElideNone: the enum's value, as the binding reads it.
 ELIDE_NONE = 3
-FACTS = "[horizontalAlignment, verticalAlignment, elide, wrapMode, contentWidth, contentHeight, implicitHeight, lineCount, fontInfo.pixelSize]"
+FACTS = "[horizontalAlignment, verticalAlignment, elide, wrapMode, contentWidth, contentHeight, implicitHeight, lineCount, fontInfo.pixelSize, leftPadding, topPadding, rightPadding, bottomPadding]"
 
 
 def _facts(item):
@@ -148,8 +148,10 @@ def _alpha(item, name="color"):
 
 
 def _text_ink(item):
-    box = item.mapRectToScene(QRectF(0, 0, item.width(), item.height()))
-    h, v, _, _, cw, ch = _facts(item)[:6]
+    facts = _facts(item)
+    left, top, right, bottom = facts[9:13]
+    box = item.mapRectToScene(QRectF(left, top, item.width() - left - right, item.height() - top - bottom))
+    h, v, _, _, cw, ch = facts[:6]
     h, v = int(h), int(v)
     x = box.x() if h in (1, 8) or h == 0 else box.right() - cw if h == 2 else box.x() + (box.width() - cw) / 2
     y = box.y() if v == 32 else box.bottom() - ch if v == 64 else box.y() + (box.height() - ch) / 2
@@ -304,7 +306,7 @@ def _text_boxes(tree):
     out = []
     for n in tree.texts():
         item = n.item
-        _, _, elide, wrap, cw, ch, need, lines, size = _facts(item)
+        _, _, elide, wrap, cw, ch, need, lines, size = _facts(item)[:9]
         w, h = item.width(), item.height()
         if elide == ELIDE_NONE and wrap == 0 and cw > w + SLACK and w > 0:
             out.append(Finding("text-overflow", [n.name], _tuple(n.ink), f"content {cw:.0f} px wide in a box {w:.0f} px wide"))

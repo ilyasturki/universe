@@ -273,6 +273,19 @@ Item {{
     assert [f for f in layout.check(scene(page(12))) if f.kind == "touching"] == []
     assert [f for f in layout.check(scene(page(-6, scrim))) if f.kind == "touching"] == []
 
+    padded = """
+import QtQuick
+
+Item {
+    width: 400
+    height: 200
+
+    Rectangle { objectName: "tile"; x: 20; y: 100; width: 120; height: 80; color: "#555555" }
+    Text { objectName: "label"; x: 30; y: 60; width: 100; height: 40; font.pixelSize: 20; verticalAlignment: Text.AlignBottom; bottomPadding: 8; text: "Settings" }
+}
+"""
+    assert [f for f in layout.check(scene(padded)) if f.kind == "touching"] == [], "a text's own bottom padding keeps it off the tile"
+
 
 def test_a_text_cut_short_by_an_ellipsis_is_found_at_larger_text_unless_it_wraps_or_shrinks_to_fit(scene):
     view = scene("""
