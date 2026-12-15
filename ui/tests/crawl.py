@@ -20,9 +20,7 @@ BUDGET_S = float(os.environ.get("UNIVERSE_CRAWL_BUDGET_S", "3600"))
 KNOWN = {
     "reprise": set(),
     "switch2": set(),
-    "ps5": {
-        ("truncated", "Batman: Arkham Asylum Game of the Year Edition"),
-    },
+    "ps5": set(),
 }
 
 
