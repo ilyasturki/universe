@@ -199,6 +199,7 @@ Item {
                         font.weight: Font.DemiBold
                         font.pixelSize: Math.max(Theme.sp(13), parent.width * 0.1)
                         horizontalAlignment: Text.AlignHCenter
+                        lineHeight: 1.2
                         wrapMode: Text.WordWrap
                         lineHeight: 1.15
                         maximumLineCount: 5

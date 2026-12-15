@@ -1773,6 +1773,17 @@ def library(look):
 
 
 @reprise
+def test_a_long_title_on_a_cover_without_art_keeps_its_lines_apart(look, api, fake):
+    nine_games(api, fake)
+    fake.set("cyberpunk-2077", "title", "Batman: Arkham Asylum Game of the Year Edition")
+    api.universe.libraryChanged.emit([])
+    library(look)
+    until(lambda: any("Batman: Arkham Asylum" in n.name for n in layout.Tree(look.window).texts()), "the title drawn on a cover without art")
+    settle(look.window)
+    assert [f for f in layout.check(look.window) if f.kind == "text-cramped"] == []
+
+
+@reprise
 def test_the_reprise_library_s_covers_come_in_reading_order(look, api):
     # Each test's fake profile is fresh, and Home decodes these files at another size: the pixmap cache has none of them.
     root, came, watched = look.root, [], []
