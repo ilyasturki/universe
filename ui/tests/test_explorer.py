@@ -41,6 +41,7 @@ def _explorer(states, current):
     explorer.discovered = {"plainPage": [0, 0], "openerPage": [0, 0]}
     explorer.pages = {"plainPage", "openerPage", "targetPage"}
     explorer.opens = {"openerPage": {"targetPage"}}
+    explorer.uncapped = False
     return explorer
 
 
@@ -84,6 +85,8 @@ def test_a_menu_whose_rows_lead_to_other_pages_is_walked_on_past_the_cap_and_a_g
     for i in range(PER_PAGE):
         grid.states[f"t{i}"].page = "launchPage"
     assert grid.next_goal({}) == (None, None)
+    grid.uncapped = True
+    assert grid.next_goal({})[1] == "A"
 
 
 def test_a_page_that_names_a_page_not_yet_reached_is_walked_past_the_cap():

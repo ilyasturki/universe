@@ -39,6 +39,8 @@ PER_REGION = 10
 CONFIRMED = 15
 # The share of the budget the walk may use: the rest is the judge's, which replays each suspect from a new window.
 WALK_SHARE = 0.75
+FLOOR_MS = 60
+QUIET_MS = 40
 # Tries of a button in a region that found no page earlier ones had: the button is worked out there.
 SATURATED = 6
 # States of one page expanded before only the keys no state of its region has tried are still walked to.
@@ -212,6 +214,7 @@ class Explorer:
         self.findings = []
         self.steps = 0
         self.resets = 0
+        self.uncapped = False
         self.look = None
         self.current = None
         self.started = 0.0
@@ -254,7 +257,7 @@ class Explorer:
             while timer.elapsed() < max_ms:
                 pump(20)
                 # A press can start its transition a frame or two late: 150 ms before calling a still window settled.
-                if timer.elapsed() >= 150 and timer.elapsed() - drawn[0] >= 100:
+                if timer.elapsed() >= FLOOR_MS and timer.elapsed() - drawn[0] >= QUIET_MS:
                     return True
                 if timer.elapsed() - sampled >= 60:
                     sampled = timer.elapsed()
@@ -513,15 +516,16 @@ class Explorer:
                 by_page[s.page] = by_page.get(s.page, 0) + 1
         best = None
         unreached = self.pages - self.discovered.keys()
+        capped = not self.uncapped
         for s in self.states.values():
             untried = s.untried()
             if not untried or failed.get(s.key, 0) >= 3:
                 continue
             far = len(near[s.key]) if s.key in near else 99
-            crowded = not s.expanded and expanded.get(s.region, 0) >= PER_REGION
+            crowded = capped and not s.expanded and expanded.get(s.region, 0) >= PER_REGION
             # Pages whose file names a page the walk has yet to reach are asked first: the way to it is one of their keys.
             bonus = DIRECTED if self.opens.get(s.page, set()) & unreached else 0
-            full = by_page.get(s.page, 0) >= PER_PAGE
+            full = capped and by_page.get(s.page, 0) >= PER_PAGE
             for key in untried:
                 new = not any(key in t.edges for t in self.alike(s))
                 if key in MOVES:
@@ -534,7 +538,7 @@ class Explorer:
                 elif full and not bonus and not self.diverse(s, key):
                     continue
                 else:
-                    rank = 9 if crowded or self.saturated(s, key) else 1
+                    rank = 9 if crowded or (capped and self.saturated(s, key)) else 1
                 # Nearest first: a button the region never tried is worth a walk of four presses; at a tie, a button before a move.
                 order = (4 * rank + min(far, 20) - bonus, key in MOVES, len(self.depth.get(s.key, s.path)))
                 if best is None or order < best[0]:
@@ -558,6 +562,10 @@ class Explorer:
             failed = {}
             while self.steps < self.presses and time.monotonic() - self.started < self.budget_s * WALK_SHARE:
                 goal, key = self.next_goal(failed)
+                if goal is None and not self.uncapped and self.pages - self.discovered.keys():
+                    # The caps that keep a walk short must not hide a page: with a page still unreached they come off.
+                    self.uncapped = True
+                    continue
                 if goal is None:
                     break
                 if not self.go(goal):
