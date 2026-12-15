@@ -201,7 +201,6 @@ Item {
                         horizontalAlignment: Text.AlignHCenter
                         lineHeight: 1.2
                         wrapMode: Text.WordWrap
-                        lineHeight: 1.15
                         maximumLineCount: 5
                         elide: Text.ElideRight
                     }

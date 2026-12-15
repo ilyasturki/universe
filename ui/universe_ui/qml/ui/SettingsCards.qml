@@ -552,7 +552,6 @@ FocusScope {
         topPadding: Theme.dp(18)
         lineHeight: 1.2
         wrapMode: Text.WordWrap
-        lineHeight: 1.15
         maximumLineCount: 2
         text: cards.caption
         color: Theme.textSecondary
