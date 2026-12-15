@@ -104,3 +104,15 @@ def test_a_menu_whose_rows_lead_to_other_pages_is_walked_on_past_the_cap_and_a_g
 def test_a_page_that_names_a_page_not_yet_reached_is_walked_past_the_cap():
     assert _crowded_page(False, ["Down"]).next_goal({}) == (None, None)
     assert _crowded_page(True, ["Down"]).next_goal({})[1] == "Down"
+
+
+def test_a_layout_finding_that_a_still_window_no_longer_has_is_not_told(api, fake, tmp_path, monkeypatch):
+    import layout
+
+    explorer = Explorer(api, fake, "ps5", tmp_path, presses=1, budget_s=60)
+    explorer.open()
+    state = explorer.record([])
+    seen = [[layout.Finding(kind="text-over-text", items=["a", "b"], rect=(0, 0, 1, 1), detail="mid-fade")], []]
+    monkeypatch.setattr(layout, "check", lambda *_: seen.pop(0) if seen else [])
+    assert [k for k, _ in explorer.checks(state, explorer.look.window.activeFocusItem()) if k.startswith("layout:")] == []
+    explorer.look.close()

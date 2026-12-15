@@ -356,7 +356,12 @@ class Explorer:
             if window.activeFocusItem() is focus and unseen():
                 found.append(("focus-unseen", f"the focused {state.chain[-1]} is hidden or off screen"))
         found.extend(("truncated", text) for text in self.truncated())
-        found.extend((f"layout:{f.kind}", f"{' | '.join(f.items)}: {f.detail}") for f in layout.check(window))
+        drawn = layout.check(window)
+        if drawn:
+            # A press settles fast: what a transition still has on screen is judged again once the window is still.
+            layout.calm(window)
+            drawn = layout.check(window)
+        found.extend((f"layout:{f.kind}", f"{' | '.join(f.items)}: {f.detail}") for f in drawn)
         return found
 
     def truncated(self):
