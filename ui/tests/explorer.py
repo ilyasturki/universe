@@ -53,9 +53,11 @@ EXCERPT = 60
 # Long enough for any sheet to show once it has the focus.
 SHOWN_MS = 800
 # A property that names data rather than where the cursor stands.
-NOT_CURSOR = {"shown", "guestId", "lastSession", "launchedSession", "openSound", "title", "alt", "addonsShown", "subSource", "lastShown", "settingsLanding"}
+NOT_CURSOR = {"shown", "guestId", "lastSession", "launchedSession", "openSound", "title", "alt", "addonsShown", "subSource", "lastShown", "settingsLanding", "heroShown", "sideShown"}
 # Text typed on a keyboard: whether there is some, not what, or every letter is a new state.
 TYPED = {"query", "text", "typed", "search"}
+# A page opened through a signal its file only emits, the shell naming the page: the default look's First-run setup row.
+SIGNALLED = {"reprise": {"settingsPage": {"onboardingPage"}}}
 LOOK_DIRS = {"reprise": [".", "pages", "ui"], "switch2": ["switch2", "switch2/pages", "switch2/ui"], "ps5": ["ps5", "ps5/pages", "ps5/ui"]}
 
 SMALL = (160, 90)
@@ -206,6 +208,8 @@ class Explorer:
         self.steppers = page_steppers(name)
         self.pages = page_names(name)
         self.opens = page_links(name)
+        for page, named in SIGNALLED.get(name, {}).items():
+            self.opens.setdefault(page, set()).update(named)
         self.out = Path(out)
         self.size = (width, height)
         self.presses = presses
