@@ -485,6 +485,15 @@ def test_a_subscription_cli_is_run_headless_and_its_entry_lands(tmp_path, fakebi
     assert entry["title"] == ANSWER["title"] and state_files(journal_dir) == []
 
 
+@pytest.mark.parametrize("provider", ["claude", "antigravity"])
+def test_a_subscription_cli_answering_in_prose_is_tried_again(tmp_path, fakebin, provider):
+    add_shot(tmp_path)
+    prose = {"claude": {"is_error": False, "result": "sorry, no"}, "antigravity": {"status": "SUCCESS", "response": "sorry, no"}}[provider]
+    fake_cli(fakebin, provider, json.dumps(prose), signed_in=True)
+    res, _ = run_process(tmp_path, fakebin, {"provider": provider})
+    assert (fakebin / f"{CLI_BIN[provider]}.runs").read_text().count("run") == providers.ATTEMPTS, res.stderr
+
+
 @pytest.mark.parametrize("provider", CLIS_UNDER_TEST)
 def test_a_subscription_cli_out_of_quota_defers_the_session(tmp_path, fakebin, provider):
     add_shot(tmp_path)

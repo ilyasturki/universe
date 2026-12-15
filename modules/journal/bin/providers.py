@@ -360,12 +360,19 @@ def json_reply(stdout):
     return reply
 
 
+def entry_of(text):
+    try:
+        return parse_entry(text)
+    except Transient as e:
+        raise CliError(str(e)) from e
+
+
 def claude_parse(stdout):
     reply = json_reply(stdout)
     if reply.get("is_error"):
         raise CliError(str(reply.get("result") or reply.get("subtype") or "claude failed"))
     out = reply.get("structured_output")
-    return out if isinstance(out, dict) and out.get("body") else parse_entry(str(reply.get("result") or ""))
+    return out if isinstance(out, dict) and out.get("body") else entry_of(str(reply.get("result") or ""))
 
 
 def antigravity_build(opts, system, brief, paths, work_dir):
@@ -380,7 +387,7 @@ def antigravity_parse(stdout):
     if reply.get("status") != "SUCCESS":
         raise CliError(str(reply.get("error") or reply.get("status") or "agy failed"))
     out = reply.get("structured_output")
-    return out if isinstance(out, dict) and out.get("body") else parse_entry(str(reply.get("response") or ""))
+    return out if isinstance(out, dict) and out.get("body") else entry_of(str(reply.get("response") or ""))
 
 
 def grok_build(opts, system, brief, paths, work_dir):
@@ -409,10 +416,7 @@ def vibe_build(opts, system, brief, paths, work_dir):
 
 
 def text_parse(stdout):
-    try:
-        return parse_entry(stdout or "")
-    except Transient as e:
-        raise CliError(str(e)) from e
+    return entry_of(stdout or "")
 
 
 CLIS = {
