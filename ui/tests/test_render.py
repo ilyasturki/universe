@@ -121,8 +121,9 @@ def test_a_look_picked_on_switch2_then_left_at_once_runs_nothing_its_settings_qu
     until(lambda: page.property("shownId") == "themes" and page.property("zone") == "rows", "the crawl's path ends on the Themes rows")
     assert trace.stop().foreign("controllersPage", "settingsPage") == []
     trace = FocusTrace(look.window)
+    look.press(Qt.Key.Key_Down, 3)
     look.press(Qt.Key.Key_Return)
-    assert api.theme.current == "reprise", "A on the first row picks Universe, whose Settings lands on Themes"
+    assert api.theme.current == "reprise", "A on the first look picks Universe, whose Settings lands on Themes"
     look.switch("ps5")
     page = look.page("settingsPage")
     until(lambda: page.property("sectionId") == "themes", "the next look lands on its own Themes")
