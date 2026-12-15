@@ -516,7 +516,7 @@ class Explorer:
                 by_page[s.page] = by_page.get(s.page, 0) + 1
         best = None
         unreached = self.pages - self.discovered.keys()
-        capped = not self.uncapped
+        capped = not (self.uncapped and unreached)
         for s in self.states.values():
             untried = s.untried()
             if not untried or failed.get(s.key, 0) >= 3:

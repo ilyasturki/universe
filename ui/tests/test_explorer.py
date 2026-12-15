@@ -87,6 +87,8 @@ def test_a_menu_whose_rows_lead_to_other_pages_is_walked_on_past_the_cap_and_a_g
     assert grid.next_goal({}) == (None, None)
     grid.uncapped = True
     assert grid.next_goal({})[1] == "A"
+    grid.discovered |= {"listPage": [0, 0], "targetPage": [0, 0]}
+    assert grid.next_goal({}) == (None, None), "the caps are back once every page is reached"
 
 
 def test_a_page_that_names_a_page_not_yet_reached_is_walked_past_the_cap():
