@@ -708,8 +708,8 @@ FocusScope {
                                 color: Theme.textSecondary
                                 font.family: Theme.sans
                                 font.pixelSize: Theme.sp(17)
-                                lineHeight: 1.2
                                 wrapMode: Text.WordWrap
+                                lineHeight: 1.15
                             }
                         }
 

@@ -341,6 +341,7 @@ FocusScope {
                     visible: false
                     text: "X"
                     font: noteText.font
+                    lineHeight: noteText.lineHeight
                 }
             }
         }
