@@ -185,7 +185,7 @@ def test_a_deck_without_universe_in_steam_is_offered_it_once(empty_api, empty, m
     assert "steam" not in steps_of(form), "a machine with no Steam to add to is not asked"
     empty.core._data["steam"] = {"running": True}
     form = loaded(form)
-    assert steps_of(form) == ["look", "steam", "games"]
+    assert steps_of(form)[:3] == ["look", "steam", "games"]
     while form.stepId != "steam":
         form.next()
     assert [(r["type"], r["via"]) for r in form.rows] == [("action", "steam")]

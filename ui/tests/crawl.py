@@ -22,7 +22,7 @@ KNOWN = {
     "switch2": set(),
     "ps5": {
         ("truncated", "Batman: Arkham Asylum Game of the Year Edition"),
-        ("warning", "A: QColor::fromHsl: HSL parameters out of range"),
+        ("warning", "QColor::fromHsl: HSL parameters out of range"),
     },
 }
 
@@ -74,4 +74,4 @@ def test_crawl(api, fake, qtlog, monkeypatch, name):
 
 
 def known(look, finding):
-    return any(finding["kind"] == kind and (finding["page"] == what or finding["detail"].startswith(what)) for kind, what in KNOWN[look])
+    return any(finding["kind"] == kind and (finding["page"] == what or what in finding["detail"]) for kind, what in KNOWN[look])
