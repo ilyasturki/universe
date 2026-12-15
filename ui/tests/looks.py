@@ -390,7 +390,8 @@ def _notices_probe(engine):
     body = (
         "function current() { return Notices.current; }\n"
         "function held() { return (Notices.current ? [Notices.current] : []).concat(Notices.waiting); }\n"
-        "function clear() { Notices.waiting = []; Notices.current = null; }"
+        "function clear() { Notices.waiting = []; Notices.current = null; }\n"
+        "function show(text, key) { Notices.show(text, key); }"
     )
     component.setData(f'import QtQuick\nimport "{core.as_uri()}"\nQtObject {{ {body} }}'.encode(), QUrl("file:///probe.qml"))
     probe = component.create()

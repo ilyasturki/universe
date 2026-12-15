@@ -106,6 +106,8 @@ Item {
     }
 
     Label {
+        id: bodyText
+
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
@@ -116,9 +118,14 @@ Item {
         color: Theme.textSecondary
         wrapMode: Text.WordWrap
         elide: Text.ElideRight
-        maximumLineCount: Math.max(1, Math.floor((card.height - (card.badge !== "" ? Theme.dp(80) : Theme.dp(24)) - foot.height - Theme.dp(40)) / (font.pixelSize * 1.3)))
+        maximumLineCount: Math.max(1, Math.floor((foot.y - Theme.dp(12) - y) / (bodyMetrics.lineSpacing * lineHeight)))
         lineHeight: 1.25
         font.pixelSize: Theme.sp(Theme.fontSmall)
+
+        FontMetrics {
+            id: bodyMetrics
+            font: bodyText.font
+        }
     }
 
     Column {

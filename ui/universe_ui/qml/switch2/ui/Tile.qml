@@ -143,6 +143,7 @@ Item {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
             maximumLineCount: 4
+            lineHeight: 1.15
             elide: Text.ElideRight
             font.weight: Font.Bold
             font.pixelSize: Math.round(Math.max(Theme.sp(9), Theme.sp(34) * tile.titleScale))

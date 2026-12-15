@@ -83,3 +83,78 @@ def record(look, name, variant, screen, size, found):
     (out / f"{stem}.json").write_text(
         json.dumps({"look": name, "variant": variant.id, "screen": screen.id, "size": list(size), "shot": shot, "findings": rows})
     )
+
+
+ARTLESS_TILES = {"switch2": ("switch2/ui", "Tile"), "ps5": ("ps5/ui", "TileArt")}
+
+
+@pytest.mark.parametrize("name", ARTLESS_TILES)
+def test_a_tile_without_art_sets_its_long_title_with_room_between_lines(api, fake, name):
+    from PySide6.QtQml import QQmlComponent, qmlContext, qmlEngine
+    from uitest import pump
+
+    from universe_ui import host
+
+    folder, kind = ARTLESS_TILES[name]
+    look = Look(api, name, 1280, 720)
+    try:
+        engine = qmlEngine(look.root)
+        for size in (40, 120, 229, 384):
+            component = QQmlComponent(engine)
+            source = f'import QtQuick\nimport "{(host.QML_DIR / folder).as_uri()}"\n'
+            source += f'{kind} {{ x: 100; y: 100; width: {size}; height: {size}; game: ({{title: "The Witcher 3: Wild Hunt", assets: {{square: "", boxFront: ""}}}}) }}'
+            component.setData(source.encode(), host.QML_DIR.as_uri() + "/x.qml")
+            tile = component.create(qmlContext(look.root))
+            assert tile is not None, component.errorString()
+            tile.setParentItem(look.window.contentItem())
+            pump(200)
+            cramped = [f for f in layout.check(look.window, layout.WEIGHTS.get(name)) if f.kind == "text-cramped" and "tileTitle" in " ".join(f.items)]
+            assert cramped == [], f"{name} {size}px: {[f.detail for f in cramped]}"
+            tile.setParentItem(None)
+    finally:
+        look.close()
+
+
+def test_a_hub_card_with_a_long_body_stops_it_above_its_caption(api, fake):
+    from PySide6.QtQml import QQmlComponent, qmlContext, qmlEngine
+    from uitest import pump
+
+    from universe_ui import host
+
+    look = Look(api, "ps5", 1280, 720)
+    try:
+        engine = qmlEngine(look.root)
+        for height in (180, 300):
+            component = QQmlComponent(engine)
+            source = f'import QtQuick\nimport "{(host.QML_DIR / "ps5" / "ui").as_uri()}"\n'
+            body = "Zachariah goes down into the sewers under Noctis to find Amelia contact. " * 4
+            source += f'Rectangle {{ z: 1000; width: 1280; height: 720; color: "#101010"; HubCard {{ x: 100; y: 100; width: 336; height: {height}; badge: "journal"; caption: "21 days ago"; title: "The Noctis sewers"; body: "{body}" }} }}'
+            component.setData(source.encode(), host.QML_DIR.as_uri() + "/x.qml")
+            card = component.create(qmlContext(look.root))
+            assert card is not None, component.errorString()
+            card.setParentItem(look.window.contentItem())
+            pump(200)
+            found = [f for f in layout.check(look.window, layout.WEIGHTS.get("ps5")) if f.kind in ("text-over-text", "touching", "text-overflow")]
+            assert found == [], f"{height}px: {[(f.kind, f.items) for f in found]}"
+            card.setParentItem(None)
+    finally:
+        look.close()
+
+
+@pytest.mark.parametrize("name", ["ps5"])
+def test_a_notice_over_the_top_bar_hides_what_is_under_it(api, fake, name):
+    from looks import call
+    from looks import _notices_probe as probe_of
+    from uitest import pump
+
+    look = Look(api, name, 1280, 720)
+    try:
+        look.home()
+        pump(300)
+        probe = probe_of(look.engine)
+        call(probe, "show", "Removed The Technomancer from Favourites", "")
+        pump(600)
+        found = [f for f in layout.check(look.window, layout.WEIGHTS.get(name)) if f.kind == "text-over-text" and any("notice" in i for i in f.items)]
+        assert found == [], [f.items for f in found]
+    finally:
+        look.close()

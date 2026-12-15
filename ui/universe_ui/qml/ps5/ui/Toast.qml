@@ -36,7 +36,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: Theme.dp(Theme.radiusCard)
-        color: Theme.glassHigh
+        color: Theme.glassModal
         border.width: 1
         border.color: Base.Notices.error ? Theme.alpha(Theme.danger, 0.7) : Theme.glassEdge
     }
