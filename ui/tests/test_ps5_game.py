@@ -170,3 +170,31 @@ def test_the_play_log_lists_the_sessions_and_reads_one(ps5, api):
     until(lambda: [e["key"] for e in value(page, "entries")] == ["none"], "never played: one still row says so")
     click(window, Qt.Key.Key_Return)
     assert root.property("topPage") == page, "and it opens nothing"
+
+
+def test_a_long_title_on_a_tile_without_art_is_drawn_whole_even_in_the_header_s_small_tile(ps5):
+    window, root = ps5
+    from explorer import TRUNCATED
+    from PySide6.QtQml import QQmlComponent, QQmlExpression, qmlContext, qmlEngine
+
+    from universe_ui import host
+
+    title = "Batman: Arkham Asylum Game of the Year Edition"
+    engine = qmlEngine(root)
+    for size in (48, 96, 240):
+        component = QQmlComponent(engine)
+        component.setData(
+            f'import QtQuick\nimport "{(host.QML_DIR / "ps5" / "ui").as_uri()}"\nTileArt {{ width: {size}; height: {size}; game: ({{title: "{title}", assets: {{square: "", boxFront: ""}}}}) }}'.encode(),
+            host.QML_DIR.as_uri() + "/x.qml",
+        )
+        tile = component.create(qmlContext(root))
+        assert tile is not None, component.errorString()
+        tile.setParentItem(window.contentItem())
+        pump(150)
+        cut = QQmlExpression(qmlContext(root), tile, TRUNCATED % 60).evaluate()[0]
+        cut = cut.toVariant() if hasattr(cut, "toVariant") else cut
+        assert not cut, f"the title is cut short in a {size}px tile"
+        if size == 240:
+            assert [t for t in descendants(tile, "tileTitle") if t.property("text") == title and t.isVisible()], "a tile with room for it shows the title"
+        tile.setParentItem(None)
+        tile.deleteLater()

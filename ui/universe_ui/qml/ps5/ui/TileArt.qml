@@ -54,15 +54,20 @@ Item {
         }
 
         Label {
+            objectName: "tileTitle"
             anchors.centerIn: parent
             width: parent.width - Theme.dp(16)
-            visible: !art.empty && art.shown === "none"
+            height: Math.max(Theme.dp(12), parent.height - Theme.dp(8))
+            // A tile too small to carry the title at a readable size shows none, rather than a cut one.
+            visible: !art.empty && art.shown === "none" && !truncated
             text: art.empty ? "" : art.game.title
             color: Theme.textSecondary
             horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
             wrapMode: Text.WordWrap
-            maximumLineCount: 4
+            fontSizeMode: Text.Fit
             elide: Text.ElideRight
+            minimumPixelSize: Theme.dp(11)
             bold: true
             font.pixelSize: art.titleSize
         }
