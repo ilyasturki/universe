@@ -364,7 +364,7 @@ def _touching(tree):
     out = []
     window = _area(tree.screen)
     for t in tree.texts():
-        if t.scrolled or t.toast or _area(t.seen()) < 4:
+        if t.scrolled or t.toast or _area(t.seen()) < 4 or _under_a_layer(t, _later(tree, t), window):
             continue
         for x in _later(tree, t) + [n for n in tree.nodes if n.order < t.order and n.kind in ("rect", "image") and not _ancestor(n, t)]:
             if _layer(x, window) or x.scrolled or min(x.rect.width(), x.rect.height()) < 8 or (x.kind == "rect" and not _opaque(x, MUDDLES)):
