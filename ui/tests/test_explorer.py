@@ -1,9 +1,9 @@
-"""The crawl's explorer: a walk that runs out of its budget still reports."""
+"""The crawl's explorer: a walk that runs out of its budget still reports, and it leans toward the pages that open one it has not reached."""
 
 import json
 
 import pytest
-from explorer import Explorer, _rows
+from explorer import Explorer, State, _rows, page_steppers
 
 
 @pytest.mark.slow
@@ -23,3 +23,38 @@ def test_a_settings_list_of_other_rows_is_another_state_and_the_same_rows_are_no
     with_achievements = [{"key": "achievements", "label": "Achievements"}, *options]
     assert _rows(options) == _rows([dict(o, label="Other words") if "key" in o else o for o in options])
     assert _rows(options) != _rows(with_achievements)
+
+
+def _state(key, page, keys, **edges):
+    found = State(key, page, [page], {}, [], key == "s0", keys, edges=edges)
+    found.region = page
+    return found
+
+
+def _explorer(states, current):
+    explorer = object.__new__(Explorer)
+    explorer.states = {s.key: s for s in states}
+    explorer.by_region = {}
+    for s in states:
+        explorer.by_region.setdefault(s.region, []).append(s)
+    explorer.origin = explorer.current = current
+    explorer.discovered = {"plainPage": [0, 0], "openerPage": [0, 0]}
+    explorer.pages = {"plainPage", "openerPage", "targetPage"}
+    explorer.opens = {"openerPage": {"targetPage"}}
+    return explorer
+
+
+def test_a_page_naming_a_page_not_yet_reached_is_walked_to_before_a_nearer_one():
+    chain = [_state(f"s{i}", "plainPage", ["Right"], Right=f"s{i + 1}") for i in range(1, 6)]
+    states = [_state("s0", "plainPage", ["Down"]), *chain, _state("s6", "openerPage", ["Down"])]
+    states[0].edges["Right"] = "s1"
+    explorer = _explorer(states, states[0])
+
+    assert [s.key for s in [explorer.next_goal({})[0]]] == ["s6"]
+
+    explorer.discovered["targetPage"] = [1, 1]
+    assert explorer.next_goal({})[0].key == "s0"
+
+
+def test_a_page_that_steps_is_found_by_its_file():
+    assert "allSoftwarePage" in page_steppers("switch2")

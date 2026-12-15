@@ -41,6 +41,8 @@ CONFIRMED = 15
 WALK_SHARE = 0.75
 # Tries of a button in a region that found no page earlier ones had: the button is worked out there.
 SATURATED = 6
+# How many presses nearer a state counts when its page names a page not yet reached.
+DIRECTED = 8
 # Longer text is an excerpt, cut on purpose.
 EXCERPT = 60
 # Long enough for any sheet to show once it has the focus.
@@ -116,7 +118,7 @@ def _qml_type(item):
 
 
 def _rows(value):
-    """A short name for a menu's rows by their actions (a picker's by its labels, less their live detail), "" for any other list."""
+    """A short name for a menu's rows by their actions or keys (a picker's by its labels, less their live detail), "" for any other list."""
     value = value.toVariant() if hasattr(value, "toVariant") else value
     if not isinstance(value, list) or not value:
         return ""
@@ -162,12 +164,32 @@ def page_names(look):
     return {m[0].lower() + m[1:] for m in named & pages}
 
 
+def page_links(look):
+    """For each page or sheet a look's files define, the pages its file names: where its keys may lead."""
+    pages = page_names(look)
+    out = {}
+    for d in LOOK_DIRS[look]:
+        for path in [*(host.QML_DIR / d).glob("*.qml"), *(host.QML_DIR / d).glob("*.js")]:
+            named = {m[0].lower() + m[1:] for m in re.findall(r'"(?:pages/)?([A-Z]\w*Page)(?:\.qml)?"', path.read_text())}
+            out.setdefault(path.stem[0].lower() + path.stem[1:], set()).update(named & pages)
+    return out
+
+
+def page_steppers(look):
+    """The objectName of every page or sheet whose file answers the page-step keys, which no hint bar shows."""
+    files = [p for d in LOOK_DIRS[look] for p in (host.QML_DIR / d).glob("*.qml")]
+    return {p.stem[0].lower() + p.stem[1:] for p in files if re.search(r"is(Prev|Next)Page", p.read_text())}
+
+
 class Explorer:
     def __init__(self, api, fake, name, out, width=1280, height=720, presses=3000, budget_s=1800, log=None):
         assert type(fake.core).__name__ == "FakeCore", "the explorer presses A on games: never on the real core"
         self.api = api
         self.fake = fake
         self.name = name
+        self.steppers = page_steppers(name)
+        self.pages = page_names(name)
+        self.opens = page_links(name)
         self.out = Path(out)
         self.size = (width, height)
         self.presses = presses
@@ -336,9 +358,12 @@ class Explorer:
                 self.alias[key] = known.key
                 return known
         hinted = self.hints()
-        # A screen that hints nothing may still answer them: the PS5's home hides its strip.
-        keys = list(KEYS) + sorted(k for k in HINTED if k in hinted or (not hinted and k in BUTTONS))
-        state = State(key, page, chain, cursor, list(path), self.is_home(), keys)
+        home = self.is_home()
+        # A screen that hints nothing may still answer them: the PS5's home hides its strip. Home keeps the tab a page step chose
+        # across windows, so a walk's replays would start elsewhere.
+        steps = page in self.steppers and not home
+        keys = list(KEYS) + sorted(k for k in HINTED if k in hinted or (not hinted and k in BUTTONS) or (k in ("LB", "RB") and steps))
+        state = State(key, page, chain, cursor, list(path), home, keys)
         state.picture = picture
         state.region = region
         self.by_region.setdefault(state.region, []).append(state)
@@ -457,12 +482,15 @@ class Explorer:
             if s.expanded:
                 expanded[s.region] = expanded.get(s.region, 0) + 1
         best = None
+        unreached = self.pages - self.discovered.keys()
         for s in self.states.values():
             untried = s.untried()
             if not untried or failed.get(s.key, 0) >= 3:
                 continue
             far = len(near[s.key]) if s.key in near else 99
             crowded = not s.expanded and expanded.get(s.region, 0) >= PER_REGION
+            # Pages whose file names a page the walk has yet to reach are asked first: the way to it is one of their keys.
+            bonus = DIRECTED if self.opens.get(s.page, set()) & unreached else 0
             for key in untried:
                 if key in MOVES:
                     rank = 9 if crowded else 1
@@ -471,7 +499,7 @@ class Explorer:
                 else:
                     rank = 9 if crowded or self.saturated(s, key) else 1
                 # Nearest first: a button the region never tried is worth a walk of four presses; at a tie, a button before a move.
-                order = (4 * rank + min(far, 20), key in MOVES, len(self.depth.get(s.key, s.path)))
+                order = (4 * rank + min(far, 20) - bonus, key in MOVES, len(self.depth.get(s.key, s.path)))
                 if best is None or order < best[0]:
                     best = (order, s, key)
         return best[1:] if best else (None, None)
