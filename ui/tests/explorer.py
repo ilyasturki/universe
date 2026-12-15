@@ -521,17 +521,17 @@ class Explorer:
             crowded = not s.expanded and expanded.get(s.region, 0) >= PER_REGION
             # Pages whose file names a page the walk has yet to reach are asked first: the way to it is one of their keys.
             bonus = DIRECTED if self.opens.get(s.page, set()) & unreached else 0
-            full = not bonus and by_page.get(s.page, 0) >= PER_PAGE
+            full = by_page.get(s.page, 0) >= PER_PAGE
             for key in untried:
                 new = not any(key in t.edges for t in self.alike(s))
                 if key in MOVES:
                     # Moving within a crowded region only finds more of the same rows.
-                    if crowded or full:
+                    if (crowded or full) and not bonus:
                         continue
                     rank = 1
                 elif new:
                     rank = 0
-                elif full and not self.diverse(s, key):
+                elif full and not bonus and not self.diverse(s, key):
                     continue
                 else:
                     rank = 9 if crowded or self.saturated(s, key) else 1

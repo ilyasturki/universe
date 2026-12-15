@@ -3,7 +3,7 @@
 import json
 
 import pytest
-from explorer import Explorer, State, _rows, page_steppers
+from explorer import PER_PAGE, Explorer, State, _rows, page_names, page_steppers
 
 
 @pytest.mark.slow
@@ -58,3 +58,34 @@ def test_a_page_naming_a_page_not_yet_reached_is_walked_to_before_a_nearer_one()
 
 def test_a_page_that_steps_is_found_by_its_file():
     assert "allSoftwarePage" in page_steppers("switch2")
+
+
+def test_a_page_is_named_by_the_objectname_its_file_gives_it():
+    assert "achievements" in page_names("ps5") and "achievementsPage" not in page_names("ps5")
+
+
+def _crowded_page(opener, keys):
+    # A page of PER_PAGE expanded states and one more with every key untried.
+    states = [_state(f"s{i}", "listPage", keys, A=f"t{i}", Down=f"s{i + 1}") for i in range(PER_PAGE)]
+    for s in states:
+        s.expanded = True
+    explorer = _explorer([*states, _state("last", "listPage", keys)], states[0])
+    explorer.pages |= {"listPage"}
+    explorer.opens = {"listPage": {"targetPage"}} if opener else {}
+    for i in range(PER_PAGE):
+        explorer.states[f"t{i}"] = _state(f"t{i}", f"p{i}", [])
+    return explorer
+
+
+def test_a_menu_whose_rows_lead_to_other_pages_is_walked_on_past_the_cap_and_a_grid_of_tiles_is_not():
+    menu = _crowded_page(False, ["A"])
+    assert (menu.next_goal({})[0].key, menu.next_goal({})[1]) == ("last", "A")
+    grid = _crowded_page(False, ["A"])
+    for i in range(PER_PAGE):
+        grid.states[f"t{i}"].page = "launchPage"
+    assert grid.next_goal({}) == (None, None)
+
+
+def test_a_page_that_names_a_page_not_yet_reached_is_walked_past_the_cap():
+    assert _crowded_page(False, ["Down"]).next_goal({}) == (None, None)
+    assert _crowded_page(True, ["Down"]).next_goal({})[1] == "Down"
