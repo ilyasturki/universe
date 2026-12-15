@@ -362,8 +362,8 @@ FocusScope {
                         anchors.fill: parent
                         anchors.margins: Theme.dp(Theme.ringRoomTight)
                         radius: height / 2
-                        color: "white"
-                        opacity: hover.hovered && api.keys.mode === "mouse" && !button.focused ? 0.08 : 0
+                        color: Theme.washStrong
+                        opacity: hover.hovered && api.keys.mode === "mouse" && !button.focused ? 1 : 0
                     }
 
                     HoverHandler {
