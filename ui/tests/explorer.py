@@ -66,7 +66,7 @@ TRUNCATED = """(function () {
             return;
         // A path is elided on purpose: its end or middle is what tells it apart.
         var path = /^[\\/~]/.test(String(item.text));
-        if (item.truncated === true && item.elide !== undefined && !path && String(item.text).length <= %d) {
+        if (item.truncated === true && item.elide !== undefined && !path && String(item.text).length > 0 && String(item.text).length <= %d) {
             var at = item.mapToItem(null, 0, 0);
             if (at.x < width && at.y < height && at.x + item.width > 0 && at.y + item.height > 0)
                 out.push(String(item.text));
