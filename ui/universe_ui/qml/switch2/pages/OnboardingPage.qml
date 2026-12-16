@@ -361,7 +361,7 @@ FocusScope {
                     x: index * width
                     width: nav.width / 2
                     height: nav.height
-                    opacity: index === 1 && page.form.loading ? 0.5 : 1
+                    visible: modelData.label !== ""
 
                     Rectangle {
                         anchors.left: parent.left

@@ -449,6 +449,7 @@ def first_run_start_is_clean(frames, first_title):
 @pytest.mark.parametrize("name", ["reprise", "switch2", "ps5"])
 def test_the_first_run_opens_on_the_ground_alone_then_on_its_first_step(name, held, patience, held_sources, empty_api, empty):
     gate, entered = held_sources
+    QAccessible.setActive(True)
     form = empty_api.screens.onboarding
     frames = []
     if not held:
@@ -466,6 +467,8 @@ def test_the_first_run_opens_on_the_ground_alone_then_on_its_first_step(name, he
         waiting = page.findChild(QObject, "setupTitle")
         before = (waiting.mapToScene(QPointF(0, 0)), waiting.property("text"))
         assert before[1] == WELCOME
+        buttons = [n[1] for n in accessible_nodes(QAccessible.queryAccessibleInterface(look.window)) if not n[2] and n[0] == QAccessible.Role.Button]
+        assert buttons and all(buttons), "every button of the waiting card says what it does"
         gate.set()
     until(lambda: not form.loading and focused(look) and look.window.findChild(QObject, "setupCover").property("opacity") == 0, "the first step is up")
     settle(look.window)
