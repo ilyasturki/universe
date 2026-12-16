@@ -17,7 +17,7 @@ Item {
     readonly property bool explains: info && (hasFix || entry.wraps === true)
     // A line under the label inside the row, muted; the row grows by that line.
     readonly property bool hasSecondary: entry.secondary !== undefined && entry.secondary !== "" && !explains
-    readonly property real secondaryY: Math.max(baseHeight - Theme.dp(compact ? 16 : 18), (baseHeight + Math.ceil(labelText.implicitHeight)) / 2)
+    readonly property real secondaryY: Math.max(baseHeight - Theme.dp(compact ? 16 : 18), (baseHeight + Math.ceil(labelText.implicitHeight)) / 2 + Theme.dp(2))
     readonly property real naturalHeight: explains ? notes.y + notes.height + Theme.dp(20) : hasSecondary ? secondaryY + Math.ceil(secondaryText.implicitHeight) + Theme.dp(compact ? 14 : 16) : baseHeight
     // A pad button reads its macros by name, the hold one marked, and nothing without one; with no code it keeps "Unbound".
     readonly property bool button: entry.bound === true && entry.home !== true

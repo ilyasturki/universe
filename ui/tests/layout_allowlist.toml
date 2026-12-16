@@ -209,3 +209,208 @@ kind = "on-the-rule"
 screen = "overlay:sheet"
 item = 'Label "ABC"'
 reason = "the keyboard's mode keys sit on their own strip, a rule between them"
+
+# Held at larger text once the look cleared its own: what stays, and why.
+
+[[reprise]]
+kind = "cut-by-frame"
+screen = "page:AddGamePage"
+item = 'settingsCards/Text'
+reason = "the footnote's box meets the focus ring's outer halo; the line itself is whole"
+
+[[reprise]]
+kind = "cut-by-frame"
+screen = "page:ScreenshotsPage"
+item = 'ShotCard/Column/Text'
+reason = "a date caption's box meets the card ring's outer halo; the caption sits below the ring and is whole"
+
+[[reprise]]
+kind = "cut-by-frame"
+screen = "page:SessionsPage"
+item = 'Item/Column/Row/Text'
+reason = "the log scrolls inside its frame, so a line is cut at the frame's edge as it passes"
+
+[[reprise]]
+kind = "cut-by-frame"
+screen = "page:JournalPage"
+item = 'Flickable/Item/Column/Text'
+reason = "a journal entry scrolls inside its pane, so a line is cut at the pane's edge as it passes"
+
+[[reprise]]
+kind = "shrunk"
+screen = "search"
+item = 'settingsRow/'
+reason = "a search hit's or a program's own path and name shrink to fit their row"
+
+[[reprise]]
+kind = "shrunk"
+screen = "settings:doctor"
+item = 'settingsRow/'
+reason = "a search hit's or a program's own path and name shrink to fit their row"
+
+[[reprise]]
+kind = "shrunk"
+screen = "settings:install"
+item = 'settingsRow/Text'
+reason = "a program's own path shrinks to fit its row"
+
+[[reprise]]
+kind = "shrunk"
+screen = "page:SessionsPage"
+item = 'Item/Column/Row/Text'
+reason = "a program's own name shrinks to fit its column of the log"
+
+[[reprise]]
+kind = "shrunk"
+screen = "page:RecordingsPage"
+item = 'recordingsPage/Text'
+reason = "a recording's own file name shrinks to fit its line"
+
+[[reprise]]
+kind = "shrunk"
+screen = "page:JournalPage"
+item = 'Item/SessionRow/Column/Text'
+reason = "a journal entry's own reason shrinks to fit its row"
+
+[[ps5]]
+kind = "elided"
+screen = "page:AddGamePage"
+item = 'Label'
+reason = "an idle row's description stays on one line; the focused row shows it whole"
+
+[[ps5]]
+kind = "elided"
+screen = "page:ControllersPage"
+item = 'Label'
+reason = "an idle row's description stays on one line; the focused row shows it whole"
+
+[[ps5]]
+kind = "elided"
+screen = "page:DataPage"
+item = 'Label'
+reason = "an idle row's description stays on one line; the focused row shows it whole"
+
+[[ps5]]
+kind = "elided"
+screen = "page:GameSettingsPage"
+item = 'Label'
+reason = "an idle row's description stays on one line; the focused row shows it whole"
+
+[[ps5]]
+kind = "elided"
+screen = "settings:accessibility"
+item = 'Label'
+reason = "an idle row's description stays on one line; the focused row shows it whole"
+
+[[ps5]]
+kind = "elided"
+screen = "settings:launch"
+item = 'Label'
+reason = "an idle row's description stays on one line; the focused row shows it whole"
+
+[[ps5]]
+kind = "elided"
+screen = "settings:themes"
+item = 'Label'
+reason = "an idle row's description stays on one line; the focused row shows it whole"
+
+[[ps5]]
+kind = "cut-by-frame"
+item = 'TopBar/Item/Label'
+reason = "a focused icon's ring ends just above its caption, as the console draws it"
+
+[[ps5]]
+kind = "cut-by-frame"
+screen = "page:InstallPage"
+item = 'StoreBackdrop'
+reason = "a page-wide backdrop, not a frame around the text"
+
+[[ps5]]
+kind = "cut-by-frame"
+screen = "page:InstallPage"
+item = 'StoreTile/FocusFrame'
+reason = "the tile's ring halo meets its heading's box; the heading is whole"
+
+[[ps5]]
+kind = "cut-by-frame"
+screen = "page:ArtworkSlotPage"
+item = 'FocusFrame'
+reason = "the ring's halo meets the caption's box under the card; the caption is whole"
+
+[[ps5]]
+kind = "on-the-rule"
+screen = "page:SearchPage"
+item = 'Rectangle/Rectangle'
+reason = "a search field's own box, not a divider"
+
+[[ps5]]
+kind = "on-the-rule"
+screen = "search"
+item = 'Rectangle/Rectangle'
+reason = "a search field's own box, not a divider"
+
+[[ps5]]
+kind = "on-the-rule"
+screen = "page:SettingsSearchPage"
+item = 'Rectangle/Rectangle'
+reason = "a search field's own box, not a divider"
+
+[[ps5]]
+kind = "on-the-rule"
+screen = "settings:search"
+item = 'Rectangle/Rectangle'
+reason = "a search field's own box, not a divider"
+
+[[ps5]]
+kind = "on-the-rule"
+screen = "overlay:sheet"
+item = 'Field/Rectangle/Rectangle'
+reason = "a search field's own box, not a divider"
+
+[[ps5]]
+kind = "shrunk"
+screen = "page:FormPage"
+item = 'Label'
+reason = "a program's path, a game's title or a program's name shrinks to fit its line"
+
+[[ps5]]
+kind = "shrunk"
+screen = "search"
+item = 'Label'
+reason = "a program's path, a game's title or a program's name shrinks to fit its line"
+
+[[ps5]]
+kind = "shrunk"
+screen = "page:SearchPage"
+item = 'Label'
+reason = "a program's path, a game's title or a program's name shrinks to fit its line"
+
+[[ps5]]
+kind = "shrunk"
+screen = "page:SessionLogPage"
+item = 'Label'
+reason = "a program's path, a game's title or a program's name shrinks to fit its line"
+
+[[ps5]]
+kind = "shrunk"
+screen = "game:menu"
+item = 'Column/Label'
+reason = "a game's own tagline shrinks a little to fit its line"
+
+[[ps5]]
+kind = "shrunk"
+screen = "page:SoftwareInfoPage"
+item = 'Column/Label'
+reason = "a game's own tagline shrinks a little to fit its line"
+
+[[ps5]]
+kind = "shrunk"
+screen = "page:ArtworkPage"
+item = 'Item/Label'
+reason = "a slot's name shares its line with its kind pill"
+
+[[ps5]]
+kind = "shrunk"
+screen = "settings:bluetooth"
+item = "Label"
+reason = "a device's own name shrinks to fit its row"

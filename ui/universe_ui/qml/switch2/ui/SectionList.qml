@@ -205,6 +205,7 @@ FocusScope {
                         color: Theme.textSecondary
                         wrapMode: Text.WordWrap
                         maximumLineCount: 2
+                        lineHeight: 1.15
                         elide: Text.ElideRight
                         font.pixelSize: Theme.sp(Theme.fontSmall)
                     }

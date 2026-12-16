@@ -378,6 +378,11 @@ Item {
     Rectangle { x: 14; y: 22; width: 70; height: 44; color: "transparent"; border.width: 4; border.color: "#3070ff" }
     Text { objectName: "insideFrame"; x: 130; y: 30; font.pixelSize: 20; text: "Inside" }
     Rectangle { x: 106; y: 22; width: 110; height: 44; color: "transparent"; border.width: 4; border.color: "#3070ff" }
+    Item {
+        x: 250; y: 22; width: 50; height: 44; clip: true
+        Rectangle { width: 100; height: 44; color: "transparent"; border.width: 4; border.color: "#3070ff" }
+    }
+    Text { objectName: "pastTheClippedFrame"; x: 340; y: 30; font.pixelSize: 20; text: "Out" }
     HintBar { x: 0; y: 260; width: 400; height: 40 }
     Text { objectName: "inTheBar"; x: 20; y: 250; font.pixelSize: 20; text: "Runs into the bar" }
     Rectangle { x: 20; y: 120; width: 200; height: 1; color: "#808080" }
@@ -397,7 +402,13 @@ Item {
 }
 """)
     kinds = ("cut-by-frame", "in-the-bar", "on-the-rule", "crowded", "shrunk")
-    larger = {(f.kind, name) for f in layout.check(view, larger=True) if f.kind in kinds for name in ("cutByFrame", "insideFrame", "inTheBar", "onTheRule", "clearOfTheRule", "crowdedTitle", "roomyTitle", "shrunkLabel") if name in " ".join(f.items)}
+    larger = {
+        (f.kind, name)
+        for f in layout.check(view, larger=True)
+        if f.kind in kinds
+        for name in ("cutByFrame", "insideFrame", "pastTheClippedFrame", "inTheBar", "onTheRule", "clearOfTheRule", "crowdedTitle", "roomyTitle", "shrunkLabel")
+        if name in " ".join(f.items)
+    }
     assert larger == {
         ("cut-by-frame", "cutByFrame"),
         ("in-the-bar", "inTheBar"),

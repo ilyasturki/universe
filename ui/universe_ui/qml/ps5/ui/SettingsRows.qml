@@ -647,8 +647,6 @@ FocusScope {
                         text: row.entry.detail || ""
                         color: Theme.textMuted
                         elide: /^[\/~]/.test(text) ? Text.ElideMiddle : Text.ElideRight
-                        fontSizeMode: Text.HorizontalFit
-                        minimumPixelSize: Theme.dp(14)
                         font.pixelSize: Theme.sp(Theme.fontSmall)
                     }
 

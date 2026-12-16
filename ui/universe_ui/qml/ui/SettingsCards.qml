@@ -29,7 +29,7 @@ FocusScope {
     readonly property bool hasCaptions: rows.some(function (r) {
         return r.type !== "info" && r.detail;
     })
-    readonly property real captionHeight: hasCaptions ? Theme.dp(compact ? 78 : 86) : 0
+    readonly property real captionHeight: hasCaptions ? Math.max(Theme.dp(compact ? 78 : 86), Theme.dp(18) + Math.ceil(Theme.sp(compact ? 19 : 21) * 1.15) * 2 + Theme.dp(14)) : 0
 
     readonly property real gap: Theme.dp(compact ? 24 : 32)
     readonly property real pad: Theme.dp(compact ? 6 : 8)
@@ -82,9 +82,10 @@ FocusScope {
     function headerHeight(g) {
         if (!g.title)
             return 0;
+        var title = Theme.sp(compact ? 24 : 27) * 1.25;
         if (g.meta || g.warning)
-            return Theme.dp(compact ? 66 : 74);
-        return Theme.dp(compact ? 56 : 66);
+            return Math.max(Theme.dp(compact ? 66 : 74), title + Theme.sp(compact ? 18 : 19) * 1.25 + Theme.dp(16));
+        return Math.max(Theme.dp(compact ? 56 : 66), title + Theme.dp(20));
     }
 
     function hasDivider(g) {
@@ -434,8 +435,6 @@ FocusScope {
                     font.weight: Font.Bold
                     font.pixelSize: Theme.sp(cards.compact ? 24 : 27)
                     elide: Text.ElideRight
-                    fontSizeMode: Text.HorizontalFit
-                    minimumPixelSize: Theme.dp(14)
                 }
 
                 Text {
@@ -447,8 +446,6 @@ FocusScope {
                     font.family: Theme.sans
                     font.pixelSize: Theme.sp(cards.compact ? 18 : 19)
                     elide: Text.ElideRight
-                    fontSizeMode: Text.HorizontalFit
-                    minimumPixelSize: Theme.dp(14)
                 }
             }
 

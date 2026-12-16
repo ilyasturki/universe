@@ -69,7 +69,7 @@ def _ratio(ink, ground):
         a, h = (int(h[:2], 16) / 255, h[2:]) if len(h) == 8 else (1.0, h)
         return a, [int(h[i : i + 2], 16) / 255 for i in (0, 2, 4)]
 
-    ga, gc = parts(ground)
+    _, gc = parts(ground)
     ia, ic = parts(ink)
     seen = [ia * i + (1 - ia) * g for i, g in zip(ic, gc, strict=True)]
 

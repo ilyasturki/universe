@@ -119,7 +119,7 @@ class Finding:
 
 
 # Kinds added after the other looks were cleared: held only to the looks whose briefs have cleared them.
-HELD_TO = {"text-cramped": {"reprise", "switch2", "ps5"}, "past-the-rule": {"reprise", "switch2", "ps5"}, "touching": {"ps5"}, **{k: {"switch2"} for k in ("shrunk", "cut-by-frame", "in-the-bar", "crowded", "on-the-rule")}}
+HELD_TO = {"text-cramped": {"reprise", "switch2", "ps5"}, "past-the-rule": {"reprise", "switch2", "ps5"}, "touching": {"ps5"}}
 ALLOWED = tomllib.loads(Path(__file__).with_name("layout_allowlist.toml").read_text())
 
 
@@ -402,14 +402,18 @@ def _crowded(tree):
             gap = lower.ink.top() - upper.ink.bottom()
             size = min(_facts(upper.item)[8], _facts(lower.item)[8])
             if across > 0.5 * min(upper.ink.width(), lower.ink.width()) and -SLACK < gap < CROWD * size:
-                out.append(Finding("crowded", [upper.name, lower.name], _tuple(upper.ink.united(lower.ink)), f"{gap:.0f} px between two lines of a {size:.0f} px font"))
+                out.append(
+                    Finding("crowded", [upper.name, lower.name], _tuple(upper.ink.united(lower.ink)), f"{gap:.0f} px between two lines of a {size:.0f} px font")
+                )
     return out
 
 
 def _on_the_rule(tree):
     """A text that ends on a divider under it, or starts on the one over it, or is crossed by one."""
     out = []
-    rules = [n for n in tree.nodes if n.kind == "rect" and min(n.rect.width(), n.rect.height()) <= DIVIDER and max(n.rect.width(), n.rect.height()) >= DIVIDER_LENGTH]
+    rules = [
+        n for n in tree.nodes if n.kind == "rect" and min(n.rect.width(), n.rect.height()) <= DIVIDER and max(n.rect.width(), n.rect.height()) >= DIVIDER_LENGTH
+    ]
     for t in tree.texts():
         seen = t.seen()
         if t.toast or seen.isEmpty() or _covered(tree, t):
@@ -437,7 +441,7 @@ def _cut_by_frame(tree):
             seen = t.seen()
             if seen.isEmpty() or _ancestor(f, t) or (t.overlay is None) != (f.overlay is None) or t.toast or _in_a_bar(t) or _covered(tree, t):
                 continue
-            if _area(seen.intersected(f.rect)) > 4 and not inner.adjusted(-SLACK, -SLACK, SLACK, SLACK).contains(seen):
+            if _area(seen.intersected(f.seen())) > 4 and not inner.adjusted(-SLACK, -SLACK, SLACK, SLACK).contains(seen):
                 out.append(Finding("cut-by-frame", [t.name, f.name], _tuple(seen), "the text runs under the stroke of a frame"))
     return out
 

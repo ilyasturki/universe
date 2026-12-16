@@ -126,6 +126,8 @@ FocusScope {
                     width: parent.width
                     text: modelData.label
                     color: line.open ? Theme.text : Theme.textMuted
+                    wrapMode: Text.WordWrap
+                    maximumLineCount: 2
                     elide: Text.ElideRight
                     font.pixelSize: Theme.sp(Theme.fontTitle)
 

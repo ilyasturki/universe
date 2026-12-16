@@ -33,6 +33,8 @@ FocusScope {
     readonly property real titleWidth: Math.max(Theme.dp(200), Math.min(Theme.dp(300), width - thumbsWidth - Theme.dp(12)))
     readonly property real rowHeight: Theme.dp(110)
     readonly property real cellGap: Theme.dp(18)
+    readonly property bool staggered: Theme.textScale > 1
+    readonly property real nameHeight: Math.ceil(Theme.sp(17) * 1.3) + Theme.dp(4)
 
     readonly property bool stopping: fetching && job.cancelled
     readonly property string buttonLabel: stopping ? "Stopping…" : fetching ? "Stop" + (job.total > 0 ? " · " + (job.done + 1) + "/" + job.total : "") : store.missingGames === 0 ? "Nothing missing" : "Fetch missing art"
@@ -64,6 +66,13 @@ FocusScope {
 
     function widthOf(column) {
         return Math.round(view.thumbHeight * column.aspect);
+    }
+
+    function offsetOf(index) {
+        var x = 0;
+        for (var i = 0; i < index; i++)
+            x += widthOf(columns[i]) + cellGap;
+        return x;
     }
 
     function activate() {
@@ -146,12 +155,12 @@ FocusScope {
         id: head
 
         width: parent.width
-        height: fetchButton.height
+        height: fetchButton.height + (view.staggered ? Theme.dp(6) + view.nameHeight * 2 : 0)
 
         PillButton {
             id: fetchButton
             anchors.left: parent.left
-            anchors.verticalCenter: parent.verticalCenter
+            anchors.top: parent.top
             ghost: true
             icon: ""
             label: view.buttonLabel
@@ -163,30 +172,27 @@ FocusScope {
             }
         }
 
-        Row {
-            x: view.titleWidth + view.cellGap
-            anchors.bottom: parent.bottom
+        Repeater {
+            model: view.columns
 
-            Repeater {
-                model: view.columns
-
-                // A narrow column's name may run into the gap after it, then onto a second line.
-                Text {
-                    width: view.widthOf(modelData) + view.cellGap
-                    height: fetchButton.height
-                    verticalAlignment: Text.AlignBottom
-                    text: modelData.label
-                    color: Theme.text
-                    font.family: Theme.sans
-                    font.weight: Font.DemiBold
-                    font.pixelSize: Theme.sp(17)
-                    wrapMode: Text.WordWrap
-                    lineHeight: 1.15
-                    maximumLineCount: 2
-                    elide: Text.ElideRight
-                    fontSizeMode: Text.Fit
-                    minimumPixelSize: Theme.dp(14)
-                }
+            // At larger text the names take two rows under the button, each running past its own column into the next.
+            Text {
+                x: view.titleWidth + view.cellGap + view.offsetOf(index)
+                y: view.staggered ? fetchButton.height + Theme.dp(6) + (index % 2) * view.nameHeight : parent.height - height
+                width: view.staggered ? implicitWidth : view.widthOf(modelData) + view.cellGap
+                height: view.staggered ? view.nameHeight : fetchButton.height
+                verticalAlignment: Text.AlignBottom
+                text: modelData.label
+                color: Theme.text
+                font.family: Theme.sans
+                font.weight: Font.DemiBold
+                font.pixelSize: Theme.sp(17)
+                wrapMode: view.staggered ? Text.NoWrap : Text.WordWrap
+                lineHeight: 1.15
+                maximumLineCount: 2
+                elide: Text.ElideRight
+                fontSizeMode: view.staggered ? Text.FixedSize : Text.Fit
+                minimumPixelSize: Theme.dp(14)
             }
         }
     }

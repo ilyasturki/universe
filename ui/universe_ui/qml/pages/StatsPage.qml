@@ -212,6 +212,8 @@ FocusScope {
                 ]
 
                 Column {
+                    spacing: Theme.dp(3)
+
                     Text {
                         text: modelData.value
                         color: Theme.text
@@ -235,7 +237,7 @@ FocusScope {
             readonly property var buckets: page.recap.buckets || []
             readonly property real peak: Math.max(1, Stats.peak(page.recap))
             readonly property real gap: buckets.length > 14 ? Theme.dp(6) : Theme.dp(20)
-            readonly property real labelRoom: Theme.dp(44)
+            readonly property real labelRoom: Math.max(Theme.dp(44), Math.ceil(Theme.sp(18) * 1.3) + Theme.dp(20))
 
             objectName: "statsChart"
             anchors.top: figures.bottom
@@ -397,6 +399,7 @@ FocusScope {
                 anchors.right: parent.right
                 anchors.rightMargin: Theme.dp(22)
                 anchors.verticalCenter: parent.verticalCenter
+                spacing: Theme.dp(3)
 
                 Text {
                     anchors.right: parent.right

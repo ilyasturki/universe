@@ -315,7 +315,9 @@ def test_a_look_picked_shows_no_home_before_the_setup_is_up_in_it(start, pick, e
     assert len(seen) == 1, "the first frame of the rebuilt look is the ground, not its Home"
     if pick == "reprise":
         lifting = [(c, focus) for c, (focus, _) in zip(cards, trace.frames, strict=True) if c[0] < 0.99]
-        assert [c for c, _ in lifting if not (c[1] > 0.99 and c[2] == 0)] == [], "no frame shows the Home without the setup card whole over it while the ground lifts"
+        assert [c for c, _ in lifting if not (c[1] > 0.99 and c[2] == 0)] == [], (
+            "no frame shows the Home without the setup card whole over it while the ground lifts"
+        )
         assert [f for _, f in lifting if "onboardingPage" not in f] == [], "the card holds focus from the first frame of the lift"
         assert any(c[0] < 0.99 for c in cards), "the ground lifts over the card rather than vanishing"
 
@@ -852,4 +854,3 @@ def test_a_controller_held_through_the_intro_is_offered_when_games_came_instead(
     until(lambda: offers and look.dialog().property("open"), "no setup to wait for: the offer comes")
     assert not opened(look) and empty.onboarded() is True
     assert [family for family, _ in offers] == ["8bitdo-pro-3"]
-

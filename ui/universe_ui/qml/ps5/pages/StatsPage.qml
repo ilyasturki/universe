@@ -193,12 +193,13 @@ FocusScope {
             font.pixelSize: Theme.sp(Theme.fontPage)
         }
 
-        Row {
+        Flow {
             id: figures
 
             anchors.top: heading.bottom
             anchors.topMargin: Theme.dp(26)
-            spacing: Theme.dp(56)
+            width: left.width
+            spacing: Theme.dp(40)
 
             Repeater {
                 model: [
@@ -372,6 +373,7 @@ FocusScope {
                 anchors.right: parent.right
                 anchors.rightMargin: Theme.dp(26)
                 anchors.verticalCenter: parent.verticalCenter
+                spacing: Theme.dp(3)
 
                 Label {
                     anchors.right: parent.right

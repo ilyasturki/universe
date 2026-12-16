@@ -142,9 +142,9 @@ Item {
             visible: card.caption !== ""
             text: card.caption
             color: Theme.textSecondary
+            wrapMode: Text.WordWrap
+            maximumLineCount: 2
             elide: Text.ElideRight
-            fontSizeMode: Text.HorizontalFit
-            minimumPixelSize: Theme.dp(14)
             font.pixelSize: Theme.sp(Theme.fontSmall)
         }
 
@@ -152,9 +152,9 @@ Item {
             width: parent.width
             visible: card.title !== ""
             text: card.title
+            wrapMode: Text.WordWrap
+            maximumLineCount: 2
             elide: Text.ElideRight
-            fontSizeMode: Text.HorizontalFit
-            minimumPixelSize: Theme.dp(14)
             bold: true
             font.pixelSize: Theme.sp(29)
         }
