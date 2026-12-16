@@ -506,6 +506,5 @@ FocusScope {
         }
     }
 
-    TabHint {
-    }
+    TabHint {}
 }

@@ -15,7 +15,7 @@ PROBE_TIMEOUT_S = 10
 def cli_signed_in(cli, probe):
     signed_in, detail = providers.cli_signed_in(cli, PROBE_TIMEOUT_S, probe=probe)
     if signed_in is None and cli.probe and not probe:
-        detail = f"{cli.binary} has no sign-in command, and asking it sends a request: turn on \"Test the sign-in with a request\" to do that"
+        detail = f'{cli.binary} has no sign-in command, and asking it sends a request: turn on "Test the sign-in with a request" to do that'
     return signed_in, detail
 
 
