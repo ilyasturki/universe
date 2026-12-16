@@ -953,6 +953,27 @@ def test_switch2_settings_side_list_draws_the_feet_of_its_second_lines_to_the_fo
     assert rows[-1] - digit[-1] >= foot - 1.5, "the feet of p and g go down as far as the font draws them, not cut flat at the line"
 
 
+def test_switch2_game_page_fades_a_long_description_out_at_the_bottom_of_its_pane_at_larger_text(api):
+    from looks import Look
+    from PySide6.QtCore import QPointF
+    from PySide6.QtGui import QColor
+
+    look = Look(api, "switch2", 1280, 800)
+    api.theme.textSize = "larger"
+    page = look.open("pages/SoftwareInfoPage.qml", {"gameId": "the-technomancer"})
+    fade = until(lambda: next((d for d in descendants(page, "textFade") if d.isVisible()), None), "a description longer than its pane fades out")
+    pump(600)
+    shot = look.window.grabWindow()
+    pane = fade.parentItem()
+    left, bottom, width = int(pane.mapToScene(QPointF(0, 0)).x()), int(pane.mapToScene(QPointF(0, pane.height())).y()), int(pane.width())
+    look.close()
+    ground = QColor(shot.pixel(left - 8, bottom - 2))
+    last = [QColor(shot.pixel(x, y)) for y in range(bottom - 3, bottom) for x in range(left, left + width)]
+    assert max(abs(c.red() - ground.red()) + abs(c.green() - ground.green()) + abs(c.blue() - ground.blue()) for c in last) < 40, (
+        "the last line is faded out, never cut through"
+    )
+
+
 @switch2
 def test_switch2_settings_hang_a_row_s_caption_under_its_rule_and_a_section_s_status_on_one_line(look):
     from PySide6.QtCore import QPointF

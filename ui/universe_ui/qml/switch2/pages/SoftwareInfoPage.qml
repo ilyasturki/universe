@@ -366,6 +366,25 @@ FocusScope {
             }
         }
 
+        Rectangle {
+            objectName: "textFade"
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: Theme.sp(60)
+            visible: flick.contentY + flick.height < flick.contentHeight - Theme.dp(4)
+            gradient: Gradient {
+                GradientStop {
+                    position: 0.0
+                    color: Qt.rgba(Theme.ground.r, Theme.ground.g, Theme.ground.b, 0.0)
+                }
+                GradientStop {
+                    position: 1.0
+                    color: Theme.ground
+                }
+            }
+        }
+
         Scrollbar {
             anchors.right: parent.right
             anchors.top: parent.top
