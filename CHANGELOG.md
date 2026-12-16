@@ -1,5 +1,40 @@
 # Changelog
 
+## [0.0.20] - 2026-12-16
+
+### Added
+
+- The Switch 2 look has a dark mode: **Color mode** under Settings › **Appearance** picks **System**, which follows your computer, **Light** or **Dark**.
+  ![The Switch 2 look in dark mode: the HOME menu on a dark ground](https://github.com/ilyasturki/universe/releases/download/v0.0.20/look-switch2-dark.webp)
+- In the Switch 2 look, holding **HOME** over a game opens **Quick Settings**: volume, sound output, a screenshot, controllers, the performance overlay, the frame rate limit, **Pause on HOME** and Sleep Mode. An add-on theme can bring an overlay of its own, an `overlay.qml` beside its `theme.qml`.
+  ![Dead Cells running, then HOME held: Switch 2 Quick Settings over it, the volume raised, and B closing them](https://github.com/ilyasturki/universe/releases/download/v0.0.20/switch2-quick-settings.avif)
+- Settings › **Accessibility** makes the text **Large** or **Larger** and turns on **High contrast**, each look keeping its own choice. The setup, the sign-in cards and each look's Home name their buttons and tiles for a screen reader.
+  ![Settings, Accessibility: the Text size row and the High contrast switch](https://github.com/ilyasturki/universe/releases/download/v0.0.20/settings-accessibility.webp)
+- Games from emulators have achievements: **PS3 trophies**, under Settings › **Features**, lists those RPCS3 keeps, with their grades, and **RetroAchievements** lists those of ten consoles with your account there. An achievement earned in hardcore mode says **Hardcore**.
+- A DualSense or a DualShock 4 takes the light you pick: **Light colour** and **Light brightness** under Settings › **Controller**, or `universe controller light`. Universe puts it back each time the pad connects. Replug the pad once after the update.
+- **Search on…** in a game's menu looks it up on IGDB, SteamGridDB, ProtonDB, PCGamingWiki, Lutris or HowLongToBeat, in your browser, or as a QR code for your phone where there is none. `universe links` prints the links.
+- The play journal writes its entries through Claude, Google AI (Antigravity), Grok, GitHub Copilot or Mistral Vibe with the subscription you have, or through Ollama on your computer with no key.
+- The installer adds **Universe Big Screen**, with its artwork, to Steam's library, and first-run setup offers it on a Steam Deck. `universe steam add` does it from a terminal, and the uninstall takes it out again.
+
+### Changed
+
+- First-run setup is shorter: you pick your look first, then it asks only what your machine makes a question of, every launcher's games already ticked and only the stores you use listed. With nothing found it offers three ways to start. Universe Desktop follows the same steps.
+  ![First-run setup, listing the games found in other launchers, each ticked](https://github.com/ilyasturki/universe/releases/download/v0.0.20/first-run.webp)
+- Home's row always starts with the games you played or added last, however few, and your library's newest releases fill the rest. Until you have played one, every look opens on the same game.
+- In the PS5 look's **Game Library**, **Media Gallery** and Play Time, and the Switch 2 look's **All Software**, the shoulder buttons are drawn where they switch tabs.
+- A feature that needs an account shows its fields before you turn it on.
+- The installer names a system library that is missing and the package to install, and takes Python 3.15.
+- The flake's packages carry a description, a license and their platforms, so NixOS search can list them.
+
+### Fixed
+
+- The PS5 look draws the label of a top bar button, such as **Settings**, clear of the games under it, and its menus, sheets and notices no longer let the page show through.
+- Text no longer touches, overlaps or runs off its place across the three looks, on a 16:10 screen such as the Steam Deck's included.
+- The Stats bars stand at their final height at once, instead of filling to the top first.
+- The on-screen keyboard stays out of sight while a search keeps it below the window.
+- Quitting Big Screen ends every video process it started.
+- Stores and modules work where the system's Python is 3.10.
+
 ## [0.0.19] - 2026-12-05
 
 ### Added
@@ -571,6 +606,7 @@
 
 - The search row on the Reprise look's store page.
 
+[0.0.20]: https://github.com/ilyasturki/universe/compare/v0.0.19...v0.0.20
 [0.0.19]: https://github.com/ilyasturki/universe/compare/v0.0.18...v0.0.19
 [0.0.18]: https://github.com/ilyasturki/universe/compare/v0.0.17...v0.0.18
 [0.0.17]: https://github.com/ilyasturki/universe/compare/v0.0.16...v0.0.17

@@ -74,7 +74,7 @@ name = "game-page"
 look = "reprise"
 size = "1920x1080"
 kind = "still"
-keys = "Expect:grand-theft-auto-v X Wait:6 Shot:"
+keys = "Right Wait Right Wait Right Wait Right Wait:2 Expect:grand-theft-auto-v X Wait:6 Shot:"
 alt = "A game page with its play time, its buttons, the description and a column of screenshots"
 
 [[take]]
@@ -310,7 +310,7 @@ kind = "gamescope-clip"
 gap = 250
 keys = """
 Wait:6 Expect:dead-cells Return
-Wait:220 Game:Return Wait:8 Game:Return Wait:6
+Wait:220 Game:Return Wait:8 Game:Return Wait:6 Game:Return Wait:28
 Mark:play GameHold:Left Wait:4 Game:space Wait:3 GameRelease:Left Wait
 Mark:menu Hold:Guide Wait:5 Release:Guide Wait:3 Down Wait:2 Right Wait Right Wait:2 Esc Wait:3
 Mark:end

@@ -44,6 +44,39 @@
     <color type="primary" scheme_preference="dark">#c64600</color>
   </branding>
   <releases>
+    <release version="0.0.20" date="2026-12-16">
+      <description>
+        <p>Added</p>
+        <ul>
+          <li>The Switch 2 look has a dark mode: <em>Color mode</em> under Settings › <em>Appearance</em> picks <em>System</em>, which follows your computer, <em>Light</em> or <em>Dark</em>.</li>
+          <li>In the Switch 2 look, holding <em>HOME</em> over a game opens <em>Quick Settings</em>: volume, sound output, a screenshot, controllers, the performance overlay, the frame rate limit, <em>Pause on HOME</em> and Sleep Mode. An add-on theme can bring an overlay of its own, an <code>overlay.qml</code> beside its <code>theme.qml</code>.</li>
+          <li>Settings › <em>Accessibility</em> makes the text <em>Large</em> or <em>Larger</em> and turns on <em>High contrast</em>, each look keeping its own choice. The setup, the sign-in cards and each look's Home name their buttons and tiles for a screen reader.</li>
+          <li>Games from emulators have achievements: <em>PS3 trophies</em>, under Settings › <em>Features</em>, lists those RPCS3 keeps, with their grades, and <em>RetroAchievements</em> lists those of ten consoles with your account there. An achievement earned in hardcore mode says <em>Hardcore</em>.</li>
+          <li>A DualSense or a DualShock 4 takes the light you pick: <em>Light colour</em> and <em>Light brightness</em> under Settings › <em>Controller</em>, or <code>universe controller light</code>. Universe puts it back each time the pad connects. Replug the pad once after the update.</li>
+          <li><em>Search on…</em> in a game's menu looks it up on IGDB, SteamGridDB, ProtonDB, PCGamingWiki, Lutris or HowLongToBeat, in your browser, or as a QR code for your phone where there is none. <code>universe links</code> prints the links.</li>
+          <li>The play journal writes its entries through Claude, Google AI (Antigravity), Grok, GitHub Copilot or Mistral Vibe with the subscription you have, or through Ollama on your computer with no key.</li>
+          <li>The installer adds <em>Universe Big Screen</em>, with its artwork, to Steam's library, and first-run setup offers it on a Steam Deck. <code>universe steam add</code> does it from a terminal, and the uninstall takes it out again.</li>
+        </ul>
+        <p>Changed</p>
+        <ul>
+          <li>First-run setup is shorter: you pick your look first, then it asks only what your machine makes a question of, every launcher's games already ticked and only the stores you use listed. With nothing found it offers three ways to start. Universe Desktop follows the same steps.</li>
+          <li>Home's row always starts with the games you played or added last, however few, and your library's newest releases fill the rest. Until you have played one, every look opens on the same game.</li>
+          <li>In the PS5 look's <em>Game Library</em>, <em>Media Gallery</em> and Play Time, and the Switch 2 look's <em>All Software</em>, the shoulder buttons are drawn where they switch tabs.</li>
+          <li>A feature that needs an account shows its fields before you turn it on.</li>
+          <li>The installer names a system library that is missing and the package to install, and takes Python 3.15.</li>
+          <li>The flake's packages carry a description, a license and their platforms, so NixOS search can list them.</li>
+        </ul>
+        <p>Fixed</p>
+        <ul>
+          <li>The PS5 look draws the label of a top bar button, such as <em>Settings</em>, clear of the games under it, and its menus, sheets and notices no longer let the page show through.</li>
+          <li>Text no longer touches, overlaps or runs off its place across the three looks, on a 16:10 screen such as the Steam Deck's included.</li>
+          <li>The Stats bars stand at their final height at once, instead of filling to the top first.</li>
+          <li>The on-screen keyboard stays out of sight while a search keeps it below the window.</li>
+          <li>Quitting Big Screen ends every video process it started.</li>
+          <li>Stores and modules work where the system's Python is 3.10.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.0.19" date="2026-12-05">
       <description>
         <p>Added</p>
