@@ -434,6 +434,8 @@
         {"key": "provider", "type": "enum", "default": "", "label": "Writing model", "description": "The provider that writes the entries.", "keywords": ["openai", "codex", "claude", "model", "ai"], "choice_labels": {"codex": "Codex", "openai": "OpenAI-compatible API", "stub": "Stub (no model)"}, "scope": "global", "choices": ["codex", "openai", "stub"], "required": true, "advanced": false},
         {"key": "base_url", "type": "string", "default": "https://api.openai.com/v1", "label": "API endpoint", "description": "For the OpenAI-compatible API.", "scope": "global", "advanced": false},
         {"key": "api_key", "type": "string", "default": "", "label": "API key", "description": "For the OpenAI-compatible API.", "scope": "global", "advanced": false},
+        {"key": "ollama_url", "type": "string", "default": "http://localhost:11434/v1", "label": "Ollama address", "description": "Where Ollama listens. It needs no key.", "scope": "global", "advanced": true},
+        {"key": "test_signin", "type": "bool", "default": false, "label": "Test the sign-in with a request", "description": "Grok, Copilot and Vibe cannot say whether you are signed in: the only way is a one-word request.", "scope": "global", "advanced": true},
         {
           "key": "model",
           "type": "string",
