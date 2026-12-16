@@ -37,6 +37,17 @@ def test_a_move_drops_the_hero_and_it_comes_back_once_the_row_rests(ps5):
     assert read(home, "rested")["game"].property("id") == moved
 
 
+def test_a_hub_tile_after_the_games_says_what_it_is_in_the_hero_once_the_row_rests(ps5):
+    window, root = ps5
+    home = root.findChild(QObject, "homePage")
+    hero = root.findChild(QObject, "homeHero")
+    for kind in ("addstore", "library"):
+        while read(home, "entry")["kind"] != kind:
+            QTest.keyClick(window, Qt.Key.Key_Right)
+        until(lambda: home.property("heroShown") is True and hero.property("visible") is True, f"the hero rests on {kind}")
+        assert read(hero, "entry")["label"] == read(home, "entry")["label"], kind
+
+
 def test_down_goes_into_the_hero_then_the_hub_which_hides_the_strips_above_and_b_goes_back_up(ps5):
     window, root = ps5
     home = root.findChild(QObject, "homePage")
