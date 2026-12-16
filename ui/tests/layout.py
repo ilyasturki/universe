@@ -168,6 +168,8 @@ def _text_ink(item):
     box = item.mapRectToScene(QRectF(left, top, item.width() - left - right, item.height() - top - bottom))
     h, v, _, _, cw, ch = facts[:6]
     h, v = int(h), int(v)
+    if abs(item.height() - facts[6]) <= SLACK:
+        ch = min(ch, facts[6])  # a box as tall as its text asks is the text: a line height over 1 makes contentHeight overshoot it
     left, right, top, bottom = (item.property(f"{side}Padding") or 0 for side in ("left", "right", "top", "bottom"))
     box = box.adjusted(left, top, -right, -bottom)
     x = box.x() if h in (1, 8) or h == 0 else box.right() - cw if h == 2 else box.x() + (box.width() - cw) / 2

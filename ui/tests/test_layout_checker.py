@@ -271,6 +271,28 @@ Item {{
     assert [f for f in layout.check(scene(page(True))) if f.kind == "on-the-rule"] == []
 
 
+def test_markdown_paragraphs_a_gap_apart_are_not_crowded_by_the_line_height_that_stretches_their_content(scene):
+    view = scene("""
+import QtQuick
+
+Item {
+    width: 400
+    height: 400
+
+    Column {
+        objectName: "article"
+        width: 300
+        spacing: 17
+        Text { objectName: "first"; width: parent.width; wrapMode: Text.WordWrap; textFormat: Text.MarkdownText; lineHeight: 1.5; font.pixelSize: 28; text: "The first paragraph runs over a few lines of the page" }
+        Text { objectName: "second"; width: parent.width; wrapMode: Text.WordWrap; textFormat: Text.MarkdownText; lineHeight: 1.5; font.pixelSize: 28; text: "- **A quest:** and the second one" }
+    }
+}
+""")
+    first = next(n for n in layout.Tree(view).texts() if "first" in n.name)
+    assert first.ink.height() <= first.item.height() + layout.SLACK
+    assert [f for f in layout.check(view, larger=True) if f.kind == "crowded"] == []
+
+
 def test_a_rule_inside_an_overlay_is_not_the_margin_of_the_page_under_it(scene):
     view = scene("""
 import QtQuick
