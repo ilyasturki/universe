@@ -868,20 +868,18 @@ def build_page(api, ident, entries, choices_of=lambda ident, key, values: None, 
     control.update(field="enabled", disabled=bool(info["warning"]) and not enabled)
     rows = [control]
     groups = [_group("Settings", [0], caps=True)]
-    if not enabled:
-        return info, rows, groups
     if fields is None:
         fields = api._client.form(api.form, ident, None)
     values = {f["key"]: f["value"] for f in fields}
     for field in fields:
-        if field["key"] == "enabled":
+        if field["key"] == "enabled" or not (enabled or field.get("required")):
             continue
         known = choices_of(ident, field["key"], values) if field.get("dynamic") else None
         if known is not None:
             labels = {c["value"]: c["label"] for c in field["choices"]}
             known = [{"value": c, "label": labels.get(c, c)} for c in known]
         _add(rows, groups, field["section"], field_row({**field, "choices": known or field["choices"]}, name, api.form, ident), caps=True)
-    if api.source:
+    if api.source and enabled:
         signin_rows(entry, name, rows, groups)
     return info, rows, groups
 

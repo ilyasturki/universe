@@ -10,8 +10,8 @@ RetroAchievements is a free site that gives classic games achievements. Dolphin,
 ## Set it up
 
 1. Make a free account on retroachievements.org. Open its **Settings** page, at retroachievements.org/settings, and copy your **Web API key** from the **Keys** section.
-2. In Universe, open Settings › **Features**, focus **RetroAchievements** and press **Y** to turn it on.
-3. Press **A** to open its page. Enter your **User name** and the **Web API key**. Until you do, its row reads **Set it up**.
+2. In Universe, open Settings › **Features**, focus **RetroAchievements** and press **A** to open its page.
+3. Enter your **User name** and the **Web API key**: they are on the page while the module is off. Then turn on **Enabled**. If you turn it on first, its row reads **Set it up** until both are entered.
 
 **Web API key file**, one of the advanced rows (**Y** shows them), reads the key from a file when **Web API key** is empty. Settings › [System check](/docs/settings/system-check/) checks the account once both are entered.
 
