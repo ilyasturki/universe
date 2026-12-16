@@ -369,7 +369,7 @@ def _shrunk(tree):
     for n in tree.texts():
         asked = n.item.property("font").pixelSize()
         rich = _facts(n.item)[13] in (RICH_TEXT, MARKDOWN_TEXT)  # fontInfo names the default font for a formatted text
-        if asked > 0 and not rich:
+        if asked > 0 and not rich and not _covered(tree, n):
             drawn.append((n, asked, _facts(n.item)[8]))
     kin = {}
     for n, asked, size in drawn:
@@ -392,7 +392,7 @@ def _role(n):
 def _crowded(tree):
     """Two lines of one block, set one under the other so close that their ink touches."""
     out = []
-    texts = [t for t in tree.texts() if t.parent is not None and not t.seen().isEmpty()]
+    texts = [t for t in tree.texts() if t.parent is not None and not t.seen().isEmpty() and not _covered(tree, t)]
     for i, a in enumerate(texts):
         for b in texts[i + 1 :]:
             if a.parent is not b.parent or a.scrolled != b.scrolled:
@@ -412,7 +412,7 @@ def _on_the_rule(tree):
     rules = [n for n in tree.nodes if n.kind == "rect" and min(n.rect.width(), n.rect.height()) <= DIVIDER and max(n.rect.width(), n.rect.height()) >= DIVIDER_LENGTH]
     for t in tree.texts():
         seen = t.seen()
-        if t.toast or seen.isEmpty():
+        if t.toast or seen.isEmpty() or _covered(tree, t):
             continue
         for r in rules:
             if r.rect.height() > r.rect.width() or r.scrolled != t.scrolled or _ancestor(r, t) or (t.overlay is None) != (r.overlay is None):
@@ -435,11 +435,16 @@ def _cut_by_frame(tree):
         inner = f.rect.adjusted(width, width, -width, -width)
         for t in tree.texts():
             seen = t.seen()
-            if seen.isEmpty() or _ancestor(f, t) or (t.overlay is None) != (f.overlay is None) or t.toast or _in_a_bar(t):
+            if seen.isEmpty() or _ancestor(f, t) or (t.overlay is None) != (f.overlay is None) or t.toast or _in_a_bar(t) or _covered(tree, t):
                 continue
             if _area(seen.intersected(f.rect)) > 4 and not inner.adjusted(-SLACK, -SLACK, SLACK, SLACK).contains(seen):
                 out.append(Finding("cut-by-frame", [t.name, f.name], _tuple(seen), "the text runs under the stroke of a frame"))
     return out
+
+
+def _covered(tree, t):
+    """A text a layer of its screen mostly covers: the page under a page, a scrim, is not judged."""
+    return _under_a_layer(t, _later(tree, t), _area(tree.screen))
 
 
 def _in_a_bar(n):
@@ -458,7 +463,7 @@ def _in_the_bar(tree):
         if any(_opaque(x, MUDDLES) and _meets(bar.seen(), x.seen()) >= _area(bar.seen()) * 0.5 for x in _later(tree, bar)):
             continue
         for t in tree.texts():
-            if _in_a_bar(t) or t.toast or t.overlay is not None or _area(t.seen().intersected(bar.rect)) <= 4:
+            if _in_a_bar(t) or t.toast or t.overlay is not None or _area(t.seen().intersected(bar.rect)) <= 4 or _covered(tree, t):
                 continue
             out.append(Finding("in-the-bar", [t.name, bar.name or _named(bar.item)], _tuple(t.seen()), "the text runs into the bar"))
     return out

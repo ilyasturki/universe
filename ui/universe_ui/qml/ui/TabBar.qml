@@ -395,7 +395,7 @@ FocusScope {
         readonly property real roomRight: rightSide.x - Theme.dp(48)
 
         anchors.verticalCenter: labels.verticalCenter
-        visible: text !== ""
+        visible: text !== "" && !truncated
         x: Math.max(roomLeft, Math.min((root.width - width) / 2, roomRight - width))
         width: Math.min(implicitWidth, Math.max(0, roomRight - roomLeft))
         height: Theme.dp(64)
@@ -405,7 +405,7 @@ FocusScope {
         font.weight: Font.Bold
         font.pixelSize: Theme.sp(30)
         fontSizeMode: Text.Fit
-        minimumPixelSize: Theme.dp(16)
+        minimumPixelSize: font.pixelSize * 0.75
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight

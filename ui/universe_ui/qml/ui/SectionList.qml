@@ -20,7 +20,7 @@ FocusScope {
     // Settings' sixteen entries and four headers fit the page under the tabs at 1280×800.
     readonly property real entryHeight: Theme.dp(46)
     readonly property real entrySpacing: Theme.dp(3)
-    readonly property real headerHeight: Theme.dp(30)
+    readonly property real headerHeight: Math.max(Theme.dp(30), Theme.sp(16) * 1.25 + Theme.dp(8))
 
     implicitHeight: column.height
 
@@ -128,7 +128,7 @@ FocusScope {
                         anchors.left: parent.left
                         anchors.leftMargin: Theme.dp(18)
                         anchors.verticalCenter: parent.verticalCenter
-                        width: Theme.dp(22)
+                        width: Theme.sp(22)
                         height: width
                         kind: modelData.icon
                         tint: focused ? Theme.onLight : active ? Theme.text : Theme.textSecondary
@@ -146,8 +146,6 @@ FocusScope {
                         font.weight: active ? Font.DemiBold : Font.Medium
                         font.pixelSize: Theme.sp(21)
                         elide: Text.ElideRight
-                        fontSizeMode: Text.HorizontalFit
-                        minimumPixelSize: Theme.dp(14)
                     }
 
                     Rectangle {

@@ -24,7 +24,7 @@ from looks import (
     render,
     settle,
 )
-from PySide6.QtCore import QCoreApplication, QDeadlineTimer, QEvent, QObject, Qt, QUrl
+from PySide6.QtCore import QCoreApplication, QDeadlineTimer, QEvent, QObject, QRectF, Qt, QUrl
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtQuick import QQuickItem
 from PySide6.QtTest import QTest
@@ -936,7 +936,7 @@ def test_switch2_settings_hang_a_row_s_caption_under_its_rule_and_a_section_s_st
     display = until(
         lambda: next((d for d in descendants(game, "sectionDetail") if d.isVisible() and " @ " in d.property("text")), None), "Display names the screen's mode"
     )
-    assert display.property("lineCount") == 1 and display.property("truncated") is False, "the mode shrinks to fit, never cut"
+    assert display.property("truncated") is False, "the mode wraps to a second line, never cut or shrunk"
 
 
 @switch2
@@ -1464,6 +1464,35 @@ def test_the_reprise_library_runs_in_homes_order_and_y_hearts_the_game_under_the
 
 
 @reprise
+def test_the_reprise_detail_page_reads_as_scrolling_and_keeps_its_text_clear_of_the_hint_bar_at_larger_text(look, api):
+    api.theme.textSize = "larger"
+    settle(look.window)
+    root = look.root
+    invoke(root, "openDetail", api.allGames.byId("the-technomancer"))
+    page = until(lambda: loaded(root.findChild(QObject, "detailPage")))
+    until(lambda: page.property("activeFocus") is True)
+    settle(look.window)
+    bar = descendant(page, "detailScrollbar")
+    assert bar.property("needed") is True, "a page longer than the screen shows that it scrolls, before a key is pressed"
+
+    hints = descendant(page, "hintBar")
+
+    def about():
+        text = next(n for n in layout.Tree(look.window).texts() if n.name.endswith('"Two hundred years after "'))
+        return text, hints.mapRectToScene(QRectF(0, 0, hints.width(), hints.height()))
+
+    text, hint_rect = about()
+    assert text.seen().bottom() <= hint_rect.top() + 1, "nothing of the description is drawn under the hint bar"
+    look.press(Qt.Key.Key_Down)
+    until(lambda: page.property("section") == 1)
+    for _ in range(8):
+        look.press(Qt.Key.Key_Down)
+    settle(look.window)
+    text, hint_rect = about()
+    assert text.rect.bottom() <= hint_rect.top() + 1, "Down brings the rest of the description above the hint bar"
+
+
+@reprise
 def test_the_reprise_detail_page_has_one_line_of_play_and_the_screenshots_beside_the_description(look, api):
     def facts():
         page = until(lambda: loaded(root.findChild(QObject, "detailPage")))
@@ -1756,6 +1785,28 @@ def test_the_reprise_bar_holds_the_library_and_power(look, api, fake):
     look.press(Qt.Key.Key_Escape)
     home = look.home()
     until(lambda: root.property("tabIndex") == 0 and home.property("activeFocus") is True, "B on another tab's bar goes home, not back to that tab")
+
+
+@reprise
+def test_the_reprise_bar_shows_a_title_at_a_readable_size_or_not_at_all_at_larger_text(look, api, fake):
+    api.theme.textSize = "larger"
+    settle(look.window)
+    look.home()
+    look.press(Qt.Key.Key_E)
+    page = look.page("libraryPage")
+    first = until(lambda: game_id(page))
+    title = look.find("barTitle")
+    fake.set(first, "title", "Batman: Arkham Asylum Game of the Year Edition")
+    api.universe.libraryChanged.emit([])
+    until(lambda: title.property("text").startswith("Batman"))
+    settle(look.window)
+    shown = title.property("visible")
+    drawn, asked = layout._facts(title)[8], title.property("font").pixelSize()
+    assert not shown or (not title.property("truncated") and drawn >= asked * 0.75 - 0.5), "a title is drawn at a readable size or left out"
+    assert not shown, "a name this long has no room beside the tabs at larger text"
+    fake.set(first, "title", "Doom")
+    api.universe.libraryChanged.emit([])
+    until(lambda: title.property("text") == "Doom" and title.property("visible") is True, "a short title comes back whole")
 
 
 def nine_games(api, fake):

@@ -479,7 +479,7 @@ class Onboarding(RowsForm):
             if key == "roms":
                 row = {**_row("", "add_roms", label, "path", "", detail=detail), "display": "", "choice": key}
             else:
-                row = {**_row("", "choice", label, "action", "", detail=detail), "display": "", "action": "Open", "verb": True, "choice": key}
+                row = {**_row("", "choice", label, "action", "", detail=detail), "display": "", "action": "Open", "choice": key}
             entries.append(("", row, False))
         return entries
 

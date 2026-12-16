@@ -97,7 +97,7 @@ FocusScope {
     }
 
     function viewBottom() {
-        return pageScroll.heading() + flick.height - hintBar.height;
+        return pageScroll.heading() + flick.height;
     }
 
     function scrollTo(y) {
@@ -231,7 +231,11 @@ FocusScope {
     Flickable {
         id: flick
 
-        anchors.fill: parent
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: hintBar.top
+        clip: true
         contentWidth: width
         contentHeight: content.height
         interactive: false
@@ -245,7 +249,7 @@ FocusScope {
             id: content
 
             width: flick.width
-            height: body.y + body.height + hintBar.height + Theme.dp(50)
+            height: body.y + body.height + Theme.dp(50)
 
             Item {
                 id: heroContent
@@ -396,18 +400,14 @@ FocusScope {
     }
 
     Rectangle {
-        anchors.bottom: parent.bottom
+        anchors.bottom: hintBar.top
         anchors.left: parent.left
         anchors.right: parent.right
-        height: hintBar.height + Theme.dp(70)
+        height: Theme.dp(56)
         gradient: Gradient {
             GradientStop {
                 position: 0.0
                 color: Qt.rgba(0.055, 0.059, 0.075, 0.0)
-            }
-            GradientStop {
-                position: 0.45
-                color: Qt.rgba(0.055, 0.059, 0.075, 0.92)
             }
             GradientStop {
                 position: 1.0
@@ -416,17 +416,25 @@ FocusScope {
         }
     }
 
+    Rectangle {
+        anchors.top: hintBar.top
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        color: Theme.ground
+    }
+
     Scrollbar {
+        objectName: "detailScrollbar"
         anchors.right: parent.right
         anchors.rightMargin: Theme.dp(52)
         anchors.top: parent.top
         anchors.topMargin: page.ledge
         anchors.bottom: hintBar.top
         flickable: flick
-        shown: page.section !== 0
-        from: page.bodyTop()
-        to: body.y + (page.section === 2 ? shots.height : about.height)
-        window: flick.height - hintBar.height
+        from: page.section === 0 ? 0 : page.bodyTop()
+        to: page.section === 0 ? content.height : body.y + (page.section === 2 ? shots.height : about.height)
+        window: flick.height
     }
 
     HintBar {

@@ -19,9 +19,10 @@ FocusScope {
     function start() {
         if (api.theme.landing === "themes")
             tabIndex = settingsTab;
-        else if (api.screens.onboarding.needed)
+        else if (api.screens.onboarding.needed) {
+            instantSub = api.screens.onboarding.resuming;
             openSetup();
-        else if (api.screens.changelog.pending.length > 0)
+        } else if (api.screens.changelog.pending.length > 0)
             openChangelog(true);
     }
 
@@ -123,6 +124,8 @@ FocusScope {
     property var detailGame: null
     property bool searchOpen: false
     property bool subOpen: false
+    // A look picked in the setup is rebuilt with the setup card already up, not slid and faded in over the Home beneath.
+    property bool instantSub: false
     property string subSource: ""
     property var subArgs: ({})
     property var subReturn: null
@@ -1303,6 +1306,7 @@ FocusScope {
             transform: Translate {
                 y: root.subOpen ? 0 : Theme.dp(48)
                 Behavior on y {
+                    enabled: !root.instantSub
                     Ease {
                         duration: Theme.durScene
                     }
@@ -1315,6 +1319,7 @@ FocusScope {
                 });
                 item.forceActiveFocus();
                 subHold.release();
+                root.instantSub = false;
             }
             readonly property bool failed: root.subOpen && status === Loader.Error
             onFailedChanged: {
@@ -1360,6 +1365,7 @@ FocusScope {
             }
 
             Behavior on opacity {
+                enabled: !root.instantSub
                 Ease {
                     duration: root.subSwapping ? Theme.durQuick : Theme.durScene
                 }

@@ -17,7 +17,7 @@ FocusScope {
     property real columnsTop: 0
     property real floor: height
     property real sideMargin: Theme.dp(90)
-    property real sideWidth: Theme.dp(300)
+    property real sideWidth: Theme.dp(300) * Math.min(Math.max(1, Theme.textScale), 1.4)
 
     property int section: 0
     property string zone: "side"

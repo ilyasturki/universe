@@ -3,8 +3,8 @@ import threading
 
 import pytest
 from looks import SUBMIT, FocusTrace, Look, activate, focus_names, invoke, page_name, read, settle
-from PySide6.QtCore import QObject, Qt
-from PySide6.QtGui import QAccessible
+from PySide6.QtCore import QObject, QPointF, Qt
+from PySide6.QtGui import QAccessible, QColor
 from PySide6.QtQml import QQmlEngine, QQmlExpression
 from PySide6.QtTest import QTest
 from uitest import index_of, record, until
@@ -163,6 +163,7 @@ def test_nothing_found_offers_three_choices(empty_api, empty):
     assert [(r["choice"], r["type"]) for r in form.rows] == [("file", "action"), ("roms", "path"), ("store", "action")]
     assert [r["key"] for r in form.rows] == ["choice", "add_roms", "choice"]
     assert all(r["display"] == "" for r in form.rows), "no dash standing for an answer"
+    assert not any(r.get("verb") for r in form.rows), "each choice opens another page, so each carries the arrow to it"
     assert form.nextLabel == "Finish"
 
 
@@ -274,7 +275,16 @@ def test_the_look_picked_is_the_look_the_setup_goes_on_in(empty_api, empty):
     assert form.stepId == "games" and not form.loading, "the rebuilt look opens the setup on the step it was on"
 
 
-@pytest.mark.parametrize(("start", "pick"), [("reprise", "ps5"), ("switch2", "reprise"), ("ps5", "switch2")])
+def shown(item):
+    """How opaque `item` is on screen: its own opacity times every ancestor's."""
+    seen = 1.0
+    while item is not None:
+        seen *= item.property("opacity") if item.property("opacity") is not None else 1.0
+        item = item.parentItem()
+    return seen
+
+
+@pytest.mark.parametrize(("start", "pick"), [("reprise", "ps5"), ("switch2", "reprise"), ("ps5", "reprise"), ("ps5", "switch2")])
 def test_a_look_picked_shows_no_home_before_the_setup_is_up_in_it(start, pick, empty_api, empty):
     look = Look(empty_api, start)
     until(lambda: opened(look))
@@ -283,12 +293,43 @@ def test_a_look_picked_shows_no_home_before_the_setup_is_up_in_it(start, pick, e
     empty_api.screens.onboarding.pickLook(pick)
     assert empty_api.theme.pick(pick) is True
     first = look.window.grabWindow()
+    trace = FocusTrace(look.window) if pick == "reprise" else None
+    cards = []
+
+    def sample():
+        cover = look.window.findChild(QObject, "setupCover")
+        card = look.window.findChild(QObject, "onboardingPage")
+        cards.append((cover.property("opacity") if cover else 1.0, shown(card) if card else 0.0, card.mapToScene(QPointF(0, 0)).y() if card else None))
+
+    look.window.frameSwapped.connect(sample)
     look._root = None
     look.name = pick
     until(lambda: opened(look))
+    if pick == "reprise":
+        until(lambda: look.window.findChild(QObject, "setupCover").property("opacity") == 0)
+    look.window.frameSwapped.disconnect(sample)
+    if trace:
+        trace.stop()
     look.close()
     seen = {first.pixel(x * first.width() // 16, y * first.height() // 9) for x in range(16) for y in range(9)}
     assert len(seen) == 1, "the first frame of the rebuilt look is the ground, not its Home"
+    if pick == "reprise":
+        lifting = [(c, focus) for c, (focus, _) in zip(cards, trace.frames, strict=True) if c[0] < 0.99]
+        assert [c for c, _ in lifting if not (c[1] > 0.99 and c[2] == 0)] == [], "no frame shows the Home without the setup card whole over it while the ground lifts"
+        assert [f for _, f in lifting if "onboardingPage" not in f] == [], "the card holds focus from the first frame of the lift"
+        assert any(c[0] < 0.99 for c in cards), "the ground lifts over the card rather than vanishing"
+
+
+def test_the_home_behind_the_reprise_setup_is_not_readable(empty_api, empty):
+    look = Look(empty_api, "reprise", 1280, 800)
+    until(lambda: opened(look))
+    card = look.page("onboardingPage")
+    until(lambda: shown(card) == 1.0, "the card is fully up")
+    settle(look.window)
+    shot = look.window.grabWindow()
+    look.close()
+    grey = [QColor(shot.pixel(x, y)).lightness() for x in range(0, 220, 4) for y in range(60, 700, 4)]
+    assert max(grey) - min(grey) <= 16, "beside the card the page behind shows no text, only a dimmed ground"
 
 
 @pytest.mark.parametrize("name", ["reprise", "ps5"])
@@ -811,3 +852,4 @@ def test_a_controller_held_through_the_intro_is_offered_when_games_came_instead(
     until(lambda: offers and look.dialog().property("open"), "no setup to wait for: the offer comes")
     assert not opened(look) and empty.onboarded() is True
     assert [family for family, _ in offers] == ["8bitdo-pro-3"]
+

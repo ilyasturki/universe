@@ -15,8 +15,9 @@ FocusScope {
     signal moved(int index)
     signal chosen(int index)
 
-    readonly property real rowHeight: Theme.dp(98)
-    readonly property real headerHeight: Theme.dp(64)
+    readonly property real grown: Math.max(1, Theme.textScale)
+    readonly property real rowHeight: Theme.dp(98) * grown
+    readonly property real headerHeight: Theme.dp(64) * grown
     readonly property real fade: Theme.dp(90)
 
     function heads(i) {
@@ -137,13 +138,13 @@ FocusScope {
             Glyph {
                 x: Theme.dp(28)
                 y: line.head + (list.rowHeight - height) / 2
-                width: Theme.dp(40)
+                width: Theme.dp(40) * list.grown
                 height: width
                 kind: modelData.icon || ""
             }
 
             Column {
-                x: Theme.dp(96)
+                x: Theme.dp(28) + Theme.dp(40) * list.grown + Theme.dp(28)
                 y: line.head + (list.rowHeight - height) / 2
                 width: parent.width - x - Theme.dp(30)
                 spacing: Theme.dp(2)
@@ -152,8 +153,6 @@ FocusScope {
                     width: parent.width
                     text: modelData.label
                     elide: Text.ElideRight
-                    fontSizeMode: Text.HorizontalFit
-                    minimumPixelSize: Theme.dp(14)
                     font.pixelSize: Theme.sp(Theme.fontTitle)
                 }
 
@@ -163,14 +162,12 @@ FocusScope {
                     text: modelData.detail || ""
                     color: Theme.textMuted
                     elide: Text.ElideRight
-                    fontSizeMode: Text.HorizontalFit
-                    minimumPixelSize: Theme.dp(14)
                     font.pixelSize: Theme.sp(Theme.fontTiny)
                 }
             }
 
             Rectangle {
-                x: Theme.dp(96)
+                x: Theme.dp(28) + Theme.dp(40) * list.grown + Theme.dp(28)
                 anchors.bottom: parent.bottom
                 width: parent.width - x - Theme.dp(20)
                 height: 1

@@ -247,7 +247,7 @@ FocusScope {
     Rectangle {
         anchors.fill: parent
         color: Qt.rgba(0.02, 0.02, 0.03, 1)
-        opacity: 0.62
+        opacity: 0.95
 
         // Keeps the mouse off the tabs beneath.
         HoverHandler {}
