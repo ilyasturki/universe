@@ -55,7 +55,7 @@ A DualSense and a DualShock 4 have a lightbar. Pick its colour in Settings › [
 
 Writing the light needs access that only root can give. The packages, the installer and the NixOS module add a udev rule for it, and Settings › [System check](/docs/settings/system-check/) shows a failing **Controller light** entry without it. Replug the pad after installing it.
 
-While Steam Input holds the pad, Steam sets the light itself and the colour you picked gives way to Steam's. Quit Steam, or turn Steam Input off for the pad, and replug it to get yours back.
+While Steam Input holds the pad, Steam sets the light itself and the colour you picked gives way to Steam's. Quit Steam, or turn Steam Input off for the pad, and replug it to get yours back. The **Light colour** and **Light brightness** rows in Settings › Controller say so too.
 
 ## Battery levels
 

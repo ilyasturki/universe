@@ -15,6 +15,7 @@ HOME_SLOT = "guide"
 LIGHT_COLOR_KEY = "controller.light.color"
 LIGHT_BRIGHTNESS_KEY = "controller.light.brightness"
 LIGHT_LOCKED = "Universe may not change the light: see universe doctor"
+LIGHT_STEAM = "While Steam Input holds the pad, Steam sets the light and this colour gives way"
 HOME_TEXT = "HOME · press for the menu, hold to go home"
 AXES = ("lx", "ly", "rx", "ry", "lt", "rt")
 PASSIVE_TEXT = "Macros are running in the game session"
@@ -788,7 +789,7 @@ class ControllerScreen(AdvancedRows, QObject):
         shown = next((p["label"] for p in palette if p.get("color") == color), "#" + color if color else "")
         percent = int(light.get("brightness") or 100)
         nearest = min(steps, key=lambda step: abs(step - percent))
-        detail = LIGHT_LOCKED if not light.get("writable") else ""
+        detail = LIGHT_LOCKED if not light.get("writable") else LIGHT_STEAM
         color_row = _row(name, LIGHT_COLOR_KEY, "Light colour", "enum", shown, [p["label"] for p in palette], detail=detail)
         color_row.update(choiceValues=[p["id"] for p in palette])
         bright_row = _row(name, LIGHT_BRIGHTNESS_KEY, "Light brightness", "enum", f"{nearest}%", [f"{step}%" for step in steps], detail=detail)
