@@ -1,0 +1,30 @@
+{
+  "version": "0.0.20",
+  "takes": {
+    "first-run": {
+      "hash": "e069dcedc73d",
+      "files": [
+        "first-run.webp"
+      ]
+    },
+    "look-switch2-dark": {
+      "hash": "7e80d0661a71",
+      "files": [
+        "look-switch2-dark.webp"
+      ]
+    },
+    "settings-accessibility": {
+      "hash": "b2baa74fa9bf",
+      "files": [
+        "settings-accessibility.webp"
+      ]
+    },
+    "switch2-quick-settings": {
+      "hash": "93ce42fcf0f9",
+      "files": [
+        "switch2-quick-settings.avif",
+        "switch2-quick-settings.mp4"
+      ]
+    }
+  }
+}
