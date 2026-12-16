@@ -143,7 +143,7 @@ def scene(api, tmp_path):
     views = []
 
     def load(source):
-        for name in ("ActionMenu", "Lightbox"):
+        for name in ("ActionMenu", "Lightbox", "HintBar"):
             (tmp_path / f"{name}.qml").write_text("import QtQuick\nItem {}\n")
         path = tmp_path / f"scene{len(views)}.qml"
         path.write_text(source)
@@ -364,3 +364,46 @@ Item {
     assert [f for f in layout.check(view) if f.kind == "elided"] == []
     found = [f for f in layout.check(view, larger=True) if f.kind == "elided"]
     assert len(found) == 1 and "cut" in found[0].items[0]
+
+
+def test_a_label_cut_by_a_frame_or_a_bar_two_lines_crowded_and_a_label_shrunk_below_its_siblings_are_found(scene):
+    view = scene("""
+import QtQuick
+
+Item {
+    width: 400
+    height: 300
+
+    Text { objectName: "cutByFrame"; x: 8; y: 30; font.pixelSize: 20; text: "Cut" }
+    Rectangle { x: 14; y: 22; width: 70; height: 44; color: "transparent"; border.width: 4; border.color: "#3070ff" }
+    Text { objectName: "insideFrame"; x: 130; y: 30; font.pixelSize: 20; text: "Inside" }
+    Rectangle { x: 106; y: 22; width: 110; height: 44; color: "transparent"; border.width: 4; border.color: "#3070ff" }
+    HintBar { x: 0; y: 260; width: 400; height: 40 }
+    Text { objectName: "inTheBar"; x: 20; y: 250; font.pixelSize: 20; text: "Runs into the bar" }
+    Rectangle { x: 20; y: 120; width: 200; height: 1; color: "#808080" }
+    Text { objectName: "onTheRule"; x: 20; y: 98; font.pixelSize: 20; text: "Sits on a divider" }
+    Text { objectName: "clearOfTheRule"; x: 20; y: 130; font.pixelSize: 20; text: "Clear of it" }
+    Column {
+        x: 240; y: 100; spacing: 0
+        Text { objectName: "crowdedTitle"; font.pixelSize: 24; text: "Title" }
+        Text { objectName: "crowdedNote"; font.pixelSize: 24; text: "Note" }
+    }
+    Column {
+        x: 240; y: 190; spacing: 12
+        Text { objectName: "roomyTitle"; font.pixelSize: 24; text: "Title" }
+        Text { objectName: "roomyNote"; font.pixelSize: 24; text: "Note" }
+    }
+    Text { objectName: "shrunkLabel"; x: 20; y: 180; width: 60; font.pixelSize: 24; elide: Text.ElideRight; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 6; text: "A label far too long for its box" }
+}
+""")
+    kinds = ("cut-by-frame", "in-the-bar", "on-the-rule", "crowded", "shrunk")
+    larger = {(f.kind, name) for f in layout.check(view, larger=True) if f.kind in kinds for name in ("cutByFrame", "insideFrame", "inTheBar", "onTheRule", "clearOfTheRule", "crowdedTitle", "roomyTitle", "shrunkLabel") if name in " ".join(f.items)}
+    assert larger == {
+        ("cut-by-frame", "cutByFrame"),
+        ("in-the-bar", "inTheBar"),
+        ("on-the-rule", "onTheRule"),
+        ("crowded", "crowdedTitle"),
+        ("shrunk", "shrunkLabel"),
+    }
+    plain = {f.kind for f in layout.check(view) if f.kind in kinds}
+    assert not plain & {"crowded", "shrunk"}, "the size checks hold the largest text size only"

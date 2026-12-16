@@ -195,14 +195,12 @@ FocusScope {
                     anchors.right: stateLabel.left
                     anchors.rightMargin: Theme.dp(24)
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: Theme.dp(2)
+                    spacing: Theme.dp(2) * Math.max(1, Theme.textScale)
 
                     Label {
                         width: parent.width
                         text: row.entry.label
                         elide: Text.ElideRight
-                        fontSizeMode: Text.HorizontalFit
-                        minimumPixelSize: Theme.dp(14)
                     }
 
                     Label {
@@ -211,8 +209,6 @@ FocusScope {
                         color: Theme.textSecondary
                         font.pixelSize: Theme.sp(Theme.fontSmall)
                         elide: Text.ElideRight
-                        fontSizeMode: Text.HorizontalFit
-                        minimumPixelSize: Theme.dp(14)
                     }
                 }
 

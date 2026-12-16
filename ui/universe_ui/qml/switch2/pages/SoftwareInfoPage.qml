@@ -152,23 +152,26 @@ FocusScope {
         }
     }
 
-    Label {
-        x: Theme.dp(108)
-        y: Theme.dp(78)
-        text: page.game && page.game.publisherList.length > 0 ? page.game.publisherList.join(", ") : page.game && page.game.developerList.length > 0 ? page.game.developerList.join(", ") : ""
-        color: Theme.textSecondary
-        font.pixelSize: Theme.sp(Theme.fontSmall)
-    }
+    Column {
+        id: titles
 
-    Label {
         x: Theme.dp(108)
-        y: Theme.dp(116)
-        width: Theme.dp(1500)
-        text: page.game ? page.game.title : ""
-        elide: Text.ElideRight
-        fontSizeMode: Text.HorizontalFit
-        minimumPixelSize: Theme.dp(14)
-        font.pixelSize: Theme.sp(Theme.fontTitle)
+        // At larger text the pair starts higher, so the title still ends above the rule.
+        y: Theme.dp(78) / Math.max(1, Theme.textScale)
+        spacing: Theme.dp(7) * Math.max(1, Theme.textScale)
+
+        Label {
+            text: page.game && page.game.publisherList.length > 0 ? page.game.publisherList.join(", ") : page.game && page.game.developerList.length > 0 ? page.game.developerList.join(", ") : ""
+            color: Theme.textSecondary
+            font.pixelSize: Theme.sp(Theme.fontSmall)
+        }
+
+        Label {
+            width: Theme.dp(1500)
+            text: page.game ? page.game.title : ""
+            elide: Text.ElideRight
+            font.pixelSize: Theme.sp(Theme.fontTitle)
+        }
     }
 
     Tile {
@@ -183,7 +186,7 @@ FocusScope {
 
     Rectangle {
         x: Theme.dp(Theme.edgeMargin)
-        y: Theme.dp(190)
+        y: Math.max(Theme.dp(190), titles.y + titles.height + Theme.dp(8))
         width: parent.width - x * 2
         height: 1
         color: Theme.hairline

@@ -61,3 +61,47 @@ def test_text_size_and_high_contrast_from_settings_retheme_the_look_live(look, a
     until(lambda: api.theme.highContrast is True and theme("textSecondary") != dim, "high contrast redraws the palette")
     activate(page, content_rows(page), key="high_contrast")
     until(lambda: api.theme.highContrast is False and theme("textSecondary") == dim, "and turning it off gives the palette back")
+
+
+def _ratio(ink, ground):
+    def parts(hex_):
+        h = hex_.lstrip("#")
+        a, h = (int(h[:2], 16) / 255, h[2:]) if len(h) == 8 else (1.0, h)
+        return a, [int(h[i : i + 2], 16) / 255 for i in (0, 2, 4)]
+
+    ga, gc = parts(ground)
+    ia, ic = parts(ink)
+    seen = [ia * i + (1 - ia) * g for i, g in zip(ic, gc, strict=True)]
+
+    def lum(rgb):
+        r, g, b = (c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb)
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+    hi, lo = sorted((lum(seen), lum(gc)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+STRENGTHENED = {
+    "reprise": ["textSecondary", "textMuted"],
+    "ps5": ["textSecondary", "textDisabled", "hairline"],
+    "switch2": ["textSecondary", "textMuted", "textDisabled", "hairline"],
+}
+
+
+def test_high_contrast_makes_secondary_text_dividers_and_disabled_text_clearly_stronger(look, api):
+    modes = ["light", "dark"] if look.name == "switch2" else [None]
+    theme = theme_of(look.engine, look.name)
+    for mode in modes:
+        if mode:
+            api.theme.colorMode = mode
+        api.theme.highContrast = False
+        until(lambda: api.theme.highContrast is False)
+        plain = {name: _ratio(theme(name), theme("ground")) for name in STRENGTHENED[look.name]}
+        band = float(theme("ringLine")) if look.name == "switch2" else 0
+        api.theme.highContrast = True
+        until(lambda: api.theme.highContrast is True)
+        for name, before in plain.items():
+            after = _ratio(theme(name), theme("ground"))
+            assert after >= before + 1.5 and after >= 4.5, f"{look.name} {mode} {name}: {before:.2f} -> {after:.2f}"
+        if band:
+            assert float(theme("ringLine")) > band, "the focus band is thicker"

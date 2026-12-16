@@ -168,7 +168,9 @@ Modal {
         x: Theme.dp(124)
         y: Theme.dp(60)
         width: parent.width - x * 2
-        height: Theme.dp(280)
+        // The lines of the field grow with the text, so a big value keeps clear of its rule.
+        readonly property real g: Math.max(1, Theme.textScale)
+        height: Theme.dp(280) * g
 
         Label {
             y: Theme.dp(10)
@@ -181,7 +183,7 @@ Modal {
         Label {
             id: firstName
             x: Theme.dp(8)
-            y: Theme.dp(150)
+            y: Theme.dp(150) * field.g
             visible: sheet.pair
             text: sheet.pair ? sheet.labels[0] : ""
             color: sheet.typing === 0 ? sheet.ink : sheet.inkIdle
@@ -192,7 +194,7 @@ Modal {
         Label {
             id: valueText
             x: Theme.dp(8)
-            y: sheet.pair ? Theme.dp(90) : Theme.dp(185)
+            y: sheet.pair ? Theme.dp(90) * field.g : Theme.dp(185) * field.g
             width: parent.width - Theme.dp(140)
             text: sheet.pair ? (sheet.typing === 0 ? sheet.text : sheet.values[0]) : sheet.masked
             color: !sheet.pair || sheet.typing === 0 ? sheet.ink : sheet.inkIdle
@@ -207,13 +209,13 @@ Modal {
             x: valueText.x + Math.min(valueText.implicitWidth, valueText.width)
             y: valueText.y + Theme.dp(4)
             width: Theme.dp(4)
-            height: Theme.dp(54)
+            height: Theme.dp(54) * field.g
             color: Theme.ringDeep
             visible: caret.on && (!sheet.pair || sheet.typing === 0)
         }
 
         Rectangle {
-            y: valueText.y + Theme.dp(68)
+            y: valueText.y + Theme.dp(68) * field.g
             width: parent.width
             height: Theme.dp(3)
             color: !sheet.pair || sheet.typing === 0 ? sheet.ink : sheet.inkIdle
@@ -222,7 +224,7 @@ Modal {
         Label {
             id: secondName
             x: Theme.dp(8)
-            y: Theme.dp(270)
+            y: Theme.dp(270) * field.g
             visible: sheet.pair
             text: sheet.pair ? sheet.labels[1] : ""
             color: sheet.typing === 1 ? sheet.ink : sheet.inkIdle
@@ -233,7 +235,7 @@ Modal {
         Label {
             id: secondText
             x: Theme.dp(8)
-            y: Theme.dp(210)
+            y: Theme.dp(210) * field.g
             width: parent.width - Theme.dp(140)
             visible: sheet.pair
             text: sheet.typing === 1 ? sheet.text : sheet.values[1]
@@ -249,13 +251,13 @@ Modal {
             x: secondText.x + Math.min(secondText.implicitWidth, secondText.width)
             y: secondText.y + Theme.dp(4)
             width: Theme.dp(4)
-            height: Theme.dp(54)
+            height: Theme.dp(54) * field.g
             color: Theme.ringDeep
             visible: caret.on && sheet.pair && sheet.typing === 1
         }
 
         Rectangle {
-            y: secondText.y + Theme.dp(68)
+            y: secondText.y + Theme.dp(68) * field.g
             width: parent.width
             height: Theme.dp(3)
             visible: sheet.pair
@@ -264,7 +266,7 @@ Modal {
 
         Label {
             anchors.right: parent.right
-            y: (sheet.pair ? secondText.y : valueText.y) + Theme.dp(80)
+            y: (sheet.pair ? secondText.y : valueText.y) + Theme.dp(80) * field.g
             text: sheet.text.length + "/" + sheet.max
             color: sheet.ink
             font.pixelSize: Theme.sp(30)

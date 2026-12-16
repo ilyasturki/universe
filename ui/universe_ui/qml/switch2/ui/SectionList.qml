@@ -15,8 +15,10 @@ FocusScope {
     signal escapedRight
     signal pointed
 
-    readonly property real rowHeight: Theme.dp(123)
-    readonly property real labelHeight: Theme.dp(44)
+    // A row holds a label of two lines and a detail line at the largest text, so rows and group labels grow with the text size.
+    readonly property real grown: Math.max(1, Theme.textScale)
+    readonly property real rowHeight: Theme.dp(123) * grown
+    readonly property real labelHeight: Theme.dp(44) * grown
     readonly property real room: Theme.dp(Theme.ringRoom)
 
     function labelled(i) {
@@ -89,7 +91,8 @@ FocusScope {
         id: view
 
         anchors.fill: parent
-        anchors.margins: -list.room
+        anchors.leftMargin: -list.room
+        anchors.rightMargin: -list.room
         model: list.sections
         interactive: false
         clip: true
@@ -119,9 +122,10 @@ FocusScope {
             height: list.rowHeight + (labelled ? list.labelHeight : 0)
 
             Label {
+                // A group's name is shown whole or not at all, never cut by the list's edge.
                 x: list.room + Theme.dp(36)
-                y: Theme.dp(14)
-                visible: labelled
+                y: Theme.dp(14) * list.grown
+                visible: labelled && parent.y + y >= view.contentY && parent.y + y + height <= view.contentY + view.height
                 text: (modelData.groupLabel || "").toUpperCase()
                 color: Theme.textSecondary
                 font.pixelSize: Theme.sp(Theme.fontTiny)
@@ -187,9 +191,10 @@ FocusScope {
                         width: parent.width
                         text: modelData.label
                         color: line.open ? Theme.accent : Theme.text
+                        wrapMode: Text.WordWrap
+                        maximumLineCount: 2
+                        lineHeight: 1.15
                         elide: Text.ElideRight
-                        fontSizeMode: Text.HorizontalFit
-                        minimumPixelSize: Theme.dp(18)
                     }
 
                     Label {
@@ -200,8 +205,6 @@ FocusScope {
                         color: Theme.textSecondary
                         elide: Text.ElideRight
                         font.pixelSize: Theme.sp(Theme.fontSmall)
-                        fontSizeMode: Text.HorizontalFit
-                        minimumPixelSize: Theme.dp(18)
                     }
                 }
 

@@ -437,7 +437,7 @@ FocusScope {
 
         Label {
             anchors.right: bar.right
-            y: Math.min(bar.y + Theme.dp(20), footer.height - Theme.dp(Theme.hintBarHeight) + Theme.dp(4) - height)
+            y: bar.y - Theme.dp(18) - height
             text: Format.clockTime(page.shownPos / 1000) + "  /  " + Format.clockTime(page.duration / 1000)
             color: Theme.onArt
             font.pixelSize: Theme.sp(Theme.fontTiny)

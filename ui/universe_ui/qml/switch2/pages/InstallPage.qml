@@ -86,7 +86,7 @@ FocusScope {
     readonly property real cellW: (gridW - gap * (columns - 1)) / columns
     // Under the tile, two lines of title and two of status.
     readonly property real cellH: cellW + Theme.dp(Theme.ringRoom + 128)
-    readonly property real headingH: Theme.dp(80)
+    readonly property real headingH: Theme.dp(80) * Math.max(1, Theme.textScale)
     readonly property real lineH: Theme.dp(123)
     readonly property real room: Theme.dp(Theme.ringRoom)
     readonly property real contentY: header.height + tabs.height + Theme.dp(10)
@@ -471,14 +471,14 @@ FocusScope {
 
                     Label {
                         anchors.verticalCenter: parent.verticalCenter
-                        anchors.verticalCenterOffset: Theme.dp(4)
+                        anchors.verticalCenterOffset: Theme.dp(-8)
                         text: cell.row.label
                     }
 
                     Label {
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
-                        anchors.verticalCenterOffset: Theme.dp(4)
+                        anchors.verticalCenterOffset: Theme.dp(-8)
                         text: Format.plural(cell.row.count, "game", "games")
                         color: Theme.textSecondary
                         font.pixelSize: Theme.sp(Theme.fontSmall)

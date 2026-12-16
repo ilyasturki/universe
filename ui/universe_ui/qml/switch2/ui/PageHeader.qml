@@ -12,7 +12,8 @@ Item {
     property color iconColor: Theme.text
     property bool hairline: true
 
-    implicitHeight: Theme.dp(Theme.headerHeight)
+    // The titles are centred on the icon and the rule stays clear under them: the header grows when the text does.
+    implicitHeight: Math.max(Theme.dp(Theme.headerHeight), titles.y + titles.height + Theme.dp(10))
 
     Glyph {
         id: glyph
@@ -41,8 +42,8 @@ Item {
         id: titles
 
         x: header.icon !== "" ? glyph.x + glyph.width + Theme.dp(18) : thumb.visible ? thumb.x + thumb.width + Theme.dp(24) : Theme.dp(120)
-        anchors.verticalCenter: glyph.verticalCenter
-        spacing: Theme.dp(2)
+        y: Math.max(Theme.dp(22), glyph.y + glyph.height / 2 - height / 2)
+        spacing: Theme.dp(2) * Math.max(1, Theme.textScale)
 
         Label {
             visible: header.subtitle !== ""

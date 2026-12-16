@@ -135,7 +135,8 @@ QtObject {
 
     // The focus ring, outward from the item: a white gap, then the band.
     readonly property real ringGap: 6
-    readonly property real ringLine: 7
+    // The band is thicker in high contrast.
+    readonly property real ringLine: contrast ? 10 : 7
     // How far the band's soft glow reaches past it; clipping views do not reserve it.
     readonly property real ringHalo: 4
     // What a clipping view reserves past its items so the ring is never cut; tight: a ring with no gap

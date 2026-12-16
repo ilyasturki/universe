@@ -255,7 +255,7 @@ Item {
 
                         Row {
                             anchors.centerIn: parent
-                            spacing: Theme.dp(2)
+                            spacing: Theme.dp(6)
 
                             Canvas {
                                 id: arrow
@@ -294,7 +294,8 @@ Item {
                                 visible: !arrow.visible
                                 text: key.spec.label !== undefined ? key.spec.label : panel.valueOf(key.spec)
                                 color: key.latched ? Theme.accent : Theme.text
-                                font.pixelSize: Theme.sp((key.spec.label !== undefined && key.spec.label.length > 1 ? 32 : 40) * panel.scale)
+                                // A key keeps its size, so its cap grows with the text only as far as the key holds it.
+                                font.pixelSize: Theme.dp((key.spec.label !== undefined && key.spec.label.length > 1 ? 32 : 40) * panel.scale * Math.min(Theme.textScale, 1.2))
                             }
 
                             Badge {

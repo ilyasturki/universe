@@ -1,6 +1,6 @@
 """The layout checker: walks a window's live QML item tree and reports what a player would call a broken screen.
 
-Kinds: off-screen, text-overflow, text-cut, text-cramped, past-the-rule, misaligned, elided (at larger text), touching, occluded, text-over-text, overshoot, weight. Geometry only: the items' own rectangles in scene
+Kinds: off-screen, text-overflow, text-cut, text-cramped, past-the-rule, misaligned, elided, shrunk, crowded (the last two at larger text), touching, occluded, text-over-text, overshoot, weight, cut-by-frame, in-the-bar, on-the-rule. Geometry only: the items' own rectangles in scene
 coordinates, in paint order, so it needs no pixels and judges the same on the software scenegraph as on the GPU.
 """
 
@@ -52,6 +52,16 @@ DIP = 0.4
 # How far below a hero logo the lines it heads run, and how far from its ink one may start and still be taken as a line of the same column.
 COLUMN_DEPTH = 300
 COLUMN_REACH = 60
+# Two lines within this share of their pixel size of each other, or a text within this many pixels of a rule, is crowded.
+CROWD = 0.04
+# A text drawn at less than this share of the size it asks for is set small, whatever its siblings do.
+SHRUNK = 0.7
+RULE_GAP = 2.0
+# The thickest a divider is, and the shortest.
+RICH_TEXT, MARKDOWN_TEXT = 1, 3
+DIVIDER = 3.0
+DIVIDER_LENGTH = 24
+BARS = ("HintBar", "BottomBar")
 KINDS = (
     "off-screen",
     "text-overflow",
@@ -65,6 +75,11 @@ KINDS = (
     "text-over-text",
     "overshoot",
     "weight",
+    "shrunk",
+    "cut-by-frame",
+    "in-the-bar",
+    "crowded",
+    "on-the-rule",
 )
 # The weights a look draws its text in, by look: the PS5 is Light, with DemiBold or Bold for emphasis; the others are not held to one.
 WEIGHTS = {"ps5": {QFont.Weight.Light.value, QFont.Weight.DemiBold.value, QFont.Weight.Bold.value}}
@@ -104,7 +119,7 @@ class Finding:
 
 
 # Kinds added after the other looks were cleared: held only to the looks whose briefs have cleared them.
-HELD_TO = {"text-cramped": {"reprise", "switch2", "ps5"}, "past-the-rule": {"reprise", "switch2", "ps5"}, "touching": {"ps5"}}
+HELD_TO = {"text-cramped": {"reprise", "switch2", "ps5"}, "past-the-rule": {"reprise", "switch2", "ps5"}, "touching": {"ps5"}, **{k: {"switch2"} for k in ("shrunk", "cut-by-frame", "in-the-bar", "crowded", "on-the-rule")}}
 ALLOWED = tomllib.loads(Path(__file__).with_name("layout_allowlist.toml").read_text())
 
 
@@ -133,7 +148,7 @@ def _named(item, depth=4):
 
 # Text.ElideNone: the enum's value, as the binding reads it.
 ELIDE_NONE = 3
-FACTS = "[horizontalAlignment, verticalAlignment, elide, wrapMode, contentWidth, contentHeight, implicitHeight, lineCount, fontInfo.pixelSize, leftPadding, topPadding, rightPadding, bottomPadding]"
+FACTS = "[horizontalAlignment, verticalAlignment, elide, wrapMode, contentWidth, contentHeight, implicitHeight, lineCount, fontInfo.pixelSize, leftPadding, topPadding, rightPadding, bottomPadding, textFormat]"
 
 
 def _facts(item):
@@ -160,6 +175,13 @@ def _text_ink(item):
     return QRectF(x, y, cw, ch)
 
 
+def _stroke(item):
+    """The width of a Rectangle's visible border, 0 when it has none: a focus frame is a transparent fill with a stroke."""
+    value = QQmlExpression(QQmlEngine.contextForObject(item), item, "[border.width, border.color.a]").evaluate()[0]
+    width, alpha = value.toVariant() if hasattr(value, "toVariant") else value
+    return float(width) if alpha > SEEN else 0.0
+
+
 def _is_text(item):
     return item.inherits("QQuickText") and item.property("text") not in (None, "")
 
@@ -167,8 +189,11 @@ def _is_text(item):
 def _kind(item):
     if _is_text(item) and str(item.property("text")).strip():
         return "text"
-    if item.inherits("QQuickRectangle") and _alpha(item) > SEEN:
-        return "rect"
+    if item.inherits("QQuickRectangle"):
+        if _alpha(item) > SEEN:
+            return "rect"
+        if _stroke(item) > 0:
+            return "frame"
     if item.inherits("QQuickImage") and (item.property("paintedWidth") or 0) > 0:
         return "image"
     return ""
@@ -266,6 +291,11 @@ def check(window, weights=None, larger=False):
     found += _text_boxes(tree)
     if larger:
         found += _elided(tree)
+        found += _shrunk(tree)
+        found += _crowded(tree)
+    found += _on_the_rule(tree)
+    found += _cut_by_frame(tree)
+    found += _in_the_bar(tree)
     found += _past_the_rule(tree)
     found += _misaligned(tree)
     found += _touching(tree)
@@ -330,6 +360,108 @@ def _elided(tree):
         for n in tree.texts()
         if n.item.property("truncated")
     ]
+
+
+def _shrunk(tree):
+    """A text drawn smaller than the size it asks for, to fit its box: at the largest text size a label wraps or its row grows, so it is not
+    set small beside siblings of the same make (another row's label drawn at the size asked), nor to a fraction of what it asked."""
+    drawn = []
+    for n in tree.texts():
+        asked = n.item.property("font").pixelSize()
+        rich = _facts(n.item)[13] in (RICH_TEXT, MARKDOWN_TEXT)  # fontInfo names the default font for a formatted text
+        if asked > 0 and not rich:
+            drawn.append((n, asked, _facts(n.item)[8]))
+    kin = {}
+    for n, asked, size in drawn:
+        kin.setdefault((_role(n), asked), []).append(size)
+    out = []
+    for n, asked, size in drawn:
+        if size >= asked - 0.5:
+            continue
+        beside = max(kin[(_role(n), asked)])
+        if beside >= asked - 0.5 or size < SHRUNK * asked:
+            out.append(Finding("shrunk", [n.name], _tuple(n.ink), f"drawn at {size:.0f} px where {asked:.0f} px was asked"))
+    return out
+
+
+def _role(n):
+    """The kind of text a node is: its name without the words it shows."""
+    return re.sub(r' "[^"]*"$', "", n.name)
+
+
+def _crowded(tree):
+    """Two lines of one block, set one under the other so close that their ink touches."""
+    out = []
+    texts = [t for t in tree.texts() if t.parent is not None and not t.seen().isEmpty()]
+    for i, a in enumerate(texts):
+        for b in texts[i + 1 :]:
+            if a.parent is not b.parent or a.scrolled != b.scrolled:
+                continue
+            upper, lower = (a, b) if a.ink.top() <= b.ink.top() else (b, a)
+            across = min(upper.ink.right(), lower.ink.right()) - max(upper.ink.left(), lower.ink.left())
+            gap = lower.ink.top() - upper.ink.bottom()
+            size = min(_facts(upper.item)[8], _facts(lower.item)[8])
+            if across > 0.5 * min(upper.ink.width(), lower.ink.width()) and -SLACK < gap < CROWD * size:
+                out.append(Finding("crowded", [upper.name, lower.name], _tuple(upper.ink.united(lower.ink)), f"{gap:.0f} px between two lines of a {size:.0f} px font"))
+    return out
+
+
+def _on_the_rule(tree):
+    """A text that ends on a divider under it, or starts on the one over it, or is crossed by one."""
+    out = []
+    rules = [n for n in tree.nodes if n.kind == "rect" and min(n.rect.width(), n.rect.height()) <= DIVIDER and max(n.rect.width(), n.rect.height()) >= DIVIDER_LENGTH]
+    for t in tree.texts():
+        seen = t.seen()
+        if t.toast or seen.isEmpty():
+            continue
+        for r in rules:
+            if r.rect.height() > r.rect.width() or r.scrolled != t.scrolled or _ancestor(r, t) or (t.overlay is None) != (r.overlay is None):
+                continue
+            across = min(t.ink.right(), r.rect.right()) - max(t.ink.left(), r.rect.left())
+            if across < 0.5 * t.ink.width():
+                continue
+            below, above = r.rect.top() - t.ink.bottom(), t.ink.top() - r.rect.bottom()
+            if (-DIP * t.ink.height() < below < RULE_GAP) or (-DIP * t.ink.height() < above < RULE_GAP):
+                out.append(Finding("on-the-rule", [t.name, r.name], _tuple(t.ink), f"the text sits within {min(below, above):.0f} px of a divider"))
+                break
+    return out
+
+
+def _cut_by_frame(tree):
+    """A text a focus frame's stroke runs through: the frame is drawn around the row the text belongs to, so a text half in and half out has outgrown it."""
+    out = []
+    for f in (n for n in tree.nodes if n.kind == "frame" and not n.toast):
+        width = _stroke(f.item)
+        inner = f.rect.adjusted(width, width, -width, -width)
+        for t in tree.texts():
+            seen = t.seen()
+            if seen.isEmpty() or _ancestor(f, t) or (t.overlay is None) != (f.overlay is None) or t.toast or _in_a_bar(t):
+                continue
+            if _area(seen.intersected(f.rect)) > 4 and not inner.adjusted(-SLACK, -SLACK, SLACK, SLACK).contains(seen):
+                out.append(Finding("cut-by-frame", [t.name, f.name], _tuple(seen), "the text runs under the stroke of a frame"))
+    return out
+
+
+def _in_a_bar(n):
+    at = n.parent
+    while at is not None:
+        if _type(at.item) in BARS:
+            return True
+        at = at.parent
+    return False
+
+
+def _in_the_bar(tree):
+    """A text of the page that runs into the hint bar or the bottom bar, under the glyphs the bar keeps."""
+    out = []
+    for bar in (n for n in tree.by_item.values() if _type(n.item) in BARS and n.rect.height() > 0 and n.opacity >= OPAQUE):
+        if any(_opaque(x, MUDDLES) and _meets(bar.seen(), x.seen()) >= _area(bar.seen()) * 0.5 for x in _later(tree, bar)):
+            continue
+        for t in tree.texts():
+            if _in_a_bar(t) or t.toast or t.overlay is not None or _area(t.seen().intersected(bar.rect)) <= 4:
+                continue
+            out.append(Finding("in-the-bar", [t.name, bar.name or _named(bar.item)], _tuple(t.seen()), "the text runs into the bar"))
+    return out
 
 
 def _past_the_rule(tree):

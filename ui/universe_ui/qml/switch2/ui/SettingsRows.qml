@@ -24,14 +24,16 @@ FocusScope {
     signal escapedDown
     signal pointed
 
-    property real rowHeight: Theme.dp(113)
+    // Rows, headings and a description's band grow with the text, so a label of two lines and a description keep the room the console gives them.
+    readonly property real grown: Math.max(1, Theme.textScale)
+    property real rowHeight: Theme.dp(113) * grown
     // A row only part way into the list's edge is hidden rather than shown cut.
     property bool wholeRows: false
-    readonly property real headingHeight: Theme.dp(96)
+    readonly property real headingHeight: Theme.dp(96) * grown
     // A description's band, measured on the console's Display settings: a caption line every 40, hung 17 under the row's rule, 45 over the next.
-    readonly property real detailTop: Theme.dp(17)
-    readonly property real detailPitch: Theme.dp(40)
-    readonly property real detailLine: detailTop + detailPitch + Theme.dp(45)
+    readonly property real detailTop: Theme.dp(17) * grown
+    readonly property real detailPitch: Theme.dp(40) * grown
+    readonly property real detailLine: detailTop + detailPitch + Theme.dp(45) * grown
     readonly property real inset: Theme.dp(24)
     readonly property real room: Theme.dp(Theme.ringRoom)
     // Row index → the height of a detail, or a failed check's problem and fix, wrapped: reported by the row once laid out.
@@ -519,8 +521,6 @@ FocusScope {
                         wrapMode: Text.WordWrap
                         maximumLineCount: 2
                         lineHeight: 1.2
-                        fontSizeMode: Text.Fit
-                        minimumPixelSize: Theme.dp(18)
                     }
 
                     Label {
@@ -533,8 +533,6 @@ FocusScope {
                         text: row.entry.secondary || ""
                         color: row.disabled || row.entry.dim === true ? Theme.textDisabled : Theme.textSecondary
                         elide: /^[\/~]/.test(text) ? Text.ElideMiddle : Text.ElideRight
-                        fontSizeMode: Text.HorizontalFit
-                        minimumPixelSize: Theme.dp(14)
                         font.pixelSize: Theme.sp(Theme.fontSmall)
                     }
 
