@@ -216,7 +216,9 @@ def test_module_form(api, fake):
     assert "ffmpeg" in form.info["warning"] and form.info["enabled"] is False
     assert [r["key"] for r in form.rows] == ["enabled", "provider"], "off: the switch, and what the module waits on, to fill in before turning it on"
     assert form.rows[0]["value"] is False and form.rows[0]["disabled"] is True
-    assert form.setValue(index_of(form, "provider"), "stub") is True and fake.getSettings("journal", "")["provider"] == "stub", "the answer is kept while it is off"
+    assert form.setValue(index_of(form, "provider"), "stub") is True and fake.getSettings("journal", "")["provider"] == "stub", (
+        "the answer is kept while it is off"
+    )
     form.load("capture")
     capture = next(m for m in fake.core._data["modules"] if m["id"] == "capture")
     assert form.info["description"] == capture["description"] and form.info["warning"] == "" and form.info["source"] is False

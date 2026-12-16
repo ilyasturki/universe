@@ -968,7 +968,7 @@ def test_ollama_is_its_own_entry_with_the_localhost_default_and_no_key(tmp_path,
 
 def test_ollama_writes_the_entry_through_the_process_hook(tmp_path, fakebin, endpoint):
     make_png(tmp_path / "games" / "testgame" / "screenshots" / SHOT)
-    res, journal_dir = run_process(tmp_path, fakebin, {"provider": "ollama", "model": "llava", "ollama_url": endpoint.url})
+    res, _ = run_process(tmp_path, fakebin, {"provider": "ollama", "model": "llava", "ollama_url": endpoint.url})
     assert res.returncode == 0, res.stderr
     [sent] = endpoint.seen
     assert (sent.path, sent.auth, sent.payload["model"]) == ("/v1/chat/completions", None, "llava")

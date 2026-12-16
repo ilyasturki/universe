@@ -319,7 +319,9 @@ def test_the_controller_page_sets_the_light_of_a_pad_that_has_one(look, api, fak
     assert any(r.get("key") == "controller.light.brightness" for r in rows())
     color = api.screens.controller.rows[index("controller.light.color")]
     assert color["choiceValues"][color["choices"].index("Pink")] == "pink"
-    assert color["detail"] and api.screens.controller.rows[index("controller.light.brightness")]["detail"], "where the light is picked, a line says Steam Input overrides it"
+    assert color["detail"] and api.screens.controller.rows[index("controller.light.brightness")]["detail"], (
+        "where the light is picked, a line says Steam Input overrides it"
+    )
     assert api.screens.controller.setValue(index("controller.light.color"), "Pink")
     until(lambda: watcher.commands[-1:] == [{"cmd": "light", "id": "event30", "color": "pink", "brightness": 100}])
     until(lambda: api.screens.controller.rows[index("controller.light.color")]["value"] == "Pink", "the page shows the colour the watcher reports")

@@ -662,7 +662,10 @@ def test_the_setup_ends_on_the_home_with_the_first_game_found(look, empty_api, e
     assert empty_api.allGames.count > 0
     games = [empty_api.allGames.get(i) for i in range(empty_api.allGames.count)]
     first = min(games, key=lambda g: (-g.property("releaseYear"), g.property("sortTitle").casefold()))
-    until(lambda: page.property("currentGame") is not None and page.property("currentGame").property("id") == first.property("id"), "every look selects the same first game: the newest release, then A to Z")
+    until(
+        lambda: page.property("currentGame") is not None and page.property("currentGame").property("id") == first.property("id"),
+        "every look selects the same first game: the newest release, then A to Z",
+    )
 
 
 def test_the_hints_name_one_key_for_each_action(look, empty_api, empty):
