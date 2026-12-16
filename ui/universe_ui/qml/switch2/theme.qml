@@ -716,6 +716,8 @@ FocusScope {
             Behavior on opacity {
                 id: pageFade
 
+                enabled: !api.screens.onboarding.resuming
+
                 Swap {
                     entering: pageFade.targetValue > 0.5
                 }

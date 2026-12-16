@@ -45,7 +45,10 @@ FocusScope {
         }) : h;
     })
 
-    Component.onCompleted: form.load()
+    Component.onCompleted: {
+        form.load();
+        Qt.callLater(form.landed);
+    }
 
     function selectLabel(row) {
         if (!row)
@@ -373,8 +376,6 @@ FocusScope {
                 }
                 Sound.enter();
                 page.form.pickLook(look);
-                if (!api.theme.pick(look))
-                    page.form.pickLook("");
             }
             onEdge: Sound.edge()
             Keys.onDownPressed: {

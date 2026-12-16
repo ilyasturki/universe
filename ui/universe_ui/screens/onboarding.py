@@ -135,6 +135,7 @@ class Onboarding(RowsForm):
     idleChanged = Signal()
     finished = Signal()
     resumingChanged = Signal()
+    lookPicked = Signal(str)
     message = Signal(str)
 
     def __init__(self, client, memory, games, login, controller, components, wifi, parent=None):
@@ -194,8 +195,14 @@ class Onboarding(RowsForm):
 
     @Slot(str)
     def pickLook(self, ident):
-        """The look is switched under the page: the rebuilt one reopens the setup where it was."""
+        """The window holds the screen while the look is switched under it, until `landed`; "" gives the pick up."""
         self._set_resume(ident in LOOKS)
+        if ident in LOOKS:
+            self.lookPicked.emit(ident)
+
+    @Slot()
+    def landed(self):
+        self._set_resume(False)
 
     def _set_resume(self, resume):
         if resume != self._resume:
@@ -205,7 +212,6 @@ class Onboarding(RowsForm):
     @Slot()
     def load(self):
         if self._resume and self._steps:
-            self._set_resume(False)
             self._go(self._step)
             return
         self._set_resume(False)

@@ -1,9 +1,10 @@
 import json
 import threading
+import time
 
 import pytest
 from looks import SUBMIT, FocusTrace, Look, activate, focus_names, invoke, page_name, read, settle
-from PySide6.QtCore import QObject, QPointF, Qt
+from PySide6.QtCore import QCoreApplication, QObject, Qt
 from PySide6.QtGui import QAccessible, QColor
 from PySide6.QtQml import QQmlEngine, QQmlExpression
 from PySide6.QtTest import QTest
@@ -284,42 +285,97 @@ def shown(item):
     return seen
 
 
-@pytest.mark.parametrize(("start", "pick"), [("reprise", "ps5"), ("switch2", "reprise"), ("ps5", "reprise"), ("ps5", "switch2")])
-def test_a_look_picked_shows_no_home_before_the_setup_is_up_in_it(start, pick, empty_api, empty):
-    look = Look(empty_api, start)
-    until(lambda: opened(look))
-    look.page("onboardingPage")
+def thumb(image):
+    small = image.scaled(32, 18)
+    return [c for y in range(18) for x in range(32) for c in QColor(small.pixel(x, y)).getRgb()[:3]]
+
+
+def blend_of(frame, old, new):
+    """How much of `old` a frame holds and how far it is from any mix of `old` and `new`: a crossfade has none, a blink or a ghost has some."""
+    span = [o - n for o, n in zip(old, new, strict=True)]
+    weight = sum((f - n) * d for f, n, d in zip(frame, new, span, strict=True)) / sum(d * d for d in span)
+    weight = min(1.0, max(0.0, weight))
+    miss = sum((f - n - weight * d) ** 2 for f, n, d in zip(frame, new, span, strict=True)) / len(frame)
+    return weight, miss**0.5
+
+
+def whole(window):
+    """How opaque the setup card is on screen, 0 while there is none; a card the switch deletes under the call counts as none."""
+    try:
+        root = window.findChild(QObject, "look").property("item")
+        top = root.property("topPage") if root is not None else None
+        card = window.findChild(QObject, "onboardingPage") or (top if top is not None and top.objectName() == "onboardingPage" else None)
+        return shown(card) if card is not None else 0.0
+    except RuntimeError:
+        return 0.0
+
+
+def point_at(look, page, pick):
+    page.findChild(QObject, "setupLooks").setProperty("index", ["reprise", "switch2", "ps5"].index(pick))
     settle(look.window)
-    empty_api.screens.onboarding.pickLook(pick)
-    assert empty_api.theme.pick(pick) is True
-    first = look.window.grabWindow()
-    trace = FocusTrace(look.window) if pick == "reprise" else None
-    cards = []
 
-    def sample():
+
+LOOK_CHANGES = [(a, b) for a in ("reprise", "switch2", "ps5") for b in ("reprise", "switch2", "ps5") if a != b]
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize(("start", "pick"), LOOK_CHANGES)
+def test_a_look_picked_in_the_setup_changes_the_whole_screen_once(start, pick, empty_api, empty):
+    look = Look(empty_api, start, 1280, 800)
+    until(lambda: opened(look))
+    loaded(empty_api.screens.onboarding)
+    page = look.page("onboardingPage")
+    until(lambda: whole(look.window) == 1.0 and focused(look, "setupLooks"), "the card is fully up")
+    settle(look.window)
+    point_at(look, page, pick)
+    old = thumb(look.window.grabWindow())
+    look.send(Qt.Key.Key_Return)
+    frames = []
+    deadline = time.monotonic() + 3
+    while time.monotonic() < deadline:
         cover = look.window.findChild(QObject, "setupCover")
-        card = look.window.findChild(QObject, "onboardingPage")
-        cards.append((cover.property("opacity") if cover else 1.0, shown(card) if card else 0.0, card.mapToScene(QPointF(0, 0)).y() if card else None))
+        card = whole(look.window)
+        frames.append((thumb(look.window.grabWindow()), cover.property("opacity"), card))
+        if cover.property("opacity") == 0 and card and len(frames) > 8:
+            break
+        QCoreApplication.processEvents()
+    QTest.qWait(100)
+    new = thumb(look.window.grabWindow())
+    look.close()
+    assert sum(abs(o - n) for o, n in zip(old, new, strict=True)) / len(old) > 8, "the look changed"
+    seen = [(*blend_of(f, old, new), cover, card) for f, cover, card in frames]
+    assert [round(miss) for _, miss, _, _ in seen if miss > 12] == [], (
+        "every frame is the old screen, the new one, or a mix of the two whole screens: no blank, no ghost"
+    )
+    assert [w for w, _, _, _ in seen][0] > 0.95, "the old screen stays up until the new look has its card"
+    weights = [w for w, _, _, _ in seen]
+    assert all(later <= earlier + 0.05 for earlier, later in zip(weights, weights[1:], strict=False)), "one change, not a flicker back"
+    assert [(cover, card) for _, _, cover, card in seen if cover < 0.99 and card < 0.99] == [], "the card is whole whenever the old screen lets go"
 
-    look.window.frameSwapped.connect(sample)
+
+@pytest.mark.parametrize(("start", "pick"), [("reprise", "ps5"), ("switch2", "reprise"), ("ps5", "switch2")])
+def test_keys_pressed_while_a_look_changes_reach_the_new_card_in_order(start, pick, empty_api, empty):
+    look = Look(empty_api, start, 1280, 800)
+    until(lambda: opened(look))
+    loaded(empty_api.screens.onboarding)
+    page = look.page("onboardingPage")
+    until(lambda: focused(look, "setupLooks"))
+    point_at(look, page, pick)
+    look.send(Qt.Key.Key_Return)
     look._root = None
     look.name = pick
-    until(lambda: opened(look))
-    if pick == "reprise":
-        until(lambda: look.window.findChild(QObject, "setupCover").property("opacity") == 0)
-    look.window.frameSwapped.disconnect(sample)
-    if trace:
-        trace.stop()
+    look.send(Qt.Key.Key_Up)
+    look.send(Qt.Key.Key_Down)
+
+    def on_nav():
+        look._root = None
+        try:
+            return opened(look) and focused(look, "setupNav")
+        except RuntimeError:
+            return False
+
+    until(on_nav, "Up then Down, pressed during the change, end on Back and Continue")
     look.close()
-    seen = {first.pixel(x * first.width() // 16, y * first.height() // 9) for x in range(16) for y in range(9)}
-    assert len(seen) == 1, "the first frame of the rebuilt look is the ground, not its Home"
-    if pick == "reprise":
-        lifting = [(c, focus) for c, (focus, _) in zip(cards, trace.frames, strict=True) if c[0] < 0.99]
-        assert [c for c, _ in lifting if not (c[1] > 0.99 and c[2] == 0)] == [], (
-            "no frame shows the Home without the setup card whole over it while the ground lifts"
-        )
-        assert [f for _, f in lifting if "onboardingPage" not in f] == [], "the card holds focus from the first frame of the lift"
-        assert any(c[0] < 0.99 for c in cards), "the ground lifts over the card rather than vanishing"
 
 
 def test_the_home_behind_the_reprise_setup_is_not_readable(empty_api, empty):

@@ -742,12 +742,16 @@ FocusScope {
             focus: isTop
 
             Behavior on opacity {
+                enabled: !api.screens.onboarding.resuming
+
                 NumberAnimation {
                     duration: Theme.durPage
                     easing.type: Easing.OutCubic
                 }
             }
             Behavior on scale {
+                enabled: !api.screens.onboarding.resuming
+
                 NumberAnimation {
                     duration: Theme.durPage
                     easing.type: Easing.OutCubic

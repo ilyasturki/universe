@@ -38,7 +38,10 @@ FocusScope {
         return Hints.setup(api.keys.mode === "pad", nav.activeFocus, nav.index === 1, label, backLabel, nextLabel, "BXA");
     }
 
-    Component.onCompleted: form.load()
+    Component.onCompleted: {
+        form.load();
+        Qt.callLater(form.landed);
+    }
 
     readonly property var content: Forms.grouped(signing ? form.groups.filter(function (g) {
         return g.rows.some(function (i) {
@@ -294,8 +297,6 @@ FocusScope {
                 }
                 Sound.play("ok");
                 page.form.pickLook(look);
-                if (!api.theme.pick(look))
-                    page.form.pickLook("");
             }
             onEdge: Sound.play("edge")
             Keys.onDownPressed: {

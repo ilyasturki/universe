@@ -168,6 +168,7 @@ class Keys(QObject):
         self._mode = "pad"
         self._used = False
         self._windows = []
+        self._waiting = None
         self._layout = {"name": "", "rows": {}}
 
     def _held(self):
@@ -209,6 +210,20 @@ class Keys(QObject):
 
         # Delivered at once: a key pressed between the replay and a posted delivery would reach the page ahead of the held ones.
         post_key(Qt.Key(key), pressed, window=self._focus_window(), source="replay", text=text, modifiers=Qt.KeyboardModifier(modifiers), now=True)
+
+    # Keys pressed while the look is rebuilt wait here and reach the new page in order.
+    @Slot()
+    def holdInput(self):
+        if self._waiting is None:
+            self._waiting = []
+
+    @Slot()
+    def releaseInput(self):
+        from .gamepad import post_key
+
+        held, self._waiting = self._waiting or [], None
+        for key, pressed, repeat, text, modifiers, source in held:
+            post_key(key, pressed, repeat, window=self._focus_window(), source=source, text=text, modifiers=modifiers, now=True)
 
     def _focus_window(self):
         from PySide6.QtGui import QGuiApplication
@@ -252,6 +267,9 @@ class Keys(QObject):
             elif source is None and event.key() not in (0, Qt.Key.Key_unknown):
                 self._set_mode("keyboard", event)
             if self._boot_takes(int(event.key()), kind == QEvent.Type.KeyPress):
+                return True
+            if self._waiting is not None:
+                self._waiting.append((event.key(), kind == QEvent.Type.KeyPress, event.isAutoRepeat(), event.text(), event.modifiers(), source or "keyboard"))
                 return True
             if not event.isAutoRepeat() and event.key() in HOLD_KEYS:
                 if kind == QEvent.Type.KeyPress:

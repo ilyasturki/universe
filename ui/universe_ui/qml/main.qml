@@ -13,6 +13,8 @@ Window {
     title: "Universe"
 
     Loader {
+        id: look
+
         objectName: "look"
         anchors.fill: parent
         source: api.theme.entry
@@ -72,23 +74,36 @@ Window {
         }
     }
 
-    // A look picked in the setup is rebuilt under this: the ground holds until the setup is up in it, then gives way.
-    Rectangle {
+    // A look picked in the setup: this holds the old screen as it was while the new look is built under it, and lifts once the setup card is up in it.
+    Item {
         id: setupCover
 
         objectName: "setupCover"
         property bool held: api.screens.onboarding.resuming
+        property bool covering: false
         anchors.fill: parent
-        color: api.theme.ground
-        opacity: held ? 1.0 : 0.0
+        opacity: 0.0
         visible: opacity > 0.01
         onHeldChanged: {
-            if (held) {
-                uncover.stop();
-                opacity = 1.0;
-            } else {
+            if (!held && covering) {
+                covering = false;
                 uncover.restart();
+                Qt.callLater(api.keys.releaseInput);
             }
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            color: api.theme.ground
+            visible: frozen.status !== Image.Ready
+        }
+
+        Image {
+            id: frozen
+
+            anchors.fill: parent
+            cache: false
+            fillMode: Image.Stretch
         }
 
         NumberAnimation {
@@ -98,6 +113,37 @@ Window {
             property: "opacity"
             to: 0.0
             duration: 240
+        }
+
+        // The setup card never came up in the new look: the screen is given back rather than held for good.
+        Timer {
+            interval: 5000
+            running: setupCover.covering
+            onTriggered: api.screens.onboarding.landed()
+        }
+    }
+
+    Connections {
+        target: api.screens.onboarding
+        function onLookPicked(ident) {
+            api.keys.holdInput();
+            var size = Qt.size(Math.round(look.width * window.Screen.devicePixelRatio), Math.round(look.height * window.Screen.devicePixelRatio));
+            var grabbed = look.item && look.grabToImage(function (result) {
+                frozen.source = result.url;
+                window.switchLook(ident);
+            }, size);
+            if (!grabbed)
+                window.switchLook(ident);
+        }
+    }
+
+    function switchLook(ident) {
+        uncover.stop();
+        setupCover.opacity = 1.0;
+        setupCover.covering = true;
+        if (!api.theme.pick(ident)) {
+            api.screens.onboarding.pickLook("");
+            api.keys.releaseInput();
         }
     }
 
