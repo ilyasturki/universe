@@ -375,7 +375,7 @@ FocusScope {
         x: Theme.dp(Theme.edge)
         y: Theme.dp(120)
         width: parent.width - x - Theme.dp(Theme.columnRight)
-        height: parent.height - y
+        height: parent.height - y - Theme.dp(Theme.tabHintReach)
         items: page.items
         lists: page.showingLists
         playingId: page.playingId

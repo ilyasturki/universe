@@ -70,6 +70,8 @@ QtObject {
 
     // Measured on 1080p frames of the console (Sony's 2020 tour, PlayStation Access's 2025 guide).
     readonly property real edge: 172
+    // From the page bottom up past the tab hint pill: a scrolling area ends here, so the pill never covers a row.
+    readonly property real tabHintReach: 92
     readonly property real columnRight: 172
     readonly property real tabX: 93
     readonly property real barY: 63

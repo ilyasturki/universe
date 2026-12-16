@@ -48,6 +48,25 @@ def test_a_hub_tile_after_the_games_says_what_it_is_in_the_hero_once_the_row_res
         assert read(hero, "entry")["label"] == read(home, "entry")["label"], kind
 
 
+@pytest.mark.parametrize("size", [(1280, 800), (1280, 720)])
+@pytest.mark.parametrize(("stem", "scroller"), [("StatsPage", "statsRanking"), ("MediaGalleryPage", "galleryGrid"), ("LibraryPage", "grid")])
+def test_the_tab_hint_pill_sits_below_the_area_a_page_scrolls_in(api, fake, stem, scroller, size):
+    import layout_screens as screens
+    from PySide6.QtCore import QPointF
+    from test_stats import played_today
+
+    played_today(fake, ("control", 95), ("the-technomancer", 40))
+    look = Look(api, "ps5", *size)
+    try:
+        page = screens.open_page(look, stem)
+        until(lambda: page.findChild(QObject, scroller) is not None and page.findChild(QObject, "tabHint") is not None, f"{stem} shows {scroller}")
+        area, pill = page.findChild(QObject, scroller), page.findChild(QObject, "tabHint")
+        reach = area.mapToScene(QPointF(0, area.height())).y()
+        assert reach <= pill.mapToScene(QPointF(0, 0)).y(), "the area ends above the pill, so no row or ring runs under it"
+    finally:
+        look.close()
+
+
 def test_down_goes_into_the_hero_then_the_hub_which_hides_the_strips_above_and_b_goes_back_up(ps5):
     window, root = ps5
     home = root.findChild(QObject, "homePage")

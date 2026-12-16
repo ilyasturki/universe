@@ -302,7 +302,7 @@ FocusScope {
         anchors.top: tabs.bottom
         anchors.topMargin: Theme.dp(40)
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: Theme.dp(60)
+        anchors.bottomMargin: Theme.dp(Theme.tabHintReach)
         clip: true
         interactive: false
         model: page.games

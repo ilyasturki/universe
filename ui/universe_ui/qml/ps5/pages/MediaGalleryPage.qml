@@ -460,7 +460,7 @@ FocusScope {
         x: Theme.dp(Theme.edge)
         y: Theme.dp(336)
         width: page.columnsWidth
-        height: parent.height - y
+        height: parent.height - y - Theme.dp(Theme.tabHintReach)
         focus: page.zone === "grid" && !page.viewing
         model: page.shown
         cellWidth: page.cellWidth
