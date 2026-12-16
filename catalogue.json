@@ -2133,21 +2133,21 @@
       {
        "arch": "x86_64",
        "format": "appimage",
-       "sha256": "4421c61457aac3100753d9dfaf0d6474904c5a1083540aac555eee38dfbb3d05",
-       "size": 91073837,
+       "sha256": "367a76edf923f039466d289b14cbe852f8458d8a70e2a4a4ef8500fed0291b9e",
+       "size": 91059453,
        "url": "https://github.com/Vita3K/Vita3K/releases/download/continuous/Vita3K-x86_64.AppImage"
       },
       {
        "arch": "aarch64",
        "format": "appimage",
-       "sha256": "4efd49a7da19effe909d6246eb3b4473224ccb4325a92ef04125e2aca22b0851",
-       "size": 91498752,
+       "sha256": "82c39c93f0ddfc804656800c32565b95762d7b7173d7ddf1fa9d2094ecd59415",
+       "size": 91502350,
        "url": "https://github.com/Vita3K/Vita3K/releases/download/continuous/Vita3K-aarch64.AppImage"
       }
      ],
      "channel": "rolling",
-     "date": "2026-12-14T15:14:37Z",
-     "version": "2026.12.14"
+     "date": "2026-12-16T00:34:34Z",
+     "version": "2026.12.16"
     }
    ],
    "homepage": "https://github.com/Vita3K/Vita3K",
@@ -2252,6 +2252,27 @@
       {
        "arch": "x86_64",
        "format": "appimage",
+       "sha256": "0e274471558e4a894e7d95e212a92fe33b22ae4bb283798a78b12139b10ba6e3",
+       "size": 18000376,
+       "url": "https://github.com/xemu-project/xemu/releases/download/v0.8.141/xemu-0.8.141-x86_64.AppImage"
+      },
+      {
+       "arch": "aarch64",
+       "format": "appimage",
+       "sha256": "fce28ca310bc465948a5dae904e85679b50290045c0a4fe0cd33709df2f0c614",
+       "size": 16726536,
+       "url": "https://github.com/xemu-project/xemu/releases/download/v0.8.141/xemu-0.8.141-aarch64.AppImage"
+      }
+     ],
+     "channel": "stable",
+     "date": "2026-12-15T23:51:18Z",
+     "version": "0.8.141"
+    },
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "appimage",
        "sha256": "99f620d51e95d757348665073acdcb7c6ab41119322841a23f0379203016479f",
        "size": 17983992,
        "url": "https://github.com/xemu-project/xemu/releases/download/v0.8.140/xemu-0.8.140-x86_64.AppImage"
@@ -2351,27 +2372,6 @@
      "channel": "stable",
      "date": "2026-06-08T05:54:34Z",
      "version": "0.8.136"
-    },
-    {
-     "assets": [
-      {
-       "arch": "x86_64",
-       "format": "appimage",
-       "sha256": "b8d75c4831436826822a37858604f664fde4edcf5b71e47b1bfed795045a9d96",
-       "size": 16300536,
-       "url": "https://github.com/xemu-project/xemu/releases/download/v0.8.135/xemu-0.8.135-x86_64.AppImage"
-      },
-      {
-       "arch": "aarch64",
-       "format": "appimage",
-       "sha256": "c7b433d000b71d2ef540751fc5b77fe5786b4bec68569db7c62fdb02e7f83be8",
-       "size": 15542792,
-       "url": "https://github.com/xemu-project/xemu/releases/download/v0.8.135/xemu-0.8.135-aarch64.AppImage"
-      }
-     ],
-     "channel": "stable",
-     "date": "2026-05-20T00:30:44Z",
-     "version": "0.8.135"
     }
    ],
    "homepage": "https://github.com/xemu-project/xemu",
@@ -2461,6 +2461,6 @@
    "name": "Zelda 64: Recompiled"
   }
  },
- "generated_at": "2026-12-14T23:00:00Z",
+ "generated_at": "2026-12-16T01:24:09Z",
  "schema": 1
 }
