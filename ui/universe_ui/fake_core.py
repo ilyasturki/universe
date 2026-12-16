@@ -1401,7 +1401,7 @@ class FakeCore:
         report["imported"] = [f for f in report["imported"] if f["id"] not in known]
         if apply:
             for found in report["imported"]:
-                self.add_game({"runner": found["runner"], "exe": found["path"], "title": found["title"]})
+                self.add_game({"runner": found["runner"], "exe": found["path"], "title": found["title"]}, stamp=False)
         return {**report, "applied": bool(apply)}
 
     def import_folder(self, dir, apply):
@@ -1419,13 +1419,13 @@ class FakeCore:
                     found.append({"id": _slug(stem), "title": stem, "runner": runner, "path": os.path.join(root, name)})
         if apply:
             for f in found:
-                self.add_game({"runner": f["runner"], "exe": f["path"], "title": f["title"]})
+                self.add_game({"runner": f["runner"], "exe": f["path"], "title": f["title"]}, stamp=False)
         return {"folders": [], "imported": found, "skipped": [], "applied": bool(apply)}
 
     def rescan(self):
         return self.import_roms(True)
 
-    def add_game(self, spec):
+    def add_game(self, spec, stamp=True):
         runner = self._runner_of({"runner": spec.get("runner", "")})
         runner_spec = self._runner(runner)
         if runner_spec is None:
@@ -1444,7 +1444,7 @@ class FakeCore:
             "favorite": False,
             "hidden": False,
             "platform": spec.get("platform") or (runner_spec.get("platforms") or [""])[0],
-            "added_at": _now(),
+            "added_at": _now() if stamp else "",
             "launch": {"runner": runner, "exe": path},
             "metadata": {},
             "media": {"screenshots": []},

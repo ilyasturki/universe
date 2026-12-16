@@ -1,5 +1,6 @@
 import contextlib
 import functools
+import heapq
 import os
 from typing import Any
 
@@ -497,9 +498,16 @@ class RecentOrderGames(GameProxy):
         self.playingIdChanged.emit()
         if ended:
             self._ended[ended] = QDateTime.currentMSecsSinceEpoch()
+        self._played_changed()
         # The game that ended stays first, ranked by its end: no new layout, which a view takes as a reset of every delegate.
         if ident or self._sort_name != "recentAt" or not self._descending:
             self.invalidate()
+
+    def _played_changed(self):
+        pass
+
+    def isRecent(self, game):
+        return game.playCount > 0 or game.addedAt is not None or game.id == self._playing or game.id in self._ended
 
     def sortKey(self, game):
         key = super().sortKey(game)
@@ -513,33 +521,109 @@ class RecentOrderGames(GameProxy):
 @QmlElement
 class RecentGames(RecentOrderGames):
     def acceptsGame(self, game, source_row):
-        return game.playCount > 0 or game.addedAt is not None or game.id == self._playing or game.id in self._ended
+        return self.isRecent(game)
+
+
+_SOURCE_CHANGES = ("rowsInserted", "rowsRemoved", "modelReset")
+_SOURCE_BEFORE = ("rowsAboutToBeInserted", "rowsAboutToBeRemoved", "modelAboutToBeReset")
 
 
 @QmlElement
-class RecentFirstGames(RecentOrderGames):
-    pass
+class HomeRowGames(RecentOrderGames):
+    """The Home row: the games played or added lately, newest first (the running one leading), then the newest releases, A to Z within a year, up to `limit`."""
 
-
-@QmlElement
-class LimitedGames(GameProxy):
     limitChanged = Signal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self._limit = 12
+        self._shown = frozenset()
+        # The set of shown games is stale until its next filter pass: a source change marks it, the pass settles it.
+        self._stale = True
+        self._refilter = False
+        self._watched = None
 
     def _set_limit(self, value):
+        value = int(value)
         if value == self._limit:
             return
-        self._limit = int(value)
+        self._limit = value
         self.limitChanged.emit()
-        self.invalidate()
+        self._stale = True
+        self._settle()
+
+    def setSourceModel(self, model):
+        if self._watched is not None:
+            for names, slot in ((_SOURCE_BEFORE, self._mark), (_SOURCE_CHANGES, self._settle)):
+                for name in names:
+                    with contextlib.suppress(RuntimeError, TypeError):
+                        getattr(self._watched, name).disconnect(slot)
+            with contextlib.suppress(RuntimeError, TypeError):
+                self._watched.dataChanged.disconnect(self._changed)
+        self._watched = model
+        self._stale = True
+        super().setSourceModel(model)
+        if model is not None:
+            for names, slot in ((_SOURCE_BEFORE, self._mark), (_SOURCE_CHANGES, self._settle)):
+                for name in names:
+                    getattr(model, name).connect(slot)
+            model.dataChanged.connect(self._changed)
+
+    def _mark(self, *_):
+        self._stale = True
+
+    def _changed(self, *_):
+        self._stale = True
+        self._settle()
+
+    def _played_changed(self):
+        self._stale = True
+        self._settle()
+
+    def sortKey(self, game):
+        if not self.isRecent(game):
+            return (0, 0, game.releaseYear)
+        return super().sortKey(game)
+
+    def _top(self):
+        source = self.sourceModel()
+        if source is None:
+            return frozenset()
+        games = [g for i in range(source.rowCount()) if (g := source.data(source.index(i, 0), MODEL_DATA_ROLE)) is not None]
+        keyed = [(self.sortKey(g), g) for g in games]
+        if len(keyed) > self._limit > 0:
+            boundary = heapq.nlargest(self._limit, (k for k, _ in keyed))[-1]
+            keyed = [kg for kg in keyed if kg[0] >= boundary]
+            keyed.sort(key=lambda kg: kg[1].sortTitle.casefold())
+            keyed.sort(key=lambda kg: kg[0], reverse=True)
+        return frozenset(g.id for _, g in keyed[: max(self._limit, 0)])
+
+    def _recount(self):
+        top = self._top()
+        self._stale = False
+        if top != self._shown:
+            self._shown = top
+            self._refilter = True
+
+    def _settle(self, *_):
+        if self._stale:
+            self._recount()
+        if self._refilter:
+            self._refilter = False
+            self.beginFilterChange()
+            self.endFilterChange()
 
     def acceptsGame(self, game, source_row):
-        return source_row < self._limit
+        if self._stale:
+            self._recount()
+        return game.id in self._shown
 
     limit = Property(int, lambda self: self._limit, _set_limit, notify=limitChanged)
+
+
+@QmlElement
+class RecentFirstGames(RecentOrderGames):
+    pass
 
 
 @QmlElement

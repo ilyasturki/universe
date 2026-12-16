@@ -600,7 +600,8 @@ These cost real time to discover; they are properties of Qt 6.11 / PySide6 6.11,
 - **`QtQml.Models.SortFilterProxyModel` cannot carry the theme's filters.** It has no `get()`, no
   `ExpressionFilter`, and its `FunctionFilter` segfaults. Every proxy the theme needs is instead a
   `QSortFilterProxyModel` subclass. `SortedGames`, `RecentGames`, `RecentFirstGames` (the Universe look's
-  Library: every game in `RecentGames`' order, the never played last), `LimitedGames`, `SearchGames`
+  Library: every game in `RecentGames`' order, the never played last), `HomeRowGames` (the Home row: the recent games, then
+  the newest releases, up to its `limit`), `SearchGames`
   and `LibraryGames` are exported to QML as `import Universe`;
   `CollectionGames` is instantiated Python-side, one per collection. `get(i)` returns the `Game`;
   `sourceRow(i)` stands in for `mapToSource(i)`, whose C++ name is virtual and breaks sorting if

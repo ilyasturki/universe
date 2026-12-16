@@ -71,38 +71,17 @@ FocusScope {
         return "Play Game";
     }
 
-    RecentGames {
-        id: played
+    HomeRowGames {
+        id: recent
         sourceModel: api.allGames
         playingId: page.playingId
-    }
-
-    LimitedGames {
-        id: recent
-        sourceModel: played
-        limit: 12
-    }
-
-    // A library that predates `added_at` has nothing recent to show; the newest releases stand in, as in the Universe look.
-    readonly property bool standingIn: recent.count < 5
-
-    SortedGames {
-        id: byRelease
-        sourceModel: page.standingIn ? api.allGames : null
-        sortRoleName: "releaseYear"
-        descending: true
-    }
-
-    LimitedGames {
-        id: newest
-        sourceModel: byRelease
         limit: 12
     }
 
     // A store install under way sits first, as the console shows a download; its tile is the game's once it lands.
     HeadedGames {
         id: headed
-        source: page.standingIn ? newest : recent
+        source: recent
         head: api.screens.sources.arriving
     }
 

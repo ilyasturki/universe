@@ -3,8 +3,8 @@ from uitest import record, until
 from universe_ui.models import (
     Game,
     GameAnchor,
+    HomeRowGames,
     LibraryGames,
-    LimitedGames,
     RecentFirstGames,
     RecentGames,
     SearchGames,
@@ -92,7 +92,7 @@ def test_anchor_follows_the_game_across_a_reorder(api):
     assert moves == [0, 4, 5, 4, 6]
 
 
-def test_sorted_and_limited(api):
+def test_sorted(api):
     by_release = SortedGames()
     by_release.setSourceModel(api.allGames)
     by_release.sortRoleName = "releaseYear"
@@ -100,12 +100,24 @@ def test_sorted_and_limited(api):
     assert by_release.get(0).title == "Control"
     assert titles(by_release)[-2:] == ["LEGO Batman: The Videogame", "Mirror's Edge"], "a tie reads A to Z"
 
-    newest = LimitedGames()
-    newest.setSourceModel(by_release)
-    newest.limit = 3
-    assert titles(newest) == titles(by_release)[:3]
-    newest.limit = 1
-    assert newest.count == 1
+
+def test_the_home_row_leads_with_the_recent_games_then_the_newest_releases(api):
+    recent = RecentGames()
+    recent.setSourceModel(api.allGames)
+    row = HomeRowGames()
+    row.setSourceModel(api.allGames)
+    assert titles(row)[: recent.count] == titles(recent) and row.count == api.allGames.count
+    by_release = SortedGames()
+    by_release.setSourceModel(api.allGames)
+    by_release.sortRoleName = "releaseYear"
+    by_release.descending = True
+    assert titles(row)[recent.count :] == [t for t in titles(by_release) if t not in titles(recent)], "the rest follow by release, A to Z in a year"
+    row.limit = 3
+    assert titles(row) == titles(recent)[:3]
+    row.limit = recent.count + 1
+    assert titles(row) == [*titles(recent), "Mirror's Edge"], "the newest release not played fills what is left"
+    row.limit = 12
+    assert row.count == api.allGames.count
 
 
 def test_the_library_holds_every_game_in_homes_order_the_never_played_last_by_title(api, fake):

@@ -19,6 +19,77 @@ def stop(api):
 
 
 @pytest.fixture
+def fresh_api(app, xdg, tmp_path):
+    """The Api on a library nothing was played or added in."""
+    import json
+
+    from universe_ui.api import Api
+    from universe_ui.fake_core import FIXTURE, FakeCore
+    from universe_ui.screens.power import FAKE
+    from universe_ui.universe_client import CoreClient
+
+    data = json.loads(FIXTURE.read_text())
+    for game in data["games"]:
+        game["added_at"] = ""
+        game["stats"] = {"hours": 0, "play_count": 0, "last_played": None}
+    fixture = tmp_path / "fresh.json"
+    fixture.write_text(json.dumps(data))
+    client = CoreClient(FakeCore(fixture, tmp_path / "core"))
+    api = Api(client, memory_path=str(tmp_path / "memory.json"), power_root=FAKE)
+    yield api
+    api.shutdown()
+    client.shutdown()
+
+
+def row_model(page):
+    from universe_ui.models import HeadedGames
+
+    return page.findChildren(HeadedGames)[0]
+
+
+def home_row(page):
+    row = row_model(page)
+    return [row.get(i).id for i in range(row.count)]
+
+
+@pytest.fixture(params=["reprise", "switch2", "ps5"])
+def fresh(request, fresh_api):
+    shown = Look(fresh_api, request.param)
+    yield shown
+    shown.close()
+
+
+def test_home_opens_on_the_newest_release_of_a_library_nothing_was_played_in(fresh, fresh_api):
+    page = fresh.home()
+    games = [fresh_api.allGames.get(i) for i in range(fresh_api.allGames.count)]
+    newest = sorted(games, key=lambda g: (-g.releaseYear, g.sortTitle.casefold()))
+    until(lambda: home_row(page) == [g.id for g in newest][:12], "no game was played: the row is the newest releases, A to Z in a year")
+    assert page.property("currentGame").id == newest[0].id
+
+
+def test_a_game_played_and_quit_leads_the_home_row_with_the_selection_on_it(fresh, fresh_api):
+    page = fresh.home()
+    before = home_row(page)
+    played = before[3]
+    for _ in range(3):
+        step = page.property("currentGame").id
+        fresh.press(Qt.Key.Key_Right)
+        until(lambda step=step: page.property("currentGame").id != step, "Right moves along the row")
+    assert page.property("currentGame").id == played
+    fresh.launch(played)
+    until(lambda: fresh_api.universe.currentSession)
+    reset = record(row_model(page).modelReset)
+    trace = FocusTrace(fresh.window)
+    stop(fresh_api)
+    until(lambda: home_row(fresh.home()) and home_row(fresh.home())[0] == played, "the game just played leads the row")
+    settle(fresh.window)
+    assert home_row(fresh.home())[1:] == [i for i in before if i != played], "the rest of the row stands behind it"
+    assert fresh.home().property("currentGame").id == played
+    assert trace.stop().foreign("homePage", "launchOverlay") == [], "the focus stays on the home across the quit"
+    assert not reset, "one game moved: the row was not reset, which would drop the selection or blink"
+
+
+@pytest.fixture
 def held(monkeypatch):
     """`held(obj, name)` holds every call to `obj.name` until the returned event is set, its `entered` set once a call waits; the test's end sets it."""
     gates = []

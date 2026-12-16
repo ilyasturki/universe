@@ -18,8 +18,6 @@ FocusScope {
     signal detailRequested(var game)
     signal menuRequested(var game, Item anchor)
 
-    readonly property int railFloor: 5
-    readonly property bool standingIn: (recent ? recent.count : 0) < railFloor
     readonly property var railModel: shown
     readonly property int railCount: railModel ? railModel.count : 0
 
@@ -182,16 +180,11 @@ FocusScope {
         }
     }
 
-    RecentGames {
-        id: played
+    // The recent games first, then the newest releases to fill twelve; the library tile has the rest.
+    HomeRowGames {
+        id: recent
         sourceModel: api.allGames
         playingId: page.playingId
-    }
-
-    // The rail holds the last twelve, as the Switch 2 look's does; the library tile has the rest.
-    LimitedGames {
-        id: recent
-        sourceModel: played
         limit: 12
     }
 
@@ -206,25 +199,10 @@ FocusScope {
         }
     }
 
-    // A library that predates `added_at` has nothing recent to show; releaseYear is the closest "what is new".
-    SortedGames {
-        id: byRelease
-        sourceModel: page.standingIn ? api.allGames : null
-        sortRoleName: "releaseYear"
-        descending: true
-    }
-
-    // The limit reads the source row, so the sort has to be its own proxy.
-    LimitedGames {
-        id: newest
-        sourceModel: byRelease
-        limit: 12
-    }
-
     // A store install under way sits first; its tile is the game's once it lands.
     HeadedGames {
         id: shown
-        source: page.standingIn ? newest : recent
+        source: recent
         head: api.screens.sources.arriving
     }
 

@@ -67,39 +67,18 @@ FocusScope {
     signal escapedUp
     signal pointed
 
-    RecentGames {
-        id: played
+    // The HOME row holds twelve, as the console's does: the recent games first, then the newest releases; All Software has the rest.
+    HomeRowGames {
+        id: recent
         sourceModel: api.allGames
         playingId: page.playingId
-    }
-
-    // The HOME row holds the last twelve, as the console's does; All Software has the rest.
-    LimitedGames {
-        id: recent
-        sourceModel: played
-        limit: 12
-    }
-
-    // A library that predates `added_at` has nothing recent to show; the newest releases stand in, as in the other looks.
-    readonly property bool standingIn: recent.count < 5
-
-    SortedGames {
-        id: byRelease
-        sourceModel: page.standingIn ? api.allGames : null
-        sortRoleName: "releaseYear"
-        descending: true
-    }
-
-    LimitedGames {
-        id: newest
-        sourceModel: byRelease
         limit: 12
     }
 
     // An install under way sits first, as the console shows a download; its tile is the game's once it lands.
     HeadedGames {
         id: shown
-        source: page.standingIn ? newest : recent
+        source: recent
         head: api.screens.sources.arriving
     }
 
