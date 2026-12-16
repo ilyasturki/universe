@@ -6,10 +6,12 @@ look's pages directory, and the arguments each takes are the `args.<name>` its f
 
 import json
 import re
+import threading
 from dataclasses import dataclass
 
-from looks import invoke, loaded, page_name, read
+from looks import invoke, loaded, page_name, read, settle
 from PySide6.QtCore import Qt
+from PySide6.QtQml import QQmlEngine, QQmlExpression
 from uitest import pump, until
 
 from universe_ui import host
@@ -133,7 +135,57 @@ def push(look, source, args):
     return until(lambda: (p := look.root.property(slot)) is not None and p != before and loaded(p) and p, f"{source} never showed")
 
 
+AT_REST = """(function (page) {
+    function loading(item) {
+        if (item.sourceComponent !== undefined && item.status === 2)
+            return true;
+        return Array.from(item.children).some(loading);
+    }
+    for (var item = page; item; item = item.parent) {
+        if (item.opacity !== 1 || item.scale !== 1)
+            return false;
+        if (Array.from(item.transform).some(t => t.x || t.y))
+            return false;
+        if (item.sourceComponent !== undefined && item.status === 2)
+            return false;
+    }
+    return !loading(page);
+})(this)"""
+
+
+def core_busy():
+    """A call to the core is still running on a worker thread: its reply may open or change a page."""
+    return any(t.name in ("core-call", "runAsync") and t.is_alive() for t in threading.enumerate())
+
+
+def arrived(look, page):
+    """The page on show once its opening has ended: it and what holds it fully opaque, unscaled and in place, its loaders ready, the core's
+    calls answered and a frame drawn since. A page that opens another over itself on its rows' reply (a gallery landing on a recording) is
+    followed to the one on top."""
+
+    def shown():
+        return look.root.property("topPage") if look.stacked else page
+
+    def at_rest(item):
+        context = QQmlEngine.contextForObject(item)
+        return item is not None and not core_busy() and QQmlExpression(context, item, AT_REST).evaluate()[0] is True
+
+    def drawn():
+        item = shown()
+        if not at_rest(item):
+            return False
+        settle(look.window)
+        return shown() is item and at_rest(item)
+
+    until(drawn, f"{page.objectName()} never came to rest")
+    return shown()
+
+
 def open_page(look, stem):
+    return arrived(look, _open_page(look, stem))
+
+
+def _open_page(look, stem):
     if look.name == "reprise":
         if stem in tabs(look.name):
             look.root.goToTab(tabs(look.name).index(stem))
