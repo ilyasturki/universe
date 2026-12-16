@@ -284,7 +284,13 @@ def watch(window, weights=None, larger=False):
 
     arriving()
     calm(window, each=arriving)
-    for f in check(window, weights, larger):
+    settled = check(window, weights, larger)
+    if settled:
+        # A slow machine can call a page calm while it is still laying itself out; a finding counts once it is still there after the events have run.
+        pump(150)
+        still = {f.key() for f in check(window, weights, larger)}
+        settled = [f for f in settled if f.key() in still]
+    for f in settled:
         found.setdefault(f.key(), f)
     return list(found.values())
 

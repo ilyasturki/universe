@@ -278,3 +278,21 @@ def test_a_sign_in_card_sets_its_lines_apart(api, fake):
         assert cramped == [], [(f.items, f.detail) for f in cramped]
     finally:
         look.close()
+
+
+def test_a_page_called_calm_while_it_still_lays_itself_out_reports_no_finding(api, fake, monkeypatch):
+    played_today(fake, ("control", 95), ("the-technomancer", 40))
+    look = Look(api, "reprise", 1280, 800)
+    try:
+        variant = next(v for v in screens.variants("reprise") if v.id.endswith(screens.ACCESSIBLE.id))
+        screen = next(s for s in screens.catalog("reprise") if s.id == "page:ArtworkPage")
+        variant.apply(look)
+        screens.show(look, screen)
+        window = screens.target(look)
+        early = layout.check(window, layout.WEIGHTS.get("reprise"), True)
+        assert [f for f in early if not layout.allowed("reprise", f.kind, " | ".join(f.items), screen.id)], "the page is not settled when first drawn"
+        monkeypatch.setattr(layout, "calm", lambda window, max_ms=0, each=None: True)
+        found = layout.watch(window, layout.WEIGHTS.get("reprise"), True)
+        assert [f for f in found if not layout.allowed("reprise", f.kind, " | ".join(f.items), screen.id)] == []
+    finally:
+        screens.close(look)
