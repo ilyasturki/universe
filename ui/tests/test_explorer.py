@@ -1,9 +1,10 @@
 """The crawl's explorer: a walk that runs out of its budget still reports, and it leans toward the pages that open one it has not reached."""
 
 import json
+import time
 
 import pytest
-from explorer import PER_PAGE, Explorer, State, _rows, page_names, page_steppers
+from explorer import PER_PAGE, WALK_SHARE, Explorer, State, _rows, page_names, page_steppers
 
 
 @pytest.mark.slow
@@ -114,6 +115,16 @@ def test_a_button_on_a_crowded_page_that_names_a_page_not_yet_reached_is_asked_b
     assert crowded.next_goal({}) == (crowded.states["last"], "A")
     crowded.discovered["targetPage"] = [1, 1]
     assert crowded.next_goal({})[1] == "Right"
+
+
+def test_the_caps_come_off_once_half_the_walk_is_spent_with_a_page_unreached():
+    explorer = object.__new__(Explorer)
+    explorer.presses, explorer.steps, explorer.budget_s, explorer.started = 1000, 499, 100, time.monotonic()
+    assert not explorer.past_half()
+    explorer.steps = 500
+    assert explorer.past_half()
+    explorer.steps, explorer.started = 0, time.monotonic() - 100 * WALK_SHARE / 2
+    assert explorer.past_half()
 
 
 def test_the_ps5_hub_cards_cut_by_the_screen_edge_and_a_parked_slide_are_not_told():

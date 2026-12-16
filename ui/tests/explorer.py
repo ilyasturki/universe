@@ -579,6 +579,10 @@ class Explorer:
                     best = (order, s, key)
         return best[1:] if best else (None, None)
 
+    def past_half(self):
+        """Half the walk's presses or time spent: a page still unreached by then is walked to however far."""
+        return self.steps >= self.presses / 2 or time.monotonic() - self.started >= self.budget_s * WALK_SHARE / 2
+
     def crawl(self):
         (self.out / "shots").mkdir(parents=True, exist_ok=True)
         previous_hook = sys.excepthook
@@ -596,6 +600,9 @@ class Explorer:
             failed = {}
             while self.steps < self.presses and time.monotonic() - self.started < self.budget_s * WALK_SHARE:
                 goal, key = self.next_goal(failed)
+                if not self.uncapped and self.pages - self.discovered.keys() and self.past_half():
+                    self.uncapped = True
+                    continue
                 if goal is None and not self.uncapped and self.pages - self.discovered.keys():
                     # The caps that keep a walk short must not hide a page: with a page still unreached they come off.
                     self.uncapped = True
