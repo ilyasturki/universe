@@ -27,10 +27,11 @@ Item {
     }
 
     component Bumper: HintGlyph {
+        objectName: "tabBumper"
         y: Theme.dp(63) - height / 2
-        unit: Theme.dp(38)
-        fill: "transparent"
-        ink: Theme.textMuted
+        unit: Theme.dp(46)
+        fill: Theme.text
+        ink: Theme.text
     }
 
     Row {

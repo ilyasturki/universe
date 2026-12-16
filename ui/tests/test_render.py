@@ -606,6 +606,24 @@ def test_the_switch2_software_tabs_swap_without_the_focus_leaving_the_page(look)
 
 
 @switch2
+def test_the_switch2_software_tabs_show_the_shoulder_buttons_that_switch_them(look):
+    page = look.open("pages/AllSoftwarePage.qml")
+    settle(look.window)
+    bumpers = descendants(page, "tabBumper")
+    assert [b.property("glyph") for b in bumpers] == ["LB", "RB"]
+    assert all(b.property("fill").alpha() > 0 and b.property("ink").alpha() > 0 for b in bumpers), "the keys read under a keyboard and a pad alike"
+
+
+@pytest.mark.parametrize("look", ["ps5"], indirect=True)
+@pytest.mark.parametrize("source", ["LibraryPage", "StatsPage", "MediaGalleryPage"])
+def test_the_ps5_pages_that_switch_by_the_shoulder_buttons_say_so(look, source):
+    page = look.open(f"pages/{source}.qml")
+    settle(look.window)
+    hint = descendant(page, "tabHint")
+    assert hint is not None and hint.isVisible(), "L1 and R1 are named where they switch"
+
+
+@switch2
 def test_the_switch2_player_hides_its_own_hints_while_a_dialog_shows_the_dialogs(look):
     page = look.open("pages/PlayerPage.qml", args_for(look, "PlayerPage"))
     hints = descendant(page, "playerHints")

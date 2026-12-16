@@ -390,4 +390,8 @@ FocusScope {
             }
         }
     }
+
+    TabHint {
+        text: "Switch Period"
+    }
 }

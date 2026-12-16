@@ -505,4 +505,7 @@ FocusScope {
             rail.forceActiveFocus();
         }
     }
+
+    TabHint {
+    }
 }

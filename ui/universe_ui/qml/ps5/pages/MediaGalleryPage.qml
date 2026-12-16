@@ -517,48 +517,8 @@ FocusScope {
         color: Theme.textMuted
     }
 
-    Rectangle {
-        anchors.right: parent.right
-        anchors.rightMargin: Theme.dp(46)
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: Theme.dp(26)
-        width: tabHint.implicitWidth + Theme.dp(28)
-        height: Theme.dp(52)
-        radius: Theme.dp(6)
-        color: Qt.rgba(0, 0, 0, 0.45)
+    TabHint {
         visible: !page.viewing
-
-        Row {
-            id: tabHint
-            anchors.centerIn: parent
-            spacing: Theme.dp(8)
-
-            HintGlyph {
-                anchors.verticalCenter: parent.verticalCenter
-                glyph: "LB"
-                unit: Theme.dp(30)
-            }
-
-            Label {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "/"
-                font.pixelSize: Theme.sp(Theme.fontSmall)
-            }
-
-            HintGlyph {
-                anchors.verticalCenter: parent.verticalCenter
-                glyph: "RB"
-                unit: Theme.dp(30)
-            }
-
-            Label {
-                anchors.verticalCenter: parent.verticalCenter
-                leftPadding: Theme.dp(6)
-                text: "Switch Tabs"
-                bold: true
-                font.pixelSize: Theme.sp(Theme.fontSmall)
-            }
-        }
     }
 
     GalleryViewer {
