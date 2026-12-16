@@ -222,3 +222,43 @@ def test_a_sign_in_card_sets_its_lines_apart(api, fake):
         assert cramped == [], [(f.items, f.detail) for f in cramped]
     finally:
         look.close()
+
+
+def named_items(item, name):
+    """Every item called `name` under `item`, through the delegates and loaders findChildren does not reach."""
+    found = [item] if item.objectName() == name else []
+    for child in item.childItems():
+        found += named_items(child, name)
+    return found
+
+
+@pytest.mark.parametrize("size", [(1280, 720), (1280, 800), (1920, 1080)], ids=lambda s: f"{s[0]}x{s[1]}")
+@pytest.mark.parametrize("larger", [False, True], ids=["normal", "larger"])
+def test_the_artwork_table_keeps_its_missing_and_pick_labels_inside_their_tile(api, fake, size, larger):
+    from PySide6.QtCore import QPointF
+    from uitest import pump, until
+
+    fake.core._game("control")["media"].pop("box_front")
+    fake.mediaSetSlot("dead-cells", "box_front", fake.game("dead-cells")["media"]["logo"])
+    look = Look(api, "reprise", *size)
+    try:
+        if larger:
+            api.theme.textSize = "larger"
+        look.settings("artwork")
+        pump(600)
+        top = look.window.contentItem()
+        frames = until(lambda: [f for f in named_items(top, "artFrame") if f.isVisible()], "the table's tiles")
+        marks = 0
+        for frame in frames:
+            left = frame.mapToScene(QPointF(0, 0)).x()
+            for name, width in (("artEmpty", "contentWidth"), ("artBadge", "width")):
+                for item in named_items(frame, name):
+                    if not item.isVisible():
+                        continue
+                    marks += 1
+                    x = item.mapToScene(QPointF(0, 0)).x() - left
+                    w = item.property(width)
+                    assert 0 <= x and x + w <= frame.width(), (name, size, larger, x, w, frame.width())
+        assert marks >= 2, "a missing and a picked tile were in the table"
+    finally:
+        look.close()

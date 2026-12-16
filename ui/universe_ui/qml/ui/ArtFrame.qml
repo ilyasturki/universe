@@ -4,6 +4,7 @@ import "../core"
 // A slot row's art at the slot's shape: a logo fitted, the rest cropped, an empty slot said so.
 RoundedMask {
     id: root
+    objectName: "artFrame"
 
     property var row: null
     property bool badge: false
@@ -37,20 +38,31 @@ RoundedMask {
     }
 
     Text {
+        id: emptyMark
+        objectName: "artEmpty"
         anchors.centerIn: parent
         visible: root.empty
-        text: root.emptyText
+        text: wordWidth.width + Theme.dp(8) <= root.width ? root.emptyText : "×"
+        Accessible.name: root.emptyText
         color: "#e0655a"
         font.family: Theme.sans
         font.weight: Font.DemiBold
         font.pixelSize: root.emptySize
     }
 
+    TextMetrics {
+        id: wordWidth
+        text: root.emptyText
+        font: emptyMark.font
+    }
+
     KindBadge {
+        objectName: "artBadge"
         anchors.left: parent.left
         anchors.top: parent.top
         anchors.margins: root.badgeMargin
         visible: root.badge && root.row !== null && (root.badgeLabel !== "" || !!root.row.kindLabel)
+        compact: fullWidth > root.width - 2 * root.badgeMargin
         kind: root.row ? root.row.kind : "missing"
         label: root.badgeLabel !== "" ? root.badgeLabel : root.row && root.row.kindLabel ? root.row.kindLabel : ""
     }
