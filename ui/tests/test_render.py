@@ -977,6 +977,7 @@ def test_the_switch2_album_samples_a_recording_s_frames_on_a_not_as_the_cursor_m
     session = shown[at]["session"]
     grid.setProperty("index", at)
     until(lambda: read(page, "current")["kind"] == "recording")
+    until(lambda: session in look.api.screens.media._recordings._frames, "the recording's frames are known, which A picks from")
     look.press(Qt.Key.Key_Return)
     until(lambda: {i for s, i in asked if s == session} - {media.THUMB}, "A plays the recording and samples its frames")
 
