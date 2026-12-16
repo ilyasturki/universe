@@ -258,7 +258,7 @@ def test_the_artwork_table_keeps_its_missing_and_pick_labels_inside_their_tile(a
                     marks += 1
                     x = item.mapToScene(QPointF(0, 0)).x() - left
                     w = item.property(width)
-                    assert 0 <= x and x + w <= frame.width(), (name, size, larger, x, w, frame.width())
+                    assert x >= 0 and x + w <= frame.width(), (name, size, larger, x, w, frame.width())
         assert marks >= 2, "a missing and a picked tile were in the table"
     finally:
         look.close()
