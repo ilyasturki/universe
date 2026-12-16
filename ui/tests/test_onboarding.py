@@ -378,16 +378,27 @@ def test_keys_pressed_while_a_look_changes_reach_the_new_card_in_order(start, pi
     look.close()
 
 
-def test_the_home_behind_the_reprise_setup_is_not_readable(empty_api, empty):
-    look = Look(empty_api, "reprise", 1280, 800)
+BESIDE_THE_CARD = {
+    "reprise": [(0, 100, 225, 720), (1055, 100, 1280, 720)],
+    "switch2": [(0, 0, 185, 720), (1095, 0, 1280, 720)],
+    "ps5": [(0, 100, 270, 650), (1010, 100, 1280, 650)],
+}
+
+
+@pytest.mark.parametrize("name", ["reprise", "switch2", "ps5"])
+def test_the_home_behind_the_setup_draws_nothing_but_its_ground(name, empty_api, empty):
+    look = Look(empty_api, name, 1280, 800)
     until(lambda: opened(look))
-    card = look.page("onboardingPage")
-    until(lambda: shown(card) == 1.0, "the card is fully up")
+    loaded(empty_api.screens.onboarding)
+    until(lambda: whole(look.window) == 1.0, "the card is fully up")
     settle(look.window)
     shot = look.window.grabWindow()
     look.close()
-    grey = [QColor(shot.pixel(x, y)).lightness() for x in range(0, 220, 4) for y in range(60, 700, 4)]
-    assert max(grey) - min(grey) <= 16, "beside the card the page behind shows no text, only a dimmed ground"
+    for left, top, right, bottom in BESIDE_THE_CARD[name]:
+        lights = [[QColor(shot.pixel(x, y)).lightness() for x in range(left, right, 3)] for y in range(top, bottom, 3)]
+        steps = [abs(a - b) for row in lights for a, b in zip(row, row[1:], strict=False)]
+        steps += [abs(a - b) for above, below in zip(lights, lights[1:], strict=False) for a, b in zip(above, below, strict=True)]
+        assert max(steps) <= 6, f"nothing is drawn beside the card at {(left, top, right, bottom)}: a text or a tile has an edge"
 
 
 @pytest.mark.parametrize("name", ["reprise", "ps5"])

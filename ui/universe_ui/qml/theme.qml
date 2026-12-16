@@ -1270,14 +1270,16 @@ FocusScope {
         }
     }
 
-    // A sub-page jump fades over this, not over the tabs; the setup dialog keeps them in view.
+    // A sub-page jump fades over this, not over the tabs; the setup card stands on it alone.
     Rectangle {
         anchors.fill: parent
         color: Theme.ground
-        opacity: root.subOpen && !root.launching && !root.subArgs.setup ? 1.0 : 0.0
+        opacity: root.subOpen && !root.launching ? 1.0 : 0.0
         visible: opacity > 0.01
 
         Behavior on opacity {
+            enabled: !root.instantSub
+
             Ease {
                 duration: Theme.durScene
             }
