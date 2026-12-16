@@ -965,7 +965,10 @@ def test_the_switch2_album_samples_a_recording_s_frames_on_a_not_as_the_cursor_m
     monkeypatch.setattr(media.RecordingsList, "_extract", lambda self, job, frames, vaapi: asked.append(job))
     page = look.open("pages/AlbumPage.qml")
     grid = page.findChild(QObject, "albumGrid")
-    shown = until(lambda: (s := read(page, "shown")) and any(r["kind"] == "recording" for r in s) and s)
+    until(lambda: not look.api.screens.media.property("loading") and read(page, "shown"), "the album's rows have landed")
+    settle(look.window)
+    shown = read(page, "shown")
+    assert any(r["kind"] == "recording" for r in shown)
     look.press(Qt.Key.Key_Right, len(shown) - 1)
     settle(look.window)
     assert grid.property("index") == len(shown) - 1
@@ -1861,19 +1864,28 @@ def test_the_reprise_library_s_covers_come_in_reading_order(look, api):
         at = cover.mapToScene(cover.boundingRect().topLeft())
         return round(at.y()), round(at.x())
 
+    def arrived(cover):
+        if cover.property("status") == IMAGE_READY:
+            came.append([cover])
+
     root.goToTab(root.property("libraryTab"))
     deadline = QDeadlineTimer(int(scaled(5000)))
-    while len(came) < api.allGames.count:
-        assert not deadline.hasExpired(), f"{len(came)} of {api.allGames.count} covers came in"
+    while sum(map(len, came)) < api.allGames.count:
+        assert not deadline.hasExpired(), f"{sum(map(len, came))} of {api.allGames.count} covers came in"
         page = root.property("activePage")
         found = [c for c in descendants(page, "cover") if c not in watched] if page is not None and page.objectName() == "libraryPage" else []
         # Already in when first seen: within the last millisecond, in an order no longer known.
-        came.extend(sorted(place(c) for c in found if c.property("status") == IMAGE_READY))
+        early = [c for c in found if c.property("status") == IMAGE_READY]
+        if early:
+            came.append(early)
         for cover in found:
-            cover.statusChanged.connect(lambda cover=cover: cover.property("status") == IMAGE_READY and came.append(place(cover)))
+            cover.statusChanged.connect(lambda cover=cover: arrived(cover))
             watched.append(cover)
         pump(1)
-    assert came == sorted(came), "top row first, left to right"
+    settle(look.window)
+    # The grid places a cover once it is built, so the places are read after it has settled, not as each cover came in.
+    order = [place(c) for batch in came for c in sorted(batch, key=place)]
+    assert order == sorted(order), "top row first, left to right"
 
 
 def test_the_right_stick_pages_the_library_from_a_clamp_at_its_top(look, api, fake):
