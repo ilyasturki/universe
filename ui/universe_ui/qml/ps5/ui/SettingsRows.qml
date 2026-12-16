@@ -44,7 +44,7 @@ FocusScope {
             return 0;
         if (r.heading)
             return headingHeight;
-        if (r.fix || r.wraps || (r.detail && ((i === index && cursorShown) || isPath(r.detail))))
+        if (r.fix || r.wraps || (r.detail && ((i === index && cursorShown) || isPath(r.detail) || Theme.textScale > 1)))
             return rowHeight + (fixHeights[i] !== undefined ? fixHeights[i] : detailLine);
         return rowHeight + (r.detail ? detailLine : 0);
     }
@@ -325,8 +325,8 @@ FocusScope {
                 readonly property bool info: entry.type === "info"
                 readonly property bool hasDetail: entry.detail !== undefined && entry.detail !== ""
                 readonly property bool hasFix: entry.fix !== undefined && entry.fix !== ""
-                // The row under the cursor reads its whole description, and a folder path always does, wrapped where it must; the others keep one line.
-                readonly property bool explains: hasFix || entry.wraps === true || (hasDetail && (focused || rows.isPath(entry.detail)))
+                // The row under the cursor reads its whole description, and a folder path always does, wrapped where it must; at Large and Larger text every row does; the others keep one line.
+                readonly property bool explains: hasFix || entry.wraps === true || (hasDetail && (focused || rows.isPath(entry.detail) || Theme.textScale > 1))
                 readonly property bool hasGlyph: entry.slot !== undefined && String(entry.slot) !== "" && entry.family !== undefined
                 // An icon naming a file (a runner's logo) is drawn whole; a bare name is a Glyph kind.
                 readonly property bool iconIsFile: entry.icon !== undefined && entry.icon !== null && String(entry.icon).indexOf("/") >= 0

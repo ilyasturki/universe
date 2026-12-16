@@ -64,6 +64,22 @@ def test_screen_has_no_layout_finding(api, fake, name, variant, screen, size):
     assert loose == [], "\n".join(f"{f.kind}: {' | '.join(f.items)} at {f.rect}: {f.detail}" for f in loose)
 
 
+@pytest.mark.parametrize(("size", "every_row"), [("normal", False), ("large", True), ("larger", True)])
+def test_the_ps5_settings_rows_read_their_whole_description_from_large_text_up(api, fake, size, every_row):
+    look = Look(api, "ps5", 1280, 800)
+    try:
+        api.theme.textSize = size
+        screens.show(look, screens.Screen("settings:launch"))
+        window = screens.target(look)
+        found = layout.watch(window, layout.WEIGHTS.get("ps5"), True)
+        described = [n for n in layout.Tree(window).texts() if n.item.parentItem() is not None and n.item.parentItem().objectName() == "rowExplanation"]
+        cut = [f for f in found if f.kind == "elided" and "Column/Label" not in " ".join(f.items)]
+        assert (len(described) > 1) == every_row, "one row reads whole at normal size, every row with a description from large up"
+        assert cut == [] or not every_row, [(f.kind, f.items) for f in cut]
+    finally:
+        screens.close(look)
+
+
 def test_allowlist_entries_name_a_look_a_kind_and_a_reason():
     assert set(layout.ALLOWED) <= set(LOOKS)
     for entries in layout.ALLOWED.values():

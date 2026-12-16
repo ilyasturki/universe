@@ -31,14 +31,8 @@ reason = "a search hit's path and description stay on one line each"
 [[ps5]]
 kind = "elided"
 screen = "settings:runners"
-item = "Label"
-reason = "an idle row's description stays on one line; the focused row shows it whole"
-
-[[ps5]]
-kind = "elided"
-screen = "settings:modules"
-item = "Label"
-reason = "an idle row's description stays on one line; the focused row shows it whole"
+item = "Column/Label"
+reason = "a side list's second line stays on one line"
 
 [[reprise]]
 kind = "elided"
@@ -271,48 +265,6 @@ kind = "shrunk"
 screen = "page:JournalPage"
 item = 'Item/SessionRow/Column/Text'
 reason = "a journal entry's own reason shrinks to fit its row"
-
-[[ps5]]
-kind = "elided"
-screen = "page:AddGamePage"
-item = 'Label'
-reason = "an idle row's description stays on one line; the focused row shows it whole"
-
-[[ps5]]
-kind = "elided"
-screen = "page:ControllersPage"
-item = 'Label'
-reason = "an idle row's description stays on one line; the focused row shows it whole"
-
-[[ps5]]
-kind = "elided"
-screen = "page:DataPage"
-item = 'Label'
-reason = "an idle row's description stays on one line; the focused row shows it whole"
-
-[[ps5]]
-kind = "elided"
-screen = "page:GameSettingsPage"
-item = 'Label'
-reason = "an idle row's description stays on one line; the focused row shows it whole"
-
-[[ps5]]
-kind = "elided"
-screen = "settings:accessibility"
-item = 'Label'
-reason = "an idle row's description stays on one line; the focused row shows it whole"
-
-[[ps5]]
-kind = "elided"
-screen = "settings:launch"
-item = 'Label'
-reason = "an idle row's description stays on one line; the focused row shows it whole"
-
-[[ps5]]
-kind = "elided"
-screen = "settings:themes"
-item = 'Label'
-reason = "an idle row's description stays on one line; the focused row shows it whole"
 
 [[ps5]]
 kind = "cut-by-frame"
