@@ -69,7 +69,13 @@ FocusScope {
         }
     }
 
-    onIndexChanged: Theme.reveal(view, index * rowHeight, (index + 1) * rowHeight, view.height)
+    onIndexChanged: {
+        var row = view.itemAtIndex(index);
+        if (row)
+            Theme.reveal(view, row.y, row.y + row.height, view.height);
+        else
+            Theme.reveal(view, index * rowHeight, (index + 1) * rowHeight, view.height);
+    }
 
     ListView {
         id: view
@@ -98,7 +104,8 @@ FocusScope {
             readonly property bool open: index === list.index
 
             width: view.width
-            height: list.rowHeight
+            // At Large and Larger text a second line wraps and the row grows to hold it.
+            height: Math.max(list.rowHeight, lines.height + Theme.dp(32))
 
             Rectangle {
                 anchors.fill: parent
@@ -117,6 +124,8 @@ FocusScope {
             }
 
             Column {
+                id: lines
+
                 x: Theme.dp(24)
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - Theme.dp(48) - (dot.visible ? dot.width + Theme.dp(16) : 0)
@@ -143,6 +152,7 @@ FocusScope {
                     visible: modelData.detail !== undefined && modelData.detail !== ""
                     text: modelData.detail || ""
                     color: Theme.textMuted
+                    wrapMode: Theme.textScale > 1 ? Text.WordWrap : Text.NoWrap
                     elide: Text.ElideRight
                     font.pixelSize: Theme.sp(Theme.fontTiny)
                 }

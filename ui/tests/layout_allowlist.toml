@@ -28,12 +28,6 @@ screen = "search"
 item = "Label"
 reason = "a search hit's path and description stay on one line each"
 
-[[ps5]]
-kind = "elided"
-screen = "settings:runners"
-item = "Column/Label"
-reason = "a side list's second line stays on one line"
-
 [[reprise]]
 kind = "elided"
 item = "dockBand"
