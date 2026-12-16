@@ -58,7 +58,7 @@ def test_the_tab_hint_pill_sits_below_the_area_a_page_scrolls_in(api, fake, stem
     played_today(fake, ("control", 95), ("the-technomancer", 40))
     look = Look(api, "ps5", *size)
     try:
-        page = screens.open_page(look, stem)
+        page = screens.arrived(look, look.open(f"pages/{stem}.qml"))
         until(lambda: page.findChild(QObject, scroller) is not None and page.findChild(QObject, "tabHint") is not None, f"{stem} shows {scroller}")
         area, pill = page.findChild(QObject, scroller), page.findChild(QObject, "tabHint")
         reach = area.mapToScene(QPointF(0, area.height())).y()
