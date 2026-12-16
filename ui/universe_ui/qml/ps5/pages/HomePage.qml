@@ -19,6 +19,9 @@ FocusScope {
     // "bar", "rail", "hero", "hub" or "welcome"
     property string zone: "rail"
     property int gamesIndex: 1
+    // Until the row is moved, its first game stays selected as games arrive, not the one that came first.
+    property bool rowMoved: false
+    onPlayingIdChanged: rowMoved = true
     property int mediaIndex: 0
     readonly property int index: tab === 0 ? gamesIndex : mediaIndex
     property int heroIndex: 0
@@ -191,7 +194,7 @@ FocusScope {
             tagline: Format.plural(api.allGames.count, "game", "games") + " in your collection",
             action: "Open"
         });
-        var keep = tab === 0 ? rebuilt(out, gamesIndex) : Math.min(gamesIndex, out.length - 1);
+        var keep = tab === 0 ? (rowMoved ? rebuilt(out, gamesIndex) : Math.min(1, out.length - 1)) : Math.min(gamesIndex, out.length - 1);
         gameEntries = out;
         gamesIndex = keep;
         if (tab === 0 && !rebuildAnim.running)
@@ -708,6 +711,7 @@ FocusScope {
 
     function step(d) {
         finishRebuild();
+        rowMoved = true;
         if (tab === 0)
             gamesIndex = Sound.stepped(gamesIndex, d, gameEntries.length);
         else
@@ -722,6 +726,7 @@ FocusScope {
         }
         Sound.play("tick");
         zone = "rail";
+        rowMoved = true;
         if (tab === 0)
             gamesIndex = i;
         else
@@ -751,6 +756,7 @@ FocusScope {
                 if (gameEntries[i].game && gameEntries[i].game.id === id) {
                     tab = 0;
                     zone = "rail";
+                    rowMoved = true;
                     gamesIndex = i;
                     return true;
                 }

@@ -80,10 +80,26 @@ FocusScope {
         limit: 12
     }
 
+    // A library that predates `added_at` has nothing recent to show; the newest releases stand in, as in the other looks.
+    readonly property bool standingIn: recent.count < 5
+
+    SortedGames {
+        id: byRelease
+        sourceModel: page.standingIn ? api.allGames : null
+        sortRoleName: "releaseYear"
+        descending: true
+    }
+
+    LimitedGames {
+        id: newest
+        sourceModel: byRelease
+        limit: 12
+    }
+
     // An install under way sits first, as the console shows a download; its tile is the game's once it lands.
     HeadedGames {
         id: shown
-        source: recent
+        source: page.standingIn ? newest : recent
         head: api.screens.sources.arriving
     }
 
