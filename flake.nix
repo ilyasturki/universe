@@ -681,7 +681,7 @@
         };
       pytestUi = pytestOf {
         name = "universe-pytest-ui";
-        # the core contract test lists the modules and sources the real core reads; the theme tests install examples/theme; the journeys play tools/sample's game; the docs-media tests check site/media/takes.toml and bump's hold on it; the promo test checks tools/promo.toml and cuts with it; the recorder test runs tools/ui-record on a fake DRM tree
+        # the core contract test lists the modules and sources the real core reads; the theme tests install examples/theme; the journeys play tools/sample's game; the docs-media tests check site/media/takes.toml and bump's hold on it; the promo test checks tools/promo.toml and cuts with it; the recorder test runs tools/ui-record on a fake DRM tree; the Deck first-run journey seeds Steam with the core's shortcuts.vdf fixture
         dirs = [
           "ui"
           "modules"
@@ -696,6 +696,7 @@
           "tools/changelog"
           "site/media"
           "tests/pads"
+          "crates/universe/tests/fixtures/steam/shortcuts.vdf"
         ];
         tests = [ "ui" ];
         xdist = true;
