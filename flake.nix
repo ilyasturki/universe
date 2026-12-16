@@ -3,12 +3,15 @@
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
   inputs.crane.url = "github:ipetkov/crane";
+  # sway 1.12 fails to build against libinput 1.32 (-Werror on LIBINPUT_CONFIG_SCROLL_CIRCULAR): drop this hold once nixpkgs-unstable's sway builds again
+  inputs.nixpkgs-sway.url = "github:NixOS/nixpkgs/9166c1c574e359658c018c4a8a852ded7e553a18";
 
   outputs =
     {
       self,
       nixpkgs,
       crane,
+      nixpkgs-sway,
     }:
     let
       system = "x86_64-linux";
@@ -887,7 +890,7 @@
                 ps.python-dbusmock
               ]
             ))
-            sway
+            nixpkgs-sway.legacyPackages.${system}.sway
             wf-recorder
             xdotool
             # `just crawl` stops the wall clock its shots show
