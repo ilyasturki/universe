@@ -17,7 +17,8 @@ Turn it on in Settings › **Features** › **Play journal**, then pick a **Writ
 - **Grok** runs the `grok` command with SuperGrok or X Premium+ (`grok login`). It reads the text only.
 - **GitHub Copilot** runs the `copilot` command with your Copilot plan (`copilot login`). It reads the pictures.
 - **Mistral Vibe** runs the `vibe` command (`vibe --setup`). It reads the text only.
-- **OpenAI-compatible API** sends the request to the **API endpoint** with your **API key**. Pick its **Model** by name, one that reads images: **Latest** works with the commands above only. For Ollama on your computer, set the endpoint to `http://localhost:11434/v1` and leave the key empty.
+- **OpenAI-compatible API** sends the request to the **API endpoint** with your **API key**. Pick its **Model** by name, one that reads images: **Latest** works with the commands above only.
+- **Ollama (on this computer)** sends the request to Ollama, which listens at `http://localhost:11434/v1` and needs no key. Pick its **Model** by name, one that reads images. If Ollama runs elsewhere, change **Ollama address** in the advanced rows.
 - **Stub (no model)** writes a placeholder entry, to check that the rest works.
 
 The journal also needs ffmpeg.
@@ -29,6 +30,8 @@ The session's pictures, the game's title, when you played and for how long, the 
 ## Settings
 
 **Entry language**, on Auto, writes in the game's on-screen language. **Write a journal entry after each session** turns the journal off for one game, in its **Game settings**. **Y** shows the advanced rows, such as how hard the model thinks and how long a try may take.
+
+Universe's checks (`universe doctor`, Settings › Modules) tell whether Codex, Claude and Antigravity are signed in without asking them anything. Grok, Copilot and Vibe have no such command, so their check is skipped: a request spends part of a metered plan each time. Turn on **Test the sign-in with a request** in the advanced rows to have the checks send one.
 
 ## While it writes
 

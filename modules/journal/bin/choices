@@ -16,7 +16,7 @@ def options(settings):
     return providers.Options(
         provider=setting_str(settings, "provider"),
         model=setting_str(settings, "model"),
-        base_url=setting_str(settings, "base_url"),
+        base_url=providers.endpoint_setting(settings),
         api_key=key,
         effort=setting_str(settings, "effort", "high"),
         web_search=setting_bool(settings, "web_search", True),

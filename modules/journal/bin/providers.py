@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 import images as img
-from _common import journal_lang, log, read_json, remove, write_json
+from _common import journal_lang, log, read_json, remove, setting_str, write_json
 from prompt import OUTPUT_SCHEMA
 
 # A 20-image session measured 159 s; course-based games with one web lookup per level passed 420 s.
@@ -34,7 +34,8 @@ CLI_SIGNED_OUT_RE = re.compile(
 CLI_LIMIT_RE = re.compile(r"usage limit|rate.?limit|quota|too many requests|\b429\b|limit reached|resource_exhausted|out of (?:credits|usage)", re.IGNORECASE)
 # claude prints the reset as Unix seconds after a bar: "Claude AI usage limit reached|1760000000".
 BAR_RESET_RE = re.compile(r"limit reached\|(\d{9,11})", re.IGNORECASE)
-PROVIDERS = ("codex", "claude", "antigravity", "grok", "copilot", "vibe", "openai", "stub")
+PROVIDERS = ("codex", "claude", "antigravity", "grok", "copilot", "vibe", "openai", "ollama", "stub")
+OLLAMA_URL = "http://localhost:11434/v1"
 # The model setting's value for Codex's own default, which follows its new models; an empty one means the same.
 LATEST = "latest"
 # While Codex cannot list a model's own, and for the OpenAI-compatible API, which has no way to say.
@@ -311,7 +312,7 @@ class Cli:
     images: bool = False
     # Argv of a command whose exit code says whether the account is signed in; None when the CLI has none.
     signin: tuple = ()
-    # Without one, a one-word headless prompt: the CLI's own refusal tells a signed-out account.
+    # Without one, a one-word headless prompt tells a signed-out account by the CLI's own refusal; it spends a request, so only when the user asks.
     probe: tuple = ()
 
     def signed_out_message(self):
@@ -502,7 +503,7 @@ def run_cli(cli, opts, system, brief, images, work_dir, heartbeat=None):
 
 
 def cli_signed_in(cli, timeout_s=APP_SERVER_TIMEOUT_S, probe=False):
-    """(signed in, detail), None when the CLI has no check or cannot say. The probe costs a request: the doctor hook only."""
+    """(signed in, detail), None when the CLI has no check or cannot say. The probe costs a request: only with `probe`, which the user asks for."""
     if not cli.signin and not (probe and cli.probe):
         return None, "no sign-in check"
     try:
@@ -542,9 +543,16 @@ def is_local(url):
     return (urllib.parse.urlparse(url or "").hostname or "") in ("localhost", "127.0.0.1", "::1")
 
 
+def endpoint_setting(settings):
+    """The address `provider` talks to: Ollama's own setting, else the OpenAI-compatible one."""
+    if setting_str(settings, "provider") == "ollama":
+        return setting_str(settings, "ollama_url", OLLAMA_URL)
+    return setting_str(settings, "base_url")
+
+
 def api_key(opts):
     key = (opts.api_key or "").strip()
-    if not key and not is_local(opts.base_url):
+    if not key and opts.provider != "ollama" and not is_local(opts.base_url):
         raise Permanent("no API key: set journal.api_key or journal.api_key_file (a local endpoint such as Ollama needs none)")
     return key
 
@@ -622,7 +630,7 @@ def error_message(body):
     return str(err or data)[:300]
 
 
-def post_json(url, key, payload, timeout_s):
+def post_json(url, key, payload, timeout_s, provider="openai"):
     """The decoded reply, or a raised Quota/Transient/Permanent telling the caller what kind of failure it was."""
     req = urllib.request.Request(
         url,
@@ -637,7 +645,7 @@ def post_json(url, key, payload, timeout_s):
         body = e.read().decode("utf-8", "replace")
         message = error_message(body)
         if e.code == 429:
-            raise QuotaExceeded(quota_until(body, dict(e.headers or {})), "openai") from e
+            raise QuotaExceeded(quota_until(body, dict(e.headers or {})), provider) from e
         if e.code in (401, 403):
             raise Permanent(f"the endpoint refused the key ({e.code}): {message}") from e
         if e.code in (400, 404, 422):
@@ -691,7 +699,7 @@ def parse_entry(text):
 
 def run_openai(opts, system, brief, images, work_dir, heartbeat=None):
     if not pinned(opts.model):
-        raise Permanent("no model set: the OpenAI-compatible API needs one named in the journal's settings")
+        raise Permanent("no model set: this provider needs one named in the journal's settings")
     key = api_key(opts)
     url = endpoint(opts, "/chat/completions")
     urls = inline_images(images, work_dir, opts.image_long_edge)
@@ -711,7 +719,7 @@ def run_openai(opts, system, brief, images, work_dir, heartbeat=None):
         if heartbeat:
             heartbeat()
         try:
-            return parse_entry(content_of(post_json(url, key, payload(), opts.timeout_s)))
+            return parse_entry(content_of(post_json(url, key, payload(), opts.timeout_s, opts.provider)))
         except Permanent as e:
             # An endpoint that does not know an optional field says so: drop it and ask again, rather than losing the session.
             field = unsupported_field(str(e))
@@ -722,7 +730,7 @@ def run_openai(opts, system, brief, images, work_dir, heartbeat=None):
         except Transient as e:
             tries += 1
             last = str(e)
-            log(f"openai attempt {tries}/{attempts}: {last}")
+            log(f"{opts.provider} attempt {tries}/{attempts}: {last}")
     raise Transient(last)
 
 
@@ -769,7 +777,7 @@ def codex_catalog():
 def models(opts, data_dir=""):
     if opts.provider == "codex":
         return [LATEST] + [r["model"] for r in codex_catalog()]
-    if opts.provider == "openai":
+    if opts.provider in ("openai", "ollama"):
         return openai_models(opts, data_dir)
     if opts.provider == "claude":
         return [LATEST, "opus", "sonnet", "haiku"]
@@ -826,6 +834,6 @@ def generate(opts, *, title, system, brief, images, work_dir, forced_lang=None, 
         return run_codex(opts, system, brief, images, work_dir, heartbeat)
     if opts.provider in CLIS:
         return run_cli(CLIS[opts.provider], opts, system, brief, images, work_dir, heartbeat)
-    if opts.provider == "openai":
+    if opts.provider in ("openai", "ollama"):
         return run_openai(opts, system, brief, images, work_dir, heartbeat)
     raise Permanent(f"unknown writing model {opts.provider!r}")

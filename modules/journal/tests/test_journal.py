@@ -539,8 +539,8 @@ def test_a_signed_out_subscription_cli_puts_the_session_off_without_a_try(tmp_pa
 
 
 def test_the_check_hook_says_whether_a_subscription_cli_is_signed_in(tmp_path, fakebin):
-    def check(provider):
-        env = {**os.environ, "PATH": f"{fakebin}:{os.environ.get('PATH', '')}", "MODULE_SETTINGS_JSON": json.dumps({"provider": provider})}
+    def check(provider, **settings):
+        env = {**os.environ, "PATH": f"{fakebin}:{os.environ.get('PATH', '')}", "MODULE_SETTINGS_JSON": json.dumps({"provider": provider, **settings})}
         res = subprocess.run([sys.executable, str(BIN_DIR / "check")], env=env, capture_output=True, text=True, check=False)
         assert res.returncode == 0, res.stderr
         return [(c["check"], c["ok"], c["fix"]) for c in map(json.loads, res.stdout.splitlines())]
@@ -551,13 +551,17 @@ def test_the_check_hook_says_whether_a_subscription_cli_is_signed_in(tmp_path, f
         fake_cli(fakebin, provider, signed_in=True)
         assert check(provider)[0][:2] == (f"{provider}-signin", True)
     for provider in ("grok", "copilot", "vibe"):
-        fake_cli(fakebin, provider, signed_in=True)
-        fake_cli(fakebin, provider, "ok", signed_in=True)
-        assert check(provider)[0][:2] == (f"{provider}-signin", True)
+        runs = fakebin / f"{CLI_BIN[provider]}.runs"
         fake_cli(fakebin, provider, "", "Error: not logged in, run login", code=1, signed_in=False)
-        assert check(provider)[0][:2] == (f"{provider}-signin", False), "no status command: a one-word prompt shows the refusal"
+        assert check(provider)[0][:2] == (f"{provider}-signin", True), "unasked, no alarm"
+        assert not runs.exists(), "and no request spent on a metered plan"
+        fake_cli(fakebin, provider, "ok", signed_in=True)
+        assert check(provider, test_signin=True)[0][:2] == (f"{provider}-signin", True)
+        assert runs.exists(), "asked, the one-word request goes out"
+        fake_cli(fakebin, provider, "", "Error: not logged in, run login", code=1, signed_in=False)
+        assert check(provider, test_signin=True)[0][:2] == (f"{provider}-signin", False), "no status command: a one-word prompt shows the refusal"
         fake_cli(fakebin, provider, "", "network down", code=1, signed_in=False)
-        assert check(provider)[0][:2] == (f"{provider}-signin", True), "any other failure is no alarm"
+        assert check(provider, test_signin=True)[0][:2] == (f"{provider}-signin", True), "any other failure is no alarm"
 
 
 def test_blank_recording_marks_the_session_failed(tmp_path, fakebin):
@@ -941,6 +945,34 @@ def test_a_local_endpoint_such_as_ollama_needs_no_key(tmp_path, endpoint):
     opts = providers.Options(provider="openai", model="llava", base_url=endpoint.url)
     assert providers.run_openai(opts, "S", "B", [], str(tmp_path))["body"]
     assert [s.auth for s in endpoint.seen] == [None], "no key, no Authorization header"
+
+
+def test_ollama_is_its_own_entry_with_the_localhost_default_and_no_key(tmp_path, endpoint):
+    assert providers.endpoint_setting({"provider": "ollama"}) == "http://localhost:11434/v1", "nothing typed: the local default"
+    assert providers.endpoint_setting({"provider": "ollama", "base_url": "https://api.openai.com/v1"}) == "http://localhost:11434/v1"
+    assert providers.endpoint_setting({"provider": "ollama", "ollama_url": endpoint.url}) == endpoint.url
+    assert providers.endpoint_setting({"provider": "openai", "base_url": "https://x/v1", "ollama_url": endpoint.url}) == "https://x/v1"
+    assert "ollama" in providers.PROVIDERS and 'ollama = "' in (BIN_DIR.parent / "module.toml").read_text()
+    remote = providers.Options(provider="ollama", model="llava", base_url="http://gpu-box:11434/v1")
+    assert providers.api_key(remote) == "", "a remote Ollama still needs no key"
+    opts = providers.Options(provider="ollama", model="llava", base_url=endpoint.url)
+    endpoint.answer = lambda payload: (200, chat_reply(), {})
+    assert providers.run_openai(opts, "S", "B", [], str(tmp_path))["body"]
+    endpoint.answer = lambda payload: (200, {"data": [{"id": "llava"}]}, {})
+    assert providers.models(opts, str(tmp_path)) == ["llava"]
+    endpoint.answer = lambda payload: (429, {"error": {"message": "slow down"}}, {})
+    with pytest.raises(providers.QuotaExceeded) as info:
+        providers.run_openai(providers.Options(provider="ollama", model="llava", base_url=endpoint.url, attempts=1), "S", "B", [], str(tmp_path))
+    assert info.value.provider == "ollama"
+
+
+def test_ollama_writes_the_entry_through_the_process_hook(tmp_path, fakebin, endpoint):
+    make_png(tmp_path / "games" / "testgame" / "screenshots" / SHOT)
+    res, journal_dir = run_process(tmp_path, fakebin, {"provider": "ollama", "model": "llava", "ollama_url": endpoint.url})
+    assert res.returncode == 0, res.stderr
+    [sent] = endpoint.seen
+    assert (sent.path, sent.auth, sent.payload["model"]) == ("/v1/chat/completions", None, "llava")
+    assert json.loads((fakebin / "universe.args").read_text().splitlines()[2])["title"] == ANSWER["title"]
 
 
 def test_the_payload_drops_frames_until_the_request_fits(tmp_path, monkeypatch):

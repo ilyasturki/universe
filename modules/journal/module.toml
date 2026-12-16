@@ -42,10 +42,10 @@ default = ""
 label = "Writing model"
 description = "The provider that writes the entries."
 keywords = ["openai", "codex", "claude", "gemini", "google", "antigravity", "grok", "xai", "copilot", "mistral", "ollama", "model", "ai"]
-choice_labels = { codex = "Codex", claude = "Claude", antigravity = "Google AI (Antigravity)", grok = "Grok", copilot = "GitHub Copilot", vibe = "Mistral Vibe", openai = "OpenAI-compatible API (Ollama too)", stub = "Stub (no model)" }
+choice_labels = { codex = "Codex", claude = "Claude", antigravity = "Google AI (Antigravity)", grok = "Grok", copilot = "GitHub Copilot", vibe = "Mistral Vibe", openai = "OpenAI-compatible API", ollama = "Ollama (on this computer)", stub = "Stub (no model)" }
 scope = "global"
 required = true
-choices = ["codex", "claude", "antigravity", "grok", "copilot", "vibe", "openai", "stub"]
+choices = ["codex", "claude", "antigravity", "grok", "copilot", "vibe", "openai", "ollama", "stub"]
 requires_bins = { codex = ["codex"], claude = ["claude"], antigravity = ["agy"], grok = ["grok"], copilot = ["copilot"], vibe = ["vibe"] }
 
 [[settings]]
@@ -65,8 +65,17 @@ key = "base_url"
 type = "string"
 default = "https://api.openai.com/v1"
 label = "API endpoint"
-description = "For the OpenAI-compatible API. Ollama: http://localhost:11434/v1."
+description = "For the OpenAI-compatible API."
 scope = "global"
+
+[[settings]]
+key = "ollama_url"
+type = "string"
+default = "http://localhost:11434/v1"
+label = "Ollama address"
+description = "Where Ollama listens. It needs no key."
+scope = "global"
+advanced = true
 
 [[settings]]
 key = "api_key"
@@ -89,6 +98,16 @@ key = "web_search"
 type = "bool"
 default = true
 label = "Let the model look the game up on the web"
+scope = "global"
+advanced = true
+
+[[settings]]
+key = "test_signin"
+type = "bool"
+default = false
+label = "Test the sign-in with a request"
+description = "Grok, Copilot and Vibe cannot say whether you are signed in: the only way is a one-word request, which counts against a metered plan each time the checks run."
+keywords = ["doctor", "check", "quota"]
 scope = "global"
 advanced = true
 
