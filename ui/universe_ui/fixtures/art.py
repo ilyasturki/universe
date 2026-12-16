@@ -62,11 +62,13 @@ def _paint(path, size, ident, title, kind):
     if kind == "screenshot":
         p.setBrush(QColor(0, 0, 0, 90))
         p.setPen(Qt.PenStyle.NoPen)
-        p.drawRoundedRect(QRectF(w * 0.05, h * 0.78, w * 0.9, h * 0.16), 12, 12)
+        x, y, cw, ch = SHOT_CAPTION
+        caption = QRectF(w * x, h * y, w * cw, h * ch)
+        p.drawRoundedRect(caption, 12, 12)
         font = QFont("Archivo", h // 20)
         p.setFont(font)
         p.setPen(QColor(255, 255, 255, 220))
-        p.drawText(QRectF(w * 0.07, h * 0.78, w * 0.86, h * 0.16), int(Qt.AlignmentFlag.AlignVCenter), title)
+        p.drawText(caption, int(Qt.AlignmentFlag.AlignCenter), title)
     p.end()
     part = f"{path}.{os.getpid()}.{threading.get_ident()}{os.path.splitext(path)[1]}"
     image.save(part)
@@ -74,6 +76,8 @@ def _paint(path, size, ident, title, kind):
 
 
 HERO = (1920, 620)
+# Where a screenshot prints its title, as fractions of its size: inside the middle square a card crops it to, above the text a card lays at its foot.
+SHOT_CAPTION = (0.25, 0.06, 0.5, 0.16)
 KEYLESS = ("steam", "gamesdb", "gamesdb")
 SGDB_CANDIDATES = 3
 

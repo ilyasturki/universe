@@ -4,6 +4,7 @@ import threading
 import pytest
 from looks import FocusTrace, Look, call, focus_names, invoke, lit_fraction, read, settle
 from PySide6.QtCore import QObject, Qt, QTimer
+from PySide6.QtGui import QImage
 from PySide6.QtTest import QTest
 from uitest import descendant, record, until
 
@@ -1240,3 +1241,17 @@ def test_an_output_picked_becomes_current_and_brings_its_level(api, fake):
     home.setOutput("gone")
     until(lambda: errors)
     assert errors == ["Invalid"] and current_output(api) == headphones
+
+
+def test_a_fixture_screenshot_prints_its_title_where_a_square_crop_keeps_it_whole_and_clear_of_a_card_s_foot(app, tmp_path):
+    from universe_ui.fixtures.art import SLOTS, _paint
+
+    w, h = SLOTS["screenshot"]
+    for name, title in (("a", "Game one"), ("b", "Another game, with a longer name")):
+        _paint(str(tmp_path / f"{name}.png"), (w, h), "game", title, "screenshot")
+    a, b = QImage(str(tmp_path / "a.png")), QImage(str(tmp_path / "b.png"))
+    differing = [(x, y) for y in range(h) for x in range(w) if a.pixel(x, y) != b.pixel(x, y)]
+    assert differing, "a screenshot prints its title"
+    xs, ys = [x for x, _ in differing], [y for _, y in differing]
+    assert (w - h) // 2 <= min(xs) and max(xs) <= (w + h) // 2, "the title sits inside the middle square a side card crops the picture to"
+    assert max(ys) < h // 2, "the title leaves the card's foot to the card's own text"
