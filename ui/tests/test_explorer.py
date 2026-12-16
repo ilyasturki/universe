@@ -106,6 +106,29 @@ def test_a_page_that_names_a_page_not_yet_reached_is_walked_past_the_cap():
     assert _crowded_page(True, ["Down"]).next_goal({})[1] == "Down"
 
 
+def test_a_button_on_a_crowded_page_that_names_a_page_not_yet_reached_is_asked_before_a_move_elsewhere():
+    crowded = _crowded_page(True, ["A"])
+    other = _state("other", "plainPage", ["Right"])
+    crowded.states["other"] = other
+    crowded.by_region.setdefault("plainPage", []).append(other)
+    assert crowded.next_goal({}) == (crowded.states["last"], "A")
+    crowded.discovered["targetPage"] = [1, 1]
+    assert crowded.next_goal({})[1] == "Right"
+
+
+def test_the_ps5_hub_cards_cut_by_the_screen_edge_and_a_parked_slide_are_not_told():
+    import layout
+
+    explorer = object.__new__(Explorer)
+    explorer.name = "ps5"
+    cut = layout.Finding(kind="text-cut", items=["Item/HubCard/Column/Label"], rect=(0, 0, 1, 1), detail="")
+    parked = layout.Finding(kind="overshoot", items=["GalleryViewer/Item/Item/Image", "mediaGalleryPage/GalleryViewer/Item/Item"], rect=(0, 0, 1, 1), detail="")
+    real = layout.Finding(kind="text-cut", items=["Item/Label"], rect=(0, 0, 1, 1), detail="")
+    assert [explorer.by_design(f) for f in (cut, parked, real)] == [True, True, False]
+    explorer.name = "switch2"
+    assert not explorer.by_design(cut)
+
+
 def test_a_layout_finding_that_a_still_window_no_longer_has_is_not_told(api, fake, tmp_path, monkeypatch):
     import layout
 

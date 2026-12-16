@@ -67,6 +67,7 @@ NOT_CURSOR = {
     "settingsLanding",
     "heroShown",
     "sideShown",
+    "rowMoved",
 }
 # Text typed on a keyboard: whether there is some, not what, or every letter is a new state.
 TYPED = {"query", "text", "typed", "search"}
@@ -379,8 +380,17 @@ class Explorer:
             # A press settles fast: what a transition still has on screen is judged again once the window is still.
             layout.calm(window)
             drawn = layout.check(window)
-        found.extend((f"layout:{f.kind}", f"{' | '.join(f.items)}: {f.detail}") for f in drawn)
+        found.extend((f"layout:{f.kind}", f"{' | '.join(f.items)}: {f.detail}") for f in drawn if not self.by_design(f))
         return found
+
+    def by_design(self, finding):
+        """What the look draws on purpose: the PS5's hub cards of the next row cut by the screen's lower edge, and a gallery slide parked off to the side."""
+        text = " | ".join(finding.items)
+        if self.name != "ps5":
+            return False
+        return (finding.kind in ("off-screen", "text-cut") and "HubCard" in text) or (
+            finding.kind == "overshoot" and text.startswith("GalleryViewer/Item/Item/Image")
+        )
 
     def truncated(self):
         """The cut short labels on screen. Walked in QML: a Python wrapper per item would outlive the items a page unloads."""
@@ -562,7 +572,7 @@ class Explorer:
                 elif full and not bonus and not self.diverse(s, key):
                     continue
                 else:
-                    rank = 9 if crowded or (capped and self.saturated(s, key)) else 1
+                    rank = 9 if (crowded or (capped and self.saturated(s, key))) and not bonus else 1
                 # Nearest first: a button the region never tried is worth a walk of four presses; at a tie, a button before a move.
                 order = (4 * rank + min(far, 20) - bonus, key in MOVES, len(self.depth.get(s.key, s.path)))
                 if best is None or order < best[0]:
