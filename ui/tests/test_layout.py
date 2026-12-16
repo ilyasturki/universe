@@ -36,7 +36,12 @@ def look_at(look, name, variant, screen, size):
     if variant.apply:
         variant.apply(look)
     screens.show(look, screen)
-    found = layout.watch(screens.target(look), layout.WEIGHTS.get(name), variant.id.endswith(screens.ACCESSIBLE.id))
+    found = layout.watch(
+        screens.target(look),
+        layout.WEIGHTS.get(name),
+        variant.id.endswith(screens.ACCESSIBLE.id),
+        lambda f: layout.allowed(name, f.kind, " | ".join(f.items), screen.id),
+    )
     if OUT:
         record(look, name, variant, screen, size, found)
     return found
@@ -292,7 +297,7 @@ def test_a_page_called_calm_while_it_still_lays_itself_out_reports_no_finding(ap
         early = layout.check(window, layout.WEIGHTS.get("reprise"), True)
         assert [f for f in early if not layout.allowed("reprise", f.kind, " | ".join(f.items), screen.id)], "the page is not settled when first drawn"
         monkeypatch.setattr(layout, "calm", lambda window, max_ms=0, each=None: True)
-        found = layout.watch(window, layout.WEIGHTS.get("reprise"), True)
+        found = layout.watch(window, layout.WEIGHTS.get("reprise"), True, lambda f: layout.allowed("reprise", f.kind, " | ".join(f.items), screen.id))
         assert [f for f in found if not layout.allowed("reprise", f.kind, " | ".join(f.items), screen.id)] == []
     finally:
         screens.close(look)

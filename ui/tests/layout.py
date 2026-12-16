@@ -273,7 +273,7 @@ def _meets(a, b):
     return _area(a.intersected(b))
 
 
-def watch(window, weights=None, larger=False):
+def watch(window, weights=None, larger=False, allowed=None):
     """The findings of the screen once it settles, and of an overshoot as it arrives: a bar that animates in from a stale height is wrong
     for a few frames only, while a page sliding in overlaps the one it replaces by design."""
     found = {}
@@ -285,11 +285,16 @@ def watch(window, weights=None, larger=False):
     arriving()
     calm(window, each=arriving)
     settled = check(window, weights, larger)
-    if settled:
-        # A slow machine can call a page calm while it is still laying itself out; a finding counts once it is still there after the events have run.
+    # A slow machine can call a page calm while it is still laying itself out: the findings `allowed` does not pass count once two checks 150 ms apart agree.
+    for _ in range(20):
+        if all(allowed and allowed(f) for f in settled):
+            break
         pump(150)
-        still = {f.key() for f in check(window, weights, larger)}
-        settled = [f for f in settled if f.key() in still]
+        again = check(window, weights, larger)
+        agreed = {f.key() for f in again} == {f.key() for f in settled}
+        settled = again
+        if agreed:
+            break
     for f in settled:
         found.setdefault(f.key(), f)
     return list(found.values())
