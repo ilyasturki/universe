@@ -42,7 +42,7 @@ FocusScope {
 
     property bool built: false
     // The old screen lifts once the card holds the focus, so the keys held meanwhile reach it.
-    readonly property bool landable: built && (activeFocus || !Window.active)
+    readonly property bool landable: built && form.ready && (activeFocus || !Window.active)
     onLandableChanged: if (landable)
         form.landed()
 
@@ -222,7 +222,8 @@ FocusScope {
             spacing: Theme.dp(12)
 
             Label {
-                visible: !page.form.loading && page.form.steps.length > 1
+                visible: page.form.loading ? !page.form.again : page.form.steps.length > 1
+                opacity: page.form.loading ? 0 : 1
                 text: (page.form.step + 1) + " / " + page.form.steps.length
                 color: Theme.textSecondary
                 font.pixelSize: Theme.sp(Theme.fontTiny)
@@ -230,6 +231,7 @@ FocusScope {
 
             Label {
                 width: parent.width
+                objectName: "setupTitle"
                 text: page.form.title
                 Accessible.role: Accessible.Heading
                 Accessible.name: text

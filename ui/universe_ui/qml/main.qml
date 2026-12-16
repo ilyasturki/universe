@@ -74,7 +74,7 @@ Window {
         }
     }
 
-    // A look picked in the setup: this holds the old screen as it was while the new look is built under it, and lifts once the setup card is up in it.
+    // The old screen as it was (the ground alone at the start of a first run) while the new look is built under it: lifts once the setup card is up.
     Item {
         id: setupCover
 
@@ -84,6 +84,13 @@ Window {
         anchors.fill: parent
         opacity: 0.0
         visible: opacity > 0.01
+        // The first run opens on the ground alone: the Home never shows before the setup card is up.
+        Component.onCompleted: {
+            if (held) {
+                opacity = 1.0;
+                covering = true;
+            }
+        }
         onHeldChanged: {
             if (!held && covering) {
                 covering = false;

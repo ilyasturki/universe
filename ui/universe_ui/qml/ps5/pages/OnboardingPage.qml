@@ -40,7 +40,7 @@ FocusScope {
 
     property bool built: false
     // The old screen lifts once the card holds the focus, so the keys held meanwhile reach it.
-    readonly property bool landable: built && (activeFocus || !Window.active)
+    readonly property bool landable: built && form.ready && (activeFocus || !Window.active)
     onLandableChanged: if (landable)
         form.landed()
 
@@ -234,6 +234,7 @@ FocusScope {
             y: steps.y + Theme.dp(46)
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
+            objectName: "setupTitle"
             text: page.form.title
             Accessible.role: Accessible.Heading
             Accessible.name: text

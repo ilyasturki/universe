@@ -45,12 +45,15 @@ def settle(window):
     window.frameSwapped.disconnect(swapped)
 
 
-def render(api, width=1280, height=720, activate=False):
+def render(api, width=1280, height=720, activate=False, watch=None):
+    """`watch(window)` runs before the first frame is drawn."""
     engine = QQmlApplicationEngine()
     engine.rootContext().setContextProperty("api", api)
     engine.load(QUrl.fromLocalFile(str(host.QML_DIR / "main.qml")))
     assert engine.rootObjects(), "main.qml failed to load"
     window = engine.rootObjects()[0]
+    if watch is not None:
+        watch(window)
     api.attachWindow(window)
     window.setWidth(width)
     window.setHeight(height)
@@ -164,14 +167,14 @@ def page_name(source):
 class Look:
     """A window on one look, and the steps that differ between them: Reprise opens its pages over its tabs, the others push them on a stack."""
 
-    def __init__(self, api, name, width=1280, height=720, activate=True):
+    def __init__(self, api, name, width=1280, height=720, activate=True, watch=None):
         self.api = api
         self.name = name
         self._root = None
         self._homed = None
         api.theme.set(name)
         api.theme.takeLanding()
-        self.engine, self.window = render(api, width, height, activate)
+        self.engine, self.window = render(api, width, height, activate, watch)
 
     # Held: PySide invalidates what findChild returned once the wrapper it searched from is freed.
     @property

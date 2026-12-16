@@ -1,6 +1,6 @@
 import os
 
-from PySide6.QtCore import Signal, Slot
+from PySide6.QtCore import QTimer, Signal, Slot
 
 from ..qt import Property
 from .settings import RowsForm, _add, _plural, _row, login_words
@@ -41,6 +41,9 @@ CHOICES = (
     ("roms", "Choose a ROM folder", "Every game your emulators can play in that folder."),
     ("store", "Sign in to a store", "Steam, GOG, Epic Games or itch.io: the games you own."),
 )
+WELCOME = "Welcome to Universe"
+# How long the core may take to look at the machine before the card shows its waiting state.
+PATIENCE_MS = 500
 DONE_HOME_MANAGER = "Settings come from home-manager on this machine."
 
 
@@ -135,6 +138,7 @@ class Onboarding(RowsForm):
     idleChanged = Signal()
     finished = Signal()
     resumingChanged = Signal()
+    readyChanged = Signal()
     lookPicked = Signal(str)
     message = Signal(str)
 
@@ -161,6 +165,12 @@ class Onboarding(RowsForm):
         self._picked = {}
         self._finishing = False
         self._resume = False
+        self._starting = None
+        self._patient = False
+        self._wait = QTimer(self)
+        self._wait.setSingleShot(True)
+        self._wait.setInterval(PATIENCE_MS)
+        self._wait.timeout.connect(lambda: self._set_patient(True))
         self._first_root = ""
         self._sources = []
         self._signed_in = []
@@ -192,6 +202,7 @@ class Onboarding(RowsForm):
     def _set_loading(self, loading):
         self._loading = loading
         self.loadingChanged.emit()
+        self.readyChanged.emit()
 
     @Slot(str)
     def pickLook(self, ident):
@@ -202,12 +213,26 @@ class Onboarding(RowsForm):
 
     @Slot()
     def landed(self):
+        starting, self._starting = self._starting, False
+        if starting:
+            self.resumingChanged.emit()
         self._set_resume(False)
+
+    def _held(self):
+        """The window holds the screen: a look is being switched, or the first run is about to open the setup, until `landed`."""
+        if self._starting is None:
+            self._starting = self._due()
+        return self._resume or self._starting
 
     def _set_resume(self, resume):
         if resume != self._resume:
             self._resume = resume
             self.resumingChanged.emit()
+
+    def _set_patient(self, patient):
+        if patient != self._patient:
+            self._patient = patient
+            self.readyChanged.emit()
 
     @Slot()
     def load(self):
@@ -215,6 +240,8 @@ class Onboarding(RowsForm):
             self._go(self._step)
             return
         self._set_resume(False)
+        self._set_patient(False)
+        self._wait.start()
         self._steps, self._step, self._scans, self._queue, self._signed_in = [_step("games")], 0, {}, [], []
         self._launchers, self._gog_dirs, self._sources, self._stores, self._disks, self._picked = [], [], [], [], [], {}
         self._steam, self._steam_state = None, ""
@@ -269,6 +296,7 @@ class Onboarding(RowsForm):
             # Offline where NetworkManager could join a Wi-Fi network: that comes first, the stores need it.
             offline = network.get("available") and network.get("device") and not network.get("link")
             self._steps = [_step(s) for s in self._plan(offline)]
+            self._wait.stop()
             self._set_loading(False)
             self._go(0)
 
@@ -767,6 +795,8 @@ class Onboarding(RowsForm):
         self._refresh()
 
     def _head(self):
+        if self._loading:
+            return WELCOME, ""
         step = self._step_id()
         if step == "games" and not self._tickable() and not self._signable():
             step = "empty"
@@ -797,7 +827,9 @@ class Onboarding(RowsForm):
         return "Add games" if any(self._picked.get(launcher["id"]) for launcher in self._tickable() if not launcher["state"]) else "Finish"
 
     needed = Property(bool, _needed, constant=True)
-    resuming = Property(bool, lambda self: self._resume, notify=resumingChanged)
+    resuming = Property(bool, _held, notify=resumingChanged)
+    # The card may be shown: the machine is read, or it is taking long enough that the card says it waits.
+    ready = Property(bool, lambda self: not self._loading or self._patient, notify=readyChanged)
     steps = Property(list, lambda self: [dict(s) for s in self._steps], notify=stepChanged)
     step = Property(int, lambda self: self._step, notify=stepChanged)
     stepId = Property(str, _step_id, notify=stepChanged)

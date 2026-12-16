@@ -4,8 +4,8 @@ import time
 from itertools import pairwise
 
 import pytest
-from looks import SUBMIT, FocusTrace, Look, activate, focus_names, invoke, page_name, read, settle
-from PySide6.QtCore import QCoreApplication, QObject, Qt
+from looks import SUBMIT, FocusTrace, Look, activate, focus_names, invoke, lit_fraction, page_name, read, settle
+from PySide6.QtCore import QCoreApplication, QObject, QPointF, Qt
 from PySide6.QtGui import QAccessible, QColor
 from PySide6.QtQml import QQmlEngine, QQmlExpression
 from PySide6.QtTest import QTest
@@ -13,6 +13,9 @@ from uitest import index_of, record, until
 
 from universe_ui.errors import UniverseError
 from universe_ui.fake_radios import PASSWORD
+from universe_ui.screens.onboarding import TITLES
+
+WELCOME = "Welcome to Universe"
 
 
 @pytest.fixture
@@ -326,7 +329,10 @@ def test_a_look_picked_in_the_setup_changes_the_whole_screen_once(start, pick, e
     until(lambda: opened(look))
     loaded(empty_api.screens.onboarding)
     page = look.page("onboardingPage")
-    until(lambda: whole(look.window) == 1.0 and focused(look, "setupLooks"), "the card is fully up")
+    until(
+        lambda: whole(look.window) == 1.0 and focused(look, "setupLooks") and look.window.findChild(QObject, "setupCover").property("opacity") == 0,
+        "the card is fully up",
+    )
     settle(look.window)
     point_at(look, page, pick)
     old = thumb(look.window.grabWindow())
@@ -408,6 +414,68 @@ def test_the_home_behind_the_setup_draws_nothing_but_its_ground(name, empty_api,
         steps = [abs(a - b) for row in lights for a, b in pairwise(row)]
         steps += [abs(a - b) for above, below in pairwise(lights) for a, b in zip(above, below, strict=True)]
         assert max(steps) <= 6, f"nothing is drawn beside the card at {(left, top, right, bottom)}: a text or a tile has an edge"
+
+
+@pytest.fixture
+def patience(monkeypatch):
+    """Asked for before `empty_api`: the card waits on the core for as long as the test says."""
+    from universe_ui.screens import onboarding
+
+    monkeypatch.setattr(onboarding, "PATIENCE_MS", 60_000, raising=False)
+
+
+def sampled(window, api, frames):
+    """Per frame drawn: how opaque the old screen's cover is, how whole the setup card is, and what the card says."""
+    form = api.screens.onboarding
+
+    def sample():
+        cover = window.findChild(QObject, "setupCover")
+        frames.append((cover.property("opacity") if cover is not None else 1.0, whole(window), form.title, form.loading, read(form, "ready")))
+
+    window.frameSwapped.connect(sample)
+
+
+def first_run_start_is_clean(frames, first_title):
+    """Whenever the ground lets go, the card is whole and says the waiting title or the first step's, and it comes up once."""
+    shown = [(card, title, loading) for cover, card, title, loading, _ in frames if cover < 0.99]
+    assert [card for card, _, _ in shown if card < 0.99] == [], "the card is whole whenever the ground lets go: never the Home, never half a card"
+    assert [t for _, t, loading in shown if t != (WELCOME if loading else first_title)] == [], "never a card with another step's title"
+    up = [cover < 0.99 for cover, *_ in frames]
+    assert [a for a, b in pairwise(up) if a and not b] == [], "the card comes up once"
+    assert up[-1], "the card ends up shown"
+
+
+@pytest.mark.parametrize("held", [False, True], ids=["fast core", "held core"])
+@pytest.mark.parametrize("name", ["reprise", "switch2", "ps5"])
+def test_the_first_run_opens_on_the_ground_alone_then_on_its_first_step(name, held, patience, held_sources, empty_api, empty):
+    gate, entered = held_sources
+    form = empty_api.screens.onboarding
+    frames = []
+    if not held:
+        gate.set()
+    look = Look(empty_api, name, 1280, 800, watch=lambda window: sampled(window, empty_api, frames))
+    if held:
+        until(lambda: entered.is_set() and form.loading, "the core is asked and holds its answer")
+        settle(look.window)
+        assert not read(form, "ready")
+        assert look.window.findChild(QObject, "setupCover").property("opacity") == 1.0
+        assert lit_fraction(look.window.grabWindow(), look.window.color()) == 0, "the ground alone while the machine is looked at"
+        form._wait.start(0)
+        until(lambda: whole(look.window) == 1.0 and "onboardingPage" in focus_names(look.window), "the waiting card")
+        page = look.page("onboardingPage")
+        waiting = page.findChild(QObject, "setupTitle")
+        before = (waiting.mapToScene(QPointF(0, 0)), waiting.property("text"))
+        assert before[1] == WELCOME
+        gate.set()
+    until(lambda: not form.loading and focused(look) and look.window.findChild(QObject, "setupCover").property("opacity") == 0, "the first step is up")
+    settle(look.window)
+    if held:
+        title = page.findChild(QObject, "setupTitle")
+        assert title.mapToScene(QPointF(0, 0)) == before[0], "the card turns into the first step without moving"
+    look.close()
+    first_run_start_is_clean(frames, TITLES["look"])
+    assert frames[0][0] == 1.0, "the very first frame is the ground"
+    assert [ready for cover, _, _, _, ready in frames if cover < 0.99 and not ready] == [], "the ground holds until the card may show"
 
 
 @pytest.mark.parametrize("name", ["reprise", "ps5"])
