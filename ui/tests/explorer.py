@@ -53,7 +53,21 @@ EXCERPT = 60
 # Long enough for any sheet to show once it has the focus.
 SHOWN_MS = 800
 # A property that names data rather than where the cursor stands.
-NOT_CURSOR = {"shown", "guestId", "lastSession", "launchedSession", "openSound", "title", "alt", "addonsShown", "subSource", "lastShown", "settingsLanding", "heroShown", "sideShown"}
+NOT_CURSOR = {
+    "shown",
+    "guestId",
+    "lastSession",
+    "launchedSession",
+    "openSound",
+    "title",
+    "alt",
+    "addonsShown",
+    "subSource",
+    "lastShown",
+    "settingsLanding",
+    "heroShown",
+    "sideShown",
+}
 # Text typed on a keyboard: whether there is some, not what, or every letter is a new state.
 TYPED = {"query", "text", "typed", "search"}
 # A page opened through a signal its file only emits, the shell naming the page: the default look's First-run setup row.
