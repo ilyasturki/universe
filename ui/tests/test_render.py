@@ -927,6 +927,32 @@ def test_a_switch2_card_grid_and_its_rings_stop_above_the_hint_bar_s_line(look, 
     assert reach <= bar.mapToScene(QPointF(0, 0)).y(), "a card's ring, at the grid's last row, stays above the line"
 
 
+def test_switch2_settings_side_list_draws_the_feet_of_its_second_lines_to_the_font_s_depth(api):
+    from looks import Look
+    from PySide6.QtCore import QPointF
+    from PySide6.QtGui import QColor, QFontMetricsF
+
+    look = Look(api, "switch2", 1280, 800)
+    api.theme.textSize = "larger"
+    page = look.settings("sources")
+    status = until(lambda: next((d for d in descendants(page, "sectionDetail") if d.isVisible() and d.property("text")), None), "Updates says what is pending")
+    pump(900)
+    shot = look.window.grabWindow()
+    top, left = status.mapToScene(QPointF(0, 0)).y(), status.mapToScene(QPointF(0, 0)).x()
+    width, height, font = status.width(), status.height(), status.property("font")
+    look.close()
+    ground = QColor(shot.pixel(int(left) - 8, int(top) + 2))
+
+    def inked(x, y):
+        c = QColor(shot.pixel(x, y))
+        return abs(c.red() - ground.red()) + abs(c.green() - ground.green()) + abs(c.blue() - ground.blue()) > 120
+
+    rows = [y for y in range(int(top) - 4, int(top) + int(height) + 14) if any(inked(x, y) for x in range(int(left), int(left) + int(width)))]
+    digit = [y for y in rows if any(inked(x, y) for x in range(int(left), int(left) + 14))]
+    foot = QFontMetricsF(font).tightBoundingRect("p").bottom()
+    assert rows[-1] - digit[-1] >= foot - 1.5, "the feet of p and g go down as far as the font draws them, not cut flat at the line"
+
+
 @switch2
 def test_switch2_settings_hang_a_row_s_caption_under_its_rule_and_a_section_s_status_on_one_line(look):
     from PySide6.QtCore import QPointF
