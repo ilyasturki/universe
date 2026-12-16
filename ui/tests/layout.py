@@ -518,7 +518,15 @@ def _overshoot(tree):
             continue
         p = n.parent.rect
         r = n.rect.intersected(n.hard)
-        if r.isEmpty() or p.isEmpty() or _shadow(n) or _handle(n) or _grown(n) or _type(n.parent.item) == "Scrollbar" or (r.contains(p) and _bleeds(r, p)):
+        if (
+            r.isEmpty()
+            or p.isEmpty()
+            or _shadow(n)
+            or _handle(n)
+            or _grown(n)
+            or _type(n.parent.item) == "Scrollbar"
+            or (n.rect.contains(p) and _bleeds(n.rect, p))
+        ):
             continue
         if r.left() < p.left() - SLACK or r.right() > p.right() + SLACK or r.top() < p.top() - SLACK or r.bottom() > p.bottom() + SLACK:
             out.append(Finding("overshoot", [n.name, n.parent.name or _named(n.parent.item)], _tuple(r), f"drawn outside its parent {_tuple(p)}"))

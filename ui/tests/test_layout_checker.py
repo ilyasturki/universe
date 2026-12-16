@@ -46,6 +46,7 @@ Item {
     Rectangle { x: 20; y: 100; width: 30; height: 14; color: "#ff4060"; Text { anchors.centerIn: parent; text: "NEW"; font.pixelSize: 10 } }
     Rectangle { x: 150; y: 100; width: 200; height: 10; radius: 5; color: "#404040"; Rectangle { x: -4; y: -4; width: 18; height: 18; radius: 9; color: "white" } }
     Rectangle { x: 150; y: 140; width: 100; height: 40; color: "#202020"; Rectangle { x: -3; y: -3; width: 106; height: 46; z: -1; color: "#10000000" } }
+    Item { x: 20; y: 290; width: 76; height: 41; Rectangle { anchors.fill: parent; anchors.rightMargin: -4; color: "#303030" } }
     Rectangle { anchors.fill: parent; color: "#aa000000"; opacity: 0 }
     Item {
         y: 200; width: 400; height: 100
