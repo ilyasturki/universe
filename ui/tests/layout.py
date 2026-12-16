@@ -180,7 +180,9 @@ def _text_ink(item):
 def _stroke(item):
     """The width of a Rectangle's visible border, 0 when it has none: a focus frame is a transparent fill with a stroke. A border never set reads
     as the pen's default, one opaque black pixel, which no frame of the looks is drawn in."""
-    value = QQmlExpression(QQmlEngine.contextForObject(item), item, "[border.width, border.color.r, border.color.g, border.color.b, border.color.a]").evaluate()[0]
+    value = QQmlExpression(
+        QQmlEngine.contextForObject(item), item, "[border.width, border.color.r, border.color.g, border.color.b, border.color.a]"
+    ).evaluate()[0]
     width, *colour = value.toVariant() if hasattr(value, "toVariant") else value
     if width == 1 and colour == [0, 0, 0, 1]:
         return 0.0
@@ -424,7 +426,13 @@ def _on_the_rule(tree):
         if t.toast or seen.isEmpty() or _covered(tree, t):
             continue
         for r in rules:
-            if _covered(tree, r) or r.rect.height() > r.rect.width() or r.scrolled != t.scrolled or _ancestor(r, t) or (t.overlay is None) != (r.overlay is None):
+            if (
+                _covered(tree, r)
+                or r.rect.height() > r.rect.width()
+                or r.scrolled != t.scrolled
+                or _ancestor(r, t)
+                or (t.overlay is None) != (r.overlay is None)
+            ):
                 continue
             across = min(t.ink.right(), r.rect.right()) - max(t.ink.left(), r.rect.left())
             if across < 0.5 * t.ink.width():
