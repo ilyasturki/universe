@@ -180,6 +180,17 @@ def test_an_artwork_hit_marked_current_keeps_its_name_clear_of_its_id(api, fake)
         look.close()
 
 
+def test_a_long_folder_path_wraps_on_the_ps5_storage_page_at_any_length(api, fake):
+    fake.core._config.setdefault("paths", {})["prefixes_root"] = "/mnt/" + "a-folder-with-a-long-name/" * 12 + "prefixes"
+    look = Look(api, "ps5", 1280, 720)
+    try:
+        look_at(look, "ps5", screens.ACCESSIBLE, screens.Screen("page:StoragePage"), (1280, 720))
+        cut = [f for f in layout.watch(look.window, layout.WEIGHTS.get("ps5"), True) if f.kind in ("elided", "text-overflow", "text-cut")]
+        assert cut == [], [(f.kind, f.items, f.detail) for f in cut]
+    finally:
+        look.close()
+
+
 def test_a_module_page_with_a_long_description_sets_its_lines_apart(api, fake):
     look = Look(api, "switch2", 1280, 720)
     try:

@@ -34,13 +34,17 @@ FocusScope {
         });
     }
 
+    function isPath(text) {
+        return /^[\/~]/.test(text);
+    }
+
     function heightOf(i) {
         var r = model[i];
         if (!r)
             return 0;
         if (r.heading)
             return headingHeight;
-        if (r.fix || r.wraps || (r.detail && i === index && cursorShown))
+        if (r.fix || r.wraps || (r.detail && ((i === index && cursorShown) || isPath(r.detail))))
             return rowHeight + (fixHeights[i] !== undefined ? fixHeights[i] : detailLine);
         return rowHeight + (r.detail ? detailLine : 0);
     }
@@ -321,8 +325,8 @@ FocusScope {
                 readonly property bool info: entry.type === "info"
                 readonly property bool hasDetail: entry.detail !== undefined && entry.detail !== ""
                 readonly property bool hasFix: entry.fix !== undefined && entry.fix !== ""
-                // The row under the cursor reads its whole description; the others keep one line.
-                readonly property bool explains: hasFix || entry.wraps === true || (focused && hasDetail)
+                // The row under the cursor reads its whole description, and a folder path always does, wrapped where it must; the others keep one line.
+                readonly property bool explains: hasFix || entry.wraps === true || (hasDetail && (focused || rows.isPath(entry.detail)))
                 readonly property bool hasGlyph: entry.slot !== undefined && String(entry.slot) !== "" && entry.family !== undefined
                 // An icon naming a file (a runner's logo) is drawn whole; a bare name is a Glyph kind.
                 readonly property bool iconIsFile: entry.icon !== undefined && entry.icon !== null && String(entry.icon).indexOf("/") >= 0
@@ -646,7 +650,7 @@ FocusScope {
                         verticalAlignment: Text.AlignTop
                         text: row.entry.detail || ""
                         color: Theme.textMuted
-                        elide: /^[\/~]/.test(text) ? Text.ElideMiddle : Text.ElideRight
+                        elide: Text.ElideRight
                         font.pixelSize: Theme.sp(Theme.fontSmall)
                     }
 
@@ -671,9 +675,9 @@ FocusScope {
                         Label {
                             width: parent.width
                             text: row.entry.detail || ""
-                            wrapMode: Text.Wrap
+                            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                             lineHeight: 1.2
-                            color: Theme.textSecondary
+                            color: row.focused || row.hasFix || row.entry.wraps === true ? Theme.textSecondary : Theme.textMuted
                             font.pixelSize: Theme.sp(Theme.fontSmall)
                         }
 
