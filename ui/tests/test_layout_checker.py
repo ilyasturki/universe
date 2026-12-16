@@ -252,6 +252,25 @@ Item {
     assert [f for f in layout.check(view) if f.kind == "past-the-rule"] == []
 
 
+def test_a_text_on_the_rule_of_a_bar_a_page_hides_is_found_only_where_the_bar_shows(scene):
+    def page(backdrop):
+        return f"""
+import QtQuick
+
+Item {{
+    width: 400
+    height: 300
+
+    Rectangle {{ objectName: "tabRule"; x: 53; y: label.y + label.contentHeight + 1; width: 92; height: 2; color: "#ffffff" }}
+    {'Rectangle { anchors.fill: parent; color: "#101010" }' if backdrop else ""}
+    Text {{ id: label; objectName: "caps"; x: 60; y: 24; font.pixelSize: 20; text: "SESSIONS" }}
+}}
+"""
+
+    assert [f.kind for f in layout.check(scene(page(False))) if f.kind == "on-the-rule"] == ["on-the-rule"]
+    assert [f for f in layout.check(scene(page(True))) if f.kind == "on-the-rule"] == []
+
+
 def test_a_rule_inside_an_overlay_is_not_the_margin_of_the_page_under_it(scene):
     view = scene("""
 import QtQuick

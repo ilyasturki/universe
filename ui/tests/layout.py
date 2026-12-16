@@ -409,7 +409,7 @@ def _crowded(tree):
 
 
 def _on_the_rule(tree):
-    """A text that ends on a divider under it, or starts on the one over it, or is crossed by one."""
+    """A text that ends on a divider under it, or starts on the one over it, or is crossed by one; a divider a page covers is not there to meet."""
     out = []
     rules = [
         n for n in tree.nodes if n.kind == "rect" and min(n.rect.width(), n.rect.height()) <= DIVIDER and max(n.rect.width(), n.rect.height()) >= DIVIDER_LENGTH
@@ -419,7 +419,7 @@ def _on_the_rule(tree):
         if t.toast or seen.isEmpty() or _covered(tree, t):
             continue
         for r in rules:
-            if r.rect.height() > r.rect.width() or r.scrolled != t.scrolled or _ancestor(r, t) or (t.overlay is None) != (r.overlay is None):
+            if _covered(tree, r) or r.rect.height() > r.rect.width() or r.scrolled != t.scrolled or _ancestor(r, t) or (t.overlay is None) != (r.overlay is None):
                 continue
             across = min(t.ink.right(), r.rect.right()) - max(t.ink.left(), r.rect.left())
             if across < 0.5 * t.ink.width():
