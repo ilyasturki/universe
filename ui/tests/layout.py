@@ -178,10 +178,13 @@ def _text_ink(item):
 
 
 def _stroke(item):
-    """The width of a Rectangle's visible border, 0 when it has none: a focus frame is a transparent fill with a stroke."""
-    value = QQmlExpression(QQmlEngine.contextForObject(item), item, "[border.width, border.color.a]").evaluate()[0]
-    width, alpha = value.toVariant() if hasattr(value, "toVariant") else value
-    return float(width) if alpha > SEEN else 0.0
+    """The width of a Rectangle's visible border, 0 when it has none: a focus frame is a transparent fill with a stroke. A border never set reads
+    as the pen's default, one opaque black pixel, which no frame of the looks is drawn in."""
+    value = QQmlExpression(QQmlEngine.contextForObject(item), item, "[border.width, border.color.r, border.color.g, border.color.b, border.color.a]").evaluate()[0]
+    width, *colour = value.toVariant() if hasattr(value, "toVariant") else value
+    if width == 1 and colour == [0, 0, 0, 1]:
+        return 0.0
+    return float(width) if colour[3] > SEEN else 0.0
 
 
 def _is_text(item):

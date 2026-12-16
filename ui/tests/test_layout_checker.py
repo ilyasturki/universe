@@ -293,6 +293,24 @@ Item {
     assert [f for f in layout.check(view, larger=True) if f.kind == "crowded"] == []
 
 
+def test_a_clear_rectangle_with_no_border_is_not_a_frame_a_text_runs_under(scene):
+    view = scene("""
+import QtQuick
+
+Item {
+    width: 400
+    height: 300
+
+    Rectangle { objectName: "scrim"; width: 400; height: 100; color: "transparent" }
+    Rectangle { objectName: "ring"; x: 5; y: 150; width: 60; height: 40; color: "transparent"; border.width: 3; border.color: "#ffffff" }
+    Text { objectName: "label"; x: 20; y: 90; font.pixelSize: 20; text: "Across the scrim's edge" }
+}
+""")
+    crossed = [f for f in layout.check(view) if f.kind == "cut-by-frame"]
+    assert crossed == [], [f.items for f in crossed]
+    assert [n.name for n in layout.Tree(view).nodes if n.kind == "frame"] == ["ring"]
+
+
 def test_a_rule_inside_an_overlay_is_not_the_margin_of_the_page_under_it(scene):
     view = scene("""
 import QtQuick
