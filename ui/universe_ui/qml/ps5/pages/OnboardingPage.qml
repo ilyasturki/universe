@@ -38,9 +38,17 @@ FocusScope {
         return Hints.setup(api.keys.mode === "pad", nav.activeFocus, nav.index === 1, label, backLabel, nextLabel, "BXA");
     }
 
+    property bool built: false
+    // The old screen lifts once the card holds the focus, so the keys held meanwhile reach it.
+    readonly property bool landable: built && (activeFocus || !Window.active)
+    onLandableChanged: if (landable)
+        form.landed()
+
     Component.onCompleted: {
         form.load();
-        Qt.callLater(form.landed);
+        Qt.callLater(function () {
+            page.built = true;
+        });
     }
 
     readonly property var content: Forms.grouped(signing ? form.groups.filter(function (g) {

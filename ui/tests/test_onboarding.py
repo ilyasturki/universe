@@ -1,6 +1,7 @@
 import json
 import threading
 import time
+from itertools import pairwise
 
 import pytest
 from looks import SUBMIT, FocusTrace, Look, activate, focus_names, invoke, page_name, read, settle
@@ -330,12 +331,14 @@ def test_a_look_picked_in_the_setup_changes_the_whole_screen_once(start, pick, e
     point_at(look, page, pick)
     old = thumb(look.window.grabWindow())
     look.send(Qt.Key.Key_Return)
+    at_lift = []
+    empty_api.screens.onboarding.resumingChanged.connect(lambda: at_lift.append((empty_api.screens.onboarding.resuming, focus_names(look.window))))
     frames = []
     deadline = time.monotonic() + 3
     while time.monotonic() < deadline:
         cover = look.window.findChild(QObject, "setupCover")
         card = whole(look.window)
-        frames.append((thumb(look.window.grabWindow()), cover.property("opacity"), card))
+        frames.append((thumb(look.window.grabWindow()), cover.property("opacity"), card, focus_names(look.window)))
         if cover.property("opacity") == 0 and card and len(frames) > 8:
             break
         QCoreApplication.processEvents()
@@ -343,14 +346,20 @@ def test_a_look_picked_in_the_setup_changes_the_whole_screen_once(start, pick, e
     new = thumb(look.window.grabWindow())
     look.close()
     assert sum(abs(o - n) for o, n in zip(old, new, strict=True)) / len(old) > 8, "the look changed"
-    seen = [(*blend_of(f, old, new), cover, card) for f, cover, card in frames]
+    seen = [(*blend_of(f, old, new), cover, card) for f, cover, card, _ in frames]
     assert [round(miss) for _, miss, _, _ in seen if miss > 12] == [], (
         "every frame is the old screen, the new one, or a mix of the two whole screens: no blank, no ghost"
     )
-    assert [w for w, _, _, _ in seen][0] > 0.95, "the old screen stays up until the new look has its card"
     weights = [w for w, _, _, _ in seen]
-    assert all(later <= earlier + 0.05 for earlier, later in zip(weights, weights[1:], strict=False)), "one change, not a flicker back"
+    assert weights[0] > 0.95, "the old screen stays up until the new look has its card"
+    assert all(later <= earlier + 0.05 for earlier, later in pairwise(weights)), "one change, not a flicker back"
     assert [(cover, card) for _, _, cover, card in seen if cover < 0.99 and card < 0.99] == [], "the card is whole whenever the old screen lets go"
+    assert [names for held, names in at_lift if not held and "onboardingPage" not in names] == [], (
+        "the card holds the focus the moment the old screen is let go"
+    )
+    assert [names for (_, _, cover, _), (_, _, _, names) in zip(seen, frames, strict=True) if cover < 0.99 and "onboardingPage" not in names] == [], (
+        "the card holds the focus from the first frame the old screen lets go"
+    )
 
 
 @pytest.mark.parametrize(("start", "pick"), [("reprise", "ps5"), ("switch2", "reprise"), ("ps5", "switch2")])
@@ -396,8 +405,8 @@ def test_the_home_behind_the_setup_draws_nothing_but_its_ground(name, empty_api,
     look.close()
     for left, top, right, bottom in BESIDE_THE_CARD[name]:
         lights = [[QColor(shot.pixel(x, y)).lightness() for x in range(left, right, 3)] for y in range(top, bottom, 3)]
-        steps = [abs(a - b) for row in lights for a, b in zip(row, row[1:], strict=False)]
-        steps += [abs(a - b) for above, below in zip(lights, lights[1:], strict=False) for a, b in zip(above, below, strict=True)]
+        steps = [abs(a - b) for row in lights for a, b in pairwise(row)]
+        steps += [abs(a - b) for above, below in pairwise(lights) for a, b in zip(above, below, strict=True)]
         assert max(steps) <= 6, f"nothing is drawn beside the card at {(left, top, right, bottom)}: a text or a tile has an edge"
 
 
