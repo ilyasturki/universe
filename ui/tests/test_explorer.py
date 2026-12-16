@@ -135,7 +135,9 @@ def test_the_ps5_hub_cards_cut_by_the_screen_edge_and_a_parked_slide_are_not_tol
     cut = layout.Finding(kind="text-cut", items=["Item/HubCard/Column/Label"], rect=(0, 0, 1, 1), detail="")
     parked = layout.Finding(kind="overshoot", items=["GalleryViewer/Item/Item/Image", "mediaGalleryPage/GalleryViewer/Item/Item"], rect=(0, 0, 1, 1), detail="")
     real = layout.Finding(kind="text-cut", items=["Item/Label"], rect=(0, 0, 1, 1), detail="")
-    assert [explorer.by_design(f) for f in (cut, parked, real)] == [True, True, False]
+    tile = layout.Finding(kind="off-screen", items=["tileTitle"], rect=(0, 0, 1, 1), detail="")
+    covered = layout.Finding(kind="occluded", items=['Item/StoreTile/Rectangle/Label "Installed"', "installPage/Rectangle"], rect=(0, 0, 1, 1), detail="")
+    assert [explorer.by_design(f) for f in (cut, parked, tile, covered, real)] == [True, True, True, True, False]
     explorer.name = "switch2"
     assert not explorer.by_design(cut)
 

@@ -384,12 +384,15 @@ class Explorer:
         return found
 
     def by_design(self, finding):
-        """What the look draws on purpose: the PS5's hub cards of the next row cut by the screen's lower edge, and a gallery slide parked off to the side."""
+        """What the look draws on purpose: the PS5's hub cards of the next row and a tile of the rail cut by the screen's edge, a store card the floating hint pill covers where the page scrolls, and a gallery slide parked off to the side."""
         text = " | ".join(finding.items)
         if self.name != "ps5":
             return False
-        return (finding.kind in ("off-screen", "text-cut") and "HubCard" in text) or (
-            finding.kind == "overshoot" and text.startswith("GalleryViewer/Item/Item/Image")
+        cut = finding.kind in ("off-screen", "text-cut")
+        return (
+            (cut and ("HubCard" in text or text.startswith("tileTitle")))
+            or (finding.kind == "overshoot" and text.startswith("GalleryViewer/Item/Item/Image"))
+            or (finding.kind == "occluded" and text.startswith("Item/StoreTile/") and "installPage/Rectangle" in text)
         )
 
     def truncated(self):
