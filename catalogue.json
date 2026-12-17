@@ -1277,6 +1277,27 @@
       {
        "arch": "x86_64",
        "format": "appimage",
+       "sha256": "410bb04b598ff084a469d9cd77885c1c03f190510e9b6875e6a4d9fecc534a78",
+       "size": 61146883,
+       "url": "https://github.com/hrydgard/ppsspp/releases/download/v2.0.1/PPSSPP-v2.0.1-anylinux-x86_64.AppImage"
+      },
+      {
+       "arch": "aarch64",
+       "format": "appimage",
+       "sha256": "8f054d3c4980435a08f313392c89ef344a936ae8685f11f187156a744391e688",
+       "size": 60957586,
+       "url": "https://github.com/hrydgard/ppsspp/releases/download/v2.0.1/PPSSPP-v2.0.1-anylinux-aarch64.AppImage"
+      }
+     ],
+     "channel": "stable",
+     "date": "2026-12-16T20:55:29Z",
+     "version": "2.0.1"
+    },
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "appimage",
        "sha256": "3246e24f7eac5f53f19022bda9e75f59acce7e8c2f71ef1bf3718a20e3668ef7",
        "size": 60940026,
        "url": "https://github.com/hrydgard/ppsspp/releases/download/v2.0/PPSSPP-v2.0-anylinux-x86_64.AppImage"
@@ -1363,6 +1384,35 @@
   },
   "proton-cachyos": {
    "builds": [
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "tar.xz",
+       "sha256": "16c7ce58c51379210e80c6ea90df688b86bcae7bfe3824acf7d558446a2b5cf9",
+       "size": 349527564,
+       "url": "https://github.com/CachyOS/proton-cachyos/releases/download/cachyos-11.0-20261204-slr/proton-cachyos-11.0-20261204-slr-x86_64.tar.xz"
+      },
+      {
+       "arch": "x86_64",
+       "format": "tar.xz",
+       "sha256": "875d5f4fd82afc9f0a1270073092fd84855e32bcb7b48979f6e4eb2cafb872e9",
+       "size": 349338724,
+       "url": "https://github.com/CachyOS/proton-cachyos/releases/download/cachyos-11.0-20261204-slr/proton-cachyos-11.0-20261204-slr-x86_64_v3.tar.xz",
+       "variant": "x86_64_v3"
+      },
+      {
+       "arch": "aarch64",
+       "format": "tar.xz",
+       "sha256": "71d33d0144bf6baf30fc8f99fcced94d65f475b5d80be5e88ded54d8ba579d8d",
+       "size": 373074092,
+       "url": "https://github.com/CachyOS/proton-cachyos/releases/download/cachyos-11.0-20261204-slr/proton-cachyos-11.0-20261204-slr-arm64.tar.xz"
+      }
+     ],
+     "channel": "stable",
+     "date": "2026-12-16T21:10:30Z",
+     "version": "proton-cachyos-11.0-20261204-slr"
+    },
     {
      "assets": [
       {
@@ -1507,35 +1557,6 @@
      "channel": "stable",
      "date": "2026-07-22T00:57:55Z",
      "version": "proton-cachyos-11.0-20260703-slr"
-    },
-    {
-     "assets": [
-      {
-       "arch": "x86_64",
-       "format": "tar.xz",
-       "sha256": "428d7a47b29519856e5bad50eb7e0f0123ec2431e2d37c31cebef2703f24f253",
-       "size": 328233608,
-       "url": "https://github.com/CachyOS/proton-cachyos/releases/download/cachyos-11.0-20260702-slr/proton-cachyos-11.0-20260702-slr-x86_64.tar.xz"
-      },
-      {
-       "arch": "x86_64",
-       "format": "tar.xz",
-       "sha256": "11397853eb95f8fb448535cebe2655471306c80c3456c46b52cd568708a4fe5c",
-       "size": 328056628,
-       "url": "https://github.com/CachyOS/proton-cachyos/releases/download/cachyos-11.0-20260702-slr/proton-cachyos-11.0-20260702-slr-x86_64_v3.tar.xz",
-       "variant": "x86_64_v3"
-      },
-      {
-       "arch": "aarch64",
-       "format": "tar.xz",
-       "sha256": "5285c18df262984c2b89218c477216fecc9bbb3fc898aeed39a9bd1f9ff8fb1c",
-       "size": 341275772,
-       "url": "https://github.com/CachyOS/proton-cachyos/releases/download/cachyos-11.0-20260702-slr/proton-cachyos-11.0-20260702-slr-arm64.tar.xz"
-      }
-     ],
-     "channel": "stable",
-     "date": "2026-07-12T13:17:12Z",
-     "version": "proton-cachyos-11.0-20260702-slr"
     }
    ],
    "family": "proton-cachyos",
@@ -2133,21 +2154,21 @@
       {
        "arch": "x86_64",
        "format": "appimage",
-       "sha256": "425e6334e9a691f1b552fdc7ed012d869766ad94662bee91ceda3b4c5d7cafd6",
-       "size": 91066780,
+       "sha256": "9739de2bc1d29632c3c343d5cc90936756ea58d44a06fc3c1a8e064c2900dbc2",
+       "size": 91083186,
        "url": "https://github.com/Vita3K/Vita3K/releases/download/continuous/Vita3K-x86_64.AppImage"
       },
       {
        "arch": "aarch64",
        "format": "appimage",
-       "sha256": "ba0b29892f559059d6abe846543f4b63dc8141f36972d83d605d8ce86622488e",
-       "size": 91527649,
+       "sha256": "f6674641f41e681e20dde533ca1a8c24258fa6499fd65d24848d043ebad6bd01",
+       "size": 91530362,
        "url": "https://github.com/Vita3K/Vita3K/releases/download/continuous/Vita3K-aarch64.AppImage"
       }
      ],
      "channel": "rolling",
-     "date": "2026-12-16T16:04:04Z",
-     "version": "2026.12.16"
+     "date": "2026-12-17T10:40:03Z",
+     "version": "2026.12.17"
     }
    ],
    "homepage": "https://github.com/Vita3K/Vita3K",
@@ -2461,6 +2482,6 @@
    "name": "Zelda 64: Recompiled"
   }
  },
- "generated_at": "2026-12-16T16:09:32Z",
+ "generated_at": "2026-12-17T11:48:25Z",
  "schema": 1
 }
