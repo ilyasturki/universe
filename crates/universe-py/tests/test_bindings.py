@@ -43,6 +43,19 @@ def test_a_shape_the_core_refuses_is_invalid_before_anything_runs(core):
     assert raised.value.args[0] == "Invalid"
 
 
+def test_the_lock_pin_answers_ok_and_a_wait_and_refuses_a_malformed_pin(core):
+    assert core.lock_pin_set() is False
+    with pytest.raises(universe_core.UniverseError) as raised:
+        core.set_lock_pin(None, "12345")
+    assert raised.value.args[0] == "Invalid"
+    assert core.set_lock_pin(None, "482916") == {"ok": True, "wait_s": 0}
+    assert core.lock_pin_set() is True
+    assert core.check_lock_pin("000000") == {"ok": False, "wait_s": 0}
+    assert core.check_lock_pin("482916") == {"ok": True, "wait_s": 0}
+    assert core.set_lock_pin("482916", None) == {"ok": True, "wait_s": 0}
+    assert core.lock_pin_set() is False
+
+
 def test_launch_keys_takes_a_screen_dict_or_none(core):
     assert core.launch_keys("both", None)
     screen = {"screen": "DP-1", "width": 2560, "height": 1440, "refresh": 144}

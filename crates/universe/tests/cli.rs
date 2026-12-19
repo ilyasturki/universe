@@ -2673,6 +2673,8 @@ fn network_and_bluetooth_lists_read_as_unavailable_without_a_system_bus() {
         let out = command(&dir, &[what, "watch", "--json"], &[NO_SYSTEM_BUS]).stdin(std::process::Stdio::null()).output().unwrap();
         assert_eq!((out.status.code(), text(&out.stdout)), (Some(1), String::new()), "{what}: a watch's stream holds its own events alone");
     }
+    let out = command(&dir, &["lock", "watch", "--json"], &[NO_SYSTEM_BUS]).stdin(std::process::Stdio::null()).output().unwrap();
+    assert_eq!((out.status.code(), text(&out.stdout)), (Some(1), String::new()), "lock: a watch's stream holds its own events alone");
 }
 
 #[tokio::test]
@@ -2686,6 +2688,65 @@ async fn network_lists_what_networkmanager_on_the_system_bus_sees() {
     let state: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap_or_else(|e| panic!("{e}: {}", text(&out.stderr)));
     let first = &state["networks"][0];
     assert_eq!((&state["device"], &first["ssid"], &first["security"]), (&serde_json::json!("wlan0"), &serde_json::json!("Home"), &serde_json::json!("psk")));
+}
+
+#[test]
+fn lock_status_reads_the_pin_and_its_wait_and_forget_clears_both() {
+    let dir = tempfile::tempdir().unwrap();
+    let status = |dir: &tempfile::TempDir| -> serde_json::Value {
+        let out = universe(dir, &["lock", "status", "--json"], &[]);
+        assert!(out.status.success(), "{}", text(&out.stderr));
+        serde_json::from_slice(&out.stdout).unwrap()
+    };
+    assert_eq!(status(&dir), serde_json::json!({"pin": false, "wait_s": 0}));
+    let state = dir.path().join("state");
+    std::fs::write(state.join("lock-pin"), format!("sha256:{}:{}\n", "ab".repeat(16), "cd".repeat(32))).unwrap();
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs();
+    std::fs::write(state.join("lock-tries"), serde_json::json!({"failures": 6, "until": now + 60}).to_string()).unwrap();
+    let held = status(&dir);
+    assert_eq!(held["pin"], true, "{held}");
+    assert!((1..=60).contains(&held["wait_s"].as_u64().unwrap()), "{held}");
+
+    std::fs::write(dir.path().join("config/config.toml"), "schema = [").unwrap();
+    let out = universe(&dir, &["lock", "forget"], &[]);
+    assert!(out.status.success(), "forgetting needs no config that loads: {}", text(&out.stderr));
+    assert!(!state.join("lock-pin").exists() && !state.join("lock-tries").exists());
+    assert_eq!(status(&dir), serde_json::json!({"pin": false, "wait_s": 0}));
+}
+
+#[tokio::test]
+async fn lock_watch_holds_loginds_sleep_until_the_launcher_says_it_locked() {
+    if races_processes("a sleep held by the watcher's fd until a line on its stdin") {
+        return;
+    }
+    use tokio::io::{AsyncBufReadExt, AsyncWriteExt};
+    let Some(bus) = testbus::Bus::start() else { return };
+    let logind = testbus::logind::Logind::serve(&bus).await;
+    let dir = tempfile::tempdir().unwrap();
+    let mut cmd = tokio::process::Command::from(command(&dir, &["lock", "watch", "--json"], &[("DBUS_SYSTEM_BUS_ADDRESS", &bus.address)]));
+    let mut child = cmd.stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).kill_on_drop(true).spawn().unwrap();
+    let mut stdin = child.stdin.take().unwrap();
+    let mut lines = tokio::io::BufReader::new(child.stdout.take().unwrap()).lines();
+    let mut next = async || -> serde_json::Value {
+        let line =
+            tokio::time::timeout(std::time::Duration::from_secs(5), lines.next_line()).await.expect("no line within 5 s").unwrap().expect("the watch ended");
+        serde_json::from_str(&line).unwrap()
+    };
+
+    let first = logind.until(|i| i.len() == 1).await;
+    assert_eq!((first[0].what.as_str(), first[0].mode.as_str(), first[0].held), ("sleep", "delay", true));
+    logind.prepare_for_sleep(true).await;
+    assert_eq!(next().await, serde_json::json!({"event": "sleeping"}));
+    stdin.write_all(b"{\"cmd\": \"locked\"}\n").await.unwrap();
+    logind.until(|i| !i[0].held).await;
+
+    logind.prepare_for_sleep(false).await;
+    assert_eq!(next().await, serde_json::json!({"event": "woke"}));
+    logind.until(|i| i.len() == 2 && i[1].held).await;
+    drop(stdin);
+    let status = tokio::time::timeout(std::time::Duration::from_secs(5), child.wait()).await.expect("stdin's end stops the watch").unwrap();
+    assert!(status.success());
+    assert!(!logind.inhibitors()[1].held);
 }
 
 fn echoes(fd: i32) -> bool {

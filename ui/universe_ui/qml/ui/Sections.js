@@ -87,6 +87,12 @@ var list = [
         group: "System"
     },
     {
+        id: "security",
+        name: "Security",
+        icon: "lock",
+        group: "Universe"
+    },
+    {
         id: "doctor",
         name: "System check",
         icon: "pulse",

@@ -384,6 +384,16 @@ impl Core {
     fn power(&self, py: Python<'_>, action: String) -> PyResult<()> {
         self.run(py, |c| async move { c.power(&action).await })
     }
+    fn lock_pin_set(&self) -> bool {
+        universe::lock::pin_set()
+    }
+    fn check_lock_pin(&self, py: Python<'_>, pin: String) -> PyResult<Py<PyAny>> {
+        py_of(py, &py.detach(|| universe::lock::check(&pin)).map_err(err)?)
+    }
+    #[pyo3(signature = (current, new))]
+    fn set_lock_pin(&self, py: Python<'_>, current: Option<String>, new: Option<String>) -> PyResult<Py<PyAny>> {
+        py_of(py, &py.detach(|| universe::lock::set(current.as_deref(), new.as_deref())).map_err(err)?)
+    }
     fn host_gamescope(&self, py: Python<'_>, screen: String) -> Option<Vec<String>> {
         self.run_infallible(py, |c| async move { c.host_gamescope(&screen).await }).map(|(p, a)| std::iter::once(p).chain(a).collect())
     }

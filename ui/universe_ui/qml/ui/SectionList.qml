@@ -17,8 +17,12 @@ FocusScope {
     signal escapedUp
     signal cancelled
 
-    // Settings' sixteen entries and four headers fit the page under the tabs at 1280×800.
-    readonly property real entryHeight: Theme.dp(46)
+    // The height the entries have to fit in: they close up, down to their text's, when the list outgrows it.
+    property real room: Infinity
+    readonly property int headers: sections.filter(function (s, i) {
+        return s.group && (i === 0 || sections[i - 1].group !== s.group);
+    }).length
+    readonly property real entryHeight: Math.max(Theme.sp(21) * 1.2, Math.min(Theme.dp(46), (room - headers * headerHeight - (sections.length - 1) * entrySpacing) / Math.max(1, sections.length)))
     readonly property real entrySpacing: Theme.dp(3)
     readonly property real headerHeight: Math.max(Theme.dp(30), Theme.sp(16) * 1.25 + Theme.dp(8))
 

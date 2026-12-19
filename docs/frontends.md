@@ -35,6 +35,7 @@ One context property, `api`:
 | `api.theme` | the looks: `themes` (`id`, `name`, `entry`, `overlay`, `osd`, `frame`, `ground`, `accent`, `detail`, `unlocked`, `hold_ms`, `screenshot`, `installed`, `unavailable`; the built-in ones, then the installed themes, see "Themes"), `current`, `frame`, `ground` and `accent` (the current look's colours, the dark ones while `dark`), `colorMode` (`system`, `light` or `dark`, writable, stored under `<id>ColorMode` and absent for `system`; "" for a look with one scheme, every look but Switch 2), `colorModes` (the ones the look offers, `[]` for a look with one scheme), `dark` (whether the look draws dark now: its one scheme, or the mode, `system` following `QStyleHints.colorScheme` and, when Qt reports none, the settings portal's `org.freedesktop.appearance` `color-scheme`; light when nothing answers) with `schemeChanged`, `set(id)` (false for one that is `unavailable`), `rescan()`, `failed()`, `escape()`, `takeNotice()`, `landing` / `takeLanding()`, `fontPath` (the current look's own font file, stored under `<id>Font`: `switch2Font`, `ps5Font`; "" while what it names is no file, a folder or a font since gone), `boldFontPath` (the bold file of a look that takes a pair, the PS5's SST Light and Bold: `fontPath` is then the light one; stored under `<id>FontBold`, same rules), `soundsPath` (a folder of WAVs, stored under `<id>Sounds`) and `soundFiles` (`{name: url}` of the WAVs in it, the name lowercased: each replaces the look's bundled sound of that name, `sound/SoundPool.qml`'s `overrides`, a name's WAV standing for each of its `takes` (`tick-2.wav`…) the folder lacks; Switch 2 offers it in Settings › Appearance), `bootIntro` (the startup animation's switch, every look's: on until `ui-memory.json`'s `bootIntro` is false), `textSize` (`normal`, `large` or `larger`, writable, stored under `<id>TextSize` and absent for `normal`), `textSizes` (the three), `textScale` (1, 1.25 or 1.5: the look's `Theme.sp(v)` is `dp(v)` times it, what every `font.pixelSize` takes) and `highContrast` (writable, stored under `<id>HighContrast`; each look's `Theme` swaps its palette for a stronger one), both with `accessibilityChanged` and each look's own |
 | `api.home` | the HOME button over a running game (see "HOME and the dock"): `shown` (`game` / `launcher`), `underGame` (the game is on screen over the launcher, inside gamescope), `open`, `loading` (a session this client launched has no window up yet), `paused`, `pauseOnHome`, `pausable` (false in the overlay alone: the dock and the Control Center drop Pause on HOME), `overlayOnly` (`universe-ui --overlay`), `quitting` (`stop()` was asked and the session has not ended yet), `flipped`, `frame`, `nextFrame` (the frame the last Guide press took, as soon as it lands), `volumePercent`, `muted`, `outputs` (`loadOutputs()` fills it); `pressed()`, `stopping(title)`; `openDock()`, `closeDock()`, `dockClosed()`, `toGame()`, `toLauncher(landing?)` / `takeLanding()`, `covered()`, `stop()`, `setPauseOnHome(on)`, `screenshot()` (→ `screenshotGrabbed()` at the grab, then `screenshotTaken(path)`, and `screenshotLost()` when it fails after the grab), `volume(change, value)`, `setOutput(id)`, `runtime()` / `setRuntime(key, value)` (the running game's HUD, frame limit and filter, for this session alone), `launchChoices(key)`, `setLaunchValueAll(key, value)` (every game's default, the game following it), `screenRefresh()`, `escapeHeld()` (HOME held 5 s) |
 | `api.boot` | the startup animation (see "Startup animation"): `running`, `started()` (its first frame is on screen), `skipped()`, `landed(skipped)` (the ground opens: each look builds its home), `land()`, `finish()` |
+| `api.lock` | the session's PIN lock and Settings' PIN prompt (see "Lock screen"): `locked`, `asking`, `available` (the Universe session with a PIN set: the power menus' Lock entry, action `lock`), `pinSet`, `title`, `prompt`, `entered` (how many digits are typed, never the digits), `cursor` (the keypad key under the pad's cursor: `0`–`9`, `back`, `logout`, `cancel`), `waitS`, `message`; `lock()`, `ask(title, mode)` (`set`, `change`, `remove`), `tap(key)`; `finished(message)` (an ask's outcome, shown as a notice), `loggingOut()` |
 
 A `Game` exposes `id`, `title`, `sortTitle`, `favorite` (writable), `hidden`, `playTime`,
 `playCount`, `lastPlayed`, `releaseYear`, `developerList`, `publisherList`, `genreList`, `players`,
@@ -319,6 +320,38 @@ Game Mode (Steam played its own). So the tests (`Api(boot=False)` by default), `
 one run, the hook for a session chain that covers the machine's boot itself (Plymouth hands over to
 gamescope, whose first frame is the intro's). Settings › Appearance › Startup animation (`boot_intro`,
 `api.theme.bootIntro`) turns it off in every look, and wins over `--boot`.
+
+## Lock screen
+
+In the Universe session (`api.system.session`) with a PIN set (the core's `lock_pin_set()`), `api.lock`
+starts `locked`: every start of the launcher, a restart after a crash or in place included, opens on
+it. It locks again on the power menus' Lock (`lock()`, shown while `available`), on `universe lock
+watch`'s `sleeping` (logind's `PrepareForSleep`: the launcher answers `{"cmd": "locked"}` once a frame
+with the lock up is swapped, or after `ACK_MS`, 1 s, whichever comes first, and the sleep goes on) and
+on its `woke`. Outside the session it never locks: the desktop has its own lock.
+
+`ui/LockScreen.qml` draws it, in `main.qml` between the look's `Loader` and the startup animation, so
+every look, an installed theme's included, gets the same one: six dots, a keypad of 1–9, 0 and a
+delete key, and Log out under it (Cancel in a Settings prompt), in the ink and the accent of the
+ground (`api.theme.ground`, `accent`) as the startup animation picks them. It never takes the focus:
+while `locked` or `asking`, `api.keys`' window filter hands every key to `api.lock` (digits type,
+arrows walk the keypad, Accept presses its key, Cancel or Backspace deletes a digit and, with none
+typed, backs out of a Settings prompt) and swallows it, the B hold included; `api.home` takes no HOME
+and opens no dock; a full-screen `MouseArea` keeps clicks, touch, wheel and hover from the look. The
+focus under it is where it was once it goes. The sixth digit is checked at once (`check_lock_pin`); a
+wrong one says so, and the core's wait after five (`wait_s`, counted down in `waitS`) refuses digits
+until it ends. Log out quits the launcher, which ends the session.
+
+Over a game, a lock brings the launcher over it at once (no frame waited on), closes the dock and
+freezes the game whatever Pause on HOME says; a game window that comes up under the lock stays under
+it, frozen. Unlocked, the launcher is over the paused game, as after a HOME hold, and going back to
+the game thaws it. `universe-ui --overlay` has no lock: the main window's covers it.
+
+Settings › Security (`security`, in every look) asks through the same layer: `ask(title, mode)` with
+`set` (a new PIN twice; two that differ start over), `change` (the current PIN, checked, then a new
+one twice) or `remove` (the current PIN), then `set_lock_pin(current, new)`. `--fake` plays the
+session with `UNIVERSE_FAKE_SESSION=1`, a PIN with `UNIVERSE_FAKE_LOCK_PIN=<6 digits>`, and
+`FakeCore.sleeping()` / `woke()` play logind.
 
 ## Changes
 

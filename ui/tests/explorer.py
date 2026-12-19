@@ -323,6 +323,8 @@ class Explorer:
 
     def is_home(self):
         root = self.look.root
+        if self.look.api.lock.locked or self.look.api.lock.asking:
+            return False
         if self.look.stacked:
             return bool(root.property("onHome")) and not root.property("modal")
         overlays = [self.look.window.findChild(QObject, n) for n in ("confirm", "prompts")]

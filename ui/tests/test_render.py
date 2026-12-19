@@ -2279,7 +2279,7 @@ def test_reprise_about_shows_the_build(look, fake):
     assert keys == ["version", "changelog", "whats_new", "setup", "power"]
     assert content["rows"][0]["display"] == fake.version()
     assert content["rows"][0]["type"] == "action", "A on the version opens what's new"
-    assert [s["id"] for s in read(page, "sections")][-4:] == ["sound", "storage", "doctor", "about"], "no Search, Updates or Quit section"
+    assert [s["id"] for s in read(page, "sections")][-5:] == ["sound", "storage", "security", "doctor", "about"], "no Search, Updates or Quit section"
     power = keys.index("power")
     invoke(page, "activate", power, content["rows"][power])
     confirm = look.find("confirm")
@@ -2721,6 +2721,7 @@ def test_the_power_menu_holds_one_way_out_and_only_what_logind_would_do(universe
     way_out = "logout" if universe_session else "quit"
     assert way_out in keys and "reboot" in keys and not {"suspend", "power_off"} & set(keys), keys
     assert ("quit" if universe_session else "logout") not in keys, "one way out of the launcher"
+    assert "lock" not in keys and not api.lock.locked, "no PIN: no lock at the start, nothing to lock with"
     look.close()
 
 

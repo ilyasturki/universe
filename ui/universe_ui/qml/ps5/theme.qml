@@ -197,7 +197,13 @@ FocusScope {
             }
         ].filter(function (i) {
             return can.indexOf(i.act) >= 0;
-        }).concat([
+        }).concat(api.lock.available ? [
+            {
+                label: "Lock",
+                glyph: "lock",
+                act: "lock"
+            }
+        ] : []).concat([
             {
                 label: api.system.session ? "Log Out" : "Quit Universe",
                 glyph: "exit",
@@ -237,6 +243,8 @@ FocusScope {
                 });
             else if (act === "quit" || act === "logout")
                 Qt.quit();
+            else if (act === "lock")
+                api.lock.lock();
             else if (act === "suspend") {
                 Base.Notices.show("Entering rest mode…", "power");
                 api.system.run("suspend");

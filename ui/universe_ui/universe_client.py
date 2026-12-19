@@ -492,6 +492,17 @@ class CoreClient(QObject):
             return FakeStream(lambda emit: watch(kind, emit), self)
         return Stream((kind, "watch", "--json"), self)
 
+    def lockPinSet(self):
+        return bool(self._guarded(False, self._core.lock_pin_set))
+
+    # `{ok, wait_s}`: a wait above 0 refused the PIN unread.
+    def checkLockPin(self, pin):
+        return dict(self._guarded({"ok": False, "wait_s": 0}, self._core.check_lock_pin, pin))
+
+    # The PIN set (`current` checked first when one is), or removed when `new` is None.
+    def setLockPin(self, current, new):
+        return dict(self._guarded({"ok": False, "wait_s": 0}, self._core.set_lock_pin, current, new))
+
     def powerActionsAsync(self, on_reply):
         self._call_async(self._core.power_actions, lambda ids: on_reply(list(ids or [])), on_error=lambda e: on_reply([]))
 

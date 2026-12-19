@@ -217,6 +217,10 @@ FocusScope {
                 act: api.system.session ? "logout" : "quit"
             },
             {
+                label: "Lock",
+                act: "lock"
+            },
+            {
                 label: "Sleep Mode",
                 act: "suspend"
             },
@@ -229,7 +233,7 @@ FocusScope {
                 act: "power_off"
             }
         ].filter(function (i) {
-            return i.act === "quit" || i.act === "logout" || can.indexOf(i.act) >= 0;
+            return i.act === "quit" || i.act === "logout" || (i.act === "lock" ? api.lock.available : can.indexOf(i.act) >= 0);
         });
     }
 
@@ -262,6 +266,8 @@ FocusScope {
                 });
             else if (act === "quit" || act === "logout")
                 Qt.quit();
+            else if (act === "lock")
+                api.lock.lock();
             else if (act === "suspend")
                 api.system.run("suspend");
             else if (act === "reboot" || act === "power_off")

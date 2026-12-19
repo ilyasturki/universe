@@ -252,11 +252,27 @@ def _power(look):
 
 MENU_POWER = {"switch2": "picker", "ps5": "popup"}
 
+
+def _lock(look):
+    """The session's lock screen, as a PIN set for the session puts it up."""
+    lock = look.api.lock
+    lock._session = lock._pin = True
+    lock.lock()
+    return look.find("lockScreen")
+
+
+def _pin_prompt(look):
+    look.api.lock.ask("Change PIN", "change")
+    return look.find("lockScreen")
+
+
 OVERLAYS = {
     "dialog": _dialog,
     "choices": _picker,
     "sheet": _sheet,
     "power": _power,
+    "lock": _lock,
+    "pin": _pin_prompt,
 }
 FOLDER = {"switch2": _folder, "ps5": _folder}
 

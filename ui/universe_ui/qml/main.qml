@@ -154,6 +154,17 @@ Window {
         }
     }
 
+    LockScreen {
+        anchors.fill: parent
+    }
+
+    Connections {
+        target: api.lock
+        function onFinished(text) {
+            Notices.show(text);
+        }
+    }
+
     // Outside the Loader, so a theme switch never replays it.
     Boot {
         anchors.fill: parent

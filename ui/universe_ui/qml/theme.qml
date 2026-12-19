@@ -1705,6 +1705,12 @@ FocusScope {
                 action: api.system.session ? "logout" : "quit"
             }
         ];
+        if (api.lock.available)
+            items.push({
+                icon: "lock",
+                label: "Lock",
+                action: "lock"
+            });
         if (can.indexOf("suspend") >= 0)
             items.push({
                 icon: "moon",
@@ -1741,6 +1747,8 @@ FocusScope {
         confirm.choose("Power", detail, items, function (action) {
             if (action === "quit" || action === "logout")
                 Qt.quit();
+            else if (action === "lock")
+                api.lock.lock();
             else if (action === "suspend")
                 api.system.run("suspend");
             else if (action === "reboot" || action === "power_off")

@@ -56,8 +56,10 @@ class Home(QObject):
         boot=None,
         overlay_only=False,
         hold_overlay_ms=lambda: 0,
+        lock=None,
     ):
         super().__init__(parent)
+        self._lock = lock
         self._hold_overlay_ms = hold_overlay_ms
         self._client = client
         # Alone over a game in its own gamescope: no launcher under the game, and a freeze would stop the gamescope that paints the dock.
@@ -220,7 +222,7 @@ class Home(QObject):
     def _on_shown(self, session_id, ok):
         if not self._session():
             return
-        if ok and not self._client.nested:
+        if ok and not self._client.nested and not self._under_lock():
             self._set_shown("game")
         self._loaded()
         self.changed.emit()
@@ -244,6 +246,8 @@ class Home(QObject):
             self._polling = False
             if generation != self._generation or not self._session():
                 return
+            if game_shown and self._under_lock():
+                game_shown = False
             shown = "game" if game_shown else "launcher"
             changed = shown != self._shown or (game_shown and self._loading)
             self._shown = shown
@@ -276,6 +280,8 @@ class Home(QObject):
     @Slot(bool)
     def guide(self, pressed):
         if self._boot is not None and self._boot.takes("guide", pressed):
+            return
+        if self._lock is not None and self._lock.covers():
             return
         self._held = bool(pressed)
         if pressed:
@@ -312,7 +318,7 @@ class Home(QObject):
 
     @Slot()
     def openDock(self):
-        if self._open or not self._session_or_pending():
+        if self._open or not self._session_or_pending() or (self._lock is not None and self._lock.covers()):
             return
         if self._overlay is None:
             self.toLauncher()
@@ -497,6 +503,28 @@ class Home(QObject):
             self.toLauncher()
         else:
             self._client.stop(str(session.get("session_id") or ""))
+
+    # The lock is up: the launcher over the game at once, no frame waited on, the dock down and the game frozen whatever pause on HOME says.
+    @Slot()
+    def lock(self):
+        self._hold.stop()
+        self._escape.stop()
+        self._held = self._tap_waits = self._thaw_on_release = False
+        if self._overlay_only or not self._session_or_pending():
+            return
+        if self._open:
+            self.closeDock()
+        if self._shown == "game" or self._flipping:
+            self._flip("")
+        self._set_paused(True)
+
+    # A game that comes up under the lock stays under it, frozen.
+    def _under_lock(self):
+        if self._lock is None or not self._lock.locked:
+            return False
+        self._client.focusLauncher()
+        self._set_paused(True)
+        return True
 
     def _set_paused(self, on):
         if on == self._paused or not self._session() or (on and self._stopping):

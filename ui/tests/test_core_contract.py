@@ -105,6 +105,7 @@ READS = {
     "changelog": ("changelog",),
     "network": ("network",),
     "bluetooth": ("bluetooth",),
+    "check_lock_pin": ("check_lock_pin", "123456"),
     "form-launch": ("form", "launch", "", SCREEN),
     "form-game": ("form", "game", "the-technomancer", SCREEN),
     "form-runner": ("form", "runner", "dolphin"),
@@ -403,6 +404,10 @@ WRITES = {
     "remove": (lambda c: {"listed": D in [g["id"] for g in c.list()], "game": c.get(D)}, [("remove", D, False)]),
     "artwork": (lambda c: c.get(T)["media"], [lambda c: c.media_set_slot(T, "banner", png(c))]),
     "runner": (lambda c: by_id(c.runners(), "dolphin"), [("set_runner_setting", "dolphin", "exe", "/opt/dolphin/dolphin-emu")]),
+    "lock pin": (
+        lambda c: {"set": c.lock_pin_set(), "tries": [c.check_lock_pin(p) for p in ("000000", "654321", "123456")] if c.lock_pin_set() else []},
+        [("set_lock_pin", None, "123456"), ("set_lock_pin", "000000", "999999"), ("set_lock_pin", "123456", "654321")],
+    ),
 }
 # What the fake knowingly writes otherwise, per case, as globs of `<path>: <core> | <fake>`.
 KNOWN_WRITES = {}

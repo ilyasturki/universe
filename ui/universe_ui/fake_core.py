@@ -2,6 +2,8 @@ import contextlib
 import copy
 import ctypes
 import ctypes.util
+import hashlib
+import hmac
 import json
 import os
 import re
@@ -154,6 +156,10 @@ WINDOW_S = 0.4
 FRAME_S = 0.0
 JOURNAL_S = 8.0
 UNLOCK_S = 1.0
+# Wrong PINs tried free before each next one waits, from LOCK_WAIT_S doubling up to LOCK_WAIT_MAX_S: the core's throttle.
+LOCK_FREE = 5
+LOCK_WAIT_S = 30
+LOCK_WAIT_MAX_S = 300
 CLIP_S = 20
 
 SLOTS = ("box_front", "square", "banner", "background", "logo", "wallpaper")
@@ -643,6 +649,10 @@ class FakeCore:
         self.power_list = ["suspend", "reboot", "power_off"]
         self.powered = []
         self.power_error = ""
+        self.lock_watches = []
+        self.lock_commands = []
+        if (pin := os.environ.get("UNIVERSE_FAKE_LOCK_PIN")) and not self._pin_file().exists():
+            self.set_lock_pin(None, pin)
         # An OLED Deck's, as the core lists them on its own gamescope; listed under UNIVERSE_DECK only.
         self.system = [
             {
@@ -1781,9 +1791,76 @@ class FakeCore:
     def bluetooth(self):
         return self.bt.state()
 
-    # `universe network|bluetooth watch --json` as the fixture plays them: each line to `emit`, commands to the handle's `send`.
+    # `universe network|bluetooth|lock watch --json` as the fixture plays them: each line to `emit`, commands to the handle's `send`.
     def watch(self, kind, emit):
+        if kind == "lock":
+            watch = _LockWatch(self, emit)
+            self.lock_watches.append(watch)
+            return watch
         return (self.wifi if kind == "network" else self.bt).watch(emit)
+
+    # logind's PrepareForSleep(true), then (false), as `universe lock watch` prints them.
+    def sleeping(self):
+        for watch in list(self.lock_watches):
+            watch.emit({"event": "sleeping"})
+
+    def woke(self):
+        for watch in list(self.lock_watches):
+            watch.emit({"event": "woke"})
+
+    def _pin_file(self):
+        return self._root / "state" / "lock-pin"
+
+    def _tries_file(self):
+        return self._root / "state" / "lock-tries"
+
+    def lock_pin_set(self):
+        return self._pin_file().exists()
+
+    def _tries(self):
+        try:
+            return json.loads(self._tries_file().read_text())
+        except (OSError, ValueError):
+            return {"failures": 0, "until": 0}
+
+    def _write_tries(self, failures, until):
+        self._tries_file().parent.mkdir(parents=True, exist_ok=True)
+        self._tries_file().write_text(json.dumps({"failures": failures, "until": until}))
+
+    def check_lock_pin(self, pin):
+        if not self.lock_pin_set():
+            return {"ok": True, "wait_s": 0}
+        tries, now = self._tries(), int(time.time())
+        if tries["until"] > now:
+            return {"ok": False, "wait_s": tries["until"] - now}
+        try:
+            _, salt, digest = self._pin_file().read_text().strip().split(":")
+            salt = bytes.fromhex(salt)
+        except (OSError, ValueError) as e:
+            raise UniverseError("Io", f"lock-pin: {e}") from None
+        if hmac.compare_digest(hashlib.sha256(salt + str(pin).encode()).hexdigest(), digest):
+            self._tries_file().unlink(missing_ok=True)
+            return {"ok": True, "wait_s": 0}
+        failures = tries["failures"] + 1
+        wait = 0 if failures < LOCK_FREE else min(LOCK_WAIT_S * 2 ** (failures - LOCK_FREE), LOCK_WAIT_MAX_S)
+        self._write_tries(failures, now + wait if wait else 0)
+        return {"ok": False, "wait_s": wait}
+
+    def set_lock_pin(self, current, new):
+        if new is not None and not (len(new) == 6 and new.isascii() and new.isdigit()):
+            raise UniverseError("Invalid", "a PIN is 6 digits")
+        if self.lock_pin_set():
+            checked = self.check_lock_pin(current or "")
+            if not checked["ok"]:
+                return checked
+        if new is None:
+            self._pin_file().unlink(missing_ok=True)
+        else:
+            salt = os.urandom(16)
+            self._pin_file().parent.mkdir(parents=True, exist_ok=True)
+            self._pin_file().write_text(f"sha256:{salt.hex()}:{hashlib.sha256(salt + new.encode()).hexdigest()}\n")
+        self._tries_file().unlink(missing_ok=True)
+        return {"ok": True, "wait_s": 0}
 
     def power_actions(self):
         return [] if self.under_steam() else list(self.power_list)
@@ -3090,3 +3167,21 @@ class FakeCore:
                 entry["codes"] = [str(c) for c in codes or []]
                 return
         raise UniverseError("NotFound", f"{family} has no slot '{slot}'")
+
+
+class _LockWatch:
+    """One `universe lock watch`: `sleeping` and `woke` out through `emit`, the launcher's `{"cmd": "locked"}` in through `send`."""
+
+    def __init__(self, core, emit):
+        self._core = core
+        self._emit = emit
+
+    def emit(self, line):
+        self._emit(dict(line))
+
+    def send(self, command):
+        self._core.lock_commands.append(dict(command))
+
+    def stop(self):
+        if self in self._core.lock_watches:
+            self._core.lock_watches.remove(self)

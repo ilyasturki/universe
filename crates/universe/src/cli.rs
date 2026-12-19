@@ -390,6 +390,11 @@ pub enum Cmd {
         #[command(subcommand)]
         action: Option<BluetoothCmd>,
     },
+    /// The Universe session's PIN lock: whether a PIN is set, forgetting it, the sleep watcher
+    Lock {
+        #[command(subcommand)]
+        action: LockCmd,
+    },
     /// Reload config, reread the library, add the games under the emulators' own folders (universe discover lists them)
     Rescan,
     /// Close a session: run by systemd's ExecStopPost when the game's cgroup empties
@@ -900,6 +905,20 @@ pub enum NetworkCmd {
 }
 
 #[derive(Subcommand, Debug)]
+pub enum LockCmd {
+    /// Whether a PIN is set, and how long a wrong try left the next one waiting
+    Status,
+    /// Remove the PIN without asking for it: the way back in when it is forgotten
+    Forget,
+    /// Hold the system's sleep until the launcher shows its lock: what the session's launcher runs
+    Watch {
+        /// One JSON object per line on stdout, commands on stdin
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+#[derive(Subcommand, Debug)]
 pub enum BluetoothCmd {
     /// The adapter, then the paired devices and those a scan found
     #[command(alias = "list")]
@@ -1194,6 +1213,7 @@ pub fn prints_failures(cli: &Cli) -> bool {
             Cmd::Controller { action: ControllerCmd::Watch { .. } }
                 | Cmd::Network { action: Some(NetworkCmd::Watch { .. }) }
                 | Cmd::Bluetooth { action: Some(BluetoothCmd::Watch { .. }) }
+                | Cmd::Lock { action: LockCmd::Watch { .. } }
         )
     );
     cli.json && !watch
@@ -1317,6 +1337,7 @@ pub async fn run(cli: Cli) -> anyhow::Result<()> {
         }
         Cmd::Network { action } => return network(action.as_ref().unwrap_or(&NetworkCmd::Ls), json).await,
         Cmd::Bluetooth { action } => return bluetooth(action.as_ref().unwrap_or(&BluetoothCmd::Ls), json).await,
+        Cmd::Lock { action } => return lock(action, json).await,
         _ => {}
     }
     if matches!(cmd, Cmd::Doctor) && crate::config::Config::load().is_err() {
@@ -2511,6 +2532,7 @@ pub async fn run(cli: Cli) -> anyhow::Result<()> {
         | Cmd::DesktopShot { .. }
         | Cmd::Network { .. }
         | Cmd::Bluetooth { .. }
+        | Cmd::Lock { .. }
         | Cmd::Steam { .. }
         | Cmd::Osd { .. } => unreachable!(),
     }
@@ -2936,6 +2958,30 @@ async fn bluetooth(action: &BluetoothCmd, json: bool) -> anyhow::Result<()> {
             done(json, format!("Bluetooth {state}"), serde_json::json!({"power": state}))?;
         }
         BluetoothCmd::Watch { json: as_json } => bt::watch(conn, crate::nest::session(), stdin_lines(*as_json), watch_out(*as_json)).await?,
+    }
+    Ok(())
+}
+
+async fn lock(action: &LockCmd, json: bool) -> anyhow::Result<()> {
+    match action {
+        LockCmd::Status => {
+            let status = crate::lock::status();
+            if json {
+                return print_json(&status);
+            }
+            match (status.pin, status.wait_s) {
+                (false, _) => println!("no PIN set"),
+                (true, 0) => println!("a PIN is set"),
+                (true, wait) => println!("a PIN is set; the next try waits {wait} s"),
+            }
+        }
+        LockCmd::Forget => {
+            crate::lock::forget()?;
+            done(json, "PIN removed", serde_json::json!({"pin": false}))?;
+        }
+        LockCmd::Watch { json: as_json } => {
+            crate::lock::watch(crate::network::system().await?, stdin_lines(*as_json), watch_out(*as_json)).await?;
+        }
     }
     Ok(())
 }

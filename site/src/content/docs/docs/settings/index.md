@@ -43,6 +43,7 @@ System:
 
 Universe:
 
+- [Security](/docs/settings/security/): the PIN that locks the Universe session.
 - [System check](/docs/settings/system-check/): what Universe needs, and how to fix what's missing.
 - [About](/docs/settings/about/): the version, What's new and the first-run setup.
 

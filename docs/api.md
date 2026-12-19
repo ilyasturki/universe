@@ -466,6 +466,7 @@ every 10 s, since the 30-minute timeout writes no file.
 | `nest()` / `nest_game_shown()` / `nest_overlay(window, input, opacity)` / `nest_frame()` / `nest_filter(filter, sharpness)` | `nested()` / `nest_game_shown()` / … | — | the gamescope this process runs in (see Gamescope): whether there is one; whether it shows a window of the running game's; `STEAM_OVERLAY` on a window of this process, with its `STEAM_INPUT_FOCUS` and `_NET_WM_WINDOW_OPACITY`; the game's last painted frame into `<state>/frame.png` (`None` when no paint came within 5 s); `GAMESCOPE_SCALING_FILTER` and `GAMESCOPE_FSR_SHARPNESS` (no sharpness deletes the card: gamescope reads its default, 2, back), noted in `runtime()` for the running game alone; the session's end puts the launcher's gamescope back on `[launch]`'s filter and sharpness, which it was started with. `Unavailable` on the desktop |
 | `under_steam()` | `under_steam()` | — | inside Steam's gamescope (Game Mode, see Gamescope): Steam owns power, sound, screenshots and the HUD there |
 | `nest::session()` | `session()` | — | inside the Universe session a display manager started (see Gamescope): the launcher is alone on the screen, and quitting it logs out |
+| `lock::pin_set()` · `lock::check(pin)` · `lock::set(current, new)` | `lock_pin_set()` · `check_lock_pin(pin)` · `set_lock_pin(current, new)` | `universe lock status [--json]` · `universe lock forget` | the session's PIN lock (see The Universe session › The lock). `check` and `set` return `{ok, wait_s}`: `wait_s` above 0 means the try was refused unread and the next waits that many seconds. A wrong PIN counts a failure. With a PIN set, `set` checks `current` first the same way, throttled and counted; `new` None removes the PIN, and a `new` that is not exactly six ASCII digits is `Invalid` before anything is read. With no PIN set, `check` answers `ok` and `set` ignores `current`. `lock status` prints `{pin, wait_s}`; `lock forget` deletes the PIN and its tries without asking for it, and needs no config that loads: the way back in, from a desktop session or a TTY |
 | `power_actions()` / `power(action)` | `power_actions()` / `power(action)` | — | logind on the system bus. `power_actions()` lists which of `suspend`, `reboot` and `power_off` its `Can*` does not answer `no` or `na` (`inhibited` and `challenge` stay: the call says why, or polkit asks); empty when logind cannot be asked. `power(action)` calls `Suspend` / `Reboot` / `PowerOff` interactive, so a desktop's polkit agent may ask for a password; logind's refusal is `Unavailable` with its message, an unknown action `Invalid` |
 | `host_gamescope(screen)` | `host_gamescope(screen)` | — | the gamescope a launcher starts itself in: `[env, MANGOHUD_CONFIGFILE=<state>/mangoapp.conf, XKB_DEFAULT_LAYOUT=…, XKB_DEFAULT_VARIANT=…, gamescope, args…]` from `launch.gamescope_bin`, the global `gamescope_*` fields at the screen's mode, `launch.gamescope_args`, `--mangoapp` whenever mangoapp is installed and `--hdr-enabled` when `launch.hdr` is, `--prefer-output` and `--hide-cursor-delay` when it gets the screen to itself (see Gamescope), the keyboard layout (see below); writes that conf with the HUD hidden (a game shows it). `None` when the binary is not installed |
 | `keyboard_layout()` | `keyboard_layout()` | — | `{layout, variant}`, the session's xkb keyboard layout (`fr` / `bepo`, `us` / `intl`…): `XKB_DEFAULT_LAYOUT` and `XKB_DEFAULT_VARIANT` when set, else what the desktop keeps — GNOME's `org.gnome.desktop.input-sources` (the most recently used source, else the first), Cinnamon's `org.cinnamon.desktop.input-sources`, Hyprland's `input:kb_layout`, KDE's `kxkbrc`, the active layout sway (`swaymsg -t get_inputs`) and niri (`niri msg keyboard-layouts`) name, turned back into its code through xkeyboard-config's `rules/evdev.lst` (`XKB_CONFIG_ROOT`, else `X11/xkb` or `xkeyboard-config-2` under `XDG_DATA_DIRS`) — else `localectl`'s X11 layout or the console keymap up to its charset, else `us`. gamescope builds a US keymap of its own whatever the session's, so both the launcher's gamescope and a game's own get it as `XKB_DEFAULT_LAYOUT` / `XKB_DEFAULT_VARIANT` (which libxkbcommon reads), and a frontend draws its on-screen keyboard from it |
@@ -612,8 +613,8 @@ or shows nothing within 30 s ends the session with 1, and the display manager sh
 again. gamescope exits 0 whatever its child did, so the launcher inside writes its own exit code to
 the file `UNIVERSE_HOST_DONE` names when it quits on purpose; one that died instead is started
 again with `--no-boot`, and five runs in a row shorter than 60 s end the session. The startup
-animation plays once, at login. There is no lock screen, so a resume, or an autologin at boot,
-opens on the launcher. Wi-Fi and Bluetooth are the launcher's own pages (see Network and
+animation plays once, at login. With a PIN set the launcher opens on its lock screen (below): an
+autologin at boot, a restart after a crash and a resume all ask for the PIN. Wi-Fi and Bluetooth are the launcher's own pages (see Network and
 Bluetooth), and there its Bluetooth watcher is BlueZ's default agent. No polkit agent runs, so
 nothing there can ask for a password: what the session needs root for goes through polkit actions it is
 granted outright while it is local and active. Its one such action is
@@ -634,6 +635,29 @@ On NixOS `programs.universe.session.enable` adds it to
 It adds no helper nor policy: on NixOS the system tools come from the module's options
 (`gamescope.enable`, `capture.enable`, whose `programs.gpu-screen-recorder` gives `gsr-kms-server`
 its capability), so there is nothing for the session to install as root.
+
+##### The lock
+
+A PIN of six digits, set from Settings in any look, locks the launcher in the Universe session alone:
+at its start, at every restart, by hand from the power menu, and before the machine sleeps. It is
+kept in `<state>/lock-pin`, mode 0600, written aside and renamed in, as one line
+`sha256:<salt>:<hash>`: a 16-byte salt from `getrandom`, then SHA-256 of the salt followed by the
+PIN's digits, both in hex. Nothing slower guards it: whoever can read the file can delete it. A
+file that does not parse stays a PIN set that nothing matches. Wrong tries are counted in
+`<state>/lock-tries`, `{"failures": n, "until": unix seconds}`: the first four cost nothing, the
+fifth makes the next try wait 30 s, and each one after doubles that, up to 300 s. A wait found
+ending more than 300 s from now is cut back to 300 s and written so, since a clock set back would
+stretch it, and a right PIN deletes the file.
+
+`universe lock watch --json` is the session launcher's stream for sleep. It takes a logind
+inhibitor on the system bus, `Inhibit("sleep", "Universe", "Lock the screen before sleeping",
+"delay")`, and listens to `PrepareForSleep`. Out: `{"event": "sleeping"}` when logind is about to
+sleep (a menu, the power button, the lid or idleness alike), and `{"event": "woke"}` after the
+resume, then takes the inhibitor again. In: `{"cmd": "locked"}`, once the lock is on screen,
+releases the inhibitor and the sleep goes on; without it the watcher releases it 2 s on (logind
+itself waits `InhibitDelayMaxSec`, 5 s by default). An answer while no sleep is pending is
+ignored. stdin's end stops the watcher; without a system bus or logind it exits 1 with nothing
+on stdout.
 
 #### Steam's Game Mode
 

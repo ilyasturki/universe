@@ -737,6 +737,38 @@ FocusScope {
                 groups: groups
             };
         }
+        if (sectionId === "security") {
+            rows.push({
+                section: "Security",
+                key: "pin",
+                label: api.lock.pinSet ? "Change PIN" : "Set PIN",
+                type: "action",
+                display: "",
+                detail: "Six digits asked when the Universe session starts, after sleep, and from the power menu's Lock.",
+                icon: "lock",
+                action: api.lock.pinSet ? "Change" : "Set"
+            });
+            if (api.lock.pinSet)
+                rows.push({
+                    section: "Security",
+                    key: "remove_pin",
+                    label: "Remove PIN",
+                    type: "action",
+                    display: "",
+                    detail: "",
+                    action: "Remove"
+                });
+            groups.push({
+                title: "Lock",
+                rows: rows.map(function (r, i) {
+                    return i;
+                })
+            });
+            return {
+                rows: rows,
+                groups: groups
+            };
+        }
         if (sectionId === "about") {
             var notes = api.screens.changelog;
             rows.push({
@@ -1357,6 +1389,9 @@ FocusScope {
             page.powerRequested();
         } else if (sectionId === "about") {
             Sound.edge();
+        } else if (sectionId === "security") {
+            Sound.enter();
+            api.lock.ask(row.label, row.key === "remove_pin" ? "remove" : api.lock.pinSet ? "change" : "set");
         } else if (sectionId === "controller") {
             if (row.key === "test") {
                 if (controller.setTesting(true))
@@ -1825,6 +1860,7 @@ FocusScope {
         x: page.sideMargin
         y: page.mainTop
         width: page.sideWidth
+        room: page.height - y
         focus: true
         sections: page.sections
         badges: page.sections.map(function (s, i) {

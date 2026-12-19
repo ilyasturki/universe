@@ -10,6 +10,7 @@ from . import keyboard
 from .boot import Boot
 from .focus import Focus
 from .home import Home
+from .lock import Lock
 from .models import SOURCE_NAMES, Collection, CollectionGames, Game, GameListModel, ObjectListModel, collection_key
 from .qt import QVARIANT, Property
 from .screens import Screens
@@ -158,9 +159,10 @@ class Keys(QObject):
     modeChanged = Signal()
 
     # Watches the window's own key events, so the hold counts whatever page has the focus and however it takes B.
-    def __init__(self, parent=None, boot=None):
+    def __init__(self, parent=None, boot=None, lock=None):
         super().__init__(parent)
         self._boot = boot
+        self._lock = lock
         self._hold = QTimer(self)
         self._hold.setSingleShot(True)
         self._hold.setInterval(CANCEL_HOLD_MS)
@@ -267,6 +269,11 @@ class Keys(QObject):
             elif source is None and event.key() not in (0, Qt.Key.Key_unknown):
                 self._set_mode("keyboard", event)
             if self._boot_takes(int(event.key()), kind == QEvent.Type.KeyPress):
+                return True
+            if self._lock is not None and self._lock.covers():
+                self._hold.stop()
+                if kind == QEvent.Type.KeyPress:
+                    self._lock.key(event.key(), event.text(), event.isAutoRepeat())
                 return True
             if self._waiting is not None:
                 self._waiting.append((event.key(), kind == QEvent.Type.KeyPress, event.isAutoRepeat(), event.text(), event.modifiers(), source or "keyboard"))
@@ -570,7 +577,8 @@ class Api(QObject):
         self._memory = Memory(memory_path, self)
         self._theme = ThemeSelector(self._memory, theme, self, installed=client.themes)
         self._boot = Boot(boot and self._theme.bootIntro, self)
-        self._keys = Keys(self, boot=self._boot)
+        self._lock = Lock(client, active=not overlay_only, parent=self)
+        self._keys = Keys(self, boot=self._boot, lock=self._lock)
         self._keys.setLayout(keyboard.rows(**client.keyboardLayout()))
         self._pad = Pad(self)
         self._power = Power(power_root or SYSFS, self)
@@ -610,7 +618,10 @@ class Api(QObject):
             boot=self._boot,
             overlay_only=overlay_only,
             hold_overlay_ms=lambda: self._theme.holdMs,
+            lock=self._lock,
         )
+        self._lock.engaged.connect(self._home.lock)
+        self._lock.engaged.connect(self._keys.dropHold)
         self._home.escapeHeld.connect(self._theme.escape)
         self._window = None
         self._fullscreen = fullscreen
@@ -625,6 +636,7 @@ class Api(QObject):
         self._window = window
         self._keys.watch(window)
         self._boot.watch(window)
+        self._lock.watch(window)
         window.screenChanged.connect(lambda screen: self._modes.clear())
 
     # The network watch follows the link for the status icons from the start; in the Universe session the Bluetooth one does too,
@@ -667,6 +679,7 @@ class Api(QObject):
             self._client.markCurrent(ident, game.title)
 
     def shutdown(self):
+        self._lock.shutdown()
         self._focus.shutdown()
         self._home.shutdown()
         self._screens.shutdown()
@@ -715,4 +728,5 @@ class Api(QObject):
     theme = Property(QObject, lambda self: self._theme, constant=True)
     home = Property(QObject, lambda self: self._home, constant=True)
     boot = Property(QObject, lambda self: self._boot, constant=True)
+    lock = Property(QObject, lambda self: self._lock, constant=True)
     fullscreen = Property(bool, lambda self: self._fullscreen, constant=True)

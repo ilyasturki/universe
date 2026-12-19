@@ -99,6 +99,7 @@ SECTION_SYNONYMS = {
     "sound": ["audio", "output", "speakers", "headphones", "headset", "hdmi", "bluetooth", "tv"],
     "system": ["brightness", "refresh", "power limit", "tdp", "gpu clock", "fan", "deck"],
     "performance": ["brightness", "refresh", "power limit", "tdp", "gpu clock", "fan", "deck"],
+    "security": ["lock", "lock screen", "pin", "passcode", "code", "password", "privacy"],
     "doctor": ["health", "checks", "prerequisites", "missing", "diagnose"],
     "about": [
         "version",

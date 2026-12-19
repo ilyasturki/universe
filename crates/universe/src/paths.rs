@@ -110,6 +110,14 @@ pub fn onboarded_file() -> PathBuf {
     state_home().join("onboarded")
 }
 
+pub fn lock_pin_file() -> PathBuf {
+    state_home().join("lock-pin")
+}
+
+pub fn lock_tries_file() -> PathBuf {
+    state_home().join("lock-tries")
+}
+
 pub fn last_version_file() -> PathBuf {
     state_home().join("last-version")
 }

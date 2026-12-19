@@ -630,6 +630,26 @@ FocusScope {
                     detail: "The Universe mark when the launcher starts full screen; any button skips it."
                 }
             ]);
+        if (sectionId === "security")
+            return [
+                {
+                    label: api.lock.pinSet ? "Change PIN" : "Set PIN",
+                    key: "pin",
+                    type: "action",
+                    action: api.lock.pinSet ? "Change" : "Set",
+                    display: "",
+                    detail: "Six digits asked when the Universe session starts, after sleep, and from the power menu's Lock."
+                }
+            ].concat(api.lock.pinSet ? [
+                {
+                    label: "Remove PIN",
+                    key: "remove_pin",
+                    type: "action",
+                    action: "Remove",
+                    display: "",
+                    detail: ""
+                }
+            ] : []);
         if (sectionId === "about")
             return [
                 {
@@ -754,7 +774,10 @@ FocusScope {
     }
 
     function activate(index, row) {
-        if (sectionId === "about" && (row.key === "changelog" || row.key === "version")) {
+        if (sectionId === "security") {
+            Sound.play("ok");
+            api.lock.ask(row.label, row.key === "remove_pin" ? "remove" : api.lock.pinSet ? "change" : "set");
+        } else if (sectionId === "about" && (row.key === "changelog" || row.key === "version")) {
             Sound.play("ok");
             shell.push("pages/ChangelogPage.qml", {});
         } else if (sectionId === "about" && row.key === "whats_new") {
