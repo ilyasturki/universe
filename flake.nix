@@ -888,6 +888,7 @@
                 ps.setuptools
                 ps.pytest-qt
                 ps.pytest-xdist
+                ps.pytest-rerunfailures
                 ps.python-dbusmock
               ]
             ))

@@ -27,9 +27,9 @@ def cases():
         for variant in screens.variants(name):
             for screen in screens.catalog(name):
                 for size in SIZES:
-                    slow = size != SIZES[0] or screen.id.endswith(HEAVY)
+                    marks = [pytest.mark.slow, pytest.mark.layout_matrix] if size != SIZES[0] else [pytest.mark.slow] if screen.id.endswith(HEAVY) else []
                     tag = f"{variant.id}-" if variant.id else ""
-                    yield pytest.param(name, variant, screen, size, id=f"{name}-{tag}{size[0]}x{size[1]}-{screen.id}", marks=[pytest.mark.slow] if slow else [])
+                    yield pytest.param(name, variant, screen, size, id=f"{name}-{tag}{size[0]}x{size[1]}-{screen.id}", marks=marks)
 
 
 def look_at(look, name, variant, screen, size):

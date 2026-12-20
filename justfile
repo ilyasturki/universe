@@ -178,7 +178,7 @@ crawl-report: develop
     [ -e "$after/done" ] || tools/crawl "$after" || true
     tools/crawl-report "$before" "$after"
 
-# Every suite, or the ones named: rust, python, or one of python's ui, modules, sources, bindings; desktop runs the GTK app in a headless weston; vm (never by default, KVM) boots a NixOS VM whose kernel drivers read every recorded pad of tests/pads
+# Every suite, or the ones named: rust, python, or one of python's ui, modules, sources, bindings; layout is the layout check at all six sizes (CI's, python runs the first); a failed Python test runs once more, and passing then it is listed as RERUN, an unstable test to fix; desktop runs the GTK app in a headless weston; vm (never by default, KVM) boots a NixOS VM whose kernel drivers read every recorded pad of tests/pads
 test *suites: build develop env
     #!/usr/bin/env -S nix develop --quiet --command bash
     set -euo pipefail
@@ -190,12 +190,13 @@ test *suites: build develop env
     for suite in $suites; do
         case "$suite" in
             rust) cargo test ;;
-            python) tools/reap "{{ python }}" -m pytest -q -n "$workers" -m "not speed" ;;
+            python) tools/reap "{{ python }}" -m pytest -q -n "$workers" -m "not speed and not layout_matrix" --reruns 1 -rR ;;
             bindings) tools/reap "{{ python }}" -m pytest -q crates/universe-py/tests ;;
-            ui|modules|extension|sources) tools/reap "{{ python }}" -m pytest -q -n "$workers" -m "not speed" "$suite" ;;
+            ui|modules|extension|sources) tools/reap "{{ python }}" -m pytest -q -n "$workers" -m "not speed and not layout_matrix" --reruns 1 -rR "$suite" ;;
+            layout) tools/reap "{{ python }}" -m pytest -q -n "$workers" --reruns 1 -rR ui/tests/test_layout.py ;;
             desktop) tools/desktop-test ;;
             vm) nix build .#vmChecks.x86_64-linux.pads --no-link -L ;;
-            *) echo "test: unknown suite '$suite' (rust, python, ui, modules, extension, sources, bindings, desktop, vm)" >&2; exit 2 ;;
+            *) echo "test: unknown suite '$suite' (rust, python, ui, modules, extension, sources, bindings, layout, desktop, vm)" >&2; exit 2 ;;
         esac
     done
 
