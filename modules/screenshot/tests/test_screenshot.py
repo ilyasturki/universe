@@ -128,7 +128,7 @@ def test_no_desktop_shot_and_no_gsr_fails_saying_so(tmp_path, fakebin):
 
 @pytest.mark.skipif(not os.path.isfile(CLI), reason="UNIVERSE_BIN names no built CLI")
 def test_a_pads_shot_is_grabbed_within_its_budget_of_the_press(tmp_path, speed_limit):
-    for sub in ("data", "config", "state", "cache", "sources", "run", "bin"):
+    for sub in ("data", "config", "state", "cache", "sources", "run", "bin", "input"):
         (tmp_path / sub).mkdir()
     (tmp_path / "config" / "config.toml").write_text(
         'schema = 1\n[desktop]\nprofile = "sway"\n[controller]\nenabled = false\nmacros = []\n'
@@ -145,6 +145,8 @@ def test_a_pads_shot_is_grabbed_within_its_budget_of_the_press(tmp_path, speed_l
         "XDG_RUNTIME_DIR": str(tmp_path / "run"),
         "DBUS_SESSION_BUS_ADDRESS": "unix:path=/dev/null/bus",
         "DBUS_SYSTEM_BUS_ADDRESS": "unix:path=/dev/null/bus",
+        # The machine's own input devices take the watcher a moment to open once it is ready, which the budget is not about.
+        "UNIVERSE_INPUT_DIR": str(tmp_path / "input"),
         **{f"UNIVERSE_{kind.upper()}_HOME": str(tmp_path / kind) for kind in ("data", "config", "state", "cache")},
     }
     with subprocess.Popen(
