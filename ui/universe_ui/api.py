@@ -265,10 +265,11 @@ class Keys(QObject):
             pressed = kind == QEvent.Type.KeyPress
             source = posted_source(event.key(), pressed)
             # A key pressed under the lock is its own up to the release, which can come once it is gone: the sixth digit's does.
-            if pressed and not self._locked():
+            repeat = event.isAutoRepeat()
+            if pressed and not repeat and not self._locked():
                 self._lock_held.discard(int(event.key()))
-            hidden = self._locked() or (not pressed and int(event.key()) in self._lock_held)
-            if os.environ.get("UNIVERSE_UI_INPUT_LOG") and not event.isAutoRepeat() and not hidden:
+            hidden = self._locked() or int(event.key()) in self._lock_held
+            if os.environ.get("UNIVERSE_UI_INPUT_LOG") and not repeat and not hidden:
                 log_key(event.key(), pressed, source or "keyboard")
             if source == "pad":
                 self._set_mode("pad", event, hidden)
@@ -280,10 +281,11 @@ class Keys(QObject):
             if hidden:
                 self._hold.stop()
                 if not pressed:
-                    self._lock_held.discard(int(event.key()))
-                elif self._lock is not None:
+                    if not repeat:
+                        self._lock_held.discard(int(event.key()))
+                elif self._lock is not None and self._lock.covers():
                     self._lock_held.add(int(event.key()))
-                    self._lock.key(event.key(), event.text(), event.isAutoRepeat())
+                    self._lock.key(event.key(), event.text(), repeat)
                 return True
             if self._waiting is not None:
                 self._waiting.append((event.key(), kind == QEvent.Type.KeyPress, event.isAutoRepeat(), event.text(), event.modifiers(), source or "keyboard"))

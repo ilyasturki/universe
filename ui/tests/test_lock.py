@@ -1,7 +1,7 @@
 import pytest
 from looks import call, content_rows, focus_names, invoke, read, settle
-from PySide6.QtCore import QPoint, QPointF, Qt
-from PySide6.QtGui import QAccessible
+from PySide6.QtCore import QCoreApplication, QEvent, QPoint, QPointF, Qt
+from PySide6.QtGui import QAccessible, QKeyEvent
 from PySide6.QtTest import QTest
 from test_render import POWER_MENU
 from uitest import descendants, pump, record, until
@@ -202,6 +202,32 @@ def test_a_game_whose_window_maps_under_the_lock_stays_under_it_frozen(universe_
     until(lambda: api.universe.currentSession is None)
 
 
+@in_session
+def test_a_launcher_restarted_over_a_running_game_comes_back_locked_with_the_game_frozen(universe_session, pin, fake, rendered_looks, tmp_path, monkeypatch):
+    from universe_ui.api import Api
+    from universe_ui.screens.network import FAKE as FAKE_NET
+    from universe_ui.screens.power import FAKE
+
+    monkeypatch.setenv("GAMESCOPE_WAYLAND_DISPLAY", "gamescope-0")
+    fake.launch("mirrors-edge", "")
+    until(lambda: fake.core.current() and fake.core.game_shown, "the game is on screen when the launcher dies")
+    api = Api(fake, memory_path=str(tmp_path / "memory.json"), power_root=FAKE, net_root=FAKE_NET)
+    try:
+        api.home.attachOverlay(Overlay())
+        assert api.lock.locked, "the relaunched launcher starts locked"
+        until(lambda: fake.core.frozen is True and fake.core.game_shown is False, "the game goes under the launcher, frozen")
+        assert api.home.shown == "launcher"
+        for digit in PIN:
+            api.lock.tap(digit)
+        assert not api.lock.locked and fake.core.frozen is True
+        api.home.toGame()
+        until(lambda: fake.core.frozen is False and api.home.shown == "game", "back to the game thaws it")
+        api.universe.stop(api.universe.currentSession["session_id"])
+        until(lambda: api.universe.currentSession is None)
+    finally:
+        api.shutdown()
+
+
 @pytest.mark.parametrize("universe_session", [False], ids=["desktop"], indirect=True)
 def test_security_sets_changes_and_removes_the_pin_through_the_prompt(universe_session, look, api, fake):
     lock, window = api.lock, look.window
@@ -313,7 +339,7 @@ def test_a_tap_or_a_click_anywhere_off_the_keypad_reaches_nothing_under_the_lock
 
 
 @in_session
-def test_the_input_log_keeps_no_pin(universe_session, pin, look, api, monkeypatch, caplog):
+def test_the_input_log_keeps_no_pin(universe_session, pin, look, api, fake, monkeypatch, caplog):
     import logging
 
     monkeypatch.setenv("UNIVERSE_UI_INPUT_LOG", "1")
@@ -325,7 +351,17 @@ def test_the_input_log_keeps_no_pin(universe_session, pin, look, api, monkeypatc
     until(lambda: api.lock.cursor == "5" and api.lock.entered == 1)
     look.press(Qt.Key.Key_Backspace)
     QTest.keyPress(look.window, Qt.Key.Key_Left)
-    unlock(look, api)
+    type_in(look.window, PIN[:-1])
+    while api.lock.cursor != PIN[-1]:
+        look.press(Qt.Key.Key_Right)
+    focus = focus_names(look.window)
+    QTest.keyPress(look.window, Qt.Key.Key_Return)
+    assert not api.lock.locked, "Accept on the last digit unlocks"
+    for kind in (QEvent.Type.KeyRelease, QEvent.Type.KeyPress) * 3:
+        QCoreApplication.sendEvent(look.window, QKeyEvent(kind, Qt.Key.Key_Return, Qt.KeyboardModifier.NoModifier, "\r", True))
+    QTest.keyRelease(look.window, Qt.Key.Key_Return)
+    pump(50)
+    assert focus_names(look.window) == focus and fake.core.current() is None, "Accept held through the unlock opens nothing under it"
     logged = " ".join(r.getMessage() for r in caplog.records if r.name == "universe.keys")
     assert not any(d in logged for d in "0123456789") and "Key_Return" not in logged and "Key_Down" not in logged, logged
     caplog.clear()
