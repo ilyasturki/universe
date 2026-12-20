@@ -344,3 +344,12 @@ kind = "still"
 keys = "Wait:4 Up Wait:1 Up Wait:1 Left Wait:1 Left Wait:2 Expect: Return Wait:3 Type:accessibility Wait:3 Expect: Return Wait:2 Expect: Return Wait:6 Shot:"
 alt = "Settings, Accessibility: the Text size row and the High contrast switch"
 fake = true
+
+[[take]]
+name = "settings-security"
+look = "reprise"
+size = "1920x1080"
+kind = "still"
+keys = "Wait:4 Up Wait:1 Up Wait:1 Left Wait:1 Left Wait:2 Expect: Return Wait:3 Type:security Wait:3 Expect: Return Wait:2 Expect: Return Wait:6 Shot:"
+alt = "Settings, Security: the Set PIN row and what the PIN locks"
+fake = true
