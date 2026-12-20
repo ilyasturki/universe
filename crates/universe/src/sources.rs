@@ -233,14 +233,22 @@ where
 {
     use tokio::io::AsyncBufReadExt;
     let exe = source.dir.join(&source.manifest.exe);
-    let mut child = modules::command(&exe, &source.dir, &source.data_dir(), "SOURCE")?
-        .arg(verb)
+    let mut cmd = modules::command(&exe, &source.dir, &source.data_dir(), "SOURCE")?;
+    cmd.arg(verb)
         .args(args)
         .envs(env.iter().map(|(k, v)| (k, v)))
         .env("SOURCE_SETTINGS_JSON", serde_json::Value::Object(settings.clone()).to_string())
-        .env("UNIVERSE_BIN", paths::self_exe())
-        .spawn()
-        .map_err(|e| crate::Error::Io(format!("{}: {e}", exe.display())))?;
+        .env("UNIVERSE_BIN", paths::self_exe());
+    // ETXTBSY: a fork elsewhere in the process can still hold the exe's write descriptor for an instant.
+    let mut attempt = cmd.spawn();
+    for _ in 0..20 {
+        match &attempt {
+            Err(e) if e.raw_os_error() == Some(libc::ETXTBSY) => tokio::time::sleep(std::time::Duration::from_millis(50)).await,
+            _ => break,
+        }
+        attempt = cmd.spawn();
+    }
+    let mut child = attempt.map_err(|e| crate::Error::Io(format!("{}: {e}", exe.display())))?;
     if let Some(pid) = child.id() {
         spawned(pid);
     }

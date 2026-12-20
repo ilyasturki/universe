@@ -3556,22 +3556,21 @@ scan) echo '{"event":"game","id":"2","title":"New","owned":true,"installed":true
         );
         let core = open().await;
         assert!(!core.source_cancel("fake", "1"), "nothing running");
-        let started = std::time::Instant::now();
-        let mut seen = 0u64;
-        let mut p = |done: u64, _total: u64, _m: &str| seen = done;
+        let seen = std::cell::Cell::new(0u64);
+        let mut p = |done: u64, _total: u64, _m: &str| seen.set(done);
         let install = core.source_install("fake", "1", Some(&mut p));
+        // The progress line comes after the trap, so a TERM sent once it is seen lands on the trap.
         let cancel = async {
-            while !core.source_jobs.lock().unwrap().contains_key("fake:1") {
-                assert!(started.elapsed() < std::time::Duration::from_secs(5), "the install never registered");
+            while seen.get() == 0 {
                 tokio::time::sleep(std::time::Duration::from_millis(20)).await;
             }
-            tokio::time::sleep(std::time::Duration::from_millis(200)).await;
             assert!(core.source_cancel("fake", "1"));
         };
         let (result, ()) =
             tokio::time::timeout(std::time::Duration::from_secs(5), async { tokio::join!(install, cancel) }).await.expect("cancel ends the install");
-        assert!(result.unwrap_err().to_string().contains("143"), "the source exits on the TERM");
-        assert_eq!(seen, 1, "progress reached the caller before the cancel");
+        let err = result.unwrap_err().to_string();
+        assert!(err.contains("143"), "{err}: the source exits on the TERM");
+        assert_eq!(seen.get(), 1, "progress reached the caller before the cancel");
         assert!(core.source_jobs.lock().unwrap().is_empty(), "the registry is cleared on the way out");
     }
 
