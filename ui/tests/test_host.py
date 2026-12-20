@@ -29,12 +29,12 @@ GAMESCOPE = r"""#!/usr/bin/env bash
 log="$FAKE_GAMESCOPE_LOG"
 echo "${UNIVERSE_SESSION:-0} $UNIVERSE_OWN_GAMESCOPE ${WAYLAND_DISPLAY:--} ${DISPLAY:--} ${XDG_CURRENT_DESKTOP:--}" >> "$log/gamescopes"
 while [ "$1" != -- ]; do shift; done; shift
-# Its CAP_SYS_NICE wrapper runs secure: the loader drops LD_LIBRARY_PATH before the launcher starts.
-unset LD_LIBRARY_PATH
+# Its CAP_SYS_NICE wrapper runs secure: the launcher starts without these.
+unset LD_LIBRARY_PATH PYTHONPATH TMPDIR TZDIR
 wrapper=(); while [ "$1" != "$FAKE_LAUNCHER" ]; do wrapper+=("$1"); shift; done
 shift
 echo "$*" >> "$log/launchers"
-"${wrapper[@]}" sh -c 'echo "${LD_LIBRARY_PATH:--}"' >> "$log/libraries"
+"${wrapper[@]}" sh -c 'echo "${LD_LIBRARY_PATH:--} ${PYTHONPATH:--} ${TMPDIR:--} ${TZDIR:--}"' >> "$log/libraries"
 case "$FAKE_GAMESCOPE" in
   up) touch "$UNIVERSE_HOST_READY"; exit 7;;
   quits) touch "$UNIVERSE_HOST_READY"; echo 3 > "$UNIVERSE_HOST_DONE"; exit 0;;
@@ -62,6 +62,8 @@ def gamescope(tmp_path):
         FAKE_GAMESCOPE_LOG=str(tmp_path),
         FAKE_LAUNCHER=str(LAUNCHER),
         LD_LIBRARY_PATH="/nix/store/pipewire/lib",
+        TMPDIR=str(tmp_path),
+        TZDIR="/etc/zoneinfo",
         **{f"UNIVERSE_{kind.upper()}_HOME": str(tmp_path / kind) for kind in ("data", "config", "state", "cache")},
     )
 
@@ -91,7 +93,10 @@ def test_fullscreen_hands_the_screen_to_gamescope_or_falls_back_to_the_desktop(g
     run = gamescope("up", "--theme", "switch2", WAYLAND_DISPLAY="wayland-0")
     assert run.code == 7, "quitting gamescope after the launcher came up quits, not a restart on the desktop"
     assert run.launchers == [["--theme", "switch2"]] and run.gamescopes[0]["own"] == "nested", "a window on the desktop, told apart from Steam's"
-    assert run.libraries == ["/nix/store/pipewire/lib"], "the launcher inside gets back the library path for pipewire"
+    env = gamescope.env
+    assert run.libraries == [f"/nix/store/pipewire/lib {env.get('PYTHONPATH') or '-'} {env['TMPDIR']} /etc/zoneinfo"], (
+        "the launcher inside gets back what the secure wrapper dropped: pipewire's libraries, Qt's Python path, the temp dir, the time zones"
+    )
     run = gamescope("quits")
     assert run.code == 3, "gamescope exits 0 whatever the launcher quit with"
     run = gamescope("orphans")

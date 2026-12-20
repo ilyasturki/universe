@@ -297,14 +297,17 @@ def stop_children(wait_s=1.0):
         time.sleep(0.01)
 
 
+# gamescope's CAP_SYS_NICE wrapper runs secure: its children start without these.
+SECURE_DROPPED = ("LD_LIBRARY_PATH", "PYTHONPATH", "TMPDIR", "TZDIR")
+
+
 def launcher_argv(argv):
     # argv[0] is the installed launcher: on Nix a compiled wrapper, not a script for the interpreter.
     launcher = shutil.which(sys.argv[0])
     launcher = [launcher] if launcher else [sys.executable, sys.argv[0]]
-    # gamescope's CAP_SYS_NICE wrapper runs secure: the loader drops LD_LIBRARY_PATH before its children see it.
-    libs = os.environ.get("LD_LIBRARY_PATH")
-    if libs:
-        launcher = [shutil.which("env") or "env", f"LD_LIBRARY_PATH={libs}", *launcher]
+    kept = [f"{var}={os.environ[var]}" for var in SECURE_DROPPED if os.environ.get(var)]
+    if kept:
+        launcher = [shutil.which("env") or "env", *kept, *launcher]
     return [*launcher, *argv]
 
 
