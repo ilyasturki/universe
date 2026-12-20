@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.21] - 2026-12-20
+
+### Added
+
+- A six-digit PIN under Settings › **Security** locks the Universe session: when it starts, before the machine sleeps so the lock is already up on wake, after the launcher restarts, and from **Lock** in the power menu. A controller, a keyboard or touch types it, nothing underneath reacts, and a running game stays paused behind the launcher. Forgot it? **Log out** on the lock screen, then `universe lock forget`. Asked for by @falhumai96 in #17.
+  ![Settings, Security: the Set PIN row and what the PIN locks](https://github.com/ilyasturki/universe/releases/download/v0.0.21/settings-security.webp)
+
 ## [0.0.20] - 2026-12-16
 
 ### Added
@@ -606,6 +613,7 @@
 
 - The search row on the Reprise look's store page.
 
+[0.0.21]: https://github.com/ilyasturki/universe/compare/v0.0.20...v0.0.21
 [0.0.20]: https://github.com/ilyasturki/universe/compare/v0.0.19...v0.0.20
 [0.0.19]: https://github.com/ilyasturki/universe/compare/v0.0.18...v0.0.19
 [0.0.18]: https://github.com/ilyasturki/universe/compare/v0.0.17...v0.0.18

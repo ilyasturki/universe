@@ -44,6 +44,14 @@
     <color type="primary" scheme_preference="dark">#c64600</color>
   </branding>
   <releases>
+    <release version="0.0.21" date="2026-12-20">
+      <description>
+        <p>Added</p>
+        <ul>
+          <li>A six-digit PIN under Settings › <em>Security</em> locks the Universe session: when it starts, before the machine sleeps so the lock is already up on wake, after the launcher restarts, and from <em>Lock</em> in the power menu. A controller, a keyboard or touch types it, nothing underneath reacts, and a running game stays paused behind the launcher. Forgot it? <em>Log out</em> on the lock screen, then <code>universe lock forget</code>. Asked for by @falhumai96 in #17.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.0.20" date="2026-12-16">
       <description>
         <p>Added</p>

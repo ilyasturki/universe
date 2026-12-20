@@ -1,7 +1,7 @@
 api = 2
 id = "rpcs3-trophies"
 name = "PS3 trophies"
-version = "0.0.20"
+version = "0.0.21"
 description = "Lists the trophies RPCS3 keeps for a PS3 game, with their grades and the time each was earned, read from RPCS3's own files."
 
 [applies]
