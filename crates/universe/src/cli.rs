@@ -860,7 +860,7 @@ pub enum ControllerCmd {
         #[arg(long)]
         walk: bool,
     },
-    /// Set a pad's lightbar (a DualSense or DualShock 4): kept for the pad and put on again at every connect
+    /// Set a pad's lightbar (a DualSense or DualShock 4): kept for the pad and put on again when it connects while Universe runs
     Light {
         /// A pad's id from `controller ls`
         id: String,

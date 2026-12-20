@@ -51,7 +51,7 @@ Settings › [System check](/docs/settings/system-check/) checks the key-combo a
 
 ## The light
 
-A DualSense and a DualShock 4 have a lightbar. Pick its colour in Settings › [Controller](/docs/settings/controller/), or from a terminal: `universe controller light <id> pink --brightness 60`. `universe controller ls` shows each pad's id and light. `universe controller light <id> default` forgets the choice.
+A DualSense and a DualShock 4 have a lightbar. Pick its colour in Settings › [Controller](/docs/settings/controller/), or from a terminal: `universe controller light <id> pink --brightness 60`. `universe controller ls` shows each pad's id and light. `universe controller light <id> default` forgets the choice. Universe puts the colour back each time the pad connects while it, or a game it started, runs; a pad plugged in while Universe is closed takes its usual colour until Universe opens.
 
 Writing the light needs access that only root can give. The packages, the installer and the NixOS module add a udev rule for it, and Settings › [System check](/docs/settings/system-check/) shows a failing **Controller light** entry without it. Replug the pad after installing it.
 
