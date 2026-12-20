@@ -163,6 +163,7 @@ class Keys(QObject):
         super().__init__(parent)
         self._boot = boot
         self._lock = lock
+        self._lock_held = set()
         self._hold = QTimer(self)
         self._hold.setSingleShot(True)
         self._hold.setInterval(CANCEL_HOLD_MS)
@@ -237,13 +238,14 @@ class Keys(QObject):
         if not self._used:
             self._set_mode("pad" if pad else "keyboard")
 
-    def _set_mode(self, mode, event=None):
+    def _set_mode(self, mode, event=None, hidden=False):
         if event is not None:
             self._used = True
         if mode == self._mode:
             return
         if os.environ.get("UNIVERSE_UI_INPUT_LOG"):
-            logging.getLogger("universe.keys").info("mode %s -> %s on %s", self._mode, mode, describe_event(event))
+            seen = "the lock" if hidden or self._locked() else describe_event(event)
+            logging.getLogger("universe.keys").info("mode %s -> %s on %s", self._mode, mode, seen)
         self._mode = mode
         for window in self._windows:
             self._cursor(window)
@@ -260,19 +262,27 @@ class Keys(QObject):
 
         kind = event.type()
         if kind in (QEvent.Type.KeyPress, QEvent.Type.KeyRelease):
-            source = posted_source(event.key(), kind == QEvent.Type.KeyPress)
-            if os.environ.get("UNIVERSE_UI_INPUT_LOG") and not event.isAutoRepeat():
-                log_key(event.key(), kind == QEvent.Type.KeyPress, source or "keyboard")
+            pressed = kind == QEvent.Type.KeyPress
+            source = posted_source(event.key(), pressed)
+            # A key pressed under the lock is its own up to the release, which can come once it is gone: the sixth digit's does.
+            if pressed and not self._locked():
+                self._lock_held.discard(int(event.key()))
+            hidden = self._locked() or (not pressed and int(event.key()) in self._lock_held)
+            if os.environ.get("UNIVERSE_UI_INPUT_LOG") and not event.isAutoRepeat() and not hidden:
+                log_key(event.key(), pressed, source or "keyboard")
             if source == "pad":
-                self._set_mode("pad", event)
+                self._set_mode("pad", event, hidden)
             # A key with no keysym is not typing: InputPlumber's keyboard target sends KEY_UNKNOWN for every pad button.
             elif source is None and event.key() not in (0, Qt.Key.Key_unknown):
-                self._set_mode("keyboard", event)
-            if self._boot_takes(int(event.key()), kind == QEvent.Type.KeyPress):
+                self._set_mode("keyboard", event, hidden)
+            if self._boot_takes(int(event.key()), pressed):
                 return True
-            if self._lock is not None and self._lock.covers():
+            if hidden:
                 self._hold.stop()
-                if kind == QEvent.Type.KeyPress:
+                if not pressed:
+                    self._lock_held.discard(int(event.key()))
+                elif self._lock is not None:
+                    self._lock_held.add(int(event.key()))
                     self._lock.key(event.key(), event.text(), event.isAutoRepeat())
                 return True
             if self._waiting is not None:
@@ -299,6 +309,10 @@ class Keys(QObject):
         elif kind in (QEvent.Type.MouseButtonRelease, QEvent.Type.MouseButtonDblClick):
             return self._boot_takes("mouse", kind == QEvent.Type.MouseButtonDblClick)
         return False
+
+    # The lock or a PIN prompt is up: its keys and touches are a PIN, kept out of the input log.
+    def _locked(self):
+        return self._lock is not None and self._lock.covers()
 
     def _boot_takes(self, ident, pressed):
         return self._boot is not None and self._boot.takes(ident, pressed)

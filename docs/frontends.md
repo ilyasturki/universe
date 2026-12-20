@@ -338,7 +338,9 @@ while `locked` or `asking`, `api.keys`' window filter hands every key to `api.lo
 arrows walk the keypad, Accept presses its key, Cancel or Backspace deletes a digit and, with none
 typed, backs out of a Settings prompt) and swallows it, the B hold included; `api.home` takes no HOME
 and opens no dock; a full-screen `MouseArea` keeps clicks, touch, wheel and hover from the look. The
-focus under it is where it was once it goes. The sixth digit is checked at once (`check_lock_pin`); a
+focus under it is where it was once it goes, and a key pressed under it stays its own up to its release,
+even one that comes once the lock has gone (the sixth digit's does). `UNIVERSE_UI_INPUT_LOG` logs none of those keys, nor where a
+finger or the pointer landed on it. The sixth digit is checked at once (`check_lock_pin`); a
 wrong one says so, and the core's wait after five (`wait_s`, counted down in `waitS`) refuses digits
 until it ends. Log out quits the launcher, which ends the session.
 

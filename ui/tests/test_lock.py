@@ -1,6 +1,7 @@
 import pytest
-from looks import call, content_rows, focus_names, invoke
-from PySide6.QtCore import QPointF, Qt
+from looks import call, content_rows, focus_names, invoke, read, settle
+from PySide6.QtCore import QPoint, QPointF, Qt
+from PySide6.QtGui import QAccessible
 from PySide6.QtTest import QTest
 from test_render import POWER_MENU
 from uitest import descendants, pump, record, until
@@ -144,17 +145,17 @@ def test_a_sleep_is_acked_once_the_lock_is_drawn_and_a_wake_locks_again(universe
     assert len(acks) == 1
 
 
+class Overlay:
+    def winId(self):
+        return 7
+
+    def show(self):
+        pass
+
+
 @in_session
 def test_the_lock_over_a_game_brings_the_launcher_over_it_frozen(universe_session, pin, api, fake, monkeypatch):
     monkeypatch.setenv("GAMESCOPE_WAYLAND_DISPLAY", "gamescope-0")
-
-    class Overlay:
-        def winId(self):
-            return 7
-
-        def show(self):
-            pass
-
     hub = api.home
     hub.attachOverlay(Overlay())
     for digit in PIN:
@@ -174,6 +175,27 @@ def test_the_lock_over_a_game_brings_the_launcher_over_it_frozen(universe_sessio
     for digit in PIN:
         api.lock.tap(digit)
     assert not api.lock.locked and hub.shown == "launcher" and fake.core.frozen is True, "unlocked onto the launcher, the game still paused"
+    hub.toGame()
+    until(lambda: fake.core.frozen is False and hub.shown == "game", "back to the game thaws it")
+    api.universe.stop(api.universe.currentSession["session_id"])
+    until(lambda: api.universe.currentSession is None)
+
+
+@in_session
+def test_a_game_whose_window_maps_under_the_lock_stays_under_it_frozen(universe_session, pin, api, fake, monkeypatch):
+    monkeypatch.setenv("GAMESCOPE_WAYLAND_DISPLAY", "gamescope-0")
+    hub = api.home
+    hub.attachOverlay(Overlay())
+    for digit in PIN:
+        api.lock.tap(digit)
+    fake.launch("mirrors-edge", "")
+    api.lock.lock()
+    until(lambda: fake.core.current() and fake.core.frozen is True, "the game that came up under the lock is frozen")
+    pump(4 * home.POLL_MS)
+    assert hub.shown == "launcher" and fake.core.game_shown is False, "gamescope shows the launcher, not the game, under the lock"
+    for digit in PIN:
+        api.lock.tap(digit)
+    assert hub.shown == "launcher" and fake.core.frozen is True
     hub.toGame()
     until(lambda: fake.core.frozen is False and hub.shown == "game", "back to the game thaws it")
     api.universe.stop(api.universe.currentSession["session_id"])
@@ -228,3 +250,84 @@ def test_a_pin_the_core_cannot_read_keeps_the_lock_up(universe_session, pin, api
     for digit in PIN:
         api.lock.tap(digit)
     assert api.lock.locked and errors and errors[0][0] == "Io", "a check that fails is a refusal, said as the core's error"
+
+
+def pointed_at(look, name):
+    QAccessible.setActive(True)
+
+    def nodes(iface):
+        yield iface
+        for i in range(iface.childCount()):
+            if (child := iface.child(i)) is not None:
+                yield from nodes(child)
+
+    node = next(
+        n
+        for n in nodes(QAccessible.queryAccessibleInterface(look.window))
+        if n.role() == QAccessible.Role.Button and n.text(QAccessible.Text.Name) == name and not n.state().invisible
+    )
+    p = look.window.mapFromGlobal(node.rect().center())
+    return p.x(), p.y()
+
+
+@in_session
+@pytest.mark.parametrize("asking", [False, True], ids=["locked", "asking"])
+def test_a_tap_or_a_click_anywhere_off_the_keypad_reaches_nothing_under_the_lock(universe_session, pin, look, api, fake, asking):
+    home_page = look.home()
+    targets = [pointed_at(look, "Mini Metro"), pointed_at(look, "Power")]
+    if asking:
+        unlock(look, api)
+        api.lock.ask("Set PIN", "set")
+    until(lambda: look.find("lockScreen").isVisible())
+    settle(look.window)
+    keys = [k for k in descendants(look.find("lockScreen"), "lockKey") if k.isVisible()]
+    menu = look.find(POWER_MENU[look.name])
+
+    def on_key(x, y):
+        return any(k.contains(k.mapFromScene(QPointF(x, y))) for k in keys)
+
+    def state():
+        return (
+            focus_names(look.window),
+            home_page.property("currentGame"),
+            fake.currentSession,
+            read(look.root, "topPage" if look.stacked else "tabIndex"),
+            menu.property("open"),
+        )
+
+    before = state()
+    w, h = look.window.width(), look.window.height()
+    points = [(w * (i + 0.5) / 8, h * (j + 0.5) / 6) for i in range(8) for j in range(6)]
+    assert not any(on_key(*p) for p in targets), "the tile and the power button lie off the keypad"
+    for x, y in targets + [p for p in points if not on_key(*p)]:
+        gamepad.touch(look.window, [(x, y)])
+        for button in (Qt.MouseButton.LeftButton, Qt.MouseButton.RightButton):
+            QTest.mouseClick(look.window, button, Qt.KeyboardModifier.NoModifier, QPoint(round(x), round(y)))
+    pump(300)
+    assert state() == before and api.lock.entered == 0, "nothing under the lock took a tap or a click"
+    if asking:
+        look.press(Qt.Key.Key_Escape)
+    else:
+        unlock(look, api)
+    until(lambda: not api.lock.covers() and focus_names(look.window) == before[0], "the focus under the lock is back")
+
+
+@in_session
+def test_the_input_log_keeps_no_pin(universe_session, pin, look, api, monkeypatch, caplog):
+    import logging
+
+    monkeypatch.setenv("UNIVERSE_UI_INPUT_LOG", "1")
+    caplog.set_level(logging.INFO, logger="universe.keys")
+    look.press(Qt.Key.Key_Up)
+    look.press(Qt.Key.Key_Return)
+    for pressed in (True, False):
+        gamepad.post_key(Qt.Key.Key_Down, pressed, window=look.window, source="pad")
+    until(lambda: api.lock.cursor == "5" and api.lock.entered == 1)
+    look.press(Qt.Key.Key_Backspace)
+    QTest.keyPress(look.window, Qt.Key.Key_Left)
+    unlock(look, api)
+    logged = " ".join(r.getMessage() for r in caplog.records if r.name == "universe.keys")
+    assert not any(d in logged for d in "0123456789") and "Key_Return" not in logged and "Key_Down" not in logged, logged
+    caplog.clear()
+    look.press(Qt.Key.Key_Left)
+    assert "key Key_Left release" in caplog.text, "a key whose release the lock never saw is the look's again at its next press"
