@@ -292,6 +292,9 @@ mod tests {
     use crate::testbus::logind::Logind;
     use crate::testbus::Bus;
     use std::os::unix::fs::PermissionsExt;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Arc;
+    use std::task::Poll;
     use tokio::sync::mpsc;
 
     #[test]
@@ -375,6 +378,7 @@ mod tests {
     struct Watch {
         commands: mpsc::UnboundedSender<String>,
         events: mpsc::UnboundedReceiver<serde_json::Value>,
+        read: Arc<AtomicUsize>,
     }
 
     impl Watch {
@@ -382,9 +386,27 @@ mod tests {
             let (commands, mut lines) = mpsc::unbounded_channel::<String>();
             let (tx, events) = mpsc::unbounded_channel();
             let conn = bus.connect().await;
-            let lines = Box::pin(futures_util::stream::poll_fn(move |cx| lines.poll_recv(cx)));
+            let read = Arc::new(AtomicUsize::new(0));
+            let counted = read.clone();
+            let lines = Box::pin(futures_util::stream::poll_fn(move |cx| {
+                let line = lines.poll_recv(cx);
+                if let Poll::Ready(Some(_)) = line {
+                    counted.fetch_add(1, Ordering::SeqCst);
+                }
+                line
+            }));
             tokio::spawn(watch_acked_within(conn, lines, move |v| tx.send(v).is_ok(), ack));
-            Watch { commands, events }
+            Watch { commands, events, read }
+        }
+
+        async fn until_read(&self, n: usize) {
+            tokio::time::timeout(Duration::from_secs(5), async {
+                while self.read.load(Ordering::SeqCst) < n {
+                    tokio::time::sleep(Duration::from_millis(5)).await;
+                }
+            })
+            .await
+            .expect("the watch read no command within 5 s");
         }
 
         async fn next(&mut self) -> serde_json::Value {
@@ -404,7 +426,7 @@ mod tests {
         assert_eq!((first[0].what.as_str(), first[0].mode.as_str(), first[0].who.as_str(), first[0].held), ("sleep", "delay", "Universe", true));
 
         watch.commands.send(r#"{"cmd": "locked"}"#.into()).unwrap();
-        tokio::task::yield_now().await;
+        watch.until_read(1).await;
         logind.prepare_for_sleep(true).await;
         assert_eq!(watch.next().await, json!({"event": "sleeping"}));
         tokio::time::sleep(Duration::from_millis(100)).await;
