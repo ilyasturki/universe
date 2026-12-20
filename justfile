@@ -178,7 +178,7 @@ crawl-report: develop
     [ -e "$after/done" ] || tools/crawl "$after" || true
     tools/crawl-report "$before" "$after"
 
-# Every suite, or the ones named: rust, python, or one of python's ui, modules, sources, bindings; layout is the layout check at all six sizes (CI's, python runs the first); a failed Python test runs once more, and passing then it is listed as RERUN, an unstable test to fix; desktop runs the GTK app in a headless weston; vm (never by default, KVM) boots a NixOS VM whose kernel drivers read every recorded pad of tests/pads
+# Every suite, or the ones named: rust, python, or one of python's ui, modules, sources, bindings; layout is the layout check at all six sizes (`just check`'s, python runs the first); a failed Python test runs once more, and passing then it is listed as RERUN, an unstable test to fix; desktop runs the GTK app in a headless weston; vm (never by default, KVM) boots a NixOS VM whose kernel drivers read every recorded pad of tests/pads
 test *suites: build develop env
     #!/usr/bin/env -S nix develop --quiet --command bash
     set -euo pipefail

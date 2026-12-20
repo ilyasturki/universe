@@ -654,6 +654,7 @@
           env ? { },
           xdist ? false,
           rerun ? false,
+          marks ? "",
         }:
         pkgs.stdenvNoCC.mkDerivation {
           inherit name;
@@ -675,11 +676,13 @@
           # At most 4 workers, a hosted runner's cores; a test that fails once and then passes prints a RERUN line, which CI's build job lists as unstable
           buildPhase = ''
             export HOME=$TMPDIR
-            python3 -m pytest -q -p no:cacheprovider ${lib.optionalString xdist "-n $(( NIX_BUILD_CORES < 4 ? NIX_BUILD_CORES : 4 ))"} ${lib.optionalString rerun "--reruns 1 -rR"} ${lib.escapeShellArgs tests}
+            python3 -m pytest -q -p no:cacheprovider ${lib.optionalString xdist "-n $(( NIX_BUILD_CORES < 4 ? NIX_BUILD_CORES : 4 ))"} ${lib.optionalString rerun "--reruns 1 -rR"} ${
+              lib.optionalString (marks != "") "-m ${lib.escapeShellArg marks}"
+            } ${lib.escapeShellArgs tests}
           '';
           installPhase = "touch $out";
         };
-      pytestUi = pytestOf {
+      uiArgs = {
         name = "universe-pytest-ui";
         # the core contract test lists the modules and sources the real core reads; the theme tests install examples/theme; the journeys play tools/sample's game; the docs-media tests check site/media/takes.toml and bump's hold on it; the promo test checks tools/promo.toml and cuts with it; the recorder test runs tools/ui-record on a fake DRM tree; the Deck first-run journey seeds Steam with the core's shortcuts.vdf fixture
         dirs = [
@@ -719,6 +722,16 @@
         env.UNIVERSE_BIN = lib.getExe core;
         env.LD_LIBRARY_PATH = lib.makeLibraryPath [ pkgs.sdl3 ];
       };
+      # The layout check past its first window size runs before a release (`just check`, `just bump`), not in each push's CI
+      pytestUi = pytestOf (uiArgs // { marks = "not layout_matrix"; });
+      pytestLayout = pytestOf (
+        uiArgs
+        // {
+          name = "universe-pytest-layout";
+          tests = [ "ui/tests/test_layout.py" ];
+          marks = "layout_matrix";
+        }
+      );
       pytestModules = pytestOf {
         name = "universe-pytest-modules";
         dirs = [
@@ -941,6 +954,7 @@
         lint = lint;
         rust-lint = rustLint;
         pytest-ui = pytestUi;
+        pytest-layout = pytestLayout;
         pytest-modules = pytestModules;
         pytest-sources = pytestSources;
         pytest-core-py = pytestCorePy;

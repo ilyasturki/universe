@@ -4,7 +4,7 @@ pythonpath = ["ui"]
 markers = [
   "slow: allowed past the 2 s a test is held to (conftest.py)",
   "speed: a speed budget too slow for the pre-push check: `just speed` runs it",
-  "layout_matrix: the layout check past its first window size: CI and `just test layout` run it, the other suites of `just test` leave it out",
+  "layout_matrix: the layout check past its first window size: `just test layout` and `just check` (the pytest-layout check) run it, the other suites of `just test` leave it out",
 ]
 # Its watchdog thread needs no GIL: a hang that holds it inside Qt's C++ is dumped and ended all the same.
 faulthandler_timeout = 60
