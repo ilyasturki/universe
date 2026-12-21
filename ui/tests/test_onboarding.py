@@ -405,7 +405,7 @@ def test_the_home_behind_the_setup_draws_nothing_but_its_ground(name, empty_api,
     look = Look(empty_api, name, 1280, 800)
     until(lambda: opened(look))
     loaded(empty_api.screens.onboarding)
-    until(lambda: whole(look.window) == 1.0, "the card is fully up")
+    until(lambda: whole(look.window) == 1.0 and look.window.findChild(QObject, "setupCover").property("opacity") == 0, "the card is fully up")
     settle(look.window)
     shot = look.window.grabWindow()
     look.close()
