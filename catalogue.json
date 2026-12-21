@@ -1810,6 +1810,21 @@
        "arch": "x86_64",
        "format": "tar.gz",
        "program": "SharpEmu",
+       "sha256": "046408ed4fc2d3b3de3968fa6992a5e370bcea56616a03f7ad20138d11671a81",
+       "size": 90339435,
+       "url": "https://github.com/sharpemu/sharpemu/releases/download/v0.0.10-obsidian/sharpemu-0.0.10-obsidian-linux-x64.tar.gz"
+      }
+     ],
+     "channel": "stable",
+     "date": "2026-12-20T11:54:07Z",
+     "version": "0.0.10-obsidian"
+    },
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "tar.gz",
+       "program": "SharpEmu",
        "sha256": "b2dfa425e4f3b6c84655ec85dd4363127eb27881f3650442df82d33e7f870195",
        "size": 89283300,
        "url": "https://github.com/sharpemu/sharpemu/releases/download/v0.0.9-violet/sharpemu-0.0.9-violet-linux-x64.tar.gz"
@@ -1878,21 +1893,6 @@
      "channel": "stable",
      "date": "2026-10-18T23:16:53Z",
      "version": "0.0.6-mono"
-    },
-    {
-     "assets": [
-      {
-       "arch": "x86_64",
-       "format": "tar.gz",
-       "program": "SharpEmu",
-       "sha256": "0e238c8377119b67047042f1ff2f3e4c94960feaedf49a066467a72756e134f0",
-       "size": 61956575,
-       "url": "https://github.com/sharpemu/sharpemu/releases/download/v0.0.5-nexus-release.2/sharpemu-0.0.5-nexus-release.2-linux-x64.tar.gz"
-      }
-     ],
-     "channel": "stable",
-     "date": "2026-10-08T22:58:53Z",
-     "version": "0.0.5-nexus-release.2"
     }
    ],
    "homepage": "https://github.com/sharpemu/sharpemu",
@@ -2154,20 +2154,20 @@
       {
        "arch": "x86_64",
        "format": "appimage",
-       "sha256": "7a9a8e7311f56da66f3fe425d27e267fb1df1fc3b4b57a6ef26ba000f6cd8be1",
-       "size": 91139164,
+       "sha256": "4f9125c0fc71301dfc55ccecac52c320b39f81045b61cb9134c5693fd565f216",
+       "size": 91045028,
        "url": "https://github.com/Vita3K/Vita3K/releases/download/continuous/Vita3K-x86_64.AppImage"
       },
       {
        "arch": "aarch64",
        "format": "appimage",
-       "sha256": "fb9419207f57119bdd638a3e6cd2fb86712c808db37a1dc53223052cfbe82009",
-       "size": 91569292,
+       "sha256": "8c843330c5f94498cf35a2de00b23e2ad18cd23cb55e51df5f5aab0d665ca82d",
+       "size": 91492153,
        "url": "https://github.com/Vita3K/Vita3K/releases/download/continuous/Vita3K-aarch64.AppImage"
       }
      ],
      "channel": "rolling",
-     "date": "2026-12-20T10:25:24Z",
+     "date": "2026-12-20T15:27:01Z",
      "version": "2026.12.20"
     }
    ],
@@ -2482,6 +2482,6 @@
    "name": "Zelda 64: Recompiled"
   }
  },
- "generated_at": "2026-12-20T10:57:27Z",
+ "generated_at": "2026-12-21T13:19:39Z",
  "schema": 1
 }
