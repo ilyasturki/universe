@@ -90,7 +90,11 @@ def test_the_stats_bars_arrive_at_their_final_height_and_the_tab_loads_once(look
     monkeypatch.setattr(fake._core, "stats", lambda *a, **k: loads.append(a) or stats(*a, **k))
 
     def drawn():
-        chart = descendants(look.window.contentItem(), "statsChart")
+        # The tab's Loader is asynchronous: under load a frame shows the page half-built, its bars not yet bound.
+        page = look.root.property("activePage")
+        if page is None or page.objectName() != "statsPage":
+            return
+        chart = descendants(page, "statsChart")
         if chart:
             bars = descendants(chart[0], "statsBar")
             frames.append((chart[0].height(), [b.height() for b in bars]))
