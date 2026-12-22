@@ -35,3 +35,19 @@ def test_the_keys_carry_the_sessions_layout(fake, tmp_path, monkeypatch):
         assert layout["name"] == "fr" and layout["rows"]["AD"][0] == {"value": "a", "shift": "A"}
     finally:
         api.shutdown()
+
+
+def test_kdes_layout_is_the_users_over_the_systems(tmp_path, monkeypatch):
+    import universe_core
+
+    for name in ("XKB_DEFAULT_LAYOUT", "XKB_DEFAULT_VARIANT", "HYPRLAND_INSTANCE_SIGNATURE", "SWAYSOCK", "NIRI_SOCKET"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("XDG_CURRENT_DESKTOP", "KDE")
+    for scope, name in (("user", "XDG_CONFIG_HOME"), ("system", "XDG_CONFIG_DIRS")):
+        (tmp_path / scope).mkdir()
+        monkeypatch.setenv(name, str(tmp_path / scope))
+    core = universe_core.Core()
+    (tmp_path / "system" / "kxkbrc").write_text("[Layout]\nLayoutList=fr\n")
+    assert core.keyboard_layout() == {"layout": "fr", "variant": ""}
+    (tmp_path / "user" / "kxkbrc").write_text("[Layout]\nLayoutList=ch,us\nVariantList=fr,\n")
+    assert core.keyboard_layout() == {"layout": "ch", "variant": "fr"}

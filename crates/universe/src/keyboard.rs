@@ -169,10 +169,11 @@ fn hyprland_option(json: &str) -> Option<String> {
     v.get("str").and_then(|s| s.as_str()).map(|s| s.to_string())
 }
 
+/// KDE's cascade: the user's kxkbrc, then each system one; what System Settings never wrote comes from the latter.
 fn from_kde() -> Option<Layout> {
-    let config =
-        std::env::var_os("XDG_CONFIG_HOME").map(std::path::PathBuf::from).or_else(|| std::env::var_os("HOME").map(|h| Path::new(&h).join(".config")))?;
-    kxkbrc(&std::fs::read_to_string(config.join("kxkbrc")).ok()?)
+    let user = std::env::var_os("XDG_CONFIG_HOME").map(std::path::PathBuf::from).or_else(|| std::env::var_os("HOME").map(|h| Path::new(&h).join(".config")));
+    let system = std::env::var_os("XDG_CONFIG_DIRS").filter(|d| !d.is_empty()).unwrap_or_else(|| "/etc/xdg".into());
+    user.into_iter().chain(std::env::split_paths(&system)).find_map(|dir| kxkbrc(&std::fs::read_to_string(dir.join("kxkbrc")).ok()?))
 }
 
 /// `[Layout]` with `LayoutList=fr,us` and `VariantList=bepo,`; a kxkbrc without them leaves the system's layout in place.
