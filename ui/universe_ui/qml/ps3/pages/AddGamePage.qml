@@ -38,8 +38,14 @@ Kit.AddGamePage {
         shell: page.shell
         mark: "plus"
         model: page.content.map(function (r) {
-            var icon = ({ pick_file: "folder", store: "bag", lutris: "down" })[r.key];
-            return icon ? Object.assign({}, r, { icon: icon }) : r;
+            var icon = ({
+                    pick_file: "folder",
+                    store: "bag",
+                    lutris: "down"
+                })[r.key];
+            return icon ? Object.assign({}, r, {
+                icon: icon
+            }) : r;
         })
 
         onActivatedRow: function (index, row) {
