@@ -390,7 +390,12 @@ def test_keys_pressed_while_a_look_changes_reach_the_new_card_in_order(start, pi
     def on_nav():
         look._root = None
         try:
-            return opened(look) and focused(look, "setupNav")
+            if not (opened(look) and focused(look, "setupNav")):
+                return False
+            # Bound to a name: PySide drops what findChild returned once the wrapper it searched is freed.
+            page = look.root.property("topPage") if look.stacked else look.root
+            nav = page.findChild(QObject, "setupNav")
+            return nav.property("index") == 0
         except RuntimeError:
             return False
 
