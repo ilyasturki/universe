@@ -84,6 +84,9 @@ in
           message = "programs.universe: the capture module drives gpu-screen-recorder over its ipc socket (gsr-cli), which needs 6.1 or later; ${config.programs.gpu-screen-recorder.package.version} is installed. Pin a newer nixpkgs for programs.gpu-screen-recorder.package or set programs.universe.capture.enable = false.";
         }
       ];
+      # niri's and Sway's modules link no xkb rules, which give a layout's code from the name those compositors report.
+      environment.pathsToLink = [ "/share/X11" ];
+      environment.systemPackages = [ pkgs.xkeyboard_config ];
       hardware.uinput.enable = lib.mkIf cfg.controller.enable true;
       services.udev.packages = lib.mkIf cfg.controller.enable [
         gameDevices
