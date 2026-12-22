@@ -46,6 +46,10 @@ FocusScope {
                 id: "screenshots",
                 label: "Screenshots",
                 icon: "camera"
+            }, {
+                id: "ask",
+                label: "Ask",
+                icon: "chat"
             });
         own.push({
             id: "exit",
@@ -82,6 +86,8 @@ FocusScope {
     function act(id) {
         if (id === "resume") {
             api.home.closeDock();
+        } else if (id === "ask") {
+            api.ask.openPanel();
         } else if (id === "quick") {
             showQuick();
         } else if (id === "home") {

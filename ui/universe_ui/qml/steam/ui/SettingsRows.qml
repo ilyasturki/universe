@@ -523,7 +523,7 @@ FocusScope {
                     Item {
                         id: control
                         // A value picked from a list sits in a box with a caret, as the client's dropdowns do.
-                        readonly property bool boxed: valueText.visible && valueText.text !== "" && row.entry.opens !== true && row.entry.type !== "static" && !row.disabled
+                        readonly property bool boxed: valueText.visible && valueText.text !== "" && row.entry.opens !== true && row.entry.type !== "static" && row.entry.type !== "action" && !row.disabled
                         x: parent.width - width - rows.inset
                         height: rows.rowHeight
                         width: toggle.visible ? toggle.width : radio.visible ? radio.width : valueText.visible ? valueText.width + (boxed ? Theme.dp(66) : 0) + (row.hasValueMark ? valueMark.width + Theme.dp(16) : 0) + (opens.visible ? opens.width + Theme.dp(8) : 0) : check.visible ? check.width : 0

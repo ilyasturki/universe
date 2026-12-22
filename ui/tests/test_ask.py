@@ -468,10 +468,16 @@ def test_the_dock_offers_it_over_the_game(played):
     panel = next(p for name in ("dock", "quickSettings", "controlCenter") if (p := played.window.findChild(QObject, name)))
     until(lambda: panel.property("open") is True)
     pump(300)
-    ids = [r["id"] for r in read(panel, {"dock": "buttons", "quickSettings": "rows", "controlCenter": "icons"}[panel.objectName()])]
-    if panel.objectName() == "controlCenter":
-        panel.setProperty("zone", "bar")
-    panel.setProperty("icon" if panel.objectName() == "controlCenter" else "index", ids.index("ask"))
+    # Steam offers it in the menu over the game, which only keys walk.
+    offered = "entries" if played.name == "steam" else {"dock": "buttons", "quickSettings": "rows", "controlCenter": "icons"}[panel.objectName()]
+    ids = [r["id"] for r in read(panel, offered)]
+    if offered == "entries":
+        for _ in range(ids.index("ask")):
+            played.key("Down")
+    else:
+        if panel.objectName() == "controlCenter":
+            panel.setProperty("zone", "bar")
+        panel.setProperty("icon" if panel.objectName() == "controlCenter" else "index", ids.index("ask"))
     played.shot("menu")
     played.key("Accept")
     until(lambda: played.ask.active and not played.api.home.open)

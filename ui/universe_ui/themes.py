@@ -83,6 +83,7 @@ THEMES = [
         "name": "Steam Big Picture",
         "entry": "steam/theme.qml",
         "overlay": "steam/ui/QuickSettings.qml",
+        "ask": "steam/ui/AskSkin.qml",
         "osd": "steam/ui/VolumeOsd.qml",
         "unlock_card": "steam/ui/UnlockToast.qml",
         "frame": False,

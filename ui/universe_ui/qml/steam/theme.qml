@@ -911,6 +911,10 @@ Kit.Shell {
             push("pages/AllSoftwarePage.qml", {});
         } else if (landing === "settings") {
             push("pages/SettingsPage.qml", {});
+        } else if (landing === "assistant") {
+            push("pages/FormPage.qml", {
+                module: "assistant"
+            });
         } else if (playingId !== "") {
             var page = {
                 details: "GamePage",
