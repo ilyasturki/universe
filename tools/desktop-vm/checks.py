@@ -229,7 +229,8 @@ with check("keyboard-layout"):
 
 for name, ident, colour, driver in [("native", "quest", MAGENTA, "wayland"), ("x11", "legacy", GREEN, "x11")]:
     with check(f"window-found-{name}"):
-        found = play(ident, colour)
+        # xwayland-satellite maps an X11 window that asked for full screen as a tile.
+        found = play(ident, colour, full=(DESKTOP, name) != ("niri", "x11"))
         fail_unless(found["title"] == ident.title(), f"found {found}")
         log = run(f"cat /tmp/{ident}.log")
         fail_unless(f"driver {driver}" in log, log)
@@ -245,7 +246,11 @@ with check("screen-shot-and-window-shot"):
         machine.copy_from_vm(f"/tmp/{name}.png", "")
     screen, only = (Image.open(OUT / f"{n}.png").convert("RGB") for n in ("screen", "window"))
     fail_unless(screen.size == (1920, 1080) and changed(screen, whole) < 0.02, f"the screen's shot is not the screen: {screen.size}")
-    fail_unless(share(only, CYAN) > 0.95, f"the window's shot is {only.size}, {share(only, CYAN):.0%} the game's colour")
+    if DESKTOP == "niri":
+        # niri gives no window's place on the output: the window's shot is the screen's.
+        fail_unless(only.size == screen.size and changed(only, screen) < 0.02, f"the window's shot is not the screen: {only.size}")
+    else:
+        fail_unless(share(only, CYAN) > 0.95, f"the window's shot is {only.size}, {share(only, CYAN):.0%} the game's colour")
 quit_game()
 
 if DESKTOP != "cinnamon":
