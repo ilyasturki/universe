@@ -6,6 +6,7 @@ import pytest
 from looks import Look, invoke, read, settle
 from PySide6.QtCore import QObject, QPointF, Qt
 from PySide6.QtTest import QTest
+from test_stats import played_today
 from uitest import descendants, pump, until
 
 from universe_ui import gamepad, host
@@ -252,6 +253,20 @@ def test_a_tap_on_a_pages_icon_goes_back(api):
             look.window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, icon.mapToScene(QPointF(icon.width() / 2, icon.height() / 2)).toPoint()
         )
         until(lambda: home.property("activeFocus"), "the icon does not go back")
+    finally:
+        look.close()
+
+
+def test_the_play_records_stay_above_the_foots_rule_at_the_largest_text(api, fake):
+    played_today(fake, ("the-technomancer", 40))
+    look = Look(api, "ps3", 1280, 720)
+    try:
+        layout_screens.ACCESSIBLE.apply(look)
+        page = look.open("pages/PlayRecordsPage.qml", {"gameId": "the-technomancer"})
+        settle(look.window)
+        rows = until(lambda: page.findChild(QObject, "playRecords"))
+        frame = next(i for i in page.childItems() if i.property("contentBottom") is not None)
+        assert rows.y() + rows.height() <= frame.property("contentBottom")
     finally:
         look.close()
 

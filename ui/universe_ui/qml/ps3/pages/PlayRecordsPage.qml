@@ -54,20 +54,28 @@ FocusScope {
     }
 
     Column {
+        id: sheet
+
         objectName: "playRecords"
         y: frame.contentTop + Theme.dp(40)
         width: parent.width
         spacing: Theme.dp(20)
 
         XIcon {
+            // What large text leaves of the frame: the picture gives way, the rows stay above the foot's rule.
+            readonly property real room: frame.contentBottom - sheet.y - name.height - records.height - 2 * sheet.spacing - Theme.dp(16)
+
             anchors.horizontalCenter: parent.horizontalCenter
-            width: Theme.dp(Theme.gameW)
-            height: Theme.dp(Theme.gameH)
+            visible: room >= Theme.dp(60)
+            width: height * Theme.gameW / Theme.gameH
+            height: Math.min(Theme.dp(Theme.gameH), room)
             kind: "pad"
             picture: page.game ? Entries.picture(page.game) : ""
         }
 
         Label {
+            id: name
+
             anchors.horizontalCenter: parent.horizontalCenter
             width: Math.min(implicitWidth, parent.width - Theme.dp(192))
             horizontalAlignment: Text.AlignHCenter
@@ -85,6 +93,8 @@ FocusScope {
         }
 
         Column {
+            id: records
+
             width: parent.width
             spacing: Theme.dp(6)
 
@@ -95,9 +105,11 @@ FocusScope {
                     required property var modelData
 
                     width: parent.width
-                    height: fact.height
+                    height: Math.max(term.height, fact.height)
 
                     Label {
+                        id: term
+
                         width: parent.width / 2 - Theme.dp(20)
                         horizontalAlignment: Text.AlignRight
                         text: parent.modelData.label
