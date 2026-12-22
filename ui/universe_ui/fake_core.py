@@ -23,6 +23,7 @@ from .errors import UniverseError
 from .fake_ask import FakeAsk
 from .fake_ear import FakeEar
 from .fake_radios import FakeBluetooth, FakeWifi
+from .themes import reserved_ids
 
 FIXTURE = Path(__file__).parent / "fixtures" / "library.json"
 LAUNCH_KEYS = Path(__file__).parent / "fixtures" / "launch_keys.json"
@@ -33,7 +34,6 @@ COMPONENTS = Path(__file__).parent / "fixtures" / "components.json"
 EXTENSIONS = Path(__file__).parent / "fixtures" / "extensions.json"
 EXTENSION_INDEX = "https://raw.githubusercontent.com/ilyasturki/universe-extensions/index/index.json"
 EXTENSION_API = 2
-BUILTIN_THEMES = ("reprise", "universe", "switch2", "ps5")
 THEME_ENTRY = "theme.qml"
 THEME_OVERLAY = "overlay.qml"
 # What an index theme installs here, where no archive exists to unpack.
@@ -2892,7 +2892,7 @@ class FakeCore:
             raise UniverseError("Invalid", f"theme.toml: id {ident!r} is not lowercase letters, digits, - and _")
         if not (folder / THEME_ENTRY).is_file():
             raise UniverseError("Invalid", f"a theme starts at its {THEME_ENTRY}, which it lacks")
-        if ident in BUILTIN_THEMES:
+        if ident in reserved_ids():
             raise UniverseError("Invalid", f"{ident} ships with Universe: a theme of that id cannot be installed")
         if (own := self._own_theme(ident)) is not None:
             raise UniverseError("Invalid", f"{ident} is your own theme in {own}, which would hide the installed one")
@@ -2971,7 +2971,7 @@ class FakeCore:
         with self._lock:
             mine = self._extensions.pop(ident, None)
             if mine is None:
-                if ident in BUILTIN_THEMES:
+                if ident in reserved_ids():
                     raise UniverseError("Invalid", f"{ident} ships with Universe; it stays")
                 if (own := self._own_theme(ident)) is not None:
                     raise UniverseError("Invalid", f"{ident} is your own theme in {own}, which would hide the installed one; delete that folder to remove it")

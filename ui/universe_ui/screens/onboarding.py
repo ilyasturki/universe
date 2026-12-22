@@ -2,11 +2,11 @@ import os
 
 from PySide6.QtCore import QTimer, Signal, Slot
 
+from .. import themes
 from ..qt import Property
 from .settings import RowsForm, _add, _plural, _row, login_words
 
 MEMORY_KEY = "onboarded"
-LOOKS = ("reprise", "switch2", "ps5")
 READ_ONLY_HOME_MANAGER = "Settings are managed by home-manager on this machine: change them in programs.universe.settings."
 READ_ONLY = "config.toml is read-only on this machine: make it writable to change settings here."
 NEEDED = "Needed to play some of these games"
@@ -207,8 +207,9 @@ class Onboarding(RowsForm):
     @Slot(str)
     def pickLook(self, ident):
         """The window holds the screen while the look is switched under it, until `landed`; "" gives the pick up."""
-        self._set_resume(ident in LOOKS)
-        if ident in LOOKS:
+        known = ident in self.looks
+        self._set_resume(known)
+        if known:
             self.lookPicked.emit(ident)
 
     @Slot()
@@ -843,6 +844,6 @@ class Onboarding(RowsForm):
     defaultsFit = Property(bool, lambda self: not self._loading and self._step_id() == "games", notify=stepChanged)
     nextLabel = Property(str, _next_label, notify=headChanged)
     last = Property(bool, _last, notify=stepChanged)
-    looks = Property(list, lambda self: list(LOOKS), constant=True)
+    looks = Property(list, lambda self: [t["id"] for t in themes.THEMES], constant=True)
     # Run again after a first start went through it: leaving skips nothing.
     again = Property(bool, lambda self: self._client.onboarded(), notify=headChanged)

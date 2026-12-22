@@ -375,6 +375,7 @@ FocusScope {
             looks: page.form.looks
             current: api.theme.current
             unit: Theme.dp(100) / 100
+            room: cards.height
             ink: Theme.text
             muted: Theme.textMuted
             accent: Theme.accent
@@ -388,11 +389,10 @@ FocusScope {
                 page.form.pickLook(look);
             }
             onEdge: Sound.edge()
-            Keys.onDownPressed: {
+            onBelow: {
                 Sound.tick();
                 nav.forceActiveFocus();
             }
-            Keys.onUpPressed: Sound.edge()
         }
 
         LoginCard {
@@ -456,7 +456,7 @@ FocusScope {
                     return;
                 }
                 Sound.tick();
-                cards.forceActiveFocus();
+                (page.picking ? looks : cards).forceActiveFocus();
             }
             Keys.onDownPressed: Sound.edge()
             Keys.onPressed: function (event) {

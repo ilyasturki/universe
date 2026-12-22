@@ -66,6 +66,15 @@ def test_the_startup_animation_is_on_until_turned_off_for_every_look(app, fake, 
     api.shutdown()
 
 
+def test_the_home_music_turned_off_when_one_look_had_it_stays_off_in_every_look(app, tmp_path):
+    path = str(tmp_path / "memory.json")
+    Memory(path).set("ps5HomeMusic", False)
+    assert ThemeSelector(Memory(path), "ps5").homeMusic is False
+    kept = Memory(path)
+    assert ThemeSelector(kept, "switch2").homeMusic is False, "carried over, for whichever look plays some"
+    assert not kept.has("ps5HomeMusic")
+
+
 def test_the_color_mode_is_the_choice_of_a_look_with_two_schemes(app, tmp_path):
     memory = Memory(str(tmp_path / "memory.json"))
     selector = ThemeSelector(memory, "switch2")
@@ -255,7 +264,7 @@ def test_an_installed_theme_lists_beside_the_looks_and_one_for_another_universe_
     memory = Memory(str(tmp_path / "memory.json"))
     memory.set("theme", "old")
     selector = ThemeSelector(memory, installed=lambda: [DUSK, OLD, {**DUSK, "id": "ps5"}, {**DUSK, "id": "universe"}])
-    assert [t["id"] for t in selector.themes] == ["reprise", "switch2", "ps5", "dusk", "old"], "a built-in look keeps its id and its alias"
+    assert [t["id"] for t in selector.themes] == [*LOOKS, "dusk", "old"], "a built-in look keeps its id and its alias"
     assert next(t for t in selector.themes if t["id"] == "old")["unavailable"]
     assert selector.current == "reprise" and selector.takeNotice(), "remembered but unusable: the default look, with a notice"
     assert selector.takeNotice() == "", "said once"
@@ -512,7 +521,7 @@ def test_the_switch_2_danger_text_and_unselected_radio_ring_stay_legible_on_ever
 
 
 def test_a_look_with_one_scheme_has_no_color_mode_row(api):
-    for name in ("reprise", "ps5"):
+    for name in [t["id"] for t in THEMES if len(t["schemes"]) == 1]:
         look = Look(api, name)
         assert not [r for r in theme_rows(look.settings("themes")) if r.get("key") == "color_mode"], name
         look.close()
@@ -526,7 +535,7 @@ def test_no_page_of_the_switch_2_look_hard_codes_a_colour():
     offenders = [
         f"{p.relative_to(root)}:{n}"
         for p in root.rglob("*.qml")
-        if p.name != "Theme.qml"
+        if p.name not in ("Theme.qml", "LookPicture.qml")
         for n, line in enumerate(p.read_text().splitlines(), 1)
         if literal.search(line)
     ]

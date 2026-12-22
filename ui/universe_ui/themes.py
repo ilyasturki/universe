@@ -4,8 +4,10 @@ import os
 from PySide6.QtCore import QObject, QUrl, Signal, Slot
 
 from .appearance import SystemScheme
+from .host import QML_DIR
 from .qt import Property
 
+# The built-in looks, in the pickers' order. A look's folder is its entry's, where its LookPicture.qml, pages/ and ui/ are found (docs/looks.md).
 THEMES = [
     {
         "id": "reprise",
@@ -35,6 +37,8 @@ THEMES = [
         "detail": "The Switch 2 HOME menu.",
         "unlocked": "ACHIEVEMENT UNLOCKED",
         "schemes": ["light", "dark"],
+        "owner": "Nintendo",
+        "trademark": "Nintendo Switch is a trademark of Nintendo",
     },
     {
         "id": "ps5",
@@ -48,16 +52,18 @@ THEMES = [
         "detail": "The PS5 home screen: the game's world behind a row of tiles.",
         "unlocked": "TROPHY EARNED",
         "schemes": ["dark"],
+        "owner": "Sony",
+        "trademark": "PlayStation and PS5 are trademarks of Sony Interactive Entertainment",
     },
 ]
-AFFILIATION = "Not affiliated with Nintendo or Sony"
-TRADEMARKS = "Nintendo Switch is a trademark of Nintendo; PlayStation and PS5 are trademarks of Sony Interactive Entertainment."
 DEFAULT = "reprise"
 # --theme takes either id; no installed theme takes one.
 ALIASES = {"universe": "reprise"}
 MEMORY_KEY = "theme"
 BOOT_KEY = "bootIntro"
-HOME_MUSIC_KEY = "ps5HomeMusic"
+HOME_MUSIC_KEY = "homeMusic"
+# The key's name while one look alone had music: carried over once.
+OLD_HOME_MUSIC_KEY = "ps5HomeMusic"
 # A look with both schemes lets the player pick one of these; System follows the computer.
 COLOR_MODES = ["system", "light", "dark"]
 # The text sizes a look offers, each with the factor every text of the look is drawn at.
@@ -83,13 +89,33 @@ def installed_look(theme):
         "entry": _url(theme.get("entry")),
         "overlay": _url(theme.get("overlay")) or THEMES[0]["overlay"],
         "detail": theme.get("description") or "",
+        "picture": "",
         "screenshot": _url(theme.get("screenshot")),
         "installed": True,
         "unavailable": unavailable,
     }
 
 
-BUILT_IN = [{**t, "screenshot": "", "installed": False, "unavailable": ""} for t in THEMES]
+def built_in():
+    return [{**t, "picture": _url(str(folder(t) / "LookPicture.qml")), "screenshot": "", "installed": False, "unavailable": ""} for t in THEMES]
+
+
+def folder(theme):
+    return (QML_DIR / theme["entry"]).parent
+
+
+def reserved_ids():
+    """The ids no installed theme takes: the built-in looks' and their aliases."""
+    return {t["id"] for t in THEMES} | set(ALIASES)
+
+
+def _affiliation():
+    owners = list(dict.fromkeys(t["owner"] for t in THEMES if t.get("owner")))
+    return "Not affiliated with " + " or ".join(filter(None, [", ".join(owners[:-1]), *owners[-1:]]))
+
+
+def _trademarks():
+    return "; ".join(dict.fromkeys(t["trademark"] for t in THEMES if t.get("trademark"))) + "."
 
 
 class ThemeSelector(QObject):
@@ -111,6 +137,9 @@ class ThemeSelector(QObject):
         self._landing = ""
         self._notice = ""
         self._system = None
+        if memory.has(OLD_HOME_MUSIC_KEY):
+            memory.set(HOME_MUSIC_KEY, memory.get(OLD_HOME_MUSIC_KEY))
+            memory.unset(OLD_HOME_MUSIC_KEY)
         remembered = memory.get(MEMORY_KEY)
         current = None
         for ident in (initial, remembered):
@@ -125,8 +154,7 @@ class ThemeSelector(QObject):
         self._current = current or self._by_id(DEFAULT) or self._themes[0]
 
     def _read(self):
-        builtin = {t["id"] for t in BUILT_IN} | set(ALIASES)
-        return BUILT_IN + [installed_look(t) for t in self._installed() if t["id"] not in builtin]
+        return built_in() + [installed_look(t) for t in self._installed() if t["id"] not in reserved_ids()]
 
     def _by_id(self, ident):
         ident = ALIASES.get(ident, ident)
@@ -313,8 +341,8 @@ class ThemeSelector(QObject):
             self.homeMusicChanged.emit()
 
     themes = Property(list, lambda self: [dict(t) for t in self._themes], notify=listChanged)
-    affiliation = Property(str, lambda self: AFFILIATION, constant=True)
-    trademarks = Property(str, lambda self: TRADEMARKS, constant=True)
+    affiliation = Property(str, lambda self: _affiliation(), constant=True)
+    trademarks = Property(str, lambda self: _trademarks(), constant=True)
     current = Property(str, lambda self: self._current["id"], notify=changed)
     landing = Property(str, lambda self: self._landing, notify=changed)
     name = Property(str, lambda self: self._current["name"], notify=changed)
@@ -350,4 +378,5 @@ class ThemeSelector(QObject):
     soundFiles = Property("QVariantMap", _sound_files, notify=soundsChanged)
     # The startup animation, every look's: on until ui-memory.json's bootIntro says false.
     bootIntro = Property(bool, _boot, _set_boot, notify=bootChanged)
+    # Music on the home screen, for a look that has some.
     homeMusic = Property(bool, _home_music, _set_home_music, notify=homeMusicChanged)
