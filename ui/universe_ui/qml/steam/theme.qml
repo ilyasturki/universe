@@ -755,7 +755,7 @@ Kit.Shell {
         hints: root.hints
         onMenuTapped: root.drawer !== "" ? root.closeDrawer() : root.openDrawer("menu")
         hairline: !root.onHome && !sheet.open && !(root.topPage && root.topPage.bare === true)
-        visible: !(root.topPage && root.topPage.bare === true && !dialog.open && !sheet.open)
+        visible: !root.launching && !(root.topPage && root.topPage.bare === true && !dialog.open && !sheet.open)
     }
 
     TextSheet {
