@@ -849,7 +849,7 @@ impl Core {
         }
         launcher::run_shell(&plan.pre_command, &plan.env, &plan.cwd).await?;
         if r.effective.hide_cursor {
-            let restore = self.host.shell.cursor_enable().await;
+            let restore = self.host.shell.cursor_enable(plan.gamescope || current.gamescope_pid != 0).await;
             if let Err(e) = note_undo(session_id, Undo::Cursor { restore: restore.clone() }) {
                 self.host.shell.cursor_restore(&restore).await;
                 return Err(e);

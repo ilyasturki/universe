@@ -10,6 +10,7 @@ pub mod gnome;
 mod hyprland;
 mod kde;
 mod niri;
+mod niri_cursor;
 pub mod notify;
 mod sway;
 mod x11;
@@ -519,14 +520,18 @@ async fn grim(path: &std::path::Path, screen: &str, region: Option<(i64, i64, i6
 
 /// A desktop's own CLI, its stdout; the error names the program and what it printed.
 pub(crate) async fn run(program: &str, args: &[String]) -> Result<String, String> {
-    let out = tokio::time::timeout(std::time::Duration::from_secs(10), tokio::process::Command::new(program).args(args).kill_on_drop(true).output())
+    output(tokio::process::Command::new(program).args(args), program, args.first().map(String::as_str).unwrap_or("")).await
+}
+
+async fn output(command: &mut tokio::process::Command, program: &str, verb: &str) -> Result<String, String> {
+    let out = tokio::time::timeout(std::time::Duration::from_secs(10), command.kill_on_drop(true).output())
         .await
         .map_err(|_| format!("{program} did not answer"))?
         .map_err(|e| format!("{program}: {e}"))?;
     if !out.status.success() {
         let err = String::from_utf8_lossy(&out.stderr);
         let said = if err.trim().is_empty() { String::from_utf8_lossy(&out.stdout).into_owned() } else { err.into_owned() };
-        return Err(format!("{program} {}: {}", args.first().map(String::as_str).unwrap_or(""), said.trim()));
+        return Err(format!("{program} {verb}: {}", said.trim()));
     }
     Ok(String::from_utf8_lossy(&out.stdout).into_owned())
 }
@@ -551,15 +556,22 @@ pub enum CursorUndo {
     Sway {
         ms: u32,
     },
+    Niri {
+        socket: String,
+        config: String,
+        overlay: String,
+    },
 }
 
-/// Hides the pointer after `CURSOR_IDLE_S` at rest; `cursor_extension` is GNOME's alone.
-pub async fn hide_cursor(profile: Profile, cursor_extension: &str) -> CursorUndo {
+/// Hides the pointer after `CURSOR_IDLE_S` at rest; `cursor_extension` is GNOME's alone. A niri game in gamescope is left to
+/// gamescope's own delay.
+pub async fn hide_cursor(profile: Profile, cursor_extension: &str, gamescope: bool) -> CursorUndo {
     let undo = match profile {
         Profile::Gnome => return gnome::hide_cursor(cursor_extension).await,
         Profile::Kde => kde::hide_cursor().await,
         Profile::Hyprland => hyprland::hide_cursor().await,
         Profile::Sway => sway::hide_cursor().await,
+        Profile::Niri if !gamescope => niri_cursor::hide_cursor().await,
         _ => return CursorUndo::Nothing,
     };
     undo.unwrap_or_else(|e| {
@@ -578,6 +590,7 @@ pub async fn restore_cursor(undo: &CursorUndo) {
         CursorUndo::Kde { duration, loaded } => kde::restore_cursor(duration.as_deref(), *loaded).await,
         CursorUndo::Hyprland { seconds } => hyprland::restore_cursor(*seconds).await,
         CursorUndo::Sway { ms } => sway::restore_cursor(*ms).await,
+        CursorUndo::Niri { socket, config, overlay } => niri_cursor::restore_cursor(socket, config, overlay).await,
     };
     if let Err(e) = restored {
         tracing::warn!("cursor restore: {e}");
@@ -622,7 +635,9 @@ pub fn cursor_route(profile: Profile) -> Result<&'static str, &'static str> {
         Profile::Cosmic if cosmic::hides_cursor() => Ok("COSMIC's own, over a full-screen window from COSMIC 1.10"),
         Profile::Cosmic if !cosmic::hides_over_full_screen() => Err("COSMIC before 1.10 keeps the pointer shown over a full-screen window"),
         Profile::Cosmic => Err("COSMIC's settings keep the pointer shown over a full-screen window"),
-        Profile::Niri => Err("niri hides the cursor from its own config only: cursor { hide-after-inactive-ms 5000; }"),
+        Profile::Niri if niri_cursor::loads_configs() => Ok("gamescope's own delay, and niri's hide-after-inactive-ms while a game runs outside it"),
+        Profile::Niri => Err("this niri is older than 26.04: only a game inside gamescope hides the pointer"),
+        Profile::Cinnamon if !x11_reachable() => Err("Cinnamon on Wayland has no cursor hiding Universe can reach"),
         Profile::Cinnamon | Profile::X11 => Err("no cursor hiding on this desktop: unclutter does it for any X11 session"),
         Profile::None => Err("no desktop profile"),
     }
@@ -778,7 +793,7 @@ mod live {
         }
         let gone = if profile == super::Profile::Hyprland { "0xdead" } else { "4000000000" };
         assert!(!rt.block_on(super::activate_window(profile, gone)).unwrap());
-        let undo = rt.block_on(super::hide_cursor(profile, ""));
+        let undo = rt.block_on(super::hide_cursor(profile, "", false));
         eprintln!("cursor: {undo:?}");
         rt.block_on(super::restore_cursor(&undo));
     }

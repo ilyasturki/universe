@@ -423,6 +423,9 @@ pub fn plan(
                 mangoapp,
             );
             prefer_vk_device(&mut wrap, offload);
+            if r.effective.hide_cursor && crate::desktop::detect(config) == crate::desktop::Profile::Niri {
+                hide_cursor_delay(&mut wrap);
+            }
             // Its mangoapp draws the HUD from Universe's conf; the file alone on the unit loads no layer, MANGOHUD=1 would.
             if mangoapp {
                 let path = mangoapp_conf_path();
@@ -522,8 +525,15 @@ fn on_screen() -> bool {
     ["WAYLAND_DISPLAY", "DISPLAY"].iter().all(|var| std::env::var_os(var).is_none_or(|v| v.is_empty()))
 }
 
-/// No desktop hides the cursor on gamescope's own screen: gamescope-session's delay.
+/// Where no desktop hides the cursor (gamescope's own screen, niri): gamescope-session's delay.
 const HIDE_CURSOR_MS: &str = "3000";
+
+/// The user's own `-C` stands.
+fn hide_cursor_delay(args: &mut Vec<String>) {
+    if !args.iter().any(|a| a == "-C" || a == "--hide-cursor-delay") {
+        args.extend(["--hide-cursor-delay".into(), HIDE_CURSOR_MS.into()]);
+    }
+}
 
 /// `output`: the connector `screen` was measured on, which gamescope drives when it has the screen to itself.
 pub fn host_gamescope(config: &Config, screen: Option<crate::gamescope::Mode>, output: Option<&str>, mangoapp: bool) -> Option<(String, Vec<String>)> {
@@ -537,9 +547,9 @@ pub fn host_gamescope(config: &Config, screen: Option<crate::gamescope::Mode>, o
         if !args.iter().any(|a| a == "-O" || a == "--prefer-output") {
             args.extend(["--prefer-output".into(), output.into()]);
         }
-        if !args.iter().any(|a| a == "-C" || a == "--hide-cursor-delay") {
-            args.extend(["--hide-cursor-delay".into(), HIDE_CURSOR_MS.into()]);
-        }
+        hide_cursor_delay(&mut args);
+    } else if config.desktop.hide_cursor && crate::desktop::detect(config) == crate::desktop::Profile::Niri {
+        hide_cursor_delay(&mut args);
     }
     prefer_vk_device(&mut args, config.launch.discrete_gpu.then(crate::gpu::offload).flatten());
     Some((env_bin(), args))
@@ -1090,6 +1100,25 @@ mod tests {
         assert_eq!(tail, ["--prefer-output", "DP-1", "--hide-cursor-delay", "3000"]);
         let (_, args) = host_gamescope(&cfg, None, None, false).unwrap();
         assert!(!args.iter().any(|a| a == "--prefer-output" || a == "--hide-cursor-delay"), "in a desktop's window the desktop has both");
+        cfg.desktop.profile = "niri".into();
+        let delayed = |args: &[String]| args.windows(2).any(|w| w == ["--hide-cursor-delay", "3000"]);
+        assert!(delayed(&host_gamescope(&cfg, None, None, false).unwrap().1), "niri hides no pointer: gamescope does, in a window too");
+        let mut game = crate::game::Game { id: "sample".into(), ..Default::default() };
+        game.launch.exe = bin.to_string_lossy().into();
+        game.launch.runner = "linux".into();
+        let mut r = crate::library::resolve(game, &cfg, &[]);
+        r.effective.gamescope = true;
+        let args = |r: &Resolved, cfg: &Config| plan(r, cfg, &Default::default(), None, None, false, false).unwrap().args;
+        assert!(delayed(&args(&r, &cfg)), "the game's own gamescope too");
+        r.effective.hide_cursor = false;
+        assert!(!delayed(&args(&r, &cfg)));
+        r.effective.hide_cursor = true;
+        cfg.desktop.profile = "kde".into();
+        assert!(!delayed(&args(&r, &cfg)), "KWin hides it itself");
+        cfg.desktop.profile = "niri".into();
+        cfg.desktop.hide_cursor = false;
+        assert!(!delayed(&host_gamescope(&cfg, None, None, false).unwrap().1));
+        cfg.desktop = Config::default().desktop;
         cfg.launch.gamescope_args = "-O HDMI-A-1 -C 500".into();
         let (_, args) = host_gamescope(&cfg, None, Some("DP-1"), false).unwrap();
         assert!(!args.iter().any(|a| a == "--prefer-output" || a == "--hide-cursor-delay"), "the user's gamescope_args win: {args:?}");

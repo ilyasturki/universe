@@ -599,12 +599,12 @@ pub enum Shell {
 }
 
 impl Shell {
-    pub async fn cursor_enable(&self) -> crate::desktop::CursorUndo {
+    pub async fn cursor_enable(&self, gamescope: bool) -> crate::desktop::CursorUndo {
         match self {
-            Shell::Live { profile, extension } => crate::desktop::hide_cursor(*profile, extension).await,
+            Shell::Live { profile, extension } => crate::desktop::hide_cursor(*profile, extension, gamescope).await,
             #[cfg(test)]
             Shell::Memory(m) => {
-                m.record("cursor:enable".into());
+                m.record(if gamescope { "cursor:enable:gamescope" } else { "cursor:enable" }.into());
                 crate::desktop::CursorUndo::Nothing
             }
         }
