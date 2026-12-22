@@ -266,6 +266,7 @@ FocusScope {
 
         Said {
             id: words
+            objectName: "askDoingWords"
 
             width: parent.width
             size: doing.size
@@ -536,6 +537,36 @@ FocusScope {
                 id: doingRow
                 visible: root.talks || root.waits
                 spacing: 20 * root.unit
+
+                readonly property bool waits: root.waits && root.mode === "bubble"
+                onWaitsChanged: {
+                    if (waits && !root.still)
+                        arrives.restart();
+                    else {
+                        arrives.stop();
+                        opacity = 1;
+                    }
+                }
+
+                // Whole once the card has opened for it.
+                SequentialAnimation {
+                    id: arrives
+
+                    PropertyAction {
+                        target: doingRow
+                        property: "opacity"
+                        value: 0
+                    }
+                    PauseAnimation {
+                        duration: 220
+                    }
+                    NumberAnimation {
+                        target: doingRow
+                        property: "opacity"
+                        to: 1
+                        duration: 140
+                    }
+                }
 
                 AskWave {
                     id: wave
@@ -931,6 +962,22 @@ FocusScope {
                     glyph: root.ask.key
                     label: root.answers || root.waits ? (body.height - page.height - page.contentY > 1 ? "Read on" : "Reply") : root.phase === "error" ? root.offerLabel : ""
                 }
+            }
+        }
+
+        // While the card is still shorter than the panel, its lines fade at the edge as they do in the page.
+        Rectangle {
+            x: panel.pad
+            y: card.height - 1 - height
+            width: panel.width
+            height: panel.pad
+            visible: panel.visible && root.grow < 1 && card.height < root.ph
+            color: root.skin.ground
+
+            Veil {
+                anchors.bottom: parent.top
+                rotation: 180
+                past: root.ph - card.height
             }
         }
     }

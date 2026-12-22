@@ -415,10 +415,12 @@ def test_an_answers_marks_are_drawn_never_shown(played):
 def test_the_card_never_opens_ahead_of_its_words(played, monkeypatch):
     monkeypatch.setattr(fake_ask, "PACE", 0.3)
     played.fake.core.ear.words = "Search the blue enemies"
-    seen = []
+    seen, cut = [], []
 
     def look():
-        card, short = played.box("askCard"), played.shows("askShort")
+        card, short, doing = played.box("askCard"), played.shows("askShort"), played.box("askDoingWords")
+        if played.ask.phase == "thinking" and not doing.isEmpty() and not card.contains(doing):
+            cut.append((card, doing))
         seen.append((played.ask.phase, bool(short), card.width() if card else 0))
 
     played.window.frameSwapped.connect(look)
@@ -426,6 +428,7 @@ def test_the_card_never_opens_ahead_of_its_words(played, monkeypatch):
     played.reaches("answered")
     waited = max(w for phase, words, w in seen if phase in ("thinking", "answering") and not words)
     assert waited < played.box("askCard").width() * 0.9, "wide for the answer only once it is there"
+    assert not cut, "what is being done shows once the card holds it"
 
 
 @in_each_look
