@@ -104,6 +104,7 @@ FocusScope {
     function setPeriod(i) {
         period = Stats.PERIODS[i];
         index = 0;
+        list.contentY = 0;
         reload();
     }
 
@@ -116,6 +117,7 @@ FocusScope {
         Sound.play("tick");
         anchor = to;
         index = 0;
+        list.contentY = 0;
         reload();
     }
 
@@ -165,21 +167,36 @@ FocusScope {
         }
     }
 
-    PageHeader {
+    Column {
         id: header
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.right: parent.right
-        icon: "chart"
-        title: "Play Activity"
-        hairline: false
+
+        x: Theme.dp(Theme.listX)
+        y: Theme.dp(Theme.topBarHeight + 24)
+        width: parent.width - x * 2
+        spacing: Theme.dp(10)
+
+        Label {
+            width: parent.width
+            text: "Play Activity"
+            elide: Text.ElideRight
+            font.pixelSize: Theme.sp(Theme.fontTitle)
+            font.weight: Font.Bold
+        }
+
+        Label {
+            width: parent.width
+            text: page.hours(page.recap.total_s) + " played" + (page.recap.games_played ? " in " + Stats.count(page.recap.games_played, "game", "games") + " over " + Stats.count(page.recap.days_played || 0, "day", "days") + ", " + Stats.count(page.recap.sessions || 0, "session", "sessions") : "")
+            color: Theme.textSecondary
+            wrapMode: Text.WordWrap
+            font.pixelSize: Theme.sp(Theme.fontSmall)
+        }
     }
 
     Tabs {
         id: tabs
         objectName: "userTabs"
         anchors.top: header.bottom
-        anchors.topMargin: -Theme.dp(34)
+        anchors.topMargin: Theme.dp(12)
         anchors.left: parent.left
         anchors.right: parent.right
         names: page.periodNames
@@ -189,111 +206,51 @@ FocusScope {
         }
     }
 
-    Hairline {
-        anchors.top: tabs.bottom
-        anchors.bottom: undefined
-        anchors.leftMargin: Theme.dp(Theme.edgeMargin)
-        anchors.rightMargin: Theme.dp(Theme.edgeMargin)
-        color: Theme.hairline
-    }
-
     Flickable {
         id: list
 
         objectName: "userList"
         anchors.top: tabs.bottom
-        anchors.topMargin: Theme.dp(2)
+        anchors.topMargin: Theme.dp(16)
         anchors.bottom: parent.bottom
         anchors.bottomMargin: Theme.dp(Theme.hintBarHeight)
-        anchors.left: parent.left
-        anchors.right: parent.right
+        x: header.x
+        width: header.width
         clip: true
         interactive: false
-        contentHeight: body.height + Theme.dp(40)
+        contentHeight: body.height + Theme.dp(12)
 
         function reveal(i) {
             var item = i < page.games.length ? ranking.itemAt(i) : recentRows.itemAt(i - page.games.length);
             if (!item)
                 return;
             var at = item.mapToItem(body, 0, 0).y;
-            var top = i === 0 ? 0 : at - Theme.dp(120);
-            var bottom = at + item.height + Theme.dp(40);
-            if (top < contentY)
-                contentY = Math.max(0, top);
-            else if (bottom > contentY + height)
-                contentY = Math.min(contentHeight - height, bottom - height);
+            Theme.reveal(list, i === 0 ? 0 : at - Theme.dp(80), at + item.height + Theme.dp(12), height);
         }
 
         Behavior on contentY {
+            id: listEase
             Ease {}
         }
 
         Column {
             id: body
 
-            x: Theme.dp(160)
-            width: parent.width - Theme.dp(320)
-            topPadding: Theme.dp(34)
-            spacing: Theme.dp(26)
+            width: parent.width
+            spacing: Theme.dp(6)
 
-            Row {
+            Rectangle {
                 width: parent.width
-                spacing: Theme.dp(60)
+                height: periodTitle.height + chart.height + Theme.dp(52)
+                color: Theme.bar
 
-                Column {
-                    width: Theme.dp(520)
-                    spacing: Theme.dp(18)
-
-                    Label {
-                        objectName: "userPeriod"
-                        text: Stats.title(page.recap)
-                        font.pixelSize: Theme.sp(44)
-                    }
-
-                    Grid {
-                        columns: 2
-                        columnSpacing: Theme.dp(40)
-                        rowSpacing: Theme.dp(14)
-
-                        Repeater {
-                            model: [
-                                {
-                                    value: page.hours(page.recap.total_s),
-                                    label: "Play time"
-                                },
-                                {
-                                    value: String(page.recap.games_played || 0),
-                                    label: "Games"
-                                },
-                                {
-                                    value: String(page.recap.days_played || 0),
-                                    label: "Days played"
-                                },
-                                {
-                                    value: String(page.recap.sessions || 0),
-                                    label: "Times played"
-                                }
-                            ]
-
-                            Column {
-                                width: Theme.dp(270)
-                                spacing: Theme.dp(4)
-
-                                Label {
-                                    text: modelData.label
-                                    color: Theme.textSecondary
-                                    font.pixelSize: Theme.sp(Theme.fontSmall)
-                                }
-                                Label {
-                                    width: parent.width
-                                    text: modelData.value
-                                    font.pixelSize: Theme.sp(38)
-                                    fontSizeMode: Text.HorizontalFit
-                                    minimumPixelSize: Theme.dp(18)
-                                }
-                            }
-                        }
-                    }
+                Label {
+                    id: periodTitle
+                    objectName: "userPeriod"
+                    x: Theme.dp(18)
+                    y: Theme.dp(16)
+                    text: Stats.title(page.recap)
+                    font.weight: Font.Bold
                 }
 
                 Item {
@@ -303,15 +260,19 @@ FocusScope {
                     readonly property real peak: Math.max(1, Stats.peak(page.recap))
                     readonly property real gap: buckets.length > 14 ? Theme.dp(4) : Theme.dp(16)
                     readonly property real slot: (width - gap * Math.max(0, buckets.length - 1)) / Math.max(1, buckets.length)
+                    readonly property real labelHeight: Theme.sp(Theme.fontTiny) + Theme.dp(14)
 
                     objectName: "userChart"
-                    width: parent.width - Theme.dp(580)
-                    height: Theme.dp(300)
+                    x: Theme.dp(18)
+                    anchors.top: periodTitle.bottom
+                    anchors.topMargin: Theme.dp(20)
+                    width: parent.width - x * 2
+                    height: Theme.dp(220)
 
                     Rectangle {
                         anchors.left: parent.left
                         anchors.right: parent.right
-                        y: parent.height - Theme.dp(40)
+                        y: parent.height - chart.labelHeight
                         height: Math.max(1, Theme.dp(2))
                         color: Theme.hairlineSoft
                     }
@@ -328,12 +289,10 @@ FocusScope {
 
                             Rectangle {
                                 anchors.bottom: parent.bottom
-                                anchors.bottomMargin: Theme.dp(40)
+                                anchors.bottomMargin: chart.labelHeight
                                 width: parent.width
-                                height: modelData.seconds > 0 ? Math.max(Theme.dp(4), (chart.height - Theme.dp(70)) * modelData.seconds / chart.peak) : 0
-                                radius: Math.min(Theme.dp(4), width / 3)
-                                color: parent.phase === "now" ? Theme.accent : Theme.barBlue
-                                opacity: parent.phase === "now" ? 1 : 0.72
+                                height: modelData.seconds > 0 ? Math.max(Theme.dp(4), (chart.height - chart.labelHeight) * modelData.seconds / chart.peak) : 0
+                                color: parent.phase === "now" ? Theme.accent : Theme.pill
                             }
 
                             Label {
@@ -352,7 +311,8 @@ FocusScope {
                 text: "Most Played"
                 color: Theme.textSecondary
                 font.pixelSize: Theme.sp(Theme.fontSmall)
-                topPadding: Theme.dp(10)
+                topPadding: Theme.dp(18)
+                bottomPadding: Theme.dp(6)
             }
 
             Label {
@@ -361,22 +321,18 @@ FocusScope {
                 color: Theme.textMuted
             }
 
-            Column {
-                width: parent.width
+            Repeater {
+                id: ranking
 
-                Repeater {
-                    id: ranking
+                model: page.games
 
-                    model: page.games
-
-                    GameRow {
-                        rowIndex: index
-                        game: api.gameIncludingHidden(modelData.id)
-                        title: modelData.title
-                        trailing: page.hours(modelData.seconds)
-                        detail: Stats.count(modelData.days_played, "day", "days")
-                        share: page.games.length > 0 && page.games[0].seconds > 0 ? modelData.seconds / page.games[0].seconds : 0
-                    }
+                GameRow {
+                    rowIndex: index
+                    game: api.gameIncludingHidden(modelData.id)
+                    title: modelData.title
+                    trailing: page.hours(modelData.seconds)
+                    detail: Stats.count(modelData.days_played, "day", "days")
+                    share: page.games.length > 0 && page.games[0].seconds > 0 ? modelData.seconds / page.games[0].seconds : 0
                 }
             }
 
@@ -384,31 +340,33 @@ FocusScope {
                 text: "Recently Played"
                 color: Theme.textSecondary
                 font.pixelSize: Theme.sp(Theme.fontSmall)
-                topPadding: Theme.dp(10)
+                topPadding: Theme.dp(18)
+                bottomPadding: Theme.dp(6)
             }
 
-            Column {
-                width: parent.width
+            Repeater {
+                id: recentRows
 
-                Repeater {
-                    id: recentRows
+                model: page.recent
 
-                    model: page.recent
-
-                    GameRow {
-                        rowIndex: page.games.length + index
-                        game: api.gameIncludingHidden(modelData.id)
-                        title: modelData.title
-                        trailing: page.playedFor(modelData.playTime)
-                        detail: "Last played " + Stats.date(modelData.lastPlayed)
-                        share: -1
-                    }
+                GameRow {
+                    rowIndex: page.games.length + index
+                    game: api.gameIncludingHidden(modelData.id)
+                    title: modelData.title
+                    trailing: page.playedFor(modelData.playTime)
+                    detail: "Last played " + Stats.date(modelData.lastPlayed)
+                    share: -1
                 }
             }
         }
     }
 
-    component GameRow: Item {
+    Kit.Swipe {
+        flickable: list
+        ease: listEase
+    }
+
+    component GameRow: Rectangle {
         id: gameRow
 
         objectName: "rankedGame"
@@ -422,28 +380,15 @@ FocusScope {
         readonly property bool focused: page.activeFocus && page.index === rowIndex
 
         width: parent ? parent.width : 0
-        height: Theme.dp(128)
+        height: Theme.dp(92) * Math.max(1, Theme.textScale)
+        color: focused ? Theme.focusFill : Theme.bar
 
-        Hairline {
-            anchors.top: parent.top
-            anchors.bottom: undefined
-            color: Theme.hairlineSoft
-        }
-
+        // The share of the most played game's time, filled behind the row.
         Rectangle {
-            id: face
-            anchors.fill: parent
-            anchors.topMargin: Theme.dp(4)
-            anchors.bottomMargin: Theme.dp(4)
-            radius: Theme.dp(Theme.radiusRow)
-            color: Theme.focusFill
-            opacity: gameRow.focused ? 1 : 0
-        }
-
-        FocusOutline {
-            target: face
-            cornerRadius: face.radius
-            shown: gameRow.focused
+            width: gameRow.share > 0 ? Math.round(parent.width * gameRow.share) : 0
+            height: parent.height
+            color: Theme.textSecondary
+            opacity: 0.12
         }
 
         Kit.Touch {
@@ -456,65 +401,47 @@ FocusScope {
 
         Tile {
             id: art
-            x: Theme.dp(16)
+            x: Theme.dp(18)
             anchors.verticalCenter: parent.verticalCenter
-            width: Theme.dp(96)
+            width: Theme.dp(68)
             height: width
-            cornerRadius: Theme.dp(6)
+            cornerRadius: 0
             outlineShown: false
             game: gameRow.game
         }
 
         Column {
             anchors.left: art.right
-            anchors.leftMargin: Theme.dp(28)
+            anchors.leftMargin: Theme.dp(20)
             anchors.right: side.left
-            anchors.rightMargin: Theme.dp(28)
+            anchors.rightMargin: Theme.dp(20)
             anchors.verticalCenter: parent.verticalCenter
-            spacing: Theme.dp(12)
+            spacing: Theme.dp(4)
 
             Label {
                 width: parent.width
                 text: gameRow.title
                 elide: Text.ElideRight
-                fontSizeMode: Text.HorizontalFit
-                minimumPixelSize: Theme.dp(14)
+                font.weight: Font.Bold
             }
 
-            Rectangle {
-                visible: gameRow.share >= 0
+            Label {
                 width: parent.width
-                height: Theme.dp(8)
-                radius: height / 2
-                color: Theme.slot
-
-                Rectangle {
-                    width: parent.width * Math.max(0, gameRow.share)
-                    height: parent.height
-                    radius: parent.radius
-                    color: Theme.barBlue
-                }
+                text: gameRow.detail
+                color: Theme.textSecondary
+                elide: Text.ElideRight
+                font.pixelSize: Theme.sp(Theme.fontSmall)
             }
         }
 
-        Column {
+        Label {
             id: side
             anchors.right: parent.right
             anchors.rightMargin: Theme.dp(24)
             anchors.verticalCenter: parent.verticalCenter
-            spacing: Theme.dp(6)
-
-            Label {
-                anchors.right: parent.right
-                text: gameRow.trailing
-                color: Theme.accent
-            }
-            Label {
-                anchors.right: parent.right
-                text: gameRow.detail
-                color: Theme.textSecondary
-                font.pixelSize: Theme.sp(Theme.fontSmall)
-            }
+            width: Math.min(implicitWidth, parent.width * 0.4)
+            text: gameRow.trailing
+            elide: Text.ElideRight
         }
     }
 }

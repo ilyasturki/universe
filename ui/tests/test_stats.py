@@ -139,13 +139,15 @@ def test_a_ranked_game_without_art_keeps_its_title_inside_its_tile(look, fake):
     assert label.property("contentWidth") <= tile.property("width") and label.property("contentHeight") <= tile.property("height")
 
 
-@pytest.mark.parametrize("look", ["switch2"], indirect=True)
-def test_the_switch2_avatar_opens_play_activity_whose_tabs_step_periods_and_a_opens_play_records(look, played):
+@pytest.mark.parametrize("look", ["switch2", "steam"], indirect=True)
+def test_the_avatar_opens_play_activity_whose_tabs_step_periods_and_a_opens_play_records(look, played):
     root = look.root
     look.home()
     look.press(Qt.Key.Key_Up)
     until(lambda: "topBar" in focus_names(look.window), "Up from the row reaches the avatar")
-    assert root.property("homeFocus") == "user" and [h["glyph"] for h in read(root, "hints")] == ["A"]
+    assert root.property("homeFocus") == "user" and "A" in [h["glyph"] for h in read(root, "hints")]
+    if look.name == "steam":  # search and quick access come before the avatar
+        look.press(Qt.Key.Key_Right, 2)
     trace = FocusTrace(look.window)
     look.press(Qt.Key.Key_Return)
     page = look.page("userPage")
