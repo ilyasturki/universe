@@ -51,7 +51,8 @@ var paths = {
     "star": { d: "M50 6l13 28 31 4-23 21 6 31-27-15-27 15 6-31L6 38l31-4z" },
     "list": { d: "M10 18h14v12H10zM32 18h58v12H32zM10 44h14v12H10zM32 44h58v12H32zM10 70h14v12H10zM32 70h58v12H32z" },
     "check": { d: "M8 52l14-14 18 18 40-40 14 14-54 54z" },
-    "back": { d: "M62 8L20 50l42 42 12-12-30-30 30-30z" }
+    "back": { d: "M62 8L20 50l42 42 12-12-30-30 30-30z" },
+    "caret": { d: "M80 8L12 50l68 42z" }
 };
 
 // What the kit and the core name their glyphs, in the cross's own.

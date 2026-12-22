@@ -5,6 +5,7 @@ import "sound"
 import "ui"
 import "pages"
 import "pages/Sections.js" as Sections
+import "pages/GameActions.js" as GameActions
 import "../kit" as Kit
 
 Kit.Shell {
@@ -173,7 +174,61 @@ Kit.Shell {
         });
     }
 
-    function gameMenu(id) {
+    // △ on a game: its options, then `after`'s own rows such as the library's sorting.
+    function gameMenu(id, more, picked) {
+        var g = api.allGames.byId(id);
+        if (!g || g.installing) {
+            Sound.play("edge");
+            return;
+        }
+        var items = GameActions.options(g, id === playingId).concat(more || []);
+        showMenu({
+            title: g.title,
+            items: items
+        }, function (i) {
+            if (i < 0)
+                return;
+            var act = items[i].act;
+            if (i >= items.length - (more || []).length)
+                picked(act);
+            else
+                gameOption(act, id);
+        });
+    }
+
+    function gameOption(act, id) {
+        var g = api.allGames.byId(id);
+        if (!g)
+            return;
+        var title = g.title;
+        if (act === "play")
+            launch(g);
+        else if (act === "resume")
+            resume();
+        else if (act === "close")
+            closeSoftware(g);
+        else if (act === "search")
+            searchOn(g);
+        else if (act === "update")
+            api.updateGame(id);
+        else if (act === "favourite") {
+            g.favorite = !g.favorite;
+            Sound.play("select");
+            showToast(g.favorite ? "Added " + title + " to Favorites" : "Removed " + title + " from Favorites");
+        } else if (act === "remove")
+            dialogAsk({
+                message: "Do you want to remove " + title + " from the library?",
+                detail: "The install folder, the hours and the journal stay on disk.",
+                buttons: ["Cancel", "Remove"],
+                danger: 1
+            }, function (k) {
+                if (k === 1 && api.universe.remove(id, false))
+                    root.showToast("Removed " + title + " from the library");
+            });
+        else if (GameActions.PAGES[act])
+            push(GameActions.PAGES[act], {
+                gameId: id
+            });
     }
 
     // Cross on an entry of the home that is not a game.

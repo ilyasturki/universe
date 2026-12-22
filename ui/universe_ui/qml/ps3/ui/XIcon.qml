@@ -8,6 +8,8 @@ Item {
 
     property string kind: ""
     property url picture
+    // The picture is a mark shown whole, not a game's art on a plate.
+    property bool logo: false
     property color tint: "#ffffff"
     // A plain fill in place of the gloss.
     property color flat: "transparent"
@@ -93,7 +95,7 @@ Item {
         Rectangle {
             anchors.fill: parent
             anchors.margins: -Theme.dp(6)
-            visible: icon.glow > 0
+            visible: icon.glow > 0 && !icon.logo
             opacity: icon.glow * 0.5
             color: "transparent"
             border.width: Theme.dp(6)
@@ -107,6 +109,7 @@ Item {
             width: parent.width
             height: parent.height
             color: Theme.shade
+            visible: !icon.logo
         }
 
         Image {
@@ -115,7 +118,7 @@ Item {
             anchors.fill: parent
             source: icon.picture
             asynchronous: true
-            fillMode: Image.PreserveAspectCrop
+            fillMode: icon.logo ? Image.PreserveAspectFit : Image.PreserveAspectCrop
             sourceSize.width: Math.ceil(Theme.dp(Theme.gameW))
             clip: true
         }

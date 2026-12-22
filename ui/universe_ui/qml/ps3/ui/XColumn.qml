@@ -22,6 +22,12 @@ FocusScope {
     property bool restTitles: true
     // A parent column left behind shows its icons alone.
     property bool titles: true
+    // The icons' size at rest and under the cursor, and how far right of them a title starts.
+    property real restIcon: Theme.itemIcon
+    property real onIcon: Theme.itemIconOn
+    property real titleGap: Theme.titleX - Theme.catX
+    // False leaves △, □, L1 and R1 to the page.
+    property bool menuKeys: true
     property bool lit: true
     property string empty: ""
     readonly property int count: entries.length
@@ -59,7 +65,7 @@ FocusScope {
     }
 
     function selectable(i) {
-        return i >= 0 && i < count && !entries[i].heading;
+        return !!entries[i] && !entries[i].heading;
     }
 
     // The next item `d` away that takes the cursor, or the one here.
@@ -131,7 +137,9 @@ FocusScope {
                 column.activated(index, current);
             else
                 Sound.play("edge");
-        } else if (api.keys.isFilters(event) || api.keys.isMenu(event))
+        } else if (!column.menuKeys)
+            event.accepted = false;
+        else if (api.keys.isFilters(event) || api.keys.isMenu(event))
             column.options(index, current);
         else if (api.keys.isDetails(event))
             column.info(index, current);
@@ -187,13 +195,15 @@ FocusScope {
             readonly property real d: at - column.pos
             readonly property real weight: Math.max(0, 1 - Math.abs(d))
             readonly property bool picked: at === column.index
+            readonly property bool focused: picked && column.activeFocus
+            readonly property bool faded: entry !== null && (entry.dim === true || entry.faded === true)
             readonly property bool wide: entry !== null && entry.wide === true
             readonly property bool framed: icon.framed
-            readonly property real restW: Theme.dp(wide ? Theme.gameWOff : Theme.itemIcon)
-            readonly property real restH: Theme.dp(wide ? Theme.gameHOff : Theme.itemIcon)
-            readonly property real onW: Theme.dp(wide ? Theme.gameW : Theme.itemIconOn)
-            readonly property real onH: Theme.dp(wide ? Theme.gameH : Theme.itemIconOn)
-            readonly property real titleX: column.anchorX + Math.max(Theme.dp(Theme.titleX - Theme.catX), onW / 2 + Theme.dp(30))
+            readonly property real restW: Theme.dp(wide ? Theme.gameWOff : column.restIcon)
+            readonly property real restH: Theme.dp(wide ? Theme.gameHOff : column.restIcon)
+            readonly property real onW: Theme.dp(wide ? Theme.gameW : column.onIcon)
+            readonly property real onH: Theme.dp(wide ? Theme.gameH : column.onIcon)
+            readonly property real titleX: column.anchorX + Math.max(Theme.dp(column.titleGap), onW / 2 + Theme.dp(30))
             readonly property bool heading: entry !== null && entry.heading === true
 
             objectName: entry !== null && picked ? "crossCurrent" : ""
@@ -211,8 +221,9 @@ FocusScope {
                 visible: !row.heading
                 kind: row.entry === null ? "" : row.entry.icon || ""
                 picture: row.entry === null ? "" : row.entry.picture || ""
+                logo: row.entry !== null && row.entry.logo === true
                 tint: row.entry !== null && row.entry.tint ? row.entry.tint : "#ffffff"
-                opacity: row.entry !== null && row.entry.dim ? 0.4 : 0.8 + 0.2 * row.weight
+                opacity: row.faded ? 0.4 : 0.8 + 0.2 * row.weight
                 glow: column.lit && row.picked ? row.weight * 0.6 : 0
             }
 
@@ -238,11 +249,11 @@ FocusScope {
                 id: words
 
                 x: row.titleX
-                width: (valueText.visible ? Math.min(column.titleRight, valueText.x - Theme.dp(30) + row.titleX) : column.titleRight) - row.titleX
+                width: (valueText.visible ? Math.min(column.titleRight, valueText.x - Theme.dp(30)) : column.titleRight) - row.titleX
                 height: title.height
                 y: -height / 2
                 visible: column.titles && opacity > 0.01
-                opacity: row.heading ? 0.9 : Math.max(row.weight, column.restTitles || !row.framed ? (row.entry !== null && row.entry.dim ? 0.28 : 0.45) : 0)
+                opacity: row.heading ? 0.9 : Math.max(row.weight, column.restTitles || !row.framed ? (row.faded ? 0.28 : 0.45) : 0)
 
                 Label {
                     id: title
@@ -266,7 +277,10 @@ FocusScope {
                 Label {
                     anchors.top: title.bottom
                     anchors.topMargin: -Theme.dp(4)
-                    width: parent.width
+                    width: Math.max(parent.width, column.width - Theme.dp(100) - row.titleX)
+                    wrapMode: Text.WordWrap
+                    maximumLineCount: 3
+                    elide: Text.ElideRight
                     visible: opacity > 0 && text !== ""
                     opacity: Math.max(0, row.weight * 2 - 1)
                     text: row.entry === null ? "" : row.entry.desc || ""
@@ -296,7 +310,7 @@ FocusScope {
 
                 visible: column.titles && text !== "" && !row.heading
                 x: column.valueRight - width - row.x
-                width: Math.min(implicitWidth, Theme.dp(520))
+                width: Math.min(implicitWidth, Theme.dp(520), (column.valueRight - row.titleX) * 0.55)
                 y: -height / 2
                 opacity: 0.45 + 0.55 * row.weight
                 text: row.entry === null ? "" : row.entry.value || ""
