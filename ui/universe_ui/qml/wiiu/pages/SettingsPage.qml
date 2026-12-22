@@ -1045,7 +1045,10 @@ FocusScope {
                 });
             }
         } else if (row.key === "more") {
-            shell.addonsMenu(row.addons);
+            shell.play("ok");
+            shell.push("pages/FormPage.qml", {
+                addons: row.addons
+            });
         } else if (sectionId === "modules") {
             Sound.play("ok");
             reopen = {

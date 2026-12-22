@@ -38,3 +38,15 @@ kind = "shrunk"
 item = "Label"
 screen = "page:StoragePage"
 reason = "a folder's size and free space shrink to fit the value column rather than lose characters"
+
+[[allow]]
+kind = "elided"
+screen = "addons:list"
+item = "rowSecondary"
+reason = "an add-on's author and line stop at the row's width; its page has the whole text"
+
+[[allow]]
+kind = "elided"
+screen = "addons:list"
+item = 'Label "Extraordinarily'
+reason = "an add-on's own long name stops at the row's width; its page has it whole"

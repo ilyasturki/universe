@@ -458,12 +458,13 @@ FocusScope {
                         color: row.ink
                         elide: Text.ElideRight
                         wrapMode: Text.WordWrap
-                        maximumLineCount: 2
+                        maximumLineCount: row.hasSecondary ? 1 : 2
                         lineHeight: row.hasSecondary ? 1 : 1.2
                     }
 
                     Label {
                         id: secondary
+                        objectName: "rowSecondary"
                         x: label.x
                         anchors.top: label.bottom
                         anchors.topMargin: Theme.dp(4)
