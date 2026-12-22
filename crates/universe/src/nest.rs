@@ -12,6 +12,9 @@ use crate::{Error, Result};
 /// gamescope's fixed screenshot path; a new mtime is a new shot.
 const SCREENSHOT_PATH: &str = "/tmp/gamescope.png";
 
+const SHOT_REQUEST: &str = "GAMESCOPECTRL_REQUEST_SCREENSHOT";
+const SHOT_CLEARS: Duration = Duration::from_secs(1);
+
 const NORMAL_STATE: u32 = 1;
 const ICONIC_STATE: u32 = 3;
 
@@ -297,13 +300,25 @@ impl Nest {
         Ok(String::from_utf8_lossy(&value).into_owned())
     }
 
+    /// gamescope's delete of a request it served waits in its buffer while a frozen game paints nothing, then takes the next request
+    /// with it, read as a shot of every layer: any event sends it out.
+    fn last_shot_cleared(&self) -> Result<()> {
+        let deadline = Instant::now() + SHOT_CLEARS;
+        while !self.cards(self.root, SHOT_REQUEST)?.is_empty() && Instant::now() < deadline {
+            self.set_card(self.root, "UNIVERSE_NUDGE", 1)?;
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        Ok(())
+    }
+
     /// gamescope takes one shot at a time: a request made while another is in flight is dropped, and waits out `timeout`.
     /// `grabbed` runs once the shot is composited, long before its png is written: gamescope paints a request at its next vblank, so one
     /// frame at the panel's refresh after it, two with the overlay layers in it so a cue drawn after `grabbed` stays out of the picture.
     pub fn frame(&self, into: &Path, shot: Shot, timeout: Duration, grabbed: impl FnOnce()) -> Result<Option<PathBuf>> {
         let src = Path::new(SCREENSHOT_PATH);
+        self.last_shot_cleared()?;
         let before = std::fs::metadata(src).and_then(|m| m.modified()).ok();
-        self.set_card(self.root, "GAMESCOPECTRL_REQUEST_SCREENSHOT", shot as u32)?;
+        self.set_card(self.root, SHOT_REQUEST, shot as u32)?;
         let frames = match shot {
             Shot::BasePlane => 1,
             Shot::AllRealLayers => 2,
@@ -317,9 +332,10 @@ impl Nest {
             let now = std::fs::metadata(src).and_then(|m| m.modified()).ok();
             if now.is_some() && now != before {
                 std::thread::sleep(Duration::from_millis(30));
-                std::fs::copy(src, into)?;
                 // gamescope writes it where any user of the machine can read it.
                 let _ = std::fs::set_permissions(src, std::os::unix::fs::PermissionsExt::from_mode(0o600));
+                std::fs::copy(src, into)?;
+                let _ = std::fs::remove_file(src);
                 return Ok(Some(into.to_path_buf()));
             }
             if Instant::now() > deadline {

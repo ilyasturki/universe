@@ -8,7 +8,7 @@ use tokio::io::{AsyncBufReadExt, AsyncWriteExt};
 use universe::core::Core;
 use universe::session::Runtime;
 use x11rb::connection::Connection as _;
-use x11rb::protocol::xproto::{AtomEnum, ConnectionExt as _, CreateWindowAux, PropMode, WindowClass};
+use x11rb::protocol::xproto::{AtomEnum, ChangeWindowAttributesAux, ConnectionExt as _, CreateWindowAux, EventMask, PropMode, WindowClass};
 use x11rb::wrapper::ConnectionExt as _;
 use zbus::object_server::SignalEmitter;
 use zbus::{ObjectPath, OwnedObjectPath, OwnedVariant};
@@ -289,6 +289,25 @@ impl Gamescope {
         window
     }
 
+    /// A frozen game leaves its loop idle: the delete of the last shot's request stays in its buffer until the next event. What the next request then reads as.
+    fn asked_while_idle(&self, ask: impl FnOnce() + Send) -> u32 {
+        const REQUEST: &str = "GAMESCOPECTRL_REQUEST_SCREENSHOT";
+        self.set(REQUEST, 1);
+        let atom = self.atom(REQUEST);
+        self.conn.change_window_attributes(self.root, &ChangeWindowAttributesAux::new().event_mask(EventMask::PROPERTY_CHANGE)).unwrap().check().unwrap();
+        self.conn.delete_property(self.root, atom).unwrap();
+        std::thread::scope(|s| {
+            s.spawn(ask);
+            loop {
+                let x11rb::protocol::Event::PropertyNotify(e) = self.conn.wait_for_event().unwrap() else { continue };
+                self.conn.flush().unwrap();
+                if e.atom == atom && e.state == x11rb::protocol::xproto::Property::NEW_VALUE {
+                    return self.card(REQUEST).unwrap_or(0);
+                }
+            }
+        })
+    }
+
     /// As gamescope answers a client's WM_CHANGE_STATE to IconicState.
     fn minimize(&self, window: u32) {
         let wm_state = self.atom("WM_STATE");
@@ -493,6 +512,11 @@ fn hud_limit_and_filter_changed_in_game_last_the_session_and_leave_the_settings_
         } else {
             eprintln!("skipped the game's minimized window: its process is in no cgroup of the unit's name");
         }
+
+        let shot = root.join("shot.png");
+        let nest = universe::nest::Nest::open().unwrap();
+        let read = gamescope.asked_while_idle(|| drop(nest.frame(&shot, universe::nest::Shot::BasePlane, Duration::ZERO, || {})));
+        assert_eq!(read, universe::nest::Shot::BasePlane as u32, "the game alone, though the last shot's request was still to be cleared");
 
         assert!(!core.set_mangohud(Some(false)).await.unwrap(), "the dock hides the HUD");
         let mut watcher = Watcher::start().await;
