@@ -340,8 +340,6 @@ class Look:
     def launch(self, game_id):
         invoke(self.root, "launch", self.api.allGames.byId(game_id), None)
 
-    # A home tile and a status bar button a lock covers.
-    LOCK_TARGETS = ("Mini Metro", "Power")
     # The page A on the home's game leaves under the launch, the one a call-off comes back to.
     LAUNCHED_FROM = "homePage"
 

@@ -16,7 +16,7 @@ class Adapter(Switch2):
     START_ON_HOME_OPENS_A_MENU = True
     EMPTY_HOME_ADDS = True
     LAUNCHED_FROM = "gamePage"
-    LOCK_TARGETS = ("Mini Metro", "Search")
+    OFF_KEYPAD = ("Mini Metro", "Search")
 
     def play(self):
         self.press(Qt.Key.Key_Return)

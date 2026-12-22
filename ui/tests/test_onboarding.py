@@ -382,10 +382,10 @@ def test_keys_pressed_while_a_look_changes_reach_the_new_card_in_order(start, pi
     look.send(Qt.Key.Key_Return)
     look._root = None
     look.name = pick
-    look.send(Qt.Key.Key_Up)
-    look.send(Qt.Key.Key_Down)
-    # The looks may take two rows: a second Down leaves the lower one.
-    look.send(Qt.Key.Key_Down)
+    # Down past every row of the picker, then Left on Back and Continue: any other order ends on Continue.
+    for _ in range(3):
+        look.send(Qt.Key.Key_Down)
+    look.send(Qt.Key.Key_Left)
 
     def on_nav():
         look._root = None
@@ -399,7 +399,7 @@ def test_keys_pressed_while_a_look_changes_reach_the_new_card_in_order(start, pi
         except RuntimeError:
             return False
 
-    until(on_nav, "Up, Down and Down, pressed during the change, end on Back and Continue")
+    until(on_nav, "Down, Down, Down, Left, pressed during the change, end on Back")
     look.close()
 
 
