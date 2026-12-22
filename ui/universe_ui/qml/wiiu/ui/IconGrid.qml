@@ -40,7 +40,10 @@ Item {
     signal moved
     signal pointed(int slot)
 
-    Component.onCompleted: slide = page * pitchPage
+    Component.onCompleted: {
+        slide = page * pitchPage;
+        bubble.appear();
+    }
     // Its last page gone with what stood on it, the cursor goes to the last icon left.
     onEntriesChanged: {
         if (entries.length === 0 || index < entries.length)
@@ -232,6 +235,7 @@ Item {
 
     IconBubble {
         id: bubble
+        objectName: "nameBubble"
         z: 4
         text: grid.active && grid.settled && (grid.carried || grid.current) ? (grid.carried || grid.current).title : ""
         below: grid.row === 0

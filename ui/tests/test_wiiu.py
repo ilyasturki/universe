@@ -302,7 +302,7 @@ def landed_art(grid):
     return out
 
 
-def test_the_art_makes_room_for_the_word_as_the_icon_swells(looks):
+def test_the_icon_under_the_cursor_is_named_from_the_start_and_its_art_makes_room_for_the_word(looks):
     look = looks()
     look.home()
     grid = look.find("homeGrid")
@@ -310,6 +310,8 @@ def test_the_art_makes_room_for_the_word_as_the_icon_swells(looks):
     [frame], [word] = descendants(tile, "iconFrame"), until(lambda: descendants(tile, "iconWord"))
     art, start = (item.mapRectToItem(tile, QRectF(0, 0, item.width(), item.height())) for item in (frame, word))
     assert art.bottom() < start.center().y() - start.height() / 4, "the word stands on the plate, under the picture"
+    [name] = descendants(grid, "nameBubble")
+    assert name.isVisible() and until(lambda: name.opacity() == 1, "with no move made")
 
 
 def test_a_click_on_the_page_arrow_turns_the_page(api, looks):
