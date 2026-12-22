@@ -16,7 +16,11 @@ struct Display {
 
 impl Display {
     fn open() -> Result<Display, String> {
-        let (conn, screen) = x11rb::connect(super::x11_display().as_deref()).map_err(xerr)?;
+        Display::named(super::x11_display().as_deref())
+    }
+
+    fn named(display: Option<&str>) -> Result<Display, String> {
+        let (conn, screen) = x11rb::connect(display).map_err(xerr)?;
         let root = conn.setup().roots[screen].root;
         Ok(Display { conn, root })
     }
@@ -85,6 +89,17 @@ pub async fn list_windows() -> Result<Vec<Toplevel>, String> {
         let hidden = d.atom("_NET_WM_STATE_HIDDEN")?;
         let clients = d.clients()?;
         Ok(clients.into_iter().filter_map(|w| d.toplevel(w, active, hidden).ok()).collect())
+    })
+    .await
+}
+
+/// The top-level windows of a server whose window manager keeps no client list.
+pub async fn root_windows(display: String) -> Result<Vec<Toplevel>, String> {
+    blocking(move || {
+        let d = Display::named(Some(&display))?;
+        let hidden = d.atom("_NET_WM_STATE_HIDDEN")?;
+        let children = d.conn.query_tree(d.root).map_err(xerr)?.reply().map_err(xerr)?.children;
+        Ok(children.into_iter().filter_map(|w| d.toplevel(w, None, hidden).ok()).collect())
     })
     .await
 }
