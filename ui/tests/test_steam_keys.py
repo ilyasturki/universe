@@ -23,6 +23,28 @@ def hold(window, key, repeats):
     gamepad.post_key(key, False, window=window, now=True)
 
 
+def test_a_on_a_collections_game_opens_its_page_and_start_its_options(deck):
+    window, root = deck
+    root.menuPick("library")
+    library = until(lambda: descendant(window.contentItem(), "allSoftwarePage"), "the library")
+    until(lambda: descendant(library, "grid").property("activeFocus"), "the grid has the cursor")
+    QTest.keyClick(window, Qt.Key.Key_E)
+    settle(window)
+    QTest.keyClick(window, Qt.Key.Key_Return)
+    group = until(lambda: (p := root.property("topPage")) and p.objectName() == "groupPage" and p, "the collection")
+    settle(window)
+
+    QTest.keyClick(window, Qt.Key.Key_F1)
+    until(lambda: root.findChild(QQuickItem, "picker").property("open"), "Start opens the game's options")
+    QTest.keyClick(window, Qt.Key.Key_Escape)
+    until(lambda: group.property("activeFocus"), "back on the collection")
+    settle(window)
+
+    QTest.keyClick(window, Qt.Key.Key_Return)
+    until(lambda: root.property("topPage").objectName() == "gamePage", "A opens the game's page")
+    assert root.property("launching") is False
+
+
 def test_a_held_direction_walks_the_row_the_grid_and_the_menu(deck):
     window, root = deck
     home = root.findChild(QQuickItem, "homePage")

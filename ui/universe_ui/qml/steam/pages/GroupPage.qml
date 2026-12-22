@@ -38,7 +38,7 @@ FocusScope {
         },
         {
             glyph: "A",
-            label: "Start"
+            label: "Select"
         }
     ]
 
@@ -133,9 +133,9 @@ FocusScope {
             rail.forceActiveFocus();
         }
         onPointed: page.zone = "grid"
-        onActivated: page.shell.launch(current)
-        onOptionsRequested: page.shell.push("pages/GamePage.qml", {
+        onActivated: page.shell.push("pages/GamePage.qml", {
             gameId: current.id
         })
+        onOptionsRequested: page.shell.gameMenu(current)
     }
 }
