@@ -1,7 +1,6 @@
 import QtQuick
 import "../core"
 
-// Cross on a game: the screen goes black around its icon, which holds until the game is up, then a cut.
 Item {
     id: splash
 
@@ -30,10 +29,12 @@ Item {
 
     function reset() {
         sequence.stop();
+        appear.stop();
         settle.stop();
         waiting = false;
         launchedSession = "";
         frame.opacity = 0.0;
+        mark.opacity = 0.0;
         game = null;
     }
 
@@ -85,6 +86,9 @@ Item {
         visible: opacity > 0.001
 
         Column {
+            id: mark
+
+            opacity: 0.0
             anchors.centerIn: parent
             spacing: Theme.dp(28)
 
@@ -112,12 +116,16 @@ Item {
             target: frame
             property: "opacity"
             to: 1.0
-            duration: 700
-            easing.type: Easing.InOutQuad
+            duration: 270
+            easing.type: Easing.OutCubic
+        }
+        PauseAnimation {
+            duration: 330
         }
         ScriptAction {
             script: {
                 if (splash.game) {
+                    appear.start();
                     splash.waiting = true;
                     splash.game.launch();
                 }
@@ -125,7 +133,15 @@ Item {
         }
     }
 
-    // Nobody could tell when the window came up (no shell extension): the splash holds this long.
+    NumberAnimation {
+        id: appear
+
+        target: mark
+        property: "opacity"
+        to: 1.0
+        duration: 700
+    }
+
     Timer {
         id: settle
         interval: 1500

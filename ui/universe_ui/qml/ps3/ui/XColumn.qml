@@ -3,8 +3,7 @@ import "../core"
 import "../sound"
 import "../../kit" as Kit
 
-// A column of the cross: the item picked at `selectedY`, the next ones below, the ones passed stacked above, all placed from one
-// animated position. Entries: { key, title, desc, value, icon, picture, wide, dim, badge, bar, heading, tint }.
+// Entries: { key, title, desc, value, icon, picture, wide, dim, badge, bar, heading, tint }.
 FocusScope {
     id: column
 
@@ -15,14 +14,10 @@ FocusScope {
     property real belowY: Theme.dp(Theme.itemBelow)
     property real aboveY: Theme.dp(Theme.itemAbove)
     property real stepY: Theme.rowStep(Theme.itemStep)
-    // Where titles and values end.
     property real titleRight: width - Theme.dp(60)
     property real valueRight: width - Theme.dp(560)
-    // Titles of the items not picked: settings columns keep them, a column of pictures hides them.
     property bool restTitles: true
-    // A parent column left behind shows its icons alone.
     property bool titles: true
-    // The icons' size at rest and under the cursor, and how far right of them a title starts.
     property real restIcon: Theme.itemIcon
     property real onIcon: Theme.itemIconOn
     property real titleGap: Theme.titleX - Theme.catX
@@ -30,7 +25,6 @@ FocusScope {
     property bool menuKeys: true
     property bool lit: true
     property string pictureName: ""
-    // △'s panel is up: the picked icon grows and its title steps back.
     property bool menued: false
     property real grown: menued ? 1 : 0
     Behavior on grown {
@@ -40,9 +34,7 @@ FocusScope {
         }
     }
     property string empty: ""
-    // The page's hints draw over its foot: no row goes under them.
     property real foot: Theme.dp(120)
-    // Set by the picked row: how far under its centre its words reach.
     property real pickedFoot: 0
     readonly property int count: entries.length
     readonly property var current: index >= 0 && index < count ? entries[index] : null
@@ -86,7 +78,6 @@ FocusScope {
         return !!entries[i] && !entries[i].heading;
     }
 
-    // The next item `d` away that takes the cursor, or the one here.
     function stepFrom(i, d) {
         for (var k = i + d; k >= 0 && k < count; k += d)
             if (!entries[k].heading)
@@ -109,7 +100,6 @@ FocusScope {
         index = next;
     }
 
-    // A move too long to watch lands at once.
     function jumpTo(i) {
         // `count` lags a model swap.
         var n = entries.length;
@@ -329,8 +319,10 @@ FocusScope {
                 }
 
                 Rectangle {
-                    anchors.top: title.bottom
-                    anchors.topMargin: Theme.dp(row.picked && row.entry && row.entry.desc ? 30 : 4)
+                    readonly property bool underDesc: row.picked && desc.text !== ""
+
+                    anchors.top: underDesc ? desc.bottom : title.bottom
+                    anchors.topMargin: Theme.dp(underDesc ? 8 : 4)
                     width: Math.min(Theme.dp(420), parent.width)
                     height: Theme.dp(8)
                     radius: height / 2
@@ -354,7 +346,6 @@ FocusScope {
 
                 visible: column.titles && text !== "" && !row.heading
                 x: column.valueRight - width - row.x
-                // The title's room first, and never under 35 % for the value.
                 readonly property real room: column.valueRight - row.titleX - Theme.dp(30)
                 width: Math.min(implicitWidth, Theme.dp(520), Math.max(room - title.implicitWidth, room * 0.35))
                 wrapMode: Text.WrapAtWordBoundaryOrAnywhere

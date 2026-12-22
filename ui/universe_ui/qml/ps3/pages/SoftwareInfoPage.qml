@@ -7,7 +7,6 @@ import "GameActions.js" as GameActions
 import "../../kit" as Kit
 import "../../core/Format.js" as Format
 
-// The console's Information screen: the game's icon and name, its facts in two columns, what it is, the store's pictures.
 FocusScope {
     id: page
 
@@ -38,8 +37,8 @@ FocusScope {
     readonly property string description: game ? (game.description || game.summary || "") : ""
     readonly property bool playing: game !== null && game.id === (shell ? shell.playingId : "")
     property int shotIndex: 0
+    property real flight: 1
     readonly property alias viewerOpen: viewer.open
-    // The core's own record: where the game lives on disk.
     property var record: ({})
 
     readonly property var facts: {
@@ -149,7 +148,6 @@ FocusScope {
         });
     }
 
-    // The derived game is still stale here: read the args themselves.
     onArgsChanged: {
         var g = args && args.gameId ? api.allGames.byId(args.gameId) : null;
         record = g ? (api.universe.game(g.id) || {}) : {};
@@ -183,6 +181,14 @@ FocusScope {
             else
                 shotIndex = Sound.stepped(shotIndex, event.key === Qt.Key_Left ? -1 : 1, screenshots.length);
         }
+    }
+
+    NumberAnimation on flight {
+        from: 1
+        to: 0
+        duration: Theme.durSlide
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: Theme.slide
     }
 
     Frame {
@@ -220,14 +226,29 @@ FocusScope {
             spacing: Theme.dp(20)
 
             XIcon {
+                id: head
+
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: Theme.dp(Theme.gameW)
-                height: Theme.dp(Theme.gameH)
+                width: Theme.dp(Theme.gameW * 0.7)
+                height: Theme.dp(Theme.gameH * 0.7)
                 kind: "pad"
                 picture: page.game ? Entries.picture(page.game) : ""
+                transform: [
+                    Scale {
+                        origin.x: head.width / 2
+                        origin.y: head.height / 2
+                        xScale: 1 + page.flight * 3 / 7
+                        yScale: 1 + page.flight * 3 / 7
+                    },
+                    Translate {
+                        x: (Theme.dp(Theme.catX) - page.width / 2) * page.flight
+                        y: (Theme.dp(Theme.itemY) - flick.y - body.y - head.height / 2) * page.flight
+                    }
+                ]
             }
 
             Label {
+                opacity: page.flight < 0.05 ? 1 : 0
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: Math.min(implicitWidth, parent.width - Theme.dp(192))
                 text: page.game ? page.game.title : ""
@@ -238,6 +259,7 @@ FocusScope {
             }
 
             Column {
+                opacity: page.flight < 0.05 ? 1 : 0
                 width: parent.width
                 spacing: Theme.dp(6)
 
@@ -273,6 +295,7 @@ FocusScope {
             }
 
             Label {
+                opacity: page.flight < 0.05 ? 1 : 0
                 x: Theme.dp(360)
                 width: parent.width - 2 * x
                 text: page.description !== "" ? page.description : "No description of this game yet."
@@ -285,6 +308,7 @@ FocusScope {
             Item {
                 id: shots
 
+                opacity: page.flight < 0.05 ? 1 : 0
                 readonly property real cardW: Theme.dp(384)
                 readonly property real pitch: cardW + Theme.dp(24)
                 readonly property real rowW: page.screenshots.length * pitch - Theme.dp(24)
