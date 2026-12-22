@@ -1,0 +1,8 @@
+[[take]]
+name = "look-steam"
+look = "steam"
+size = "1920x1080"
+kind = "still"
+keys = "Wait:5 Shot:"
+alt = "The Steam Big Picture look"
+fake = true

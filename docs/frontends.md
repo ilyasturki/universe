@@ -5,10 +5,10 @@ speak, no schema to negotiate, and no second implementation to keep in step — 
 links the Rust crate, or imports `universe_core` (the PyO3 module) and calls the same methods the
 CLI calls. [`api.md`](api.md) is the full surface.
 
-Two frontends ship. `universe-ui` (Universe Big Screen) lives in `ui/`: a PySide6 host around three
+Two frontends ship. `universe-ui` (Universe Big Screen) lives in `ui/`: a PySide6 host around four
 QML looks, the Universe look (a port of the [Reprise](https://github.com/ilyasturki/pegasus-theme-reprise) Pegasus theme), the
-Switch 2 HOME menu (`qml/switch2/`) and the PS5 home screen (`qml/ps5/`), each of the last two with
-its README. `universe-desktop` (Universe Desktop) lives in
+Switch 2 HOME menu (`qml/switch2/`), the PS5 home screen (`qml/ps5/`) and Steam's Big Picture
+(`qml/steam/`), each of the last three with its README. `universe-desktop` (Universe Desktop) lives in
 `crates/universe-desktop/`: a GTK 4 and libadwaita app for mouse and keyboard, § Universe Desktop.
 Most of what follows is the Qt host's contract and the parts of it that were expensive to get
 right; another frontend owes none of it except the "Changes" section, which is a property of the
