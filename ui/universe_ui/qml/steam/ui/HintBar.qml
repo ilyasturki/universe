@@ -55,7 +55,7 @@ Rectangle {
 
             HintGlyph {
                 anchors.verticalCenter: parent.verticalCenter
-                glyph: "Home"
+                glyph: "guide"
                 visible: api.keys.mode === "pad"
                 unit: Theme.dp(31)
                 fill: bar.glyphFill

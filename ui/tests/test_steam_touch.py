@@ -1,7 +1,7 @@
 import threading
 
 import pytest
-from looks import Look, settle
+from looks import Look, items, settle
 from PySide6.QtCore import Q_ARG, Q_RETURN_ARG, QMetaObject, QPointF, Qt
 from PySide6.QtQuick import QQuickItem
 from PySide6.QtTest import QTest
@@ -70,6 +70,7 @@ def test_the_play_button_cancels_the_launch_it_started(deck, api, fake, monkeypa
 def test_the_menu_hint_opens_the_menu_and_a_tap_beside_it_closes_it(deck):
     window, root = deck
     settle(window)
+    assert "guide" in [g.property("slot") for g in items(window.contentItem()) if g.objectName() == "hintGlyph"]
     gamepad.touch(window, [(60, window.height() - 18)])
     until(lambda: root.property("drawer") == "menu", "the Menu hint is a button")
     settle(window)
