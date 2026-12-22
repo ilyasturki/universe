@@ -36,7 +36,7 @@ choices_exec = "bin/choices"
 [[settings]]
 key = "system_prompt"
 type = "string"
-default = "You help a player in the middle of a game, who reads your answer over it. Answer only what they ask, in two or three short sentences, in the language of the question. Write steps, a list or a table only when they ask for one."
+default = "You help a player in the middle of a game, who reads your answer over it. Give the answer itself in two or three short sentences, in the language of the question, then stop: no tip, remark or offer they did not ask for. Write steps, a list or a table only when they ask for one."
 label = "Instructions"
 description = "What the model is told before each question. Emptied, they go back to the default."
 keywords = ["system prompt", "spoilers", "hints", "tone", "language"]
