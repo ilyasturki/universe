@@ -377,6 +377,43 @@ def test_a_quit_after_a_slot_raised_tears_the_look_down_before_the_app(name, rou
     )
 
 
+PAD = """
+import sys
+from PySide6.QtCore import QTimer
+from PySide6.QtQml import qmlEngine
+from universe_ui import host
+
+shown = host.size_window
+
+def size_window(window, size):
+    def report():
+        controller = qmlEngine(window).rootContext().contextProperty("api").screens.controller
+        print("pad", controller.connected, controller.family, flush=True)
+        window.close()
+
+    QTimer.singleShot(0, report)
+    return shown(window, size)
+
+host.size_window = size_window
+sys.exit(host.run())
+"""
+
+
+@pytest.mark.slow
+def test_a_named_fake_pad_is_connected_with_no_gamepad_read(tmp_path, fixture_art):
+    env = {
+        **os.environ,
+        "QT_QPA_PLATFORM": "offscreen",
+        "PIPEWIRE_REMOTE": "/nonexistent",
+        "PYTHONPATH": os.pathsep.join(sys.path),
+        "HOME": str(tmp_path),
+        "UNIVERSE_FAKE_PAD": "dualsense",
+    }
+    argv = ["--fake", "--no-gamepad", "--no-boot", "--size", "1280x720", "--quit-after", "30000"]
+    run = subprocess.run([sys.executable, "-c", PAD, *argv], env=env, capture_output=True, text=True, timeout=scaled(60), check=False)
+    assert "pad True dualsense" in run.stdout, run.stderr
+
+
 @pytest.mark.parametrize(
     ("argv", "session", "steam", "restarts", "wanted"),
     [

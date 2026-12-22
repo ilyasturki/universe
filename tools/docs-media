@@ -50,7 +50,7 @@ REPO = Path(__file__).resolve().parent.parent
 LOOKS = ("reprise", "switch2", "ps5", "desktop")
 SIZES = ("1920x1080", "1280x800")
 KINDS = ("still", "clip", "gamescope-clip")
-FIELDS = {"name", "look", "size", "kind", "keys", "segments", "gap", "alt", "fake", "release"}
+FIELDS = {"name", "look", "size", "kind", "keys", "segments", "gap", "alt", "fake", "pad", "release"}
 NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 SEGMENT = re.compile(r"(?P<start>[^.\s]+)\.\.(?:\+(?P<seconds>\d+(?:\.\d+)?)|(?P<end>[^.\s+][^.\s]*))")
 USE = re.compile(r'<(Shot|Clip)\s+name="([a-z0-9-]+)"')
@@ -85,6 +85,7 @@ class Take:
     segments: tuple[str, ...]
     release: str = ""
     gap: int = GAP_MS
+    pad: str = ""
 
     @property
     def w(self) -> int:
@@ -99,6 +100,8 @@ class Take:
         what = {"look": self.look, "size": self.size, "kind": self.kind, "keys": self.keys, "segments": self.segments, "alt": self.alt}
         if self.gap != GAP_MS:
             what["gap"] = self.gap
+        if self.pad:
+            what["pad"] = self.pad
         return hashlib.sha256(json.dumps(what, sort_keys=True).encode()).hexdigest()[:12]
 
     def live(self, version: str) -> bool:
@@ -189,6 +192,8 @@ def problems_of(entry: dict, seen: set[str]) -> list[str]:
         errors.append("gap is the ms between keys")
     if "release" in entry and not (isinstance(entry["release"], str) and SEMVER.fullmatch(entry["release"])):
         errors.append("release is the X.Y.Z whose notes show it")
+    if "pad" in entry and (look == "desktop" or not isinstance(entry["pad"], str) or not entry["pad"]):
+        errors.append("pad is the fake controller a look shows connected")
     keys = entry["keys"].split()
     marks = {k.removeprefix("Mark:") for k in keys if k.startswith("Mark:")}
     if look == "desktop":
@@ -257,6 +262,7 @@ def load_takes(site: Site) -> tuple[list[Take], list[str]]:
                     tuple(entry.get("segments", [])),
                     entry.get("release", ""),
                     entry.get("gap", GAP_MS),
+                    entry.get("pad", ""),
                 )
             )
     return takes, errors
@@ -352,10 +358,10 @@ def release_problems(site: Site, takes: list[Take], version: str, errors: list[s
 
 
 def batches(takes: list[Take]) -> list[list[Take]]:
-    groups: dict[tuple[str, str], list[Take]] = {}
+    groups: dict[tuple[str, str, str], list[Take]] = {}
     for take in takes:
         if take.kind == "still" and take.look != "desktop":
-            groups.setdefault((take.look, take.size), []).append(take)
+            groups.setdefault((take.look, take.size, take.pad), []).append(take)
     return list(groups.values())
 
 
@@ -364,6 +370,10 @@ def batch_script(batch: list[Take], shots: Path) -> list[str]:
     for i, take in enumerate(batch):
         script += (["Reset", "Wait:5"] if i else []) + take.script(shots / f"{take.name}.png")
     return script
+
+
+def pad_env(env: dict[str, str], pad: str) -> dict[str, str]:
+    return {**env, "UNIVERSE_FAKE_PAD": pad} if pad else env
 
 
 def ui_args(look: str, fake: bool) -> list[str]:
@@ -384,7 +394,7 @@ def dry_run(site: Site) -> int:
             keys = batch_script(run, shots) if run[0].kind == "still" else list(run[0].keys)
             script = ["Wait", *keys, "Wait:2"]
             gaps = sum(int(k[5:]) if re.fullmatch(r"Wait:\d+", k) else 1 for k in script)
-            env = {**os.environ, "QT_QPA_PLATFORM": "offscreen", "PIPEWIRE_REMOTE": "/nonexistent"}
+            env = pad_env({**os.environ, "QT_QPA_PLATFORM": "offscreen", "PIPEWIRE_REMOTE": "/nonexistent"}, run[0].pad)
             gap = run[0].gap
             command = [ui, *ui_args(look, True), "--size", size, "--key-gap", str(gap), "--keys", " ".join(script)]
             command += ["--quit-after", str(1200 + gap * (gaps + 8))]
@@ -615,7 +625,7 @@ def record(site: Site, names: list[str], version: str | None) -> int:
             (masters / f"{take.name}.png").unlink(missing_ok=True)
         shown = {**env, "UNIVERSE_UI_ARGS": " ".join(ui_args(batch[0].look, False)), "UNIVERSE_UI_SIZE": batch[0].size}
         raw = masters / f"stills-{batch[0].look}-{batch[0].size}.mp4"
-        subprocess.run([ui_record, raw, *batch_script(batch, masters)], env=shown, check=False)
+        subprocess.run([ui_record, raw, *batch_script(batch, masters)], env=pad_env(shown, batch[0].pad), check=False)
         raw.unlink(missing_ok=True)
         for take in batch:
             master = masters / f"{take.name}.png"
@@ -639,7 +649,7 @@ def record(site: Site, names: list[str], version: str | None) -> int:
         if take.kind == "gamescope-clip":
             shown["UNIVERSE_RECORD_GAMESCOPE"] = "1"
         raw.with_suffix(".marks").unlink(missing_ok=True)
-        subprocess.run([ui_record, raw, *take.keys], env=shown, check=False)
+        subprocess.run([ui_record, raw, *take.keys], env=pad_env(shown, take.pad), check=False)
         marks = read_marks(raw.with_suffix(".marks"))
         wanted = [m for s in take.segments if (g := SEGMENT.fullmatch(s)) for m in (g["start"], g["end"]) if m]
         missing = [m for m in wanted if m not in marks]

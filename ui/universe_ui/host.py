@@ -610,7 +610,7 @@ def run(argv=None):
     gamepad = watcher = None
     if not args.no_gamepad:
         from .gamepad import GamepadThread
-        from .screens.controller import FakeWatcher, Watcher
+        from .screens.controller import Watcher
 
         gamepad = GamepadThread(app, pad=api.pad)
         gamepad.stick.connect(api.pad.set, Qt.ConnectionType.QueuedConnection)
@@ -624,11 +624,15 @@ def run(argv=None):
         api.focus.changed.connect(cover)
         cover()
         gamepad.start()
-        if args.fake:
-            unbound = [s for s in os.environ.get("UNIVERSE_FAKE_UNBOUND", "").split(",") if s]
-            watcher = FakeWatcher(os.environ.get("UNIVERSE_FAKE_PAD") or "dualsense-edge", unbound, parent=app)
-        else:
-            watcher = Watcher(app)
+    named = os.environ.get("UNIVERSE_FAKE_PAD")
+    if named if args.no_gamepad else args.fake:
+        from .screens.controller import FakeWatcher
+
+        unbound = [s for s in os.environ.get("UNIVERSE_FAKE_UNBOUND", "").split(",") if s]
+        watcher = FakeWatcher(named or "dualsense-edge", unbound, parent=app)
+    elif gamepad:
+        watcher = Watcher(app)
+    if watcher:
         api.screens.controller.start(watcher)
     if not args.overlay:
         api.startRadios()
