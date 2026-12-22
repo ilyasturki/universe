@@ -2,9 +2,9 @@ import json
 
 import pytest
 from looks import Look, read, settle
-from PySide6.QtCore import QObject, Qt
+from PySide6.QtCore import QObject, QRectF, Qt
 from PySide6.QtTest import QTest
-from uitest import until
+from uitest import pump, until
 from universe_ui import host
 
 
@@ -35,6 +35,19 @@ def test_x_exchanges_the_grid_for_the_plaza_and_the_choice_is_remembered(api, lo
     assert home.property("screen") == "grid" and home.property("menuGone") < 1, "the menu is still dropping out"
     until(lambda: home.property("view") == "plaza" and not home.property("moving"))
     assert home.property("screen") == "plaza"
+    said, other = (look.find(name) for name in ("focusedSpeech", "otherSpeech"))
+
+    def apart():
+        boxes = [QRectF(item.property("x"), item.property("y"), item.property("width"), item.property("height")) for item in (said, other)]
+        return not (said.property("visible") and other.property("visible") and boxes[0].intersects(boxes[1]))
+
+    plaza = look.find("plaza")
+    for _ in range(4):
+        look.send(Qt.Key.Key_Right)
+        for turn in range(8):
+            plaza.setProperty("talker", (plaza.property("index") + 1 + turn // 2) % plaza.property("count"))
+            pump(60)
+            assert apart(), "the turning ring keeps the other bubble off the focused game's"
     assert api.memory.get("wiiu.view") == "plaza"
     look.close()
     assert looks().shown_home().property("view") == "plaza"

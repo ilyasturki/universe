@@ -69,9 +69,44 @@ function sprite(color, hat, pose) {
     return cache[key];
 }
 
-// More of them the longer a game was played: one for a new one, fifteen for a long one.
+// More of them the longer a game was played: three for a new one, thirty for a long one.
 function headcount(seconds) {
-    return Math.max(1, Math.min(15, Math.round(Math.sqrt(seconds / 3600) * 1.8)));
+    return Math.max(3, Math.min(30, Math.round(3 + Math.sqrt(seconds / 3600) * 3)));
+}
+
+// Those who walk from one game to another, more of them the more was played in all.
+function strollers(seconds, games) {
+    var rnd = seeded("strollers"), out = [];
+    var count = Math.max(12, Math.min(60, Math.round(Math.sqrt(seconds / 3600) * 4)));
+    for (var k = 0; k < count; k++) {
+        var from = k % games;
+        out.push({
+            color: Math.floor(rnd() * COLORS.length),
+            hat: Math.floor(rnd() * HATS),
+            phase: rnd(),
+            from: from,
+            to: (from + 1 + Math.floor(rnd() * (games - 1))) % games,
+            along: rnd(),
+            aside: rnd() * 2 - 1,
+            ahead: rnd() * 2 - 1,
+            wait: 0
+        });
+    }
+    return out;
+}
+
+function stroll(p, dt, games) {
+    if (p.wait > 0) {
+        p.wait -= dt;
+        return;
+    }
+    p.along += dt * (0.07 + 0.05 * p.phase);
+    if (p.along < 1)
+        return;
+    p.along = 0;
+    p.from = p.to;
+    p.to = (p.from + 1 + Math.floor(Math.random() * (games - 1))) % games;
+    p.wait = 1 + Math.random() * 3;
 }
 
 // The same games gather the same crowd every time.
@@ -91,7 +126,7 @@ function crowd(id, count) {
     var rnd = seeded(id), out = [];
     var color = Math.floor(rnd() * COLORS.length);
     for (var k = 0; k < count; k++) {
-        var a = k / count * 6.283 + rnd(), r = 0.55 + rnd() * 0.55;
+        var a = k / count * 6.283 + rnd(), r = 0.5 + rnd() * 0.8;
         var x = Math.cos(a) * r, y = 0.62 + Math.sin(a) * r * 0.36;
         out.push({
             color: color,

@@ -22,14 +22,13 @@ Item {
     readonly property var current: games[index] || null
     readonly property real ux: width / 1920
     readonly property real uy: height / 1080
-    // The software renderer repaints what moves on the CPU: it steps half as often.
-    readonly property int tick: Theme.software ? 66 : 33
 
     property real clock: 0
     // The ring's turn in icons; runs on past the ends so it always takes the short way.
     property real turn: 0
     property real spin: 0
     property var crowds: []
+    property var strollers: []
     property int talker: -1
 
     Behavior on spin {
@@ -61,6 +60,9 @@ Item {
         crowds = games.map(function (g) {
             return Crowd.crowd(g.id, Crowd.headcount(g.playTime));
         });
+        strollers = count < 2 ? [] : Crowd.strollers(games.reduce(function (sum, g) {
+            return sum + g.playTime;
+        }, 0), count);
     }
 
     function step(d) {
@@ -86,6 +88,8 @@ Item {
 
     function walk(dt) {
         clock += dt;
+        for (var s = 0; s < strollers.length; s++)
+            Crowd.stroll(strollers[s], dt, count);
         for (var g = 0; g < crowds.length; g++) {
             var people = crowds[g];
             for (var i = 0; i < people.length; i++) {
@@ -108,10 +112,16 @@ Item {
         }
     }
 
+    FrameAnimation {
+        running: plaza.running && plaza.visible && !Theme.software
+        onTriggered: plaza.walk(Math.min(frameTime, 0.1))
+    }
+
+    // The software renderer repaints what moves on the CPU: it steps far less often.
     Timer {
-        interval: plaza.tick
+        interval: 66
         repeat: true
-        running: plaza.running && plaza.visible
+        running: plaza.running && plaza.visible && Theme.software
         onTriggered: plaza.walk(interval / 1000)
     }
 
@@ -299,12 +309,42 @@ Item {
         }
     }
 
+    Repeater {
+        model: plaza.strollers.length
+
+        Image {
+            id: stroller
+
+            required property int index
+            readonly property var person: plaza.strollers[index]
+            readonly property int beat: Math.floor(plaza.clock * 1000)
+            readonly property var from: plaza.place(Math.min(person.from, plaza.count - 1))
+            readonly property var to: plaza.place(Math.min(person.to, plaza.count - 1))
+            readonly property real along: beat >= 0 ? person.along : 0
+            readonly property real s: from.s + (to.s - from.s) * along
+            readonly property real px: from.x + (to.x - from.x) * along + person.aside * 110 * s
+            readonly property real py: from.y + (to.y - from.y) * along + 140 * s + person.ahead * 40
+            readonly property real tall: 98 * s * plaza.uy
+
+            x: px * plaza.ux - width / 2
+            y: py * plaza.uy - height * 0.93
+            z: py * plaza.uy
+            width: tall * 64 / 88
+            height: tall
+            sourceSize: Qt.size(96, 132)
+            mirror: beat >= 0 && to.x < from.x
+            source: beat < 0 ? "" : Crowd.sprite(person.color, person.hat, person.wait > 0 ? 0 : 1 + Math.floor(plaza.clock * 6 + person.phase * 2) % 2)
+        }
+    }
+
     component Speech: Item {
         id: speech
 
         property var game: null
         property point tip: Qt.point(0, 0)
 
+        width: plate.width
+        height: plate.height
         x: Math.round(Math.max(16, Math.min(plaza.width - plate.width - 16, tip.x - plate.width / 2)))
         y: Math.round(Math.max(tag.height, tip.y - plate.height - Theme.dp(22)))
         z: 3000
@@ -367,17 +407,24 @@ Item {
     }
 
     Speech {
+        id: said
+
+        objectName: "focusedSpeech"
         readonly property var at: plaza.place(plaza.index)
+        z: 3001
         game: plaza.current
         opacity: plaza.active && plaza.current ? 1 : 0
         tip: Qt.point(at.x * plaza.ux, (at.y - 232 * at.s * 0.82) * plaza.uy)
     }
 
     Speech {
+        objectName: "otherSpeech"
         readonly property var at: plaza.place(Math.max(0, plaza.talker))
         // Only one that stands clear of the focused one's.
         readonly property bool clear: plaza.talker >= 0 && plaza.talker !== plaza.index && Math.abs(at.x - 960) > 420
         game: plaza.games[plaza.talker] || null
+        // The turning ring can bring the two together: then only the focused game's one shows.
+        visible: opacity > 0 && !(said.visible && x < said.x + said.width && said.x < x + width && y - Theme.dp(30) < said.y + said.height + Theme.dp(30) && said.y - Theme.dp(30) < y + height)
         opacity: clear ? 0.96 : 0
         tip: Qt.point(at.x * plaza.ux, (at.y - 232 * at.s * 0.6) * plaza.uy)
     }
