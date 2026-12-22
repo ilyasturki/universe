@@ -7,6 +7,8 @@
       services.xserver.enable = true;
       services.desktopManager.cinnamon.enable = true;
       services.displayManager.defaultSession = "cinnamon-wayland";
+      # The VM has no GPU: said to be on purpose, Cinnamon draws no warning over the games.
+      environment.sessionVariables.CINNAMON_2D = "1";
       services.displayManager.autoLogin = {
         enable = true;
         user = "alice";
