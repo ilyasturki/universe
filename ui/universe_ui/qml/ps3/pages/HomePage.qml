@@ -58,6 +58,30 @@ FocusScope {
         }
     }
 
+    readonly property bool drilled: shell !== null && shell.drilled
+    property real drill: drilled ? 1 : 0
+    Behavior on drill {
+        enabled: !api.screens.onboarding.resuming
+        NumberAnimation {
+            duration: Theme.durSlide
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.slide
+        }
+    }
+    property real wording: drilled ? 0 : 1
+    Behavior on wording {
+        id: words
+        enabled: !api.screens.onboarding.resuming
+        SequentialAnimation {
+            PauseAnimation {
+                duration: words.targetValue === 1 ? Theme.durLag : 0
+            }
+            NumberAnimation {
+                duration: Theme.durWords
+            }
+        }
+    }
+
     property var memory: ({})
     property var games: []
 
@@ -306,7 +330,8 @@ FocusScope {
                     list: home.entries[key]
                     stepY: Theme.rowStep(Theme.itemStep)
                     aboveY: Theme.dp(Theme.itemAbove)
-                    anchorX: crossRow.xAt(slot.o)
+                    anchorX: crossRow.xAt(slot.o) - Theme.dp(298) * home.drill
+                    wording: home.wording
                     restTitles: key !== "game" && key !== "photo" && key !== "video"
                     lit: slot.index === home.cat
                     menued: lit && home.shell !== null && home.shell.menuUp
@@ -316,7 +341,7 @@ FocusScope {
                     onOptions: (i, entry) => home.options(entry)
                     onInfo: (i, entry) => entry && entry.gameId ? home.shell.openInfo(entry.gameId) : Sound.play("edge")
                     walksSideways: true
-                    lifted: home.shell !== null && home.shell.topPage !== null && home.shell.topPage.objectName === "softwareInfoPage"
+                    lifted: home.shell !== null && home.shell.iconAway
                     onEscapedLeft: held => home.move(-1, held)
                     onEscapedRight: held => home.move(1, held)
                     onIndexChanged: if (slot.index === home.cat)
@@ -331,6 +356,8 @@ FocusScope {
             anchors.fill: parent
             categories: home.categories
             pos: home.catPos
+            drill: home.drill
+            wording: home.wording
             onPicked: index => home.move(index - home.cat, false)
         }
 

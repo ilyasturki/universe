@@ -18,6 +18,7 @@ FocusScope {
     property real valueRight: width - Theme.dp(560)
     property bool restTitles: true
     property bool titles: true
+    property real wording: 1
     property real restIcon: Theme.itemIcon
     property real onIcon: Theme.itemIconOn
     property real titleGap: Theme.titleX - Theme.catX
@@ -112,6 +113,12 @@ FocusScope {
         var far = Math.abs(next - index) > 6;
         ease.enabled = !far;
         index = next;
+        ease.enabled = true;
+    }
+
+    function placeAt(i) {
+        ease.enabled = false;
+        index = i;
         ease.enabled = true;
     }
 
@@ -286,7 +293,7 @@ FocusScope {
                 height: title.height
                 y: -height / 2
                 visible: column.titles && opacity > 0.01
-                opacity: (1 - 0.55 * column.grown * row.weight) * (row.heading ? 0.9 : Math.max(row.weight, column.restTitles || !row.framed ? (row.faded ? 0.28 : 0.45) : 0))
+                opacity: column.wording * (1 - 0.55 * column.grown * row.weight) * (row.heading ? 0.9 : Math.max(row.weight, column.restTitles || !row.framed ? (row.faded ? 0.28 : 0.45) : 0))
 
                 Label {
                     id: title
@@ -357,7 +364,7 @@ FocusScope {
                 wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                 maximumLineCount: 2
                 y: -height / 2
-                opacity: 0.45 + 0.55 * row.weight
+                opacity: column.wording * (0.45 + 0.55 * row.weight)
                 text: row.entry === null ? "" : row.entry.value || ""
                 font.pixelSize: Theme.sp(Theme.fontRow)
             }

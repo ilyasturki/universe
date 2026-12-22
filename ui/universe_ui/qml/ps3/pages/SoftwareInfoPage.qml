@@ -25,7 +25,7 @@ FocusScope {
         },
         {
             glyph: "A",
-            label: game && game.installing ? "View Download" : playing ? "Resume" : "Start"
+            label: zone === "shots" ? "View" : game && game.installing ? "View Download" : playing ? "Resume" : "Start"
         }
     ]
 
@@ -36,8 +36,15 @@ FocusScope {
     readonly property var screenshots: game && game.assets.screenshotList ? game.assets.screenshotList : []
     readonly property string description: game ? (game.description || game.summary || "") : ""
     readonly property bool playing: game !== null && game.id === (shell ? shell.playingId : "")
+    readonly property bool resumable: true
+    // "text", or "shots" once the screenshots hold the cursor.
+    property string zone: "text"
     property int shotIndex: 0
-    property real flight: 1
+    // The icon flies in with the page, and back with it.
+    readonly property real flight: parent && parent.slid !== undefined ? 1 - parent.slid : 0
+    readonly property bool landed: flight < 0.05
+    // Out of All Games, whose column stands further right than the home's.
+    property bool nested: false
     readonly property real axis: Theme.dp(820)
     readonly property alias viewerOpen: viewer.open
     property var record: ({})
@@ -101,6 +108,8 @@ FocusScope {
         }
         Sound.play("ok");
         shotIndex = Math.max(0, Math.min(screenshots.length - 1, i));
+        zone = "shots";
+        flick.contentY = maxScroll();
         viewer.show(shotIndex);
     }
 
@@ -108,7 +117,24 @@ FocusScope {
         return Math.max(0, flick.contentHeight - flick.height);
     }
 
+    function toShots() {
+        zone = "shots";
+        flick.contentY = maxScroll();
+        Sound.play("tick");
+    }
+
     function scroll(d) {
+        if (d > 0 && zone === "text" && screenshots.length > 0 && flick.contentY >= maxScroll()) {
+            toShots();
+            return;
+        }
+        if (d < 0 && zone === "shots") {
+            zone = "text";
+            if (flick.contentY <= 0) {
+                Sound.play("tick");
+                return;
+            }
+        }
         var next = Math.max(0, Math.min(maxScroll(), flick.contentY + d * Theme.dp(240)));
         if (next === flick.contentY) {
             Sound.play("edge");
@@ -150,6 +176,7 @@ FocusScope {
     }
 
     onArgsChanged: {
+        nested = shell !== null && shell.depth > 1;
         var g = args && args.gameId ? api.allGames.byId(args.gameId) : null;
         record = g ? (api.universe.game(g.id) || {}) : {};
         if (g)
@@ -172,24 +199,21 @@ FocusScope {
             scroll(screen || (event.key === Qt.Key_Up ? -1 : 1));
         } else if (api.keys.isAccept(event)) {
             event.accepted = true;
-            play();
+            if (zone === "shots")
+                openShot(shotIndex);
+            else
+                play();
         } else if (api.keys.isMenu(event) || api.keys.isFilters(event)) {
             event.accepted = true;
             options();
         } else if (sideways) {
             event.accepted = true;
             var d = event.key === Qt.Key_Left ? -1 : 1;
-            if (!event.isAutoRepeat || (d < 0 ? shotIndex > 0 : shotIndex < screenshots.length - 1))
+            if (zone === "text" && screenshots.length > 0)
+                toShots();
+            else if (!event.isAutoRepeat || (d < 0 ? shotIndex > 0 : shotIndex < screenshots.length - 1))
                 shotIndex = Sound.stepped(shotIndex, d, screenshots.length);
         }
-    }
-
-    NumberAnimation on flight {
-        from: 1
-        to: 0
-        duration: Theme.durSlide
-        easing.type: Easing.BezierSpline
-        easing.bezierCurve: Theme.slide
     }
 
     Frame {
@@ -197,6 +221,7 @@ FocusScope {
 
         icon: "info"
         title: "Information"
+        visible: !page.parent || page.parent.leaving !== true
     }
 
     Flickable {
@@ -229,6 +254,8 @@ FocusScope {
             XIcon {
                 id: head
 
+                objectName: "infoIcon"
+
                 x: page.axis - width / 2
                 width: Theme.dp(Theme.gameW * 0.7)
                 height: Theme.dp(Theme.gameH * 0.7)
@@ -242,14 +269,14 @@ FocusScope {
                         yScale: 1 + page.flight * 3 / 7
                     },
                     Translate {
-                        x: (Theme.dp(Theme.catX) - page.axis) * page.flight
-                        y: (Theme.dp(Theme.itemY) - flick.y - body.y - head.height / 2) * page.flight
+                        x: (Theme.dp(page.nested ? Theme.childX + 40 : Theme.catX) - page.axis) * page.flight
+                        y: (Theme.dp(Theme.itemY) - flick.y - body.y - head.height / 2 + flick.contentY) * page.flight
                     }
                 ]
             }
 
             Label {
-                opacity: page.flight < 0.05 ? 1 : 0
+                opacity: page.landed ? 1 : 0
                 x: page.axis - width / 2
                 width: Math.min(implicitWidth, 2 * (page.axis - Theme.dp(96)))
                 text: page.game ? page.game.title : ""
@@ -260,7 +287,7 @@ FocusScope {
             }
 
             Column {
-                opacity: page.flight < 0.05 ? 1 : 0
+                opacity: page.landed ? 1 : 0
                 width: parent.width
 
                 Repeater {
@@ -294,7 +321,7 @@ FocusScope {
             }
 
             Label {
-                opacity: page.flight < 0.05 ? 1 : 0
+                opacity: page.landed ? 1 : 0
                 x: Theme.dp(360)
                 width: parent.width - 2 * x
                 text: page.description !== "" ? page.description : "No description of this game yet."
@@ -307,16 +334,22 @@ FocusScope {
             Item {
                 id: shots
 
-                opacity: page.flight < 0.05 ? 1 : 0
+                opacity: page.landed ? 1 : 0
                 readonly property real cardW: Theme.dp(384)
                 readonly property real pitch: cardW + Theme.dp(24)
                 readonly property real rowW: page.screenshots.length * pitch - Theme.dp(24)
 
+                // Whole under the fold rather than cut by it.
+                readonly property real over: body.y + y
+                readonly property real drop: over < flick.height && over + cardH > flick.height ? flick.height - over + Theme.dp(10) : 0
+                readonly property real cardH: Theme.dp(216)
+
                 width: parent.width
-                height: Theme.dp(216)
+                height: drop + cardH
                 visible: page.screenshots.length > 0
 
                 Row {
+                    y: shots.drop
                     x: shots.rowW < shots.width ? (shots.width - shots.rowW) / 2 : -Math.max(0, Math.min(page.shotIndex * shots.pitch - Theme.dp(96), shots.rowW - shots.width + Theme.dp(96)))
                     spacing: Theme.dp(24)
 
@@ -328,23 +361,24 @@ FocusScope {
                             required property int index
 
                             width: shots.cardW
-                            height: shots.height
+                            height: shots.cardH
                             source: modelData
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
                             sourceSize.width: 640
-                            opacity: index === page.shotIndex ? 1 : 0.55
+                            opacity: page.zone !== "shots" || index === page.shotIndex ? 1 : 0.55
 
                             Rectangle {
                                 anchors.fill: parent
                                 color: "transparent"
                                 border.width: Theme.dp(2)
                                 border.color: "#ffffff"
-                                visible: parent.index === page.shotIndex
+                                visible: page.zone === "shots" && parent.index === page.shotIndex
                             }
 
                             Kit.Touch {
-                                current: parent.index === page.shotIndex
+                                direct: true
+                                action: ""
                                 onPicked: page.openShot(parent.index)
                             }
                         }
@@ -357,6 +391,19 @@ FocusScope {
     Kit.Swipe {
         flickable: flick
         ease: scrollEase
+    }
+
+    Kit.Scrollbar {
+        visible: needed && page.landed
+        x: flick.width - Theme.dp(60)
+        y: flick.y + Theme.dp(16)
+        width: Theme.dp(3)
+        height: flick.height - Theme.dp(32)
+        flickable: flick
+        shortest: Theme.dp(40)
+        color: Theme.textSecondary
+        track: Theme.well
+        slideMs: Theme.durSlide
     }
 
     ShotViewer {

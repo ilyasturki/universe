@@ -27,6 +27,12 @@ Kit.Shell {
     settingsName: "Settings"
     titled: true
     readonly property bool menuUp: popup.open
+    readonly property string infoPage: "pages/SoftwareInfoPage.qml"
+    readonly property string topSource: depth > 0 ? stack.get(depth - 1).source : ""
+    // The cross goes aside for a page that keeps its icon, and fades in place under any other.
+    readonly property bool drilled: ["Achievements", "AddGame", "Artwork", "ArtworkSlot", "Controllers", "Data", "Install", "Library", "MediaGallery", "News", "PlayLog", "Settings", "SettingsSearch", "Stats", "Storage"].indexOf(topSource.slice(6, -8)) >= 0
+    // The game's icon is on the information page, or on its way back.
+    readonly property bool iconAway: topSource === infoPage || parting !== null && parting.page === infoPage
 
     function play(sound) {
         Sound.play(sound === "deselect" ? "select" : sound);
@@ -171,7 +177,7 @@ Kit.Shell {
     }
 
     function openInfo(id) {
-        push("pages/SoftwareInfoPage.qml", {
+        push(infoPage, {
             gameId: id
         });
     }
@@ -322,41 +328,15 @@ Kit.Shell {
         anchors.fill: parent
         visible: opacity > 0.01
 
-        states: State {
-            name: "away"
-            when: !root.onHome || root.launching
+        opacity: root.onHome && !root.launching ? 1 : 0
 
-            PropertyChanges {
-                homeLayer.opacity: 0
+        Behavior on opacity {
+            enabled: !api.screens.onboarding.resuming
+
+            NumberAnimation {
+                duration: root.launching ? Theme.durSlide : Theme.durFade
             }
         }
-
-        transitions: [
-            Transition {
-                to: "away"
-                enabled: !api.screens.onboarding.resuming
-
-                NumberAnimation {
-                    property: "opacity"
-                    duration: Theme.durSlide
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Theme.slide
-                }
-            },
-            Transition {
-                from: "away"
-                enabled: !api.screens.onboarding.resuming
-
-                NumberAnimation {
-                    property: "opacity"
-                    // The page left behind is gone at once: from nothing would show a bare wave.
-                    from: 0.35
-                    duration: Theme.durSlide
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Theme.slide
-                }
-            }
-        ]
 
         HomePage {
             id: home
@@ -367,51 +347,146 @@ Kit.Shell {
         }
     }
 
+    Item {
+        id: pageLayer
+
+        anchors.fill: parent
+    }
+
     Repeater {
         id: pages
         model: root.stack
+        onItemRemoved: (index, slot) => root.part(slot.stage)
 
-        Loader {
-            id: pageLoader
-
+        Item {
             required property int index
             required property string source
             required property string argsJson
-            readonly property bool isTop: index === root.depth - 1
+            property Item stage: null
+            readonly property Item item: stage ? stage.item : null
 
-            property bool entered: false
+            Component.onCompleted: stage = root.stageOf(source, argsJson, index)
+        }
+    }
+
+    // The page that slides out after it left the stack.
+    property Item parting: null
+
+    function stageOf(page, argsJson, index) {
+        var old = parting;
+        parting = null;
+        if (old && old.page === page && old.argsJson === argsJson && old.item.resumable === true) {
+            old.index = index;
+            old.leaving = false;
+            return old;
+        }
+        var again = old !== null && old.page === page;
+        var made = stageMaker.createObject(pageLayer, {
+            page: page,
+            argsJson: argsJson,
+            index: index,
+            late: again
+        });
+        if (old)
+            old.destroy();
+        return made;
+    }
+
+    function part(stage) {
+        if (parting)
+            parting.destroy();
+        parting = null;
+        if (!stage.item || !stage.isTop && stage.opacity < 0.01 || api.screens.onboarding.resuming) {
+            stage.destroy();
+            return;
+        }
+        parting = stage;
+        stage.leaving = true;
+        stage.rest();
+    }
+
+    Component {
+        id: stageMaker
+
+        Loader {
+            id: stage
+
+            required property string page
+            required property string argsJson
+            required property int index
+            // The one it replaces unloads the store they share when it is destroyed, after this turn.
+            required property bool late
+            readonly property bool isTop: !leaving && index === root.depth - 1
+            readonly property bool flies: page === root.infoPage
+            property bool arrived: false
+            property bool leaving: false
+            property real slid: arrived && !leaving ? 1 : 0
+
+            function load() {
+                setSource(Qt.resolvedUrl(page));
+                arrived = true;
+            }
+
+            function rest() {
+                if (!leaving || slid > 0 && opacity > 0.01)
+                    return;
+                if (root.parting === stage)
+                    root.parting = null;
+                destroy();
+            }
 
             width: root.width
             height: root.height
-            x: entered && isTop ? 0 : -Theme.dp(60)
-            opacity: entered && isTop && !root.launching ? 1.0 : 0.0
+            z: index
+            x: flies || arrived && (isTop || root.topSource === root.infoPage) ? 0 : -Theme.dp(60)
+            opacity: root.launching ? 0 : flies && (isTop || leaving) || arrived && isTop ? 1 : 0
             visible: opacity > 0.01
+            enabled: !leaving
             focus: isTop
 
-            Behavior on x {
+            Behavior on slid {
                 enabled: !api.screens.onboarding.resuming
 
                 NumberAnimation {
                     duration: Theme.durSlide
                     easing.type: Easing.BezierSpline
                     easing.bezierCurve: Theme.slide
+                }
+            }
+
+            Behavior on x {
+                id: drift
+                enabled: !api.screens.onboarding.resuming
+
+                SequentialAnimation {
+                    PauseAnimation {
+                        duration: drift.targetValue === 0 ? Theme.durLag : 0
+                    }
+                    NumberAnimation {
+                        duration: Theme.durSlide
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Theme.slide
+                    }
                 }
             }
 
             Behavior on opacity {
-                enabled: !api.screens.onboarding.resuming
+                id: fade
+                enabled: !api.screens.onboarding.resuming && !stage.flies
 
-                NumberAnimation {
-                    duration: Theme.durSlide
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Theme.slide
+                SequentialAnimation {
+                    PauseAnimation {
+                        duration: fade.targetValue === 1 ? Theme.durLag : 0
+                    }
+                    NumberAnimation {
+                        duration: Theme.durWords
+                    }
                 }
             }
 
-            Component.onCompleted: {
-                setSource(Qt.resolvedUrl(source));
-                entered = true;
-            }
+            onSlidChanged: rest()
+            onOpacityChanged: rest()
+            Component.onCompleted: late ? Qt.callLater(load) : load()
 
             onLoaded: {
                 item.shell = root;
@@ -422,7 +497,7 @@ Kit.Shell {
             }
 
             Connections {
-                target: pageLoader.item
+                target: stage.leaving ? null : stage.item
                 ignoreUnknownSignals: true
                 function onCloseRequested() {
                     Sound.play("back");

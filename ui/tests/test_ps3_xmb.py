@@ -338,8 +338,32 @@ def test_no_shipped_file_of_the_look_uses_the_console_makers_own_names():
     files += [SHIPPED / "site/media/takes/ps3.toml", SHIPPED / "site/src/content/docs/docs/using/looks.mdx", SHIPPED / "README.md"]
     names = re.compile(r"\bXMB\b|XrossMediaBar|Rodin|\bSCE\b|PlayStation|DualShock")
     allowed = re.compile(r"trademark|controllers/supported")
-    found = [f"{f.name}: {line.strip()}" for f in files for line in f.read_text().splitlines() if names.search(line) and not allowed.search(line)]
+    found = [
+        f"{f.name}: {line.strip()}" for f in files if f.is_file() for line in f.read_text().splitlines() if names.search(line) and not allowed.search(line)
+    ]
     assert found == []
+
+
+def test_accept_on_information_opens_the_screenshot_selected_and_starts_the_game_otherwise(api):
+    look = Look(api, "ps3")
+    try:
+        look.home()
+        look.press(Qt.Key.Key_I)
+        page = look.page("softwareInfoPage")
+        assert len(read(page, "screenshots")) > 1
+        look.press(Qt.Key.Key_Down)
+        look.press(Qt.Key.Key_Right)
+        look.press(Qt.Key.Key_Right)
+        look.press(Qt.Key.Key_Return)
+        until(lambda: page.property("viewerOpen") is True, "the screenshot does not open")
+        assert (page.property("shotIndex"), look.root.property("launching")) == (1, False)
+        look.press(Qt.Key.Key_Escape)
+        until(lambda: page.property("viewerOpen") is False)
+        look.press(Qt.Key.Key_Up)
+        look.press(Qt.Key.Key_Return)
+        until(lambda: look.root.property("launching") is True, "the game does not start")
+    finally:
+        look.close()
 
 
 def test_the_photo_column_follows_the_captures(api, fake, ps3):

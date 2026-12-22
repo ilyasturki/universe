@@ -50,6 +50,9 @@ FocusScope {
     property string folder: ""
     property string query: ""
     property var games: []
+    // The first listing waits its turns: until then the column is not empty, it is on its way.
+    property bool listed: false
+    readonly property bool resumable: true
 
     readonly property string playingId: shell ? shell.playingId : ""
     readonly property bool empty: api.allGames.count === 0
@@ -162,6 +165,7 @@ FocusScope {
             return g !== games[i];
         }))
             games = out;
+        listed = true;
     }
 
     function refill() {
@@ -199,22 +203,35 @@ FocusScope {
         });
     }
 
-    function enter(key) {
+    readonly property real parentX: Theme.dp(267) - column.anchorX
+
+    function open(key, at) {
+        var was = parentColumn.item;
+        var inward = key !== "";
+        var state = slide.running ? [was.x, was.opacity, was.wording] : inward ? [-Theme.dp(60), 0, 1] : [parentX, 0, 0];
+        slide.stop();
+        was.entries = column.entries;
+        was.restTitles = column.restTitles;
+        was.placeAt(column.index);
+        was.x = column.x;
+        was.opacity = column.opacity;
+        was.wording = column.wording;
         folder = key;
-        column.jumpTo(0);
-        slideIn.from = Theme.dp(120);
-        slide.restart();
+        column.placeAt(at());
+        column.x = state[0];
+        column.opacity = state[1];
+        column.wording = state[2];
+        slide.inward = inward;
+        slide.start();
+    }
+
+    function enter(key) {
+        open(key, () => 0);
     }
 
     function leave() {
         var was = folder;
-        folder = "";
-        var i = shown.findIndex(function (e) {
-            return e.key === was;
-        });
-        column.jumpTo(Math.max(0, i));
-        slideIn.from = -Theme.dp(120);
-        slide.restart();
+        open("", () => Math.max(0, shown.findIndex(e => e.key === was)));
     }
 
     function back() {
@@ -479,8 +496,8 @@ FocusScope {
         aboveY: Theme.dp(330)
         restTitles: page.inFolders
         menued: page.shell !== null && page.shell.menuUp
-        lifted: page.shell !== null && page.shell.topPage !== null && page.shell.topPage.objectName === "softwareInfoPage"
-        empty: page.query !== "" ? "No game matches “" + page.query + "”." : "Nothing here yet."
+        lifted: page.shell !== null && page.shell.iconAway
+        empty: page.query !== "" ? "No game matches “" + page.query + "”." : page.listed ? "Nothing here yet." : ""
 
         onActivated: (i, entry) => page.activate(entry)
         onOptions: (i, entry) => page.options(entry)
@@ -490,24 +507,75 @@ FocusScope {
         onLetterRequested: direction => page.jump(direction)
     }
 
+    // The level left behind, for as long as it slides out.
+    Loader {
+        id: parentColumn
+
+        anchors.fill: parent
+        active: page.grouping > 0
+        sourceComponent: XColumn {
+            objectName: "gridLeft"
+            enabled: false
+            lit: false
+            anchorX: column.anchorX
+            aboveY: column.aboveY
+        }
+    }
+
     ParallelAnimation {
         id: slide
 
+        property bool inward: true
+        readonly property Item child: inward ? column : parentColumn.item
+        readonly property Item parent: inward ? parentColumn.item : column
+
+        onFinished: parentColumn.item.entries = []
+
+        SequentialAnimation {
+            PauseAnimation {
+                duration: slide.inward ? Theme.durLag : 0
+            }
+            ParallelAnimation {
+                NumberAnimation {
+                    target: slide.child
+                    property: "x"
+                    to: slide.inward ? 0 : -Theme.dp(60)
+                    duration: Theme.durSlide
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.slide
+                }
+                NumberAnimation {
+                    target: slide.child
+                    property: "opacity"
+                    to: slide.inward ? 1 : 0
+                    duration: Theme.durWords
+                }
+            }
+        }
         NumberAnimation {
-            id: slideIn
-            target: column
+            target: slide.parent
             property: "x"
-            to: 0
+            to: slide.inward ? page.parentX : 0
             duration: Theme.durSlide
             easing.type: Easing.BezierSpline
             easing.bezierCurve: Theme.slide
         }
         NumberAnimation {
-            target: column
+            target: slide.parent
             property: "opacity"
-            from: 0
-            to: 1
+            to: slide.inward ? 0 : 1
             duration: Theme.durFade
+        }
+        SequentialAnimation {
+            PauseAnimation {
+                duration: slide.inward ? 0 : Theme.durLag
+            }
+            NumberAnimation {
+                target: slide.parent
+                property: "wording"
+                to: slide.inward ? 0 : 1
+                duration: Theme.durWords
+            }
         }
     }
 

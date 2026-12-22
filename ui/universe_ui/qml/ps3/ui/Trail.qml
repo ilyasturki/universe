@@ -12,17 +12,18 @@ Item {
     property var siblings: []
     property bool menued: false
 
-    anchors.fill: parent
-
-    property real entered: 0
-    Behavior on entered {
-        NumberAnimation {
-            duration: Theme.durSlide
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: Theme.slide
-        }
+    readonly property Item stage: {
+        var i = parent;
+        while (i && i.slid === undefined)
+            i = i.parent;
+        return i;
     }
-    Component.onCompleted: entered = 1
+    readonly property real entered: stage ? stage.slid : 1
+
+    // Its icon lands where the cross's own goes, whatever the page's drift.
+    x: stage ? -stage.x : 0
+    width: parent.width
+    height: parent.height
 
     property real aside: menued ? 1 : 0
     Behavior on aside {
@@ -39,6 +40,7 @@ Item {
         y: Theme.dp(Theme.catY) - height / 2
         width: Theme.dp(Theme.catIcon)
         height: width
+        scale: 1 + (Theme.catIconOn / Theme.catIcon - 1) * (1 - trail.entered)
         kind: trail.category
     }
 
@@ -50,7 +52,7 @@ Item {
             required property int index
 
             opacity: 0.2 * trail.entered
-            x: Theme.dp(420 - 86 * trail.aside) - width / 2
+            x: Theme.dp(565 - 145 * trail.entered - 86 * trail.aside) - width / 2
             y: Theme.dp(Theme.itemY + 150 + 80 * index) - height / 2
             width: Theme.dp(52)
             height: width
@@ -61,7 +63,8 @@ Item {
     XIcon {
         objectName: "trailBack"
         x: Theme.dp(565 - 298 * trail.entered - 86 * trail.aside) - width / 2
-        y: Theme.dp(Theme.itemY + 10) - height / 2
+        y: Theme.dp(Theme.itemY + 10 * trail.entered) - height / 2
+        scale: trail.picture !== "" ? 1 : 1 + (Theme.itemIconOn / 96 - 1) * (1 - trail.entered)
         width: Theme.dp(trail.picture !== "" ? 170 : 96)
         height: Theme.dp(96)
         kind: trail.icon

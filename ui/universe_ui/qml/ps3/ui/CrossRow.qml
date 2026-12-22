@@ -6,6 +6,8 @@ Item {
 
     property var categories: []
     property real pos: 0
+    property real drill: 0
+    property real wording: 1
 
     signal picked(int index)
 
@@ -28,7 +30,7 @@ Item {
             readonly property real weight: Math.max(0, 1 - Math.abs(o))
             readonly property real side: Theme.dp(Theme.catIcon + (Theme.catIconOn - Theme.catIcon) * weight)
 
-            x: row.xAt(o)
+            x: row.xAt(o) - Theme.dp(o < -0.5 ? 25 : o > 0.5 ? 70 : 298) * row.drill
             y: Theme.dp(Theme.catY)
 
             Accessible.role: Accessible.PageTab
@@ -43,14 +45,14 @@ Item {
                 width: parent.side
                 height: parent.side
                 kind: parent.modelData.icon
-                opacity: 0.55 + 0.45 * parent.weight
+                opacity: (0.55 + 0.45 * parent.weight) * (1 - 0.78 * row.drill)
                 glow: parent.weight * 0.35
             }
 
             Label {
                 x: -width / 2
                 y: Theme.dp(Theme.catLabelY - Theme.catY) - height / 2
-                opacity: parent.weight
+                opacity: parent.weight * row.wording
                 visible: opacity > 0.01
                 text: parent.modelData.title
                 font.pixelSize: Theme.sp(Theme.fontCat)

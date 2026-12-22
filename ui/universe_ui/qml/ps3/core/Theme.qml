@@ -113,6 +113,8 @@ QtObject {
     // Timed on the console's frames. Every slide is its exponential approach, 1 - 0.762^frames.
     readonly property var slide: [0.16, 1.04, 0.38, 0.98, 1, 1]
     readonly property int durSlide: 400
+    readonly property int durWords: 130
+    readonly property int durLag: 83
     readonly property int durPanel: 260
     readonly property int durPanelOut: 250
     readonly property int durFade: 200

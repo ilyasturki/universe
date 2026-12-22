@@ -133,12 +133,15 @@ def focus_names(window):
 
 
 class FocusTrace:
-    """Every frame the window draws while it runs: where the active focus sits, how many rows of `menu` are lit, and the row under `page`'s cursor."""
+    """Every frame the window draws while it runs: where the active focus sits, how many rows of `menu` are lit, the row under `page`'s cursor,
+    and what `watch` returns."""
 
-    def __init__(self, window, menu=None, page=None):
+    def __init__(self, window, menu=None, page=None, watch=None):
         self.window = window
         self.menu = menu
         self.page = page
+        self.watch = watch
+        self.seen = []
         self.frames = []
         self.cursor = []
         window.frameSwapped.connect(self._frame)
@@ -147,6 +150,8 @@ class FocusTrace:
         self.frames.append((focus_names(self.window), len(lit_rows(self.menu)) if self.menu is not None else 0))
         if self.page is not None:
             self.cursor.append(current_row(self.page).get("key"))
+        if self.watch is not None:
+            self.seen.append(self.watch())
 
     def stop(self):
         self.window.frameSwapped.disconnect(self._frame)
