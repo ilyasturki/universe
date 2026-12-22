@@ -137,107 +137,119 @@ Item {
 
         Base.RoundedMask {
             id: art
-            width: Theme.dp(190) + Theme.dp(35) * tile.lift
-            height: width
+            objectName: "iconFrame"
+            width: Theme.dp(190) + Theme.dp(34) * tile.lift
+            // Under the cursor the picture squashes upward and leaves the plate to the word.
+            height: Theme.dp(190) - Theme.dp(4) * tile.lift
             x: (parent.width - width) / 2
             y: Theme.dp(15) + Theme.dp(11) * tile.lift
             radius: Theme.dp(18)
             visible: !tile.empty
 
-            Rectangle {
-                anchors.fill: parent
-                color: tile.kind === "app" ? "#f4f6f6" : tile.isFolder ? tile.game.color : Theme.artShade
-            }
+            Item {
+                id: picture
+                width: art.width
+                height: art.width
+                transform: Scale {
+                    yScale: art.height / art.width
+                }
 
-            Grid {
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: parent.height * 0.08
-                visible: tile.isFolder
-                columns: 3
-                spacing: parent.width * 0.035
+                Rectangle {
+                    anchors.fill: parent
+                    color: tile.kind === "app" ? "#f4f6f6" : tile.isFolder ? tile.game.color : Theme.artShade
+                }
 
-                Repeater {
-                    model: tile.isFolder ? 9 : 0
+                Grid {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: parent.height * 0.08
+                    visible: tile.isFolder
+                    columns: 3
+                    spacing: parent.width * 0.035
 
-                    Rectangle {
-                        required property int index
-                        readonly property var mini: tile.game.minis[index]
-                        width: art.width * 0.24
-                        height: width
-                        radius: width * 0.18
-                        color: mini === undefined ? Qt.rgba(1, 1, 1, 0.35) : "white"
+                    Repeater {
+                        model: tile.isFolder ? 9 : 0
 
-                        Image {
-                            anchors.fill: parent
-                            anchors.margins: 1
-                            source: parent.mini || ""
-                            fillMode: Image.PreserveAspectCrop
-                            asynchronous: true
-                            mipmap: true
-                            sourceSize: Qt.size(96, 96)
+                        Rectangle {
+                            required property int index
+                            readonly property var mini: tile.game.minis[index]
+                            width: art.width * 0.24
+                            height: width
+                            radius: width * 0.18
+                            color: mini === undefined ? Qt.rgba(1, 1, 1, 0.35) : "white"
+
+                            Image {
+                                anchors.fill: parent
+                                anchors.margins: 1
+                                source: parent.mini || ""
+                                fillMode: Image.PreserveAspectCrop
+                                asynchronous: true
+                                mipmap: true
+                                sourceSize: Qt.size(96, 96)
+                            }
                         }
                     }
                 }
-            }
 
-            Text {
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: parent.height * 0.03
-                x: parent.width * 0.06
-                width: parent.width * 0.88
-                visible: tile.isFolder && tile.lift < 0.5
-                text: tile.isFolder ? tile.game.title : ""
-                color: "white"
-                font.family: Theme.sans
-                font.weight: Font.Bold
-                font.pixelSize: Theme.dp(24)
-                horizontalAlignment: Text.AlignHCenter
-                elide: Text.ElideRight
-            }
+                Text {
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: parent.height * 0.03
+                    x: parent.width * 0.06
+                    width: parent.width * 0.88
+                    visible: tile.isFolder && tile.lift < 0.5
+                    text: tile.isFolder ? tile.game.title : ""
+                    color: "white"
+                    font.family: Theme.sans
+                    font.weight: Font.Bold
+                    font.pixelSize: Theme.dp(24)
+                    horizontalAlignment: Text.AlignHCenter
+                    elide: Text.ElideRight
+                }
 
-            Image {
-                anchors.fill: parent
-                anchors.margins: parent.width * 0.1
-                visible: tile.kind === "app"
-                source: tile.kind === "app" ? tile.game.icon : ""
-                sourceSize: Qt.size(256, 256)
-                mipmap: true
-            }
+                Image {
+                    anchors.fill: parent
+                    anchors.margins: parent.width * 0.1
+                    visible: tile.kind === "app"
+                    source: tile.kind === "app" ? tile.game.icon : ""
+                    sourceSize: Qt.size(256, 256)
+                    mipmap: true
+                }
 
-            Image {
-                id: square
-                anchors.fill: parent
-                source: tile.squareSource
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-                mipmap: true
-                sourceSize: Qt.size(384, 384)
-                visible: tile.hasSquare
-            }
+                Image {
+                    id: square
+                    objectName: "iconArt"
+                    anchors.fill: parent
+                    source: tile.squareSource
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    mipmap: true
+                    sourceSize: Qt.size(384, 384)
+                    visible: tile.hasSquare
+                }
 
-            BoxArt {
-                id: box
-                anchors.fill: parent
-                source: String(tile.squareSource) === "" || square.status === Image.Error ? tile.boxSource : ""
-                pixels: 384
-                visible: tile.hasBox
-            }
+                BoxArt {
+                    id: box
+                    anchors.fill: parent
+                    source: String(tile.squareSource) === "" || square.status === Image.Error ? tile.boxSource : ""
+                    pixels: 384
+                    visible: tile.hasBox
+                }
 
-            Text {
-                anchors.fill: parent
-                anchors.margins: Theme.dp(10)
-                visible: !tile.hasSquare && !tile.hasBox && !tile.isFolder && tile.kind !== "app"
-                objectName: "tileTitle"
-                text: tile.empty ? "" : tile.game.title
-                color: Theme.text
-                font.family: Theme.sans
-                font.weight: Font.Medium
-                font.pixelSize: Theme.dp(28)
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
-                wrapMode: Text.Wrap
-                elide: Text.ElideRight
-                maximumLineCount: 4
+                Text {
+                    anchors.fill: parent
+                    anchors.margins: Theme.dp(10)
+                    visible: !tile.hasSquare && !tile.hasBox && !tile.isFolder && tile.kind !== "app"
+                    objectName: "tileTitle"
+                    text: tile.empty ? "" : tile.game.title
+                    color: Theme.text
+                    font.family: Theme.sans
+                    font.weight: Font.Medium
+                    font.pixelSize: Theme.dp(28)
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                    wrapMode: Text.Wrap
+                    elide: Text.ElideRight
+                    maximumLineCount: 4
+                }
             }
         }
 
@@ -282,38 +294,41 @@ Item {
         }
 
         // Qt outlines a text by one pixel: the console's thick one is the word drawn round in a ring.
-        Item {
-            id: start
+        Loader {
+            objectName: "iconWord"
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.verticalCenter: parent.bottom
-            anchors.verticalCenterOffset: -Theme.dp(31)
-            width: word.implicitWidth
-            height: word.implicitHeight
-            opacity: tile.empty ? 0 : tile.lift
-            visible: opacity > 0
-            layer.enabled: opacity < 1 && !Theme.software
+            anchors.verticalCenterOffset: -Theme.dp(33)
+            active: !tile.empty && tile.lift > 0
 
-            Repeater {
-                model: 16
+            sourceComponent: Item {
+                width: word.implicitWidth
+                height: word.implicitHeight
+                opacity: tile.lift
+                layer.enabled: opacity < 1 && !Theme.software
+
+                Repeater {
+                    model: 16
+
+                    Text {
+                        required property int index
+                        readonly property real turn: index * Math.PI / 8
+                        x: Math.cos(turn) * Theme.dp(4)
+                        y: Math.sin(turn) * Theme.dp(4)
+                        text: word.text
+                        font: word.font
+                        color: "#0c3d49"
+                    }
+                }
 
                 Text {
-                    required property int index
-                    readonly property real turn: index * Math.PI / 8
-                    x: Math.cos(turn) * Theme.dp(4)
-                    y: Math.sin(turn) * Theme.dp(4)
-                    text: word.text
-                    font: word.font
-                    color: "#0c3d49"
+                    id: word
+                    text: tile.isFolder || tile.kind === "app" ? "Open" : tile.installing ? "Manage" : tile.running ? "Resume" : "Start"
+                    color: "white"
+                    font.family: Theme.sans
+                    font.weight: Font.Medium
+                    font.pixelSize: Theme.dp(42)
                 }
-            }
-
-            Text {
-                id: word
-                text: tile.isFolder || tile.kind === "app" ? "Open" : tile.installing ? "Manage" : tile.running ? "Resume" : "Start"
-                color: "white"
-                font.family: Theme.sans
-                font.weight: Font.Medium
-                font.pixelSize: Theme.dp(42)
             }
         }
     }

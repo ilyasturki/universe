@@ -122,6 +122,16 @@ def test_a_folder_made_on_an_empty_slot_takes_the_game_put_on_it(api, looks):
     assert [i["game"] for i in folder["items"]] == [first]
 
 
+def test_the_art_makes_room_for_the_word_as_the_icon_swells(looks):
+    look = looks()
+    look.home()
+    grid = look.find("homeGrid")
+    tile = until(lambda: (t := grid.property("currentTile")) is not None and t.property("lift") == 1 and t)
+    [frame], [word] = descendants(tile, "iconFrame"), until(lambda: descendants(tile, "iconWord"))
+    art, start = (item.mapRectToItem(tile, QRectF(0, 0, item.width(), item.height())) for item in (frame, word))
+    assert art.bottom() < start.center().y() - start.height() / 4, "the word stands on the plate, under the picture"
+
+
 def test_a_click_on_the_page_arrow_turns_the_page(api, looks):
     api.memory.set("wiiu.grid", json.dumps([None] * 15 + [{"app": "settings"}]))
     look = looks()
