@@ -440,7 +440,7 @@ Kit.Shell {
 
     function statusAction(id) {
         if (id === "search")
-            push("pages/SettingsSearchPage.qml", {});
+            push("pages/SearchPage.qml", {});
         else if (id === "account")
             push("pages/UserPage.qml", {});
         else

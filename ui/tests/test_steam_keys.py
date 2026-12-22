@@ -45,6 +45,38 @@ def test_a_on_a_collections_game_opens_its_page_and_start_its_options(deck):
     assert root.property("launching") is False
 
 
+def test_the_magnifier_of_home_searches_games_and_settings(deck):
+    window, root = deck
+
+    def page():
+        return root.property("topPage")
+
+    def shown(name):
+        return until(lambda: page() is not None and page().objectName() == name and page(), f"{name} is not shown")
+
+    QTest.keyClick(window, Qt.Key.Key_Up)
+    QTest.keyClick(window, Qt.Key.Key_Return)
+    search = shown("searchPage")
+    settle(window)
+    search.property("search").setProperty("query", "technomancer")
+    grid = descendant(search, "searchGames")
+    until(lambda: grid.property("count") == 1, "the game is found")
+    QTest.keyClick(window, Qt.Key.Key_F1)
+    until(lambda: grid.property("activeFocus"), "Start goes to the hits")
+    QTest.keyClick(window, Qt.Key.Key_Return)
+    assert shown("gamePage").property("game").property("id") == "the-technomancer"
+    QTest.keyClick(window, Qt.Key.Key_Escape)
+    until(lambda: grid.property("activeFocus"), "back on the hit")
+
+    search.property("search").setProperty("query", "mangohud")
+    until(lambda: grid.property("count") == 0, "no game of that name")
+    QTest.keyClick(window, Qt.Key.Key_E)
+    until(lambda: search.property("hits") > 0 and search.property("tab") == 1, "the settings tab")
+    until(lambda: search.property("rows").property("activeFocus"), "the cursor is on a setting")
+    QTest.keyClick(window, Qt.Key.Key_Return)
+    until(lambda: page().objectName() != "searchPage", "the hit opens its page")
+
+
 def test_a_held_direction_walks_the_row_the_grid_and_the_menu(deck):
     window, root = deck
     home = root.findChild(QQuickItem, "homePage")

@@ -17,6 +17,8 @@ FocusScope {
 
     readonly property var search: api.screens.search
     property bool typing: true
+    // What Start goes to: a page that lists more than the settings counts its own.
+    property int hits: search.count
     readonly property bool blank: search.query.trim() === ""
     readonly property string placeholder: search.ready ? "Search every setting" : "Indexing…"
     readonly property string counted: search.count === 0 ? "No match" : search.count === 1 ? "1 hit" : search.count + " hits"
@@ -50,7 +52,7 @@ FocusScope {
             glyph: "A",
             label: "Type"
         }
-    ].concat(search.count > 0 ? [
+    ].concat(hits > 0 ? [
         {
             glyph: "Start",
             label: "Hits"
@@ -77,7 +79,7 @@ FocusScope {
     })
 
     function toRows() {
-        if (search.count === 0) {
+        if (hits === 0) {
             shell.play("edge");
             return;
         }
