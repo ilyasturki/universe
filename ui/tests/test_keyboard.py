@@ -18,7 +18,9 @@ def type_keys(look, text):
 
 def offered(look, page=None, keyed=True):
     """The glyphs the hints and the on-screen keys wear: under a keyboard or a mouse a key's name each, under a pad its buttons."""
-    drawn = [i for i in items(page or look.window.contentItem()) if i.property("glyph") and i.property("keyed") is not None and i.isVisible()]
+    drawn = [
+        i for i in items(page or look.window.contentItem()) if i.property("glyph") and i.property("keyed") is not None and i.isVisible() and i.opacity() > 0
+    ]
     assert {i.property("keyed") for i in drawn} == {keyed}
     return [i.property("glyph") for i in drawn]
 
