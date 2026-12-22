@@ -165,6 +165,7 @@ Window {
 
     LockScreen {
         anchors.fill: parent
+        look: api.theme.lock === "" ? "" : Qt.resolvedUrl(api.theme.lock)
     }
 
     Connections {

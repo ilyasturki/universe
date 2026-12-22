@@ -103,6 +103,7 @@ THEMES = [
         "ask": "ps3/ui/AskSkin.qml",
         "osd": "ps3/ui/VolumeBar.qml",
         "unlock_card": "ps3/ui/TrophyBanner.qml",
+        "lock": "ps3/ui/PinPad.qml",
         "unlock_top": True,
         "repeat": (0.3, 0.0667),
         "frame": False,
@@ -417,6 +418,8 @@ class ThemeSelector(QObject):
     osd = Property(str, lambda self: self._current["osd"], notify=changed)
     # The look's own card for an achievement unlocked mid-game, raised from the bottom; empty for the overlay's.
     unlockCard = Property(str, lambda self: self._current.get("unlock_card") or "", notify=changed)
+    # The look's own PIN pad; empty for the plain one, in the look's ground and accent.
+    lock = Property(str, lambda self: self._current.get("lock") or "", notify=changed)
     # Unlock cards come down from the top without a card of the look's own, or where it asks to.
     unlockTop = Property(bool, lambda self: bool(self._current.get("unlock_top") or not self._current.get("unlock_card")), notify=changed)
     # Whether the look bridges the swap with the game's last frame; without it HOME need not wait for one.

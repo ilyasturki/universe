@@ -6,6 +6,8 @@ Item {
 
     objectName: "lockScreen"
 
+    property string look: ""
+
     readonly property QtObject pin: api.lock
     readonly property real dp: Math.min(width / 1920, height / 1080)
     readonly property real ts: api.theme.textScale
@@ -40,99 +42,111 @@ Item {
         onWheel: wheel => wheel.accepted = true
     }
 
-    Column {
-        id: column
+    // The look's own pad; one that fails to load leaves the plain one.
+    Loader {
+        id: own
 
-        anchors.centerIn: parent
-        spacing: 28 * lock.dp
+        anchors.fill: parent
+        source: lock.look
+    }
 
-        Column {
-            anchors.horizontalCenter: parent.horizontalCenter
-            spacing: 10 * lock.dp
+    Loader {
+        anchors.fill: parent
+        active: lock.look === "" || own.status === Loader.Error
+        sourceComponent: Item {
+            Column {
+                anchors.centerIn: parent
+                spacing: 28 * lock.dp
 
-            Text {
-                objectName: "lockAsked"
-                anchors.horizontalCenter: parent.horizontalCenter
-                visible: lock.pin.asking
-                text: lock.pin.title
-                color: lock.muted
-                font.pixelSize: 26 * lock.dp * lock.ts
-                font.weight: Font.Light
-            }
+                Column {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    spacing: 10 * lock.dp
 
-            Text {
-                objectName: "lockTitle"
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: lock.pin.asking ? lock.pin.prompt : lock.pin.title
-                color: lock.ink
-                font.pixelSize: 44 * lock.dp * lock.ts
-                font.weight: Font.Light
-            }
-        }
+                    Text {
+                        objectName: "lockAsked"
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        visible: lock.pin.asking
+                        text: lock.pin.title
+                        color: lock.muted
+                        font.pixelSize: 26 * lock.dp * lock.ts
+                        font.weight: Font.Light
+                    }
 
-        Row {
-            objectName: "lockDots"
-            anchors.horizontalCenter: parent.horizontalCenter
-            spacing: 22 * lock.dp
-
-            Repeater {
-                model: 6
-
-                Rectangle {
-                    required property int index
-                    width: 18 * lock.dp
-                    height: width
-                    radius: width / 2
-                    color: index < lock.pin.entered ? lock.ink : "transparent"
-                    border.width: Math.max(1, 2 * lock.dp)
-                    border.color: index < lock.pin.entered ? lock.ink : lock.muted
-                }
-            }
-        }
-
-        Text {
-            objectName: "lockMessage"
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: Math.min(lock.width - 80 * lock.dp, 900 * lock.dp)
-            height: Math.ceil(font.pixelSize * 1.4)
-            horizontalAlignment: Text.AlignHCenter
-            elide: Text.ElideRight
-            text: lock.pin.message
-            color: lock.ink
-            font.pixelSize: 26 * lock.dp * lock.ts
-            font.weight: Font.Light
-        }
-
-        Grid {
-            anchors.horizontalCenter: parent.horizontalCenter
-            columns: 3
-            spacing: lock.gap
-
-            Repeater {
-                model: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "back"]
-
-                Item {
-                    id: cell
-
-                    required property string modelData
-                    width: lock.key
-                    height: lock.key
-
-                    LockKey {
-                        anchors.fill: parent
-                        visible: cell.modelData !== ""
-                        key: cell.modelData
-                        round: true
+                    Text {
+                        objectName: "lockTitle"
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: lock.pin.asking ? lock.pin.prompt : lock.pin.title
+                        color: lock.ink
+                        font.pixelSize: 44 * lock.dp * lock.ts
+                        font.weight: Font.Light
                     }
                 }
-            }
-        }
 
-        LockKey {
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: 3 * lock.key + 2 * lock.gap
-            height: Math.max(64 * lock.dp, label.implicitHeight + 24 * lock.dp)
-            key: lock.pin.asking ? "cancel" : "logout"
+                Row {
+                    objectName: "lockDots"
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    spacing: 22 * lock.dp
+
+                    Repeater {
+                        model: 6
+
+                        Rectangle {
+                            required property int index
+                            width: 18 * lock.dp
+                            height: width
+                            radius: width / 2
+                            color: index < lock.pin.entered ? lock.ink : "transparent"
+                            border.width: Math.max(1, 2 * lock.dp)
+                            border.color: index < lock.pin.entered ? lock.ink : lock.muted
+                        }
+                    }
+                }
+
+                Text {
+                    objectName: "lockMessage"
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: Math.min(lock.width - 80 * lock.dp, 900 * lock.dp)
+                    height: Math.ceil(font.pixelSize * 1.4)
+                    horizontalAlignment: Text.AlignHCenter
+                    elide: Text.ElideRight
+                    text: lock.pin.message
+                    color: lock.ink
+                    font.pixelSize: 26 * lock.dp * lock.ts
+                    font.weight: Font.Light
+                }
+
+                Grid {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    columns: 3
+                    spacing: lock.gap
+
+                    Repeater {
+                        model: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "back"]
+
+                        Item {
+                            id: cell
+
+                            required property string modelData
+                            width: lock.key
+                            height: lock.key
+
+                            LockKey {
+                                anchors.fill: parent
+                                visible: cell.modelData !== ""
+                                key: cell.modelData
+                                round: true
+                            }
+                        }
+                    }
+                }
+
+                LockKey {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: 3 * lock.key + 2 * lock.gap
+                    height: Math.max(64 * lock.dp, label.implicitHeight + 24 * lock.dp)
+                    key: lock.pin.asking ? "cancel" : "logout"
+                }
+            }
         }
     }
 

@@ -7,6 +7,7 @@ Item {
 
     property string icon: ""
     property string title: ""
+    property bool touched: true
 
     readonly property real contentTop: Theme.dp(200)
     readonly property real contentBottom: height - Theme.dp(200)
@@ -39,6 +40,7 @@ Item {
         y: frame.titleY - height / 2
         width: name.x + name.contentWidth + Theme.dp(30) - x
         height: Theme.dp(80)
+        visible: frame.touched
 
         Kit.Touch {
             direct: true
