@@ -99,7 +99,7 @@ class CoreClient(QObject):
         self._current = None
         self._asked = 0
         self._listened = 0
-        self._released = False
+        self._released = self._dropped = False
         self._data = Path(core.data_home())
         self._state = Path(core.state_home())
         self._job_seq = 0
@@ -303,14 +303,17 @@ class CoreClient(QObject):
     def listen(self, game=""):
         self._listened += 1
         listened = self._listened
-        self._released = False
+        self._released = self._dropped = False
 
         def tell(event):
             if listened != self._listened:
                 return
-            # A button let go before the core had the call would be lost.
-            if self._released and event["event"] == "listening":
-                self._core.listen_stop()
+            # A button let go, or a call-off, before the core had the call would be lost.
+            if event["event"] == "listening":
+                if self._dropped:
+                    self._core.listen_cancel()
+                elif self._released:
+                    self._core.listen_stop()
             self.listenEvent.emit(event)
 
         def failed(e):
@@ -325,6 +328,7 @@ class CoreClient(QObject):
 
     @Slot(result=bool)
     def cancelListening(self):
+        self._dropped = True
         return self._guarded(False, self._core.listen_cancel)
 
     @Slot(result="QVariantList")

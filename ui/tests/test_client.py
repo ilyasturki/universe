@@ -1,6 +1,7 @@
 import contextlib
 import json
 import os
+import threading
 from pathlib import Path
 
 import pytest
@@ -136,7 +137,7 @@ def test_a_question_is_told_event_by_event_and_a_new_one_calls_it_off(fake):
     assert events[-1][0]["kind"] == "cancelled" and fake.cancelAsk() is False
 
 
-def test_a_spoken_question_is_told_to_its_end_after_the_model_is_fetched(fake):
+def test_a_spoken_question_is_told_to_its_end_after_the_model_is_fetched(fake, monkeypatch):
     events, jobs = record(fake.listenEvent), record(fake.jobFinished)
 
     def last():
@@ -167,6 +168,15 @@ def test_a_spoken_question_is_told_to_its_end_after_the_model_is_fetched(fake):
     assert fake.cancelListening() is True
     until(lambda: last()["event"] == "error")
     assert last()["kind"] == "cancelled" and fake.cancelListening() is False
+
+    events.clear()
+    late, listen = threading.Event(), fake.core.listen
+    monkeypatch.setattr(fake.core, "listen", lambda *args: late.wait(5) and listen(*args))
+    fake.listen()
+    fake.cancelListening()
+    late.set()
+    until(lambda: last().get("event") == "error")
+    assert last()["kind"] == "cancelled", "called off before the core had the call"
 
 
 def test_a_stop_ends_the_session_now(fake):
