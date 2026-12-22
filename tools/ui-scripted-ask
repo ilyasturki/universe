@@ -5,9 +5,9 @@ import sys
 
 import universe_core
 
-from universe_ui import fake_ask, host
-from universe_ui.fake_ear import FakeEar
-from universe_ui.universe_client import CoreClient
+from universe_ui import fake_ask, host  # pyright: ignore[reportMissingImports]
+from universe_ui.fake_ear import FakeEar  # pyright: ignore[reportMissingImports]
+from universe_ui.universe_client import CoreClient  # pyright: ignore[reportMissingImports]
 
 HEARD = "How do I beat the Concierge?"
 ANSWER = "Roll through its leap, then hit it from behind: it takes a moment to turn. When it roars, back off until the **red aura** fades. Keep your flask for the last third."
