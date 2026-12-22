@@ -910,12 +910,14 @@ def test_record_starts_again_on_the_games_next_window_once_the_recorded_one_is_l
 
 def test_record_takes_the_screen_where_another_window_would_ask_the_player(tmp_path, livebin, monkeypatch):
     _desktop(livebin, asks="true")
-    env, thread, done = _supervise(tmp_path, livebin, monkeypatch, window="7")
+    _plug(livebin, HDMI_A_1="connected")
+    env, thread, done = _supervise(tmp_path, livebin, monkeypatch, window="7", SESSION_SCREEN="HDMI-A-1")
     (livebin["logs"] / "closed").touch()
     assert _wait_for(lambda: len(_gsr_runs(livebin)) == 2 and (livebin["logs"] / "gsr.current").exists())
     second = _gsr_runs(livebin)[1]
-    assert flag_values(second, "-w") == ["DP-1"] and not any("portal" in a for a in second), "no dialog over the game"
-    assert _wait_for(lambda: _timeline(tmp_path).get("screen") == "DP-1" and not _timeline(tmp_path)["paused"])
+    assert flag_values(second, "-w") == ["HDMI-A-1"] and not any("portal" in a for a in second), "the game's monitor, no dialog over it"
+    assert flag_values(second, "-s") == [], "not shrunk to the window's size"
+    assert _wait_for(lambda: _timeline(tmp_path).get("screen") == "HDMI-A-1" and not _timeline(tmp_path)["paused"])
     assert _wait_for(lambda: any(c.startswith("osd ") for c in universe_calls(livebin))), "said on screen"
     _end_session(env, thread)
     assert done == [0]

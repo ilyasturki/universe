@@ -54,6 +54,7 @@ class Recorder:
         self.tries = 0
         self.switched = False
         self.stopping = False
+        self.sized_from = 0
 
     def spawn(self):
         self.child = subprocess.Popen(self.argv, stdin=subprocess.DEVNULL)
@@ -127,9 +128,12 @@ class Recorder:
                 return self.proc.returncode
             if found.get("asks"):
                 log("the game went on in another window, which this desktop would ask to pick again: recording the whole screen")
-                screen = self.wait_screen()
+                screen = self.wait_screen(os.environ.get("SESSION_SCREEN"))
                 if screen is None:
                     return 0
+                # -s is a limit: a launcher window's size would shrink the screen to it.
+                with timeline(self.data_dir, self.session_id) as state:
+                    self.sized_from = len((state or {}).get("parts") or [])
                 self.argv = without_flags(self.argv, "-restore-portal-session", "-portal-session-token-filepath")
                 self.restart(screen)
                 return self.watch_screen()
@@ -207,12 +211,13 @@ class Recorder:
                 state["pauses"].append([now_rfc3339(), None])
         return True
 
-    def wait_screen(self):
-        """The connector to record next: the same one back, else the first being drawn on; None once the session stops."""
+    def wait_screen(self, wanted=None):
+        """The connector to record next: `wanted`, else the same one back, else the first being drawn on; None once the session stops."""
+        wanted = wanted or self.screen
         while True:
             outs = active_outputs(self.drm_dir)
             if outs:
-                return self.screen if self.screen in outs else outs[0]
+                return wanted if wanted in outs else outs[0]
             time.sleep(self.poll_s)
             if self.session_stopping():
                 return None
@@ -258,7 +263,7 @@ class Recorder:
     def first_part_size(self):
         with timeline(self.data_dir, self.session_id) as state:
             parts = (state or {}).get("parts") or []
-        return probe_size(parts[0]) if parts else None
+        return probe_size(parts[self.sized_from]) if len(parts) > self.sized_from else None
 
     def wait_first_frame(self, timeout_s):
         deadline = time.monotonic() + timeout_s
