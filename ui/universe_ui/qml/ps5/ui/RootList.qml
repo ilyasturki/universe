@@ -1,6 +1,7 @@
 import QtQuick
 import "../core"
 import "../sound"
+import "../../kit" as Kit
 
 // Settings' first screen: one row per section, an icon and a name, fading out under the title as the list scrolls.
 FocusScope {
@@ -175,14 +176,14 @@ FocusScope {
                 visible: !line.focused && index !== list.index - 1 && index < list.sections.length - 1 && !list.heads(index + 1)
             }
 
-            Touch {
+            Kit.Touch {
                 current: line.focused
                 onPicked: list.point(index)
             }
         }
     }
 
-    Swipe {
+    Kit.Swipe {
         flickable: view
         ease: scrollEase
     }

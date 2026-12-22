@@ -3,6 +3,7 @@ import "../core"
 import "../sound"
 import "../ui"
 import "../../ui" as Base
+import "../../kit" as Kit
 
 FocusScope {
     id: page
@@ -177,7 +178,7 @@ FocusScope {
         }
     }
 
-    Swipe {
+    Kit.Swipe {
         flickable: flick
         ease: scrollEase
     }

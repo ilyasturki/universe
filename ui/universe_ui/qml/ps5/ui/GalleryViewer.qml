@@ -1,5 +1,6 @@
 import QtQuick
 import "../core"
+import "../../kit" as Kit
 
 // A picture full screen, its neighbours a slide away; a tap anywhere closes it.
 Rectangle {
@@ -21,7 +22,7 @@ Rectangle {
         }
     }
 
-    Block {
+    Kit.Block {
         onTapped: if (viewer.open)
             api.keys.press("Cancel")
     }

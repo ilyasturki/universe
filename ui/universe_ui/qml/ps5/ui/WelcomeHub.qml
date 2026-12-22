@@ -1,6 +1,7 @@
 import QtQuick
 import "../core"
 import "../sound"
+import "../../kit" as Kit
 import "../../core/Format.js" as Format
 import "../../core/Stats.js" as Stats
 import "../pages/Home.js" as Home
@@ -287,7 +288,7 @@ FocusScope {
             line: Theme.dp(3)
         }
 
-        Touch {
+        Kit.Touch {
             current: widget.focused
             onPicked: {
                 Sound.play("tick");
@@ -341,7 +342,7 @@ FocusScope {
                     font.pixelSize: Theme.sp(Theme.fontSmall)
                 }
 
-                Touch {
+                Kit.Touch {
                     current: pillItem.focused
                     onPicked: {
                         Sound.play("tick");

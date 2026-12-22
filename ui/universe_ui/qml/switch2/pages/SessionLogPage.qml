@@ -2,6 +2,7 @@ import QtQuick
 import "../core"
 import "../sound"
 import "../ui"
+import "../../kit" as Kit
 
 FocusScope {
     id: page
@@ -158,7 +159,7 @@ FocusScope {
         }
     }
 
-    Swipe {
+    Kit.Swipe {
         flickable: flick
         ease: scrollEase
     }

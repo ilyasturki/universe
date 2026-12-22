@@ -2,7 +2,7 @@ import QtQuick
 import "../core"
 import "../sound"
 import "../ui"
-import "Artwork.js" as Artwork
+import "../../kit/Artwork.js" as Artwork
 
 FocusScope {
     id: page

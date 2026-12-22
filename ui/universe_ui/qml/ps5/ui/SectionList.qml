@@ -1,6 +1,7 @@
 import QtQuick
 import "../core"
 import "../sound"
+import "../../kit" as Kit
 
 // A two-column page's left column: its sub-sections, the open one white, the rest dimmed.
 FocusScope {
@@ -170,14 +171,14 @@ FocusScope {
                 color: Theme.accent
             }
 
-            Touch {
+            Kit.Touch {
                 current: line.focused
                 onPicked: list.point(index)
             }
         }
     }
 
-    Swipe {
+    Kit.Swipe {
         flickable: view
         ease: scrollEase
     }

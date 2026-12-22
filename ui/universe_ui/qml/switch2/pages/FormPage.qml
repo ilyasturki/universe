@@ -2,8 +2,8 @@ import QtQuick
 import "../core"
 import "../sound"
 import "../ui"
-import "Details.js" as Details
-import "Forms.js" as Forms
+import "../../kit/Details.js" as Details
+import "../../kit/Forms.js" as Forms
 
 FocusScope {
     id: page

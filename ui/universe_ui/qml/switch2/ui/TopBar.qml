@@ -2,6 +2,7 @@ import QtQuick
 import "../core"
 import "../sound"
 import "../../ui" as Base
+import "../../kit" as Kit
 
 FocusScope {
     id: bar
@@ -54,7 +55,7 @@ FocusScope {
             shown: bar.activeFocus
         }
 
-        Touch {
+        Kit.Touch {
             direct: true
             onPicked: {
                 bar.pointed();

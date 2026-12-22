@@ -6,7 +6,7 @@ import "../sound"
 import "../ui"
 import "../../ui" as Base
 import "../../core" as Base
-import "../ui/Removal.js" as Removal
+import "../../kit/Removal.js" as Removal
 
 FocusScope {
     id: page

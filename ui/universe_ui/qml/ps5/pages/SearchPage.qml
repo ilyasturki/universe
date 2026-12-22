@@ -3,6 +3,7 @@ import Universe
 import "../core"
 import "../sound"
 import "../ui"
+import "../../kit" as Kit
 
 // The console's search: Games and Settings as tabs, the query in a bar across the top, the keyboard under it,
 // the hits beside the keyboard while typing and over the whole width once it is put away.
@@ -263,7 +264,7 @@ FocusScope {
                     }
                 }
 
-                Touch {
+                Kit.Touch {
                     anchors.margins: -Theme.dp(12)
                     direct: true
                     action: ""
@@ -449,7 +450,7 @@ FocusScope {
                     font.pixelSize: Theme.sp(Theme.fontSmall)
                 }
 
-                Touch {
+                Kit.Touch {
                     current: cell.focused
                     onPicked: {
                         Sound.play("tick");

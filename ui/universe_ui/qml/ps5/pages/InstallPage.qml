@@ -2,6 +2,7 @@ import QtQuick
 import "../core"
 import "../sound"
 import "../ui"
+import "../../kit" as Kit
 import "../../core/Format.js" as Format
 import "Home.js" as Home
 
@@ -1035,7 +1036,7 @@ FocusScope {
                     }
                 }
 
-                Touch {
+                Kit.Touch {
                     current: icon.focused
                     onPicked: page.pointTop(icon.at)
                 }
@@ -1338,7 +1339,7 @@ FocusScope {
                         }
                     }
 
-                    Swipe {
+                    Kit.Swipe {
                         flickable: strip
                         horizontal: true
                         ease: stripEase
@@ -1347,7 +1348,7 @@ FocusScope {
             }
         }
 
-        Swipe {
+        Kit.Swipe {
             flickable: rows
             ease: rowsEase
         }
@@ -1564,7 +1565,7 @@ FocusScope {
             }
         }
 
-        Swipe {
+        Kit.Swipe {
             flickable: list
             ease: listEase
         }
@@ -1594,7 +1595,7 @@ FocusScope {
             }
         }
 
-        Block {}
+        Kit.Block {}
 
         StoreBackdrop {
             anchors.fill: parent

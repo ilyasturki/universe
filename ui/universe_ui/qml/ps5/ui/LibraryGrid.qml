@@ -1,6 +1,7 @@
 import QtQuick
 import "../core"
 import "../sound"
+import "../../kit" as Kit
 
 // The Game Library's grid: five square tiles a row, or three gamelist cards a row; the tabs and the count line
 // ride above the first row and scroll away with it.
@@ -380,7 +381,7 @@ FocusScope {
                     line: Theme.dp(3)
                 }
 
-                Touch {
+                Kit.Touch {
                     current: cell.focused
                     menu: !grid.lists
                     onPicked: grid.point(index)
@@ -389,7 +390,7 @@ FocusScope {
         }
     }
 
-    Swipe {
+    Kit.Swipe {
         flickable: view
         ease: scrollEase
     }

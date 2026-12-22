@@ -2,8 +2,8 @@ import QtQuick
 import "../core"
 import "../sound"
 import "../ui"
-import "Details.js" as Details
-import "Forms.js" as Forms
+import "../../kit/Details.js" as Details
+import "../../kit/Forms.js" as Forms
 
 // A runner's, a module's or a source's settings, on the console's two columns: its cards left, their rows right.
 FocusScope {

@@ -1,6 +1,7 @@
 import QtQuick
 import "../core"
 import "../../ui" as Base
+import "../../kit" as Kit
 
 // A card of the Game Hub and the Control Center: dark glass or a picture, a small white badge top left,
 // a muted line over a bold one at the foot; the focused one outlined.
@@ -183,7 +184,7 @@ Item {
         line: Theme.dp(3)
     }
 
-    Touch {
+    Kit.Touch {
         current: card.focused
         onPicked: card.picked()
     }

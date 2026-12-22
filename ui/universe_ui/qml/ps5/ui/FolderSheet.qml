@@ -1,6 +1,7 @@
 import QtQuick
 import "../core"
 import "../sound"
+import "../../kit" as Kit
 
 Modal {
     id: sheet
@@ -278,7 +279,7 @@ Modal {
                 minimumPixelSize: Theme.dp(14)
             }
 
-            Touch {
+            Kit.Touch {
                 current: line.focused
                 onPicked: {
                     Sound.play("tick");
@@ -289,7 +290,7 @@ Modal {
         }
     }
 
-    Swipe {
+    Kit.Swipe {
         flickable: list
     }
 

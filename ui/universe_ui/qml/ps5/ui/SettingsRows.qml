@@ -2,6 +2,7 @@ import QtQuick
 import "../core"
 import "../sound"
 import "../../ui" as Base
+import "../../kit" as Kit
 
 // A two-column page's right column: rows with the value, a switch or a mark at their right end, captions between them.
 FocusScope {
@@ -692,7 +693,7 @@ FocusScope {
                         }
                     }
 
-                    Touch {
+                    Kit.Touch {
                         current: row.focused
                         onPicked: rows.point(index)
                     }
@@ -701,7 +702,7 @@ FocusScope {
         }
     }
 
-    Swipe {
+    Kit.Swipe {
         flickable: view
         ease: scrollEase
     }

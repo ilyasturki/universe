@@ -2,8 +2,9 @@ import QtQuick
 import "../core"
 import "../sound"
 import "../ui"
+import "../../kit" as Kit
 import "Feed.js" as Feed
-import "../ui/Removal.js" as Removal
+import "../../kit/Removal.js" as Removal
 
 FocusScope {
     id: page
@@ -374,7 +375,7 @@ FocusScope {
             color: Theme.onArt
         }
 
-        Block {
+        Kit.Block {
             onTapped: if (page.viewing)
                 api.keys.press("Accept")
         }

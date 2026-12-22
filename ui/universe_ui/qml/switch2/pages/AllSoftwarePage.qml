@@ -2,7 +2,7 @@ import QtQuick
 import Universe
 import "../core"
 import "../ui"
-import "Groups.js" as Groups
+import "../../kit/Groups.js" as Groups
 
 FocusScope {
     id: page

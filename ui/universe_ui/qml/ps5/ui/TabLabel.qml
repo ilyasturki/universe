@@ -1,5 +1,6 @@
 import QtQuick
 import "../core"
+import "../../kit" as Kit
 
 // One tab of a bar, the console's way on every screen: the focused one boxed (a thin light line over a faint fill),
 // the one shown in bright text once the focus moves on, the rest dim.
@@ -57,7 +58,7 @@ Item {
         }
     }
 
-    Touch {
+    Kit.Touch {
         current: tab.focused
         onPicked: tab.picked()
     }

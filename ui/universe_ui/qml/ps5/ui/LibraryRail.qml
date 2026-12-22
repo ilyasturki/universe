@@ -1,6 +1,7 @@
 import QtQuick
 import "../core"
 import "../sound"
+import "../../kit" as Kit
 
 // The Game Library's left column of round icons; the focused one turns white and says its name beside it.
 FocusScope {
@@ -119,7 +120,7 @@ FocusScope {
                 }
             }
 
-            Touch {
+            Kit.Touch {
                 current: item.focused
                 onPicked: rail.point(index)
             }

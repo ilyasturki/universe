@@ -2,8 +2,8 @@ import QtQuick
 import "../core"
 import "../sound"
 import "../ui"
-import "Details.js" as Details
-import "Forms.js" as Forms
+import "../../kit/Details.js" as Details
+import "../../kit/Forms.js" as Forms
 
 // One game's own settings on the console's two columns: its cards left (the game's, then the modules'), their rows right.
 FocusScope {
@@ -15,6 +15,11 @@ FocusScope {
     readonly property bool strip: true
     signal closeRequested
     focus: true
+
+    readonly property var ownDetails: ({
+            favorite: "Kept in the Favourites gamelist of the Game Library.",
+            tags: "Comma-separated; each tag is a gamelist in the Game Library."
+        })
 
     readonly property var form: api.screens.gameSettings
     readonly property var game: args && args.gameId ? api.allGames.byId(args.gameId) : null
@@ -96,7 +101,7 @@ FocusScope {
     }
 
     function row(i) {
-        var src = form.rows[i], r = Details.withDetail(src, src.module);
+        var src = form.rows[i], r = Details.withDetail(src, src.module, ownDetails);
         r.form = i;
         return r;
     }
@@ -146,13 +151,13 @@ FocusScope {
                 form.setMapEntry(row.form, name, value);
             }, Forms.allGames(row, function (name, value) {
                 form.setMapEntryAll(row.form, name, value);
-            }));
+            }, true));
         } else {
             rows.edit(row, function (value) {
                 form.setValue(row.form, value);
             }, Forms.allGames(row, function (value) {
                 form.setValueAll(row.form, value);
-            }));
+            }, true));
         }
     }
 
@@ -160,7 +165,7 @@ FocusScope {
     function options() {
         var items = [];
         var row = zone === "rows" && currentRow !== null && !currentRow.heading ? currentRow : null;
-        var all = Forms.allGames(row, null);
+        var all = Forms.allGames(row, null, true);
         if (canReset)
             items.push({
                 label: currentRow.entry ? "Remove This Entry" : "Reset to Default",

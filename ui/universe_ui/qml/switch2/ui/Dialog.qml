@@ -1,6 +1,7 @@
 import QtQuick
 import "../core"
 import "../sound"
+import "../../kit" as Kit
 
 Modal {
     id: dialog
@@ -112,7 +113,7 @@ Modal {
         }
     }
 
-    Swipe {
+    Kit.Swipe {
         flickable: bodyView
         ease: scrollEase
     }
@@ -170,7 +171,7 @@ Modal {
                     color: button.danger ? Theme.danger : Theme.accent
                 }
 
-                Touch {
+                Kit.Touch {
                     direct: true
                     onPicked: dialog.index = index
                 }

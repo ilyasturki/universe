@@ -6,7 +6,7 @@ import "../sound"
 import "../ui"
 import "../../ui" as Base
 import "../../core" as Base
-import "../ui/Removal.js" as Removal
+import "../../kit/Removal.js" as Removal
 
 // A recorded session full screen: the controls come up over its foot on any key and go once it plays on,
 // the session's sixteen frames along the bar, its journal entry beside the title.

@@ -786,7 +786,7 @@ A drag, the finger's or a pressed mouse's, moves the view under it along its axi
 the release, and the press it started is no tap; under gamescope a touch may come as an emulated
 left click, and scrolls the same. A right click on a cover (`ui/CoverCard.qml`) picks it and opens its
 game menu, as Start does; the menu's backdrop lets a right click through, and one on a cover then closes
-the menu. Anywhere else a right click is B. On the Switch 2 and PS5 looks (`ui/Touch.qml`) a right click on
+the menu. Anywhere else a right click is B. On the Switch 2 and PS5 looks (`kit/Touch.qml`) a right click on
 an item with a menu does what its long press does: picks it and presses +. The wheel
 scrolls the view under it, the ring staying where it is — a notch adds a fixed step to where the
 view is heading and it eases after, so notches run into one motion, and a touchpad's pixels move

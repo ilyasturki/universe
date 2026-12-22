@@ -3,7 +3,8 @@ import "../core"
 import "../sound"
 import "../ui"
 import "../../ui" as Base
-import "Forms.js" as Forms
+import "../../kit" as Kit
+import "../../kit/Forms.js" as Forms
 
 // First-run setup as a dialog over the shell: one row list per step (network, found, stores, preferences, done) over a Back / Continue button pair.
 FocusScope {
@@ -192,7 +193,7 @@ FocusScope {
         color: Theme.ground
 
         // HOME stays drawn under the overlay, and live to a finger but for this.
-        Block {}
+        Kit.Block {}
     }
 
     Rectangle {
@@ -409,7 +410,7 @@ FocusScope {
                         }
                     }
 
-                    Touch {
+                    Kit.Touch {
                         direct: true
                         onPicked: {
                             nav.index = index;

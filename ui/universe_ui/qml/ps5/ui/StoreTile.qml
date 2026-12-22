@@ -1,5 +1,6 @@
 import QtQuick
 import "../core"
+import "../../kit" as Kit
 
 // A tile of a Store collection: near-square corners, a small dark tag top left as the console's "Sponsored",
 // a download's bar along the foot.
@@ -72,7 +73,7 @@ Item {
         line: Theme.dp(3)
     }
 
-    Touch {
+    Kit.Touch {
         current: tile.focused
         onPicked: tile.picked()
     }

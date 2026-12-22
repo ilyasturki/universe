@@ -2,6 +2,7 @@ import QtQuick
 import "../core"
 import "../sound"
 import "../ui"
+import "../../kit" as Kit
 import "Home.js" as Home
 import "../ui/Trophy.js" as Trophy
 
@@ -292,7 +293,7 @@ FocusScope {
         }
     }
 
-    Swipe {
+    Kit.Swipe {
         flickable: list
         ease: scrollEase
     }

@@ -3,6 +3,7 @@ import "../core"
 import "../sound"
 import "../ui"
 import "../../ui" as Base
+import "../../kit" as Kit
 import "../../ui/PadHistory.js" as History
 
 // Settings › Controllers: the pad's rows at the left, its art at the right; the live test takes the whole screen.
@@ -735,7 +736,7 @@ FocusScope {
             color: Theme.textSecondary
             font.pixelSize: Theme.sp(Theme.fontSmall)
 
-            Touch {
+            Kit.Touch {
                 onPicked: page.pairController()
             }
         }
@@ -824,7 +825,7 @@ FocusScope {
                     text: modelData.label
                     font.pixelSize: Theme.sp(Theme.fontSmall)
 
-                    Touch {
+                    Kit.Touch {
                         direct: true
                         action: modelData.action
                     }

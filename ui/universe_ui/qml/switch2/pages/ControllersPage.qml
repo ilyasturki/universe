@@ -3,6 +3,7 @@ import "../core"
 import "../sound"
 import "../ui"
 import "../../ui" as Base
+import "../../kit" as Kit
 import "../../ui/PadHistory.js" as History
 
 FocusScope {
@@ -723,7 +724,7 @@ FocusScope {
                 }
             }
 
-            Touch {
+            Kit.Touch {
                 onPicked: page.pairController()
             }
         }
@@ -815,7 +816,7 @@ FocusScope {
                     text: modelData.label
                     font.pixelSize: Theme.sp(Theme.fontSmall)
 
-                    Touch {
+                    Kit.Touch {
                         direct: true
                         action: modelData.action
                     }

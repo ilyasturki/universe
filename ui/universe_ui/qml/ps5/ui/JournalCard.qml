@@ -1,6 +1,7 @@
 import QtQuick
 import "../core"
 import "../../ui" as Base
+import "../../kit" as Kit
 import "../pages/Home.js" as Home
 
 // One session of the Journal: its picture, the game, the entry's title and first lines,
@@ -186,7 +187,7 @@ Item {
         line: Theme.dp(3)
     }
 
-    Touch {
+    Kit.Touch {
         current: card.focused
         menu: true
         onPicked: card.picked()

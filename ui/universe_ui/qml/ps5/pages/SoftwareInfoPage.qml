@@ -2,6 +2,7 @@ import QtQuick
 import "../core"
 import "../sound"
 import "../ui"
+import "../../kit" as Kit
 import "../../core/Format.js" as Format
 import "Home.js" as Home
 
@@ -376,7 +377,7 @@ FocusScope {
                         }
                     }
 
-                    Touch {
+                    Kit.Touch {
                         current: page.zone === "text"
                         onPicked: {
                             page.go("text");
@@ -534,7 +535,7 @@ FocusScope {
         }
     }
 
-    Swipe {
+    Kit.Swipe {
         flickable: flick
         ease: scrollEase
     }

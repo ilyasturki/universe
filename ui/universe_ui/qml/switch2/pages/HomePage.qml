@@ -3,6 +3,7 @@ import Universe
 import "../core"
 import "../sound"
 import "../ui"
+import "../../kit" as Kit
 
 FocusScope {
     id: page
@@ -249,7 +250,7 @@ FocusScope {
                 installing: modelData.installing
                 progress: modelData.installing ? modelData.progress : -1
 
-                Touch {
+                Kit.Touch {
                     current: cell.focused
                     menu: !modelData.installing
                     onPicked: page.point(index)
@@ -346,7 +347,7 @@ FocusScope {
                         stroke: 1.6
                     }
 
-                    Touch {
+                    Kit.Touch {
                         current: parent.focused
                         onPicked: page.point(page.allIndex + index)
                     }
@@ -355,7 +356,7 @@ FocusScope {
         }
     }
 
-    Swipe {
+    Kit.Swipe {
         flickable: row
         horizontal: true
         ease: rowEase

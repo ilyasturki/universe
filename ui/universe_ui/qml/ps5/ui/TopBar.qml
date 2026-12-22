@@ -1,6 +1,7 @@
 import QtQuick
 import "../core"
 import "../../ui" as Base
+import "../../kit" as Kit
 
 // The home's top: Games and Media at the left, search, settings and power at the right, the clock last.
 Item {
@@ -156,7 +157,7 @@ Item {
                 }
             }
 
-            Touch {
+            Kit.Touch {
                 current: icon.focused
                 onPicked: bar.pointed(index + 2)
             }

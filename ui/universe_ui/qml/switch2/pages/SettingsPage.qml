@@ -4,8 +4,8 @@ import "../sound"
 import "../ui"
 import "../../ui/Accessibility.js" as Accessibility
 import "../../ui/Controls.js" as Controls
-import "Details.js" as Details
-import "Forms.js" as Forms
+import "../../kit/Details.js" as Details
+import "../../kit/Forms.js" as Forms
 
 FocusScope {
     id: page

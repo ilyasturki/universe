@@ -3,6 +3,7 @@ import Universe
 import "../core"
 import "../sound"
 import "../ui"
+import "../../kit" as Kit
 
 FocusScope {
     id: grid
@@ -241,7 +242,7 @@ FocusScope {
                 shown: addCell.focused
             }
 
-            Touch {
+            Kit.Touch {
                 current: addCell.focused
                 onPicked: grid.point(grid.count)
             }
@@ -337,7 +338,7 @@ FocusScope {
                 }
             }
 
-            Touch {
+            Kit.Touch {
                 anchors.fill: undefined
                 width: grid.tile
                 height: view.cellHeight - grid.gap
@@ -349,7 +350,7 @@ FocusScope {
         }
     }
 
-    Swipe {
+    Kit.Swipe {
         flickable: view
         ease: scrollEase
     }

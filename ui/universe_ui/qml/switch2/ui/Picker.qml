@@ -1,6 +1,7 @@
 import QtQuick
 import "../core"
 import "../sound"
+import "../../kit" as Kit
 
 Modal {
     id: picker
@@ -213,7 +214,7 @@ Modal {
                     minimumPixelSize: Theme.dp(14)
                 }
 
-                Touch {
+                Kit.Touch {
                     direct: true
                     onPicked: picker.index = index
                 }
@@ -242,7 +243,7 @@ Modal {
         }
     }
 
-    Swipe {
+    Kit.Swipe {
         flickable: list
         ease: scrollEase
     }

@@ -3,7 +3,7 @@ import Universe
 import "../core"
 import "../sound"
 import "../ui"
-import "Groups.js" as Groups
+import "../../kit/Groups.js" as Groups
 import "Home.js" as Home
 
 // The console's Game Library: the whole collection in a grid of five, a rail of search, sort and filter, and add.

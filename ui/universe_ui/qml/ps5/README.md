@@ -76,8 +76,8 @@ tile focused, its hero open; a game off the row joins it first), `launch`, `resu
 items `{label, detail, glyph, icon, check, toggle, danger, gap}`), `menu`, `prompt` and
 `promptPair` (null), `browse` (null).
 
-Touch and the mouse go through `ui/Touch.qml` (a tap picks, a tap on what holds the cursor or on a
-`direct` item presses `action`), `ui/Swipe.qml` and `ui/Block.qml`, as in the Switch 2 look.
+Touch and the mouse go through `kit/Touch.qml` (a tap picks, a tap on what holds the cursor or on a
+`direct` item presses `action`), `kit/Swipe.qml` and `kit/Block.qml`, as in the Switch 2 look.
 
 ## Running
 

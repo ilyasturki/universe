@@ -1,23 +1,15 @@
 import QtQuick
 import "../core"
+import "../../kit" as Kit
 
-Item {
+Kit.JobLine {
     id: line
 
-    property var job: null
-    property bool closable: false
-    readonly property bool shown: job !== null && job !== undefined
-    readonly property bool settled: shown && job.ok !== null && job.ok !== undefined
-    readonly property real fraction: settled ? 1 : job && job.total > 0 ? job.done / job.total : 0
-
-    signal closeRequested
-
     height: shown ? Theme.dp(90) : 0
-    visible: shown
 
     Label {
         width: parent.width - (closer.visible ? closer.width + Theme.dp(12) : 0)
-        text: line.job ? line.job.message + (line.job.ok === true ? " ✓" : line.job.ok === false && !line.job.cancelled ? " ✗" : "") : ""
+        text: line.text
         elide: Text.ElideRight
         fontSizeMode: Text.HorizontalFit
         minimumPixelSize: Theme.dp(14)
@@ -40,7 +32,7 @@ Item {
             kind: "cross"
         }
 
-        Touch {
+        Kit.Touch {
             direct: true
             action: ""
             onPicked: line.closeRequested()

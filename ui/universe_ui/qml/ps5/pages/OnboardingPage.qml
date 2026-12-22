@@ -4,7 +4,7 @@ import "../sound"
 import "../ui"
 import "../../ui" as Base
 import "../../ui/Hints.js" as Hints
-import "Forms.js" as Forms
+import "../../kit/Forms.js" as Forms
 import "Radio.js" as Radio
 
 // First-run setup, as the console's setup screens: a centred column over the system background, the step's rows,

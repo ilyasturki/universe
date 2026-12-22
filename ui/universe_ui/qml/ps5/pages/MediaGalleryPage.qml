@@ -3,7 +3,7 @@ import "../core"
 import "../sound"
 import "../ui"
 import "Feed.js" as Feed
-import "../ui/Removal.js" as Removal
+import "../../kit/Removal.js" as Removal
 
 // The console's Media Gallery: every capture and journal entry, newest first, in tabs; a shot opens full screen,
 // a recording in the player, an entry in the journal.

@@ -2,7 +2,7 @@ import QtQuick
 import "../core"
 import "../sound"
 import "../ui"
-import "Artwork.js" as Artwork
+import "../../kit/Artwork.js" as Artwork
 
 // A game's artwork: one card per slot with what shows there now and where it came from; A opens the slot's choices.
 FocusScope {

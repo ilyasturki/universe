@@ -1,6 +1,7 @@
 import QtQuick
 import "../core"
 import "../../ui" as Base
+import "../../kit" as Kit
 import "Trophy.js" as Trophy
 
 // One trophy of the list: its icon, its name over what it asks, and at the right when it was earned and how rare it is.
@@ -116,7 +117,7 @@ Item {
         line: Theme.dp(3)
     }
 
-    Touch {
+    Kit.Touch {
         current: card.focused
         onPicked: card.picked()
     }

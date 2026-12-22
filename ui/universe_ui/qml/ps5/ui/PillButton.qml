@@ -1,5 +1,6 @@
 import QtQuick
 import "../core"
+import "../../kit" as Kit
 
 // The console's buttons: a dark glass pill that turns white under focus, with a ring a few units out.
 Item {
@@ -115,7 +116,7 @@ Item {
         }
     }
 
-    Touch {
+    Kit.Touch {
         current: button.touchCurrent
         direct: button.direct
         onPicked: button.picked()

@@ -5,8 +5,8 @@ import "../ui"
 import "../../ui/Accessibility.js" as Accessibility
 import "../../ui/Controls.js" as Controls
 import "../../core/Format.js" as Format
-import "Details.js" as Details
-import "Forms.js" as Forms
+import "../../kit/Details.js" as Details
+import "../../kit/Forms.js" as Forms
 import "Radio.js" as Radio
 import "Sections.js" as Sections
 

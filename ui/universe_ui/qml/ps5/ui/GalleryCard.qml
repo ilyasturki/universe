@@ -1,6 +1,7 @@
 import QtQuick
 import "../core"
 import "../../ui" as Base
+import "../../kit" as Kit
 import "../pages/Home.js" as Home
 
 // A capture of the Media Gallery, as the console's: the picture cropped to the card, a recording's length top left,
@@ -189,7 +190,7 @@ Item {
         line: Theme.dp(3)
     }
 
-    Touch {
+    Kit.Touch {
         current: card.focused
         menu: true
         onPicked: card.picked()

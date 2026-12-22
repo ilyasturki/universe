@@ -3,8 +3,9 @@ import "../core"
 import "../sound"
 import "../ui"
 import "../../ui" as Base
+import "../../kit" as Kit
 import "Home.js" as Home
-import "../ui/Removal.js" as Removal
+import "../../kit/Removal.js" as Removal
 
 // A journal entry to read over the game's world: its title, the text, what comes next,
 // the session's recording and the pictures it was written from.
@@ -528,7 +529,7 @@ FocusScope {
                             line: Theme.dp(3)
                         }
 
-                        Touch {
+                        Kit.Touch {
                             anchors.fill: shotCard
                             current: shot.here
                             onPicked: {
@@ -544,7 +545,7 @@ FocusScope {
         }
     }
 
-    Swipe {
+    Kit.Swipe {
         flickable: flick
         ease: scrollEase
     }

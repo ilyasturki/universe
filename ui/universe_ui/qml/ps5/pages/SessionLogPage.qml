@@ -2,6 +2,7 @@ import QtQuick
 import "../core"
 import "../sound"
 import "../ui"
+import "../../kit" as Kit
 
 // What the game and its runner wrote during one session, the last lines in view.
 FocusScope {
@@ -181,7 +182,7 @@ FocusScope {
         }
     }
 
-    Swipe {
+    Kit.Swipe {
         flickable: flick
         ease: scrollEase
     }

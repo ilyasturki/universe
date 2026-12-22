@@ -1,5 +1,6 @@
 import QtQuick
 import "../core"
+import "../../kit" as Kit
 import "../pages/Home.js" as Home
 
 // The home row: the focused tile large at a fixed place near the left edge, the rest sliding past it,
@@ -66,7 +67,7 @@ Item {
                 }
             }
 
-            Touch {
+            Kit.Touch {
                 current: tile.focused
                 menu: rail.menus && tile.kind === "game"
                 onPicked: rail.pointed(index)

@@ -1,6 +1,7 @@
 import QtQuick
 import "../core"
 import "../sound"
+import "../../kit" as Kit
 
 // The console's on-screen keyboard: eleven columns of keys, a row of wide keys under them. Emits what it types; the owner keeps the text.
 Rectangle {
@@ -232,7 +233,7 @@ Rectangle {
                         color: Theme.accent
                     }
 
-                    Touch {
+                    Kit.Touch {
                         direct: true
                         onPicked: {
                             panel.rowIndex = line.r;

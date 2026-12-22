@@ -1,6 +1,7 @@
 import QtQuick
 import "../core"
 import "../sound"
+import "../../kit" as Kit
 
 // The Media Gallery's grid: three captures a row, the focused row kept in view.
 FocusScope {
@@ -166,7 +167,7 @@ FocusScope {
             }
         }
 
-        Swipe {
+        Kit.Swipe {
             flickable: view
             ease: scrollEase
         }

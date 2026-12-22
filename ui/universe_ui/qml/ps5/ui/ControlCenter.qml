@@ -4,6 +4,7 @@ import "../sound"
 import "../../core" as Base
 import "../../core/Format.js" as Format
 import "../../ui" as Shared
+import "../../kit" as Kit
 import "../../ui/Controls.js" as Controls
 import "../pages/Home.js" as Home
 import "Trophy.js" as Trophy
@@ -1034,7 +1035,7 @@ FocusScope {
                         }
                     }
 
-                    Touch {
+                    Kit.Touch {
                         current: slot.focused
                         onPicked: {
                             Sound.play("tick");
@@ -1201,7 +1202,7 @@ FocusScope {
                             font.pixelSize: Theme.sp(Theme.fontSmall)
                         }
 
-                        Touch {
+                        Kit.Touch {
                             direct: true
                             onPicked: cc.row = index
                         }

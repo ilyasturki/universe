@@ -1,6 +1,7 @@
 import QtQuick
 import "../core"
 import "../sound"
+import "../../kit" as Kit
 
 Item {
     id: tabs
@@ -42,7 +43,7 @@ Item {
             id: leading
             glyph: "LB"
 
-            Touch {
+            Kit.Touch {
                 anchors.margins: -Theme.dp(24)
                 direct: true
                 action: "PrevPage"
@@ -76,7 +77,7 @@ Item {
                     visible: parent.open
                 }
 
-                Touch {
+                Kit.Touch {
                     current: parent.open
                     action: ""
                     onPicked: tabs.step(index - tabs.index)
@@ -88,7 +89,7 @@ Item {
             id: trailing
             glyph: "RB"
 
-            Touch {
+            Kit.Touch {
                 anchors.margins: -Theme.dp(24)
                 direct: true
                 action: "NextPage"

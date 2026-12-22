@@ -2,6 +2,7 @@ import QtQuick
 import "../core"
 import "../sound"
 import "../ui"
+import "../../kit" as Kit
 import "../../core/Stats.js" as Stats
 
 FocusScope {
@@ -445,7 +446,7 @@ FocusScope {
             shown: gameRow.focused
         }
 
-        Touch {
+        Kit.Touch {
             current: gameRow.focused
             onPicked: {
                 page.index = gameRow.rowIndex;

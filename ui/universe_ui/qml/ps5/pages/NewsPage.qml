@@ -2,8 +2,9 @@ import QtQuick
 import "../core"
 import "../sound"
 import "../ui"
+import "../../kit" as Kit
 import "Feed.js" as Feed
-import "../ui/Removal.js" as Removal
+import "../../kit/Removal.js" as Removal
 
 // The Journal: every session's entry, newest first, one card each; A reads it, or asks for it when none was written.
 FocusScope {
@@ -332,7 +333,7 @@ FocusScope {
         }
     }
 
-    Swipe {
+    Kit.Swipe {
         flickable: list
         ease: scrollEase
     }

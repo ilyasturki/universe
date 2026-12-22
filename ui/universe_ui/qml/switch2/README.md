@@ -15,9 +15,9 @@ derived from the light palette. What sits over art or a stage (the player, the l
 same in both modes, under the `onArt…` and `stage…` tokens. The focus ring's shader takes its colours as uniforms,
 so dark mode sets `ringInner` and recompiles nothing.
 
-Touch and the mouse go through `ui/Touch.qml` (a tap picks, a tap on what holds the cursor or on a
+Touch and the mouse go through `kit/Touch.qml` (a tap picks, a tap on what holds the cursor or on a
 `direct` item presses `action`, a long press on one with `menu` picks and presses +),
-`ui/Swipe.qml` (a drag scrolls the view it sits over, with a fling) and `ui/Block.qml` (a scrim or
+`kit/Swipe.qml` (a drag scrolls the view it sits over, with a fling) and `kit/Block.qml` (a scrim or
 a card that keeps a tap or a drag from what is beneath). Each surface's `point(i)` moves the cursor
 as its keys would and raises `pointed`, on which the page sets its zone. A list, a grid, a picker or
 a text scrolls just far enough to show the cursor's row, in 200 ms OutCubic (`Theme.reveal` under

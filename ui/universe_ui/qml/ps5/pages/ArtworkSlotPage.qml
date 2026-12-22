@@ -2,7 +2,7 @@ import QtQuick
 import "../core"
 import "../sound"
 import "../ui"
-import "Artwork.js" as Artwork
+import "../../kit/Artwork.js" as Artwork
 
 // One slot's choices: what shows now, the default under a pick of yours, then the stores' and catalogues' candidates; A uses one.
 FocusScope {

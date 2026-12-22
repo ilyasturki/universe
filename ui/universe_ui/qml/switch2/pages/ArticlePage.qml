@@ -2,7 +2,8 @@ import QtQuick
 import "../core"
 import "../sound"
 import "../ui"
-import "../ui/Removal.js" as Removal
+import "../../kit" as Kit
+import "../../kit/Removal.js" as Removal
 import "Feed.js" as Feed
 import "../../ui/PadNames.js" as Names
 
@@ -421,7 +422,7 @@ FocusScope {
         }
     }
 
-    Swipe {
+    Kit.Swipe {
         flickable: flick
         ease: scrollEase
     }
@@ -464,7 +465,7 @@ FocusScope {
             font.pixelSize: Theme.sp(Theme.fontSmall)
         }
 
-        Block {
+        Kit.Block {
             onTapped: if (page.lightbox)
                 api.keys.press("Accept")
         }

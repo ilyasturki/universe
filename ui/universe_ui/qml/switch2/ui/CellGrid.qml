@@ -1,6 +1,7 @@
 import QtQuick
 import "../core"
 import "../sound"
+import "../../kit" as Kit
 
 FocusScope {
     id: grid
@@ -136,7 +137,7 @@ FocusScope {
                 z: focused ? 2 : 1
                 sourceComponent: grid.delegate
 
-                Touch {
+                Kit.Touch {
                     current: parent.focused
                     menu: true
                     onPicked: grid.point(index)
@@ -144,7 +145,7 @@ FocusScope {
             }
         }
 
-        Swipe {
+        Kit.Swipe {
             flickable: view
             ease: scrollEase
         }

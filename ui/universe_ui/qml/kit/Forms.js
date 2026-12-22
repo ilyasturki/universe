@@ -9,17 +9,17 @@ function ruleAt(g, k) {
     return g.divider !== undefined && g.divider >= 0 && k === g.divider ? "Advanced" : "";
 }
 
+// A group's title opens a sub-section (`part`); an Advanced rule is a caption inside one.
 function grouped(groups, rows, make) {
     var out = [];
     groups.forEach(function(g) {
         if (g.title)
-            out.push({ heading: true, label: g.title, display: g.meta || "" });
+            out.push({ heading: true, part: true, label: g.title, display: g.meta || "", changed: g.changed === true });
         g.rows.forEach(function(i, k) {
             var rule = ruleAt(g, k);
             if (rule !== "")
                 out.push({ heading: true, label: rule, display: "" });
             var r = make(rows[i], i, g);
-            // The Advanced row's glyph, in this look's set.
             if (r.key === "advanced")
                 r.icon = "settings";
             out.push(r);
@@ -28,8 +28,23 @@ function grouped(groups, rows, make) {
     return out;
 }
 
+// The rows cut at their sub-section headings: [{ label, detail, changed, rows }]; rows ahead of the first heading go under `first`.
+function parts(model, first) {
+    var out = [];
+    model.forEach(function(r) {
+        if (r.heading && r.part) {
+            out.push({ label: r.label, detail: r.display || "", changed: r.changed === true, rows: [] });
+            return;
+        }
+        if (out.length === 0)
+            out.push({ label: first, detail: "", changed: false, rows: [] });
+        out[out.length - 1].rows.push(r);
+    });
+    return out.length > 0 ? out : [{ label: first, detail: "", changed: false, rows: [] }];
+}
+
 // A map's add row: one sheet asks the name and the value together.
-// `all` ({ apply, label }) on a game's map that reaches other games: the pair typed, which games it is for, A this one, Y all.
+// `all` (allGames below) on a game's map that reaches other games: the pair typed, then which games it is for.
 function addEntry(shell, row, apply, all) {
     shell.promptPair({ title: row.label.replace(/…$/, ""), labels: row.fields }, function(name, value) {
         if (name === null)
@@ -38,16 +53,21 @@ function addEntry(shell, row, apply, all) {
             apply(name, value);
             return;
         }
-        shell.pick({ title: name, choices: ["This game", all.label], index: 0, alt: all.label }, function(i, toAll) {
+        shell.pick({ title: name, choices: [all.here, all.label], index: 0, alt: all.label }, function(i, toAll) {
             if (i >= 0)
                 (toAll || i === 1 ? all.apply : apply)(name, value);
         });
     });
 }
 
-// A game row's way to all the games it reaches: "All Nintendo Wii games".
-function allGames(row, apply) {
-    return row && row.reach ? { label: "All " + row.reach, apply: apply } : null;
+// A game row's way to all the games it reaches: "All Nintendo Wii games", or in title case where the look writes so.
+function allGames(row, apply, titled) {
+    if (!row || !row.reach)
+        return null;
+    var words = ("All " + row.reach).split(" ").map(function(w) {
+        return !titled || w === "and" ? w : w.charAt(0).toUpperCase() + w.slice(1);
+    });
+    return { label: words.join(" "), here: titled ? "This Game" : "This game", apply: apply };
 }
 
 // The first row after `index` that is not a heading, else the first row folded under an Advanced heading above:

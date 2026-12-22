@@ -1,71 +1,11 @@
 import QtQuick
 import "../core"
-import "../../ui" as Pad
-import "../../ui/PadNames.js" as Names
+import "../../kit" as Kit
 
-Item {
-    id: root
-
-    property string glyph: "A"
-    property real unit: Theme.dp(42)
-    property color fill: Theme.glyphFill
-    property color ink: Theme.glyphInk
-    property bool dim: false
-
-    readonly property string family: api.screens.controller.family
-    readonly property string slot: Names.hintSlot(glyph, family)
-    readonly property bool cross: slot.indexOf("dpad") === 0
-
-    readonly property string keyName: glyph === "dpad" ? "↑↓←→" : (api.keys.labels[glyph] || "")
-    readonly property bool keyed: api.keys.mode !== "pad" && keyName !== ""
-
-    implicitWidth: keyed ? cap.width : Math.max(unit, back.implicitWidth)
-    implicitHeight: unit
-    opacity: dim ? 0.35 : 1.0
-
-    Rectangle {
-        id: cap
-
-        anchors.centerIn: parent
-        visible: root.keyed
-        width: Math.max(root.unit, capText.implicitWidth + root.unit * 0.6)
-        height: root.unit * 0.86
-        radius: root.unit * 0.22
-        color: "transparent"
-        border.width: Math.max(1, root.unit * 0.05)
-        border.color: root.fill
-
-        Text {
-            id: capText
-
-            anchors.centerIn: parent
-            text: root.keyName
-            color: root.fill
-            font.family: Theme.sans
-            font.weight: Font.Medium
-            font.pixelSize: root.unit * 0.5
-        }
-    }
-
-    Pad.PadGlyph {
-        id: back
-
-        anchors.centerIn: parent
-        visible: !root.keyed
-        unit: root.unit
-        family: root.family
-        slot: root.slot
-        ink: root.cross ? root.fill : root.ink
-        variant: "o"
-    }
-
-    Pad.PadGlyph {
-        anchors.centerIn: parent
-        visible: !root.cross && !root.keyed
-        unit: root.unit
-        family: root.family
-        slot: root.slot
-        ink: root.fill
-        variant: "f"
-    }
+Kit.HintGlyph {
+    unit: Theme.dp(42)
+    fill: Theme.glyphFill
+    ink: Theme.glyphInk
+    face.family: Theme.sans
+    face.weight: Font.Medium
 }

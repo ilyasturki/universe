@@ -1,5 +1,6 @@
 import QtQuick
 import "../core"
+import "../../kit" as Kit
 
 // A row of the Store's Downloads: the game's picture, its title over its state, the download's bar, the size, the action.
 Item {
@@ -155,7 +156,7 @@ Item {
         font.pixelSize: Theme.sp(Theme.fontSmall)
     }
 
-    Touch {
+    Kit.Touch {
         current: line.focused
         onPicked: line.picked()
     }

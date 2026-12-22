@@ -1,6 +1,7 @@
 import QtQuick
 import "../core"
 import "../sound"
+import "../../kit" as Kit
 
 // A grid of cards the cursor walks row by row; the delegate reads `entry`, `focused` and `index`.
 FocusScope {
@@ -124,7 +125,7 @@ FocusScope {
                 z: focused ? 2 : 1
                 sourceComponent: grid.delegate
 
-                Touch {
+                Kit.Touch {
                     current: parent.focused
                     menu: true
                     onPicked: grid.point(index)
@@ -133,7 +134,7 @@ FocusScope {
         }
     }
 
-    Swipe {
+    Kit.Swipe {
         flickable: view
         ease: scrollEase
     }

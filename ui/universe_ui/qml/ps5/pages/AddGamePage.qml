@@ -2,7 +2,7 @@ import QtQuick
 import "../core"
 import "../sound"
 import "../ui"
-import "Forms.js" as Forms
+import "../../kit/Forms.js" as Forms
 
 // Add Game, as a Settings page: a file on this machine, a store, or what Lutris already has.
 FocusScope {

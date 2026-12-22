@@ -1,6 +1,7 @@
 import QtQuick
 import "../core"
 import "../sound"
+import "../../kit" as Kit
 
 // The console's pop-up list: the tile menu beside a tile, the Power panel, a setting's drop-down.
 // Items: { label, detail, glyph, check, toggle, danger, gap }; `check` marks the value in force, `toggle` draws a switch.
@@ -143,7 +144,7 @@ Modal {
             }
         }
 
-        Block {}
+        Kit.Block {}
 
         Label {
             id: heading
@@ -305,7 +306,7 @@ Modal {
                         on: row.item.toggle === true
                     }
 
-                    Touch {
+                    Kit.Touch {
                         direct: true
                         onPicked: menu.index = index
                     }
@@ -313,7 +314,7 @@ Modal {
             }
         }
 
-        Swipe {
+        Kit.Swipe {
             flickable: list
         }
     }

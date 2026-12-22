@@ -1,6 +1,7 @@
 import QtQuick
 import "../core"
 import "../sound"
+import "../../kit" as Kit
 
 // Sort and Filter: the panel that slides out beside the Game Library's rail, the grid dimmed behind it.
 FocusScope {
@@ -97,7 +98,7 @@ FocusScope {
             }
         }
 
-        Block {
+        Kit.Block {
             onTapped: if (drawer.open)
                 drawer.closed()
         }
@@ -130,7 +131,7 @@ FocusScope {
             }
         }
 
-        Block {}
+        Kit.Block {}
 
         Repeater {
             model: drawer.rows
@@ -221,7 +222,7 @@ FocusScope {
                         on: line.row.toggle === true
                     }
 
-                    Touch {
+                    Kit.Touch {
                         direct: true
                         onPicked: {
                             if (drawer.index !== index)

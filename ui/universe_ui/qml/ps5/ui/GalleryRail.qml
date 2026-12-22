@@ -1,6 +1,7 @@
 import QtQuick
 import "../core"
 import "../sound"
+import "../../kit" as Kit
 
 // The column of round buttons left of a grid (Sort, Filter): the focused one white, its name beside it.
 FocusScope {
@@ -101,7 +102,7 @@ FocusScope {
                     }
                 }
 
-                Touch {
+                Kit.Touch {
                     direct: true
                     onPicked: {
                         Sound.play("tick");

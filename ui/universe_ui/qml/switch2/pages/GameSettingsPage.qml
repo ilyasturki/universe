@@ -2,8 +2,8 @@ import QtQuick
 import "../core"
 import "../sound"
 import "../ui"
-import "Details.js" as Details
-import "Forms.js" as Forms
+import "../../kit/Details.js" as Details
+import "../../kit/Forms.js" as Forms
 
 FocusScope {
     id: page
@@ -13,6 +13,11 @@ FocusScope {
     property var args: ({})
     signal closeRequested
     focus: true
+
+    readonly property var ownDetails: ({
+            favorite: "Kept in the Favourites group of All Software.",
+            tags: "Comma-separated; each tag is a group in All Software."
+        })
 
     readonly property var form: api.screens.gameSettings
     readonly property var game: args && args.gameId ? api.allGames.byId(args.gameId) : null
@@ -96,7 +101,7 @@ FocusScope {
     }
 
     function row(i) {
-        var src = form.rows[i], r = Details.withDetail(src, src.module);
+        var src = form.rows[i], r = Details.withDetail(src, src.module, ownDetails);
         r.form = i;
         return r;
     }

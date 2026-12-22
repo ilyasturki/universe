@@ -1,6 +1,7 @@
 import QtQuick
 import "../core"
 import "../sound"
+import "../../kit" as Kit
 
 FocusScope {
     id: list
@@ -211,7 +212,7 @@ FocusScope {
                     }
                 }
 
-                Touch {
+                Kit.Touch {
                     current: line.focused
                     onPicked: list.point(index)
                 }
@@ -219,7 +220,7 @@ FocusScope {
         }
     }
 
-    Swipe {
+    Kit.Swipe {
         flickable: view
         ease: scrollEase
     }
