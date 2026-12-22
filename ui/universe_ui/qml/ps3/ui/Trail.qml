@@ -11,10 +11,21 @@ Item {
 
     anchors.fill: parent
 
+    // The folder's icon leaves its column for the left on the cross's curve.
+    property real entered: 0
+    Behavior on entered {
+        NumberAnimation {
+            duration: Theme.durSlide
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.slide
+        }
+    }
+    Component.onCompleted: entered = 1
+
     XIcon {
-        x: Theme.dp(316) - width / 2
+        x: Theme.dp(565 - 298 * trail.entered) - width / 2
         y: Theme.dp(Theme.itemY + 10) - height / 2
-        width: Theme.dp(trail.picture !== "" ? 146 : 96)
+        width: Theme.dp(trail.picture !== "" ? 170 : 96)
         height: Theme.dp(96)
         kind: trail.icon
         picture: trail.picture
@@ -22,7 +33,7 @@ Item {
 
     Rectangle {
         visible: trail.badge !== ""
-        x: Theme.dp(217)
+        x: Theme.dp(168 + 298 * (1 - trail.entered))
         y: Theme.dp(Theme.itemY - 68)
         width: Theme.dp(60)
         height: width
@@ -38,7 +49,8 @@ Item {
     }
 
     XIcon {
-        x: Theme.dp(443) - width / 2
+        opacity: trail.entered
+        x: Theme.dp(426 + 32 * (1 - trail.entered)) - width / 2
         y: Theme.dp(Theme.itemY) - height / 2
         width: Theme.dp(32)
         height: width

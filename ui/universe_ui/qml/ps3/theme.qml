@@ -315,10 +315,22 @@ Kit.Shell {
 
             property bool entered: false
 
-            anchors.fill: parent
+            width: root.width
+            height: root.height
+            x: entered && isTop ? 0 : -Theme.dp(60)
             opacity: entered && isTop && !root.launching ? 1.0 : 0.0
             visible: opacity > 0.01
             focus: isTop
+
+            Behavior on x {
+                enabled: !api.screens.onboarding.resuming
+
+                NumberAnimation {
+                    duration: Theme.durSlide
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.slide
+                }
+            }
 
             Behavior on opacity {
                 enabled: !api.screens.onboarding.resuming
