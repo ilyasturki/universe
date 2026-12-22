@@ -104,7 +104,7 @@ THEMES = [
         "osd": "ps3/ui/VolumeBar.qml",
         "unlock_card": "ps3/ui/TrophyBanner.qml",
         "unlock_top": True,
-        "repeat": (0.3, 1 / 15),
+        "repeat": (0.3, 0.0667),
         "frame": False,
         "ground": "#1b1830",
         "accent": "#8fc6ff",

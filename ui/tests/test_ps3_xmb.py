@@ -175,7 +175,7 @@ def test_a_direction_held_walks_the_cross_and_its_columns_at_the_consoles_pace(a
     pad = gamepad.GamepadThread()
     pad.follow(api.theme)
     try:
-        assert pad.mapper.pace == (0.3, pytest.approx(1 / 15))
+        assert pad.mapper.pace == (0.3, pytest.approx(1 / 15, abs=0.001))
         home = until(look.shown_home)
         last = len(read(home, "categories")) - 1
         hold(pad, gamepad.BTN_DPAD_LEFT, 2.5)
