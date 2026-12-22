@@ -364,6 +364,7 @@ class ScreenshotsList(QObject):
         self._game_id = ""
         self._rows = []
         self._all = False
+        self._generation = 0
         client.libraryChanged.connect(self._changed)
 
     def _changed(self, ids):
@@ -378,15 +379,29 @@ class ScreenshotsList(QObject):
 
     @Slot()
     def loadAll(self):
-        self._load("", True)
+        self._begin("", True)
+        generation = self._generation
+        self._client.runAsync(lambda: self._build(""), lambda rows: self._landed(generation, rows))
 
     def _load(self, game_id, all_games):
+        self._begin(game_id, all_games)
+        self._landed(self._generation, self._build(game_id))
+
+    def _begin(self, game_id, all_games):
+        self._generation += 1
         self._game_id, self._all = game_id, all_games
         self.gameIdChanged.emit()
+
+    def _build(self, game_id):
         lines = self._client.sessions(game_id)
         journaled = {(str(line.get("game") or ""), str(line.get("session") or "")) for line in lines if line.get("journal")}
-        self._rows = [_shot_row(shot, journaled) for shot in self._client.screenshots(game_id)]
-        self._thumbs.want((r["thumb"], r["path"]) for r in self._rows if not r["thumbReady"])
+        return [_shot_row(shot, journaled) for shot in self._client.screenshots(game_id)]
+
+    def _landed(self, generation, rows):
+        if generation != self._generation:
+            return
+        self._rows = rows
+        self._thumbs.want((r["thumb"], r["path"]) for r in rows if not r["thumbReady"])
         self.rowsChanged.emit()
 
     @Slot()

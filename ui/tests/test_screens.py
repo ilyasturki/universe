@@ -884,11 +884,16 @@ def test_screenshots_list_per_game_and_across_games(api, fake):
     assert first["session"] != "" and first["hasJournal"] is True, "a shot taken during a journaled session knows its entry"
     assert [r["name"] for r in shots.rows] == sorted((r["name"] for r in shots.rows), reverse=True), "newest first"
     per_game = shots.count
+    landed = []
+    shots.rowsChanged.connect(lambda: landed.append(True))
     shots.loadAll()
-    assert shots.gameId == "" and shots.count >= per_game and first in shots.rows
+    assert shots.gameId == "" and not landed, "every game's shots are read off the drawing thread"
+    until(lambda: landed, "they land")
+    assert shots.count >= per_game and first in shots.rows
     name, ident, before = shots.rows[0]["name"], shots.rows[0]["gameId"], shots.count
     assert shots.remove(ident, name)
-    assert shots.count == before - 1 and not any(r["name"] == name and r["gameId"] == ident for r in shots.rows)
+    until(lambda: shots.count == before - 1, "the removed shot leaves the list")
+    assert not any(r["name"] == name and r["gameId"] == ident for r in shots.rows)
 
 
 def test_media_timeline_merges_the_three_kinds(api):
