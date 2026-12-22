@@ -165,6 +165,7 @@ def test_a_look_is_its_folder_and_one_row(tmp_path, monkeypatch, request):
     try:
         driven.home()
         assert "homePage" in focus_names(driven.window)
+        until(lambda: driven.window.findChild(QObject, "ask") is not None, "the assistant's panel comes with no skin of its own")
         found = layout.watch(driven.window, driven.WEIGHTS)
         assert [f for f in found if not layout.allowed("toy", f.kind, " | ".join(f.items), "home")] == []
     finally:

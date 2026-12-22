@@ -355,7 +355,7 @@ class ThemeSelector(QObject):
     # How long HOME is held over a game to open the overlay, for a look where that is the hold (Switch 2's Quick Settings; a press goes home); 0 where a hold goes home.
     holdMs = Property(int, lambda self: int(self._current.get("hold_ms") or 0), notify=changed)
     installed = Property(bool, lambda self: bool(self._current["installed"]), notify=changed)
-    ask = Property(str, lambda self: self._current["ask"], notify=changed)
+    ask = Property(str, lambda self: self._current.get("ask", THEMES[0]["ask"]), notify=changed)
     osd = Property(str, lambda self: self._current["osd"], notify=changed)
     # Whether the look bridges the swap with the game's last frame; without it HOME need not wait for one.
     frame = Property(bool, lambda self: bool(self._current["frame"]), notify=changed)

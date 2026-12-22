@@ -10,7 +10,7 @@ A look is one row in `THEMES` (`ui/universe_ui/themes.py`) and one folder, `ui/u
 | `entry` | the root of its QML, `<id>/theme.qml`; the look's folder is this file's |
 | `overlay` | what opens over a game; `hold_ms` where a HOME hold there differs |
 | `osd` | the volume level's drawing |
-| `ask` | the assistant's colours, type, sounds and keyboard, for the bubble and panel every look shares |
+| `ask` | the assistant's colours, type, sounds and keyboard, for the bubble and panel every look shares; without it, the Universe look's |
 | `frame` | true only when the look answers `covered()`, to bridge the swap with the game's frame |
 | `ground`, `accent`, and `dark_ground`, `dark_accent` | what the window, the opening animation and the lock screen are drawn in |
 | `detail` | one line under the name in Settings |
