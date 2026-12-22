@@ -91,6 +91,14 @@ pub struct Config {
     pub components: ComponentsConfig,
     pub saves: SavesConfig,
     pub extensions: ExtensionsConfig,
+    pub voice: VoiceConfig,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct VoiceConfig {
+    /// The microphone's node name; empty is the system's default.
+    pub input: String,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -258,6 +266,7 @@ impl Default for Config {
             components: ComponentsConfig::default(),
             saves: SavesConfig::default(),
             extensions: ExtensionsConfig::default(),
+            voice: VoiceConfig::default(),
         }
     }
 }

@@ -15,11 +15,22 @@ pub struct Output {
     pub current: bool,
 }
 
+/// A microphone; `id` is its node's name.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Input {
+    pub id: String,
+    pub label: String,
+    pub current: bool,
+}
+
 #[derive(Debug, Default)]
 pub struct Graph {
     sinks: Vec<Sink>,
     cards: Vec<Card>,
     default: String,
+    /// `(node name, description)` of each source.
+    sources: Vec<(String, String)>,
+    default_source: String,
 }
 
 #[derive(Debug)]
@@ -149,14 +160,20 @@ impl Graph {
                         .filter_map(|r| Some((number(&r["index"])?, number(&r["device"])?)))
                         .collect(),
                 }),
+                "PipeWire:Interface:Node" if matches!(props["media.class"].as_str(), Some("Audio/Source" | "Audio/Source/Virtual")) => {
+                    let name = text(&props["node.name"]);
+                    let description = text(&props["node.description"]);
+                    graph.sources.push((name.clone(), if description.is_empty() { name } else { description }));
+                }
                 "PipeWire:Interface:Metadata" if o["props"]["metadata.name"] == "default" => {
                     // The effective default; `default.configured.audio.sink` can name a sink of a profile no longer in use.
-                    let value = o["metadata"].as_array().into_iter().flatten().find(|m| m["key"] == "default.audio.sink").map(|m| &m["value"]);
-                    graph.default = match value {
+                    let default = |key: &str| match o["metadata"].as_array().into_iter().flatten().find(|m| m["key"] == key).map(|m| &m["value"]) {
                         Some(Value::String(json)) => serde_json::from_str::<Value>(json).map(|v| text(&v["name"])).unwrap_or_default(),
                         Some(v) => text(&v["name"]),
                         None => String::new(),
                     };
+                    graph.default = default("default.audio.sink");
+                    graph.default_source = default("default.audio.source");
                 }
                 _ => {}
             }
@@ -206,6 +223,12 @@ impl Graph {
         routes.chain(bare).collect()
     }
 
+    /// The one in use first where no default is named, as a recording with no target would take it.
+    pub fn inputs(&self) -> Vec<Input> {
+        let default = self.sources.iter().position(|(name, _)| *name == self.default_source).unwrap_or(0);
+        self.sources.iter().enumerate().map(|(i, (id, label))| Input { id: id.clone(), label: label.clone(), current: i == default }).collect()
+    }
+
     /// What GNOME's own OSD labels the default sink with: its route, else the sink.
     pub fn current_label(&self) -> String {
         self.default_sink().map(|s| self.route_of(s).map_or(&s.description, |(_, r)| &r.description).clone()).unwrap_or_default()
@@ -239,6 +262,10 @@ impl Card {
 
 pub fn outputs() -> Result<Vec<Output>, String> {
     Ok(Graph::read()?.outputs())
+}
+
+pub fn inputs() -> Result<Vec<Input>, String> {
+    Ok(Graph::read()?.inputs())
 }
 
 pub fn select(id: &str) -> Result<(), String> {

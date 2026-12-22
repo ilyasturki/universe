@@ -58,6 +58,7 @@ pub mod timeline;
 pub mod tools;
 pub mod upstream;
 pub mod versions;
+pub mod voice;
 pub mod wine_fonts;
 
 #[cfg(test)]

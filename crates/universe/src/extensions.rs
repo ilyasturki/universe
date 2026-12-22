@@ -337,7 +337,7 @@ pub async fn prepare(origin: Origin, mut progress: Option<Progress<'_, '_>>, can
         }
         Origin::Url(url) => {
             let file = scratch.0.join("download");
-            let sha = components::fetch(&url, &file, 0, &host(&url), &mut progress, cancel).await?;
+            let sha = components::fetch(&url, &file, 0, false, &host(&url), &mut progress, cancel).await?;
             unpack_into(file, unpacked.clone(), url.clone()).await?;
             (url, sha, None)
         }
@@ -352,7 +352,7 @@ pub async fn prepare(origin: Origin, mut progress: Option<Progress<'_, '_>>, can
                 }
                 None => {
                     let file = scratch.0.join("download");
-                    let sha = components::fetch(&listed.url, &file, listed.size, &listed.name, &mut progress, cancel).await?;
+                    let sha = components::fetch(&listed.url, &file, listed.size, false, &listed.name, &mut progress, cancel).await?;
                     (file, sha)
                 }
             };

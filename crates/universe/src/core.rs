@@ -309,6 +309,7 @@ pub struct Core {
     pub(crate) launches: std::sync::Mutex<Vec<std::sync::Arc<std::sync::atomic::AtomicBool>>>,
     /// The question being answered, by the flag that calls it off.
     pub(crate) asking: std::sync::Mutex<Option<std::sync::Arc<std::sync::atomic::AtomicBool>>>,
+    pub(crate) ear: std::sync::Mutex<Option<std::sync::Arc<crate::voice::Ear>>>,
 }
 
 impl Core {
@@ -336,6 +337,7 @@ impl Core {
             component_jobs: std::sync::Mutex::new(BTreeMap::new()),
             launches: std::sync::Mutex::new(Vec::new()),
             asking: std::sync::Mutex::new(None),
+            ear: Default::default(),
         }
     }
 

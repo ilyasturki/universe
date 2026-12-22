@@ -81,6 +81,9 @@ pub struct Asset {
     /// Under the build's folder; empty takes the kind's default.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub program: String,
+    /// A download cut short is kept and continued by the next install.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub resume: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -137,6 +140,17 @@ fn builtin() -> Catalogue {
         "ludusavi": tool("ludusavi", "ludusavi", "0.31.0", serde_json::json!({"format": "tar.gz", "member": "ludusavi",
             "url": "https://github.com/mtkennerly/ludusavi/releases/download/v0.31.0/ludusavi-v0.31.0-linux.tar.gz",
             "sha256": "7322ff45d41eae7ae064a80d8c9ecccc5b8fb6fc090a603a66369cd4b054068d"})),
+        "parakeet": {"name": "Voice engine", "kind": "tool", "bin": "parakeet-cli", "homepage": "https://github.com/ggml-org/whisper.cpp", "builds": [{"version": "b5907", "assets": [
+            {"format": "tar.gz", "program": "parakeet-cli", "resume": true, "size": 10413708,
+             "url": "https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-ubuntu-x64.tar.gz",
+             "sha256": "a6199027fe5b4239c84171d2bca4c0ff44ec86a515494d5a39b237b212d429bd"},
+            {"arch": "aarch64", "format": "tar.gz", "program": "parakeet-cli", "resume": true, "size": 4623550,
+             "url": "https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-ubuntu-arm64.tar.gz",
+             "sha256": "da2e86ac058e1db0281167355428665b82c0d92e4506d186a3894bec55ceefef"}]}]},
+        "parakeet-model": {"name": "Voice model (Parakeet v3)", "kind": "tool", "homepage": "https://huggingface.co/ggml-org/parakeet-GGUF", "builds": [{"version": "3-q4_k", "assets": [
+            {"arch": "any", "format": "binary", "program": "ggml-parakeet-tdt-0.6b-v3-q4_k.bin", "resume": true, "size": 415611879,
+             "url": "https://huggingface.co/ggml-org/parakeet-GGUF/resolve/35156454d1a39de06863303dd209fd2bed6ee079/ggml-parakeet-tdt-0.6b-v3-q4_k.bin",
+             "sha256": "8b205b8b39c6535e153de6fb11c51db46125d45c4f16ba496fe41a0fe71b885e"}]}]},
     }}))
     .expect("the built-in catalogue")
 }
@@ -616,8 +630,9 @@ fn check_space(dir: &Path, asset: &Asset) -> Result<()> {
     Ok(())
 }
 
-async fn download(url: &str, dest: &Path, sha256: &str, size: u64, label: &str, progress: &mut Option<Progress<'_, '_>>, cancel: &AtomicBool) -> Result<()> {
-    let digest = fetch(url, dest, size, label, progress, cancel).await?;
+async fn download(asset: &Asset, dest: &Path, label: &str, progress: &mut Option<Progress<'_, '_>>, cancel: &AtomicBool) -> Result<()> {
+    let Asset { url, sha256, size, resume, .. } = asset;
+    let digest = fetch(url, dest, *size, *resume, label, progress, cancel).await?;
     if !digest.eq_ignore_ascii_case(sha256.trim()) {
         let _ = std::fs::remove_file(dest);
         return Err(Error::Io(format!("{url}: sha256 {digest}, not the pinned {sha256}")));
@@ -625,23 +640,55 @@ async fn download(url: &str, dest: &Path, sha256: &str, size: u64, label: &str, 
     Ok(())
 }
 
-/// `url` into `dest`, returning its sha256; `size` stands in for a length the server does not send.
-pub(crate) async fn fetch(url: &str, dest: &Path, size: u64, label: &str, progress: &mut Option<Progress<'_, '_>>, cancel: &AtomicBool) -> Result<String> {
+/// `url` into `dest`, returning its sha256; `size` stands in for a length the server does not send. With `resume`, what
+/// `dest` already holds is kept, as is what a failed or cancelled call wrote.
+pub(crate) async fn fetch(
+    url: &str,
+    dest: &Path,
+    size: u64,
+    resume: bool,
+    label: &str,
+    progress: &mut Option<Progress<'_, '_>>,
+    cancel: &AtomicBool,
+) -> Result<String> {
     use sha2::Digest;
     use tokio::io::AsyncWriteExt;
     let failed = |e: reqwest::Error| Error::Unavailable(format!("{label} could not be downloaded: {e}"));
     let cancelled = || Error::Busy(format!("{label}: cancelled"));
     let off = crate::called_off(cancel);
     tokio::pin!(off);
+    let mut hasher = sha2::Sha256::new();
+    let mut kept = 0u64;
+    if let Some(mut old) = std::fs::File::open(dest).ok().filter(|_| resume) {
+        let mut chunk = vec![0; 1 << 16];
+        loop {
+            let n = std::io::Read::read(&mut old, &mut chunk)?;
+            if n == 0 {
+                break;
+            }
+            hasher.update(&chunk[..n]);
+            kept += n as u64;
+        }
+    }
+    let digest = |h: sha2::Sha256| h.finalize().iter().map(|b| format!("{b:02x}")).collect();
+    if kept > 0 && kept == size {
+        return Ok(digest(hasher));
+    }
+    let mut request = client()?.get(url);
+    if kept > 0 {
+        request = request.header(reqwest::header::RANGE, format!("bytes={kept}-"));
+    }
     let mut resp = tokio::select! {
         biased;
         () = &mut off => return Err(cancelled()),
-        sent = client()?.get(url).send() => sent.and_then(reqwest::Response::error_for_status).map_err(failed)?,
+        sent = request.send() => sent.and_then(reqwest::Response::error_for_status).map_err(failed)?,
     };
-    let total = resp.content_length().filter(|n| *n > 0).unwrap_or(size);
-    let mut file = tokio::fs::File::create(dest).await?;
-    let mut hasher = sha2::Sha256::new();
-    let (mut done, mut shown) = (0u64, None);
+    if kept > 0 && resp.status() != reqwest::StatusCode::PARTIAL_CONTENT {
+        (kept, hasher) = (0, sha2::Sha256::new());
+    }
+    let total = resp.content_length().filter(|n| *n > 0).map_or(size, |n| n + kept);
+    let mut file = if kept > 0 { tokio::fs::OpenOptions::new().append(true).open(dest).await? } else { tokio::fs::File::create(dest).await? };
+    let (mut done, mut shown) = (kept, None);
     let result: Result<()> = async {
         loop {
             let chunk = tokio::select! {
@@ -667,11 +714,24 @@ pub(crate) async fn fetch(url: &str, dest: &Path, size: u64, label: &str, progre
         Ok(())
     }
     .await;
-    drop(file);
     if result.is_err() {
+        let _ = file.flush().await;
+    }
+    drop(file);
+    if result.is_err() && !resume {
         let _ = std::fs::remove_file(dest);
     }
-    result.map(|()| hasher.finalize().iter().map(|b| format!("{b:02x}")).collect())
+    result.map(|()| digest(hasher))
+}
+
+/// The downloads of `id` cut short.
+fn parts(id: &str) -> Vec<PathBuf> {
+    let prefix = format!("{id}@");
+    let Ok(rd) = std::fs::read_dir(root().join(".tmp")) else { return vec![] };
+    rd.flatten()
+        .map(|e| e.path())
+        .filter(|p| p.file_name().is_some_and(|n| n.to_string_lossy().starts_with(&prefix) && n.to_string_lossy().ends_with(".part")))
+        .collect()
 }
 
 fn relink(id: &str, kind: Kind, bin: &str) -> Result<()> {
@@ -709,8 +769,8 @@ pub async fn install(id: &str, entry: &Entry, build: &Build, auto: bool, mut pro
     std::fs::create_dir_all(&home)?;
     std::fs::create_dir_all(&tmp)?;
     check_space(&tmp, &asset)?;
-    let part = tmp.join(format!("{id}-{slot}.part"));
-    download(&asset.url, &part, &asset.sha256, asset.size, &label, &mut progress, cancel).await?;
+    let part = tmp.join(format!("{id}@{slot}.part"));
+    download(&asset, &part, &label, &mut progress, cancel).await?;
     if let Some(p) = progress.as_mut() {
         p(1, 1, &format!("Unpacking {label}"));
     }
@@ -1303,6 +1363,13 @@ impl Core {
     /// Returns the versions removed, oldest first.
     pub async fn component_uninstall(&self, id: &str) -> Result<Vec<String>> {
         let builds = installed(id);
+        let parts = if self.component_jobs.lock().unwrap().contains_key(id) { vec![] } else { parts(id) };
+        for part in &parts {
+            std::fs::remove_file(part)?;
+        }
+        if builds.is_empty() && !parts.is_empty() {
+            return Ok(vec![]);
+        }
         let newest = builds.last().cloned().ok_or_else(|| Error::NotFound(format!("Universe holds no build of {id}")))?;
         let mut config = self.config.read().await.clone();
         let chosen = match newest.kind {
@@ -1494,6 +1561,7 @@ pub(crate) mod tests {
             member: String::new(),
             appimage: String::new(),
             tarball: String::new(),
+            resume: false,
             program: String::new(),
         }
     }
@@ -1797,7 +1865,10 @@ pub(crate) mod tests {
     fn the_shipped_sources_pin_their_tools_and_the_core_umu_run_and_ludusavi() {
         let _env = crate::paths::test_env();
         let config: Config = toml::from_str("[sources]\nenabled = [\"gog\", \"epic\", \"itch\"]").unwrap();
-        assert_eq!(pinned(&config).components.values().filter(|e| e.kind == Kind::Tool).map(|e| e.bin.as_str()).collect::<Vec<_>>(), ["ludusavi", "umu-run"]);
+        assert_eq!(
+            pinned(&config).components.values().filter(|e| e.kind == Kind::Tool).map(|e| e.bin.as_str()).collect::<Vec<_>>(),
+            ["ludusavi", "parakeet-cli", "", "umu-run"]
+        );
         std::env::set_var("UNIVERSE_SOURCES_PATH", concat!(env!("CARGO_MANIFEST_DIR"), "/../../sources"));
         let catalogue = pinned(&config);
         for (bin, source) in [("gogdl", "gog"), ("legendary", "epic"), ("butler", "itch")] {
@@ -1905,6 +1976,7 @@ pub(crate) mod tests {
         let base = serve(vec![("/old.zip", old.clone()), ("/new.zip", new.clone())]);
         let zipped = |path: &str, bytes: &[u8], member: &str| Asset {
             tarball: member.into(),
+            resume: false,
             program: "Zelda64Recompiled".into(),
             ..asset(Format::Zip, &format!("{base}{path}"), bytes)
         };

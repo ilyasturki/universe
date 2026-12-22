@@ -207,6 +207,17 @@ pub enum Cmd {
         #[command(subcommand)]
         action: ComponentCmd,
     },
+    /// Record a question from the microphone and print it, read on this machine; Enter or Ctrl-C ends it
+    Listen {
+        /// Game whose names help read it: the running one when left out
+        name: Option<String>,
+        /// Microphone, an id of --inputs; else voice.input, else the system's default
+        #[arg(long)]
+        input: Option<String>,
+        /// List the microphones instead
+        #[arg(long, conflicts_with_all = ["name", "input"])]
+        inputs: bool,
+    },
     /// Set game keys: runner=dolphin proton=proton-em options.fullscreen=false capture.cursor=true hidden=true
     Set {
         /// Game: exact id, then whole word, substring or path
@@ -1904,6 +1915,18 @@ pub async fn run(cli: Cli) -> anyhow::Result<()> {
         }
         Cmd::Runner { action } => return runner(core, action, json).await,
         Cmd::Component { action } => return component(core, action, json).await,
+        Cmd::Listen { name, input, inputs: false } => return listen(core, name, input.unwrap_or_default(), json).await,
+        Cmd::Listen { inputs: true, .. } => {
+            let list = core.listen_inputs().await?;
+            if json {
+                return print_json(&list);
+            }
+            let mut t = table(&["Id", "Name", ""]);
+            for i in list {
+                t.add_row(vec![i.id, i.label, if i.current { "current".into() } else { String::new() }]);
+            }
+            println!("{t}");
+        }
         Cmd::Extension { action } => return extension(core, action, json).await,
         Cmd::Set { name, pairs } => {
             let id = pick(&core, &name).await?;
@@ -3083,6 +3106,77 @@ async fn runner(core: Core, action: RunnerCmd, json: bool) -> anyhow::Result<()>
         }
     }
     Ok(())
+}
+
+/// The voice model fetched when missing, then one question: under --json each event on its line.
+async fn listen(core: Core, name: Option<String>, input: String, json: bool) -> anyhow::Result<()> {
+    use crate::voice::{Failure, Heard};
+    use tokio::signal::unix::{signal, SignalKind};
+    let game = match name {
+        Some(name) => pick(&core, &name).await?,
+        None => String::new(),
+    };
+    let tell = move |event: &Heard| match event {
+        _ if json => println!("{}", serde_json::to_string(event).unwrap_or_default()),
+        Heard::Listening { input } => eprintln!("Listening to {input} · Enter ends the question"),
+        Heard::Transcribing => eprintln!("Reading…"),
+        Heard::Done { text } => println!("{text}"),
+        Heard::Error { message, .. } => eprintln!("universe: {message}"),
+        Heard::Level { .. } => {}
+    };
+    let (mut int, mut term) = (signal(SignalKind::interrupt())?, signal(SignalKind::terminate())?);
+
+    if !core.listen_ready().await.ready {
+        let mut text = progress_printer(json);
+        let mut progress = |done: u64, total: u64, message: &str| {
+            if json {
+                println!("{}", serde_json::json!({"event": "fetch", "done": done, "total": total, "message": message}));
+            } else {
+                text(done, total, message);
+            }
+        };
+        let fetched = tokio::select! {
+            fetched = core.listen_install(Some(&mut progress)) => fetched,
+            _ = int.recv() => std::process::exit(130),
+            _ = term.recv() => std::process::exit(130),
+        };
+        if let Err(e) = fetched {
+            tell(&Heard::Error { kind: Failure::NoModel, message: e.to_string() });
+            return Err(Stop::Reported.into());
+        }
+    }
+
+    let (ended, mut line) = tokio::sync::mpsc::channel(1);
+    std::thread::spawn(move || {
+        if std::io::stdin().read_line(&mut String::new()).is_ok_and(|n| n > 0) {
+            let _ = ended.blocking_send(());
+        }
+    });
+    let listening = core.listen(&input, &game, tell);
+    tokio::pin!(listening);
+    let mut stopped = false;
+    let last = loop {
+        tokio::select! {
+            biased;
+            last = &mut listening => break last?,
+            Some(()) = line.recv() => stopped = core.listen_stop(),
+            _ = int.recv() => {
+                if std::mem::replace(&mut stopped, true) {
+                    core.listen_cancel();
+                } else {
+                    core.listen_stop();
+                }
+            }
+            _ = term.recv() => {
+                core.listen_cancel();
+            }
+        }
+    };
+    match last {
+        Heard::Error { kind: Failure::Cancelled, .. } => std::process::exit(130),
+        Heard::Error { .. } => Err(Stop::Reported.into()),
+        _ => Ok(()),
+    }
 }
 
 async fn component(core: Core, action: ComponentCmd, json: bool) -> anyhow::Result<()> {
