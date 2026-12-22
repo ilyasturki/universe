@@ -46,6 +46,9 @@ FocusScope {
     signal options(int index, var entry)
     signal info(int index, var entry)
     signal escapedLeft
+    // Down past the last item leaves the column instead of bumping.
+    property bool downLeaves: false
+    signal escapedDown
     signal escapedRight
     signal letterRequested(int direction)
     signal pointed
@@ -88,7 +91,11 @@ FocusScope {
     function step(d, held) {
         var next = stepFrom(index, d);
         if (next === index) {
-            if (!held)
+            if (held)
+                return;
+            if (d > 0 && downLeaves)
+                escapedDown();
+            else
                 Sound.play("edge");
             return;
         }

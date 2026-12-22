@@ -1,5 +1,6 @@
 import os
 
+import layout_screens
 import pytest
 from looks import Look, read, settle
 from PySide6.QtCore import QObject, Qt
@@ -102,3 +103,17 @@ def test_left_and_right_change_the_volume_while_it_is_picked_up(api, fake, ps3):
     until(lambda: xmb.property("cat") == 2)
     key(overlay, Qt.Key.Key_Backspace)
     until(lambda: not api.home.open)
+
+
+@pytest.mark.slow
+def test_setup_is_left_below_its_last_row_for_the_answers(api):
+    look = Look(api, "ps3")
+    try:
+        page = layout_screens._setup(look, "games")
+        nav, rows = page.findChild(QObject, "setupNav"), page.findChild(QObject, "setupRows")
+        look.press(Qt.Key.Key_Up)
+        until(lambda: rows.property("activeFocus") is True)
+        look.press(Qt.Key.Key_Down, len(read(rows, "model")))
+        until(lambda: nav.property("activeFocus") is True)
+    finally:
+        look.close()

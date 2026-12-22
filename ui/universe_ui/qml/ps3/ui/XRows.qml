@@ -17,7 +17,6 @@ XColumn {
     property string mark: "wrench"
 
     signal activatedRow(int index, var row)
-    signal escapedDown
 
     anchorX: Theme.dp(565)
     restIcon: 22
