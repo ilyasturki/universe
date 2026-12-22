@@ -431,7 +431,8 @@ FocusScope {
                         color: row.ink
                         font.pixelSize: Theme.sp(Theme.fontTitle)
                         elide: Text.ElideRight
-                        fontSizeMode: Text.HorizontalFit
+                        wrapMode: row.info ? Text.WordWrap : Text.NoWrap
+                        fontSizeMode: row.info ? Text.FixedSize : Text.HorizontalFit
                         minimumPixelSize: Theme.dp(14)
                     }
 
