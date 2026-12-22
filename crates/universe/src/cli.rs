@@ -455,6 +455,9 @@ pub enum Cmd {
         /// Block up to this many seconds for the window to map, then focus it
         #[arg(long)]
         wait: Option<u64>,
+        /// A window recording's restore token file, for a desktop whose portal forgets the window chosen
+        #[arg(long)]
+        restore: Option<std::path::PathBuf>,
     },
     /// The connector's current mode: width, height, refresh (capture module's fps choices)
     #[command(name = "screen-mode", hide = true)]
@@ -1414,7 +1417,7 @@ pub async fn run(cli: Cli) -> anyhow::Result<()> {
         Cmd::AchievementUnlocked { id, achievement } => {
             println!("{}", core.achievement_unlocked(&id, serde_json::from_str(&achievement).map_err(crate::Error::from)?).await?)
         }
-        Cmd::SessionWindow { wait } => {
+        Cmd::SessionWindow { wait, restore } => {
             let window = match wait {
                 Some(secs) => {
                     let c = core.current().await.ok_or_else(|| crate::Error::NotFound("no session running".into()))?;
@@ -1422,6 +1425,11 @@ pub async fn run(cli: Cli) -> anyhow::Result<()> {
                 }
                 None => core.session_window().await?,
             };
+            if let (Some(w), Some(token)) = (&window, &restore) {
+                if let Err(e) = crate::desktop::keep_window_choice(core.desktop().await, token, &w.id).await {
+                    tracing::warn!("{}: {e}", token.display());
+                }
+            }
             if json {
                 return print_json(&window);
             }

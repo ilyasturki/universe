@@ -380,10 +380,11 @@ def test_start_window_records_through_the_portal_once_the_window_is_up(tmp_path,
     env = env_for(tmp_path, fakebin, {"source": "window", "window_wait_s": 45}, extra={"FAKE_WINDOW_JSON": WINDOW_JSON, "GAME_ID": "dead-cells"})
     result = run("start", env)
     assert result.returncode == 0, result.stderr
-    assert universe_calls(fakebin) == ["session-window", "--wait", "45", "--json"], "the window came: no OSD"
+    token = str(tmp_path / "data" / "portal" / "dead-cells")
+    assert universe_calls(fakebin) == ["session-window", "--wait", "45", "--restore", token, "--json"], "the window came: no OSD"
     args = (fakebin["logs"] / "systemd-run.args").read_text().splitlines()
     assert flag_values(args, "-w") == ["portal"]
-    assert flag_values(args, "-portal-session-token-filepath") == [str(tmp_path / "data" / "portal" / "dead-cells")]
+    assert flag_values(args, "-portal-session-token-filepath") == [token]
     assert (tmp_path / "data" / "portal").is_dir()
 
 

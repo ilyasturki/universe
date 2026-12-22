@@ -1,7 +1,7 @@
 //! COSMIC's windows and screenshots, over its own Wayland protocols. No protocol there gives a window's pid: the launcher's is
 //! known by its app id, the game's by not having been there before the launch.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::io::Read as _;
 use std::os::fd::AsFd;
 use std::os::unix::net::UnixStream;
@@ -18,6 +18,7 @@ use wayland_protocols::ext::image_capture_source::v1::client::ext_output_image_c
 use wayland_protocols::ext::image_copy_capture::v1::client::ext_image_copy_capture_frame_v1::{self, ExtImageCopyCaptureFrameV1};
 use wayland_protocols::ext::image_copy_capture::v1::client::ext_image_copy_capture_manager_v1::{self, ExtImageCopyCaptureManagerV1};
 use wayland_protocols::ext::image_copy_capture::v1::client::ext_image_copy_capture_session_v1::{self, ExtImageCopyCaptureSessionV1};
+use zbus::{OwnedVariant, Structure, Variant};
 
 use super::Toplevel;
 use info::zcosmic_toplevel_handle_v1::{self, ZcosmicToplevelHandleV1};
@@ -215,6 +216,30 @@ pub async fn activate_window(id: &str) -> Result<bool, String> {
         Ok(true)
     })
     .await
+}
+
+const STORE: &str = "org.freedesktop.impl.portal.PermissionStore";
+
+/// COSMIC's portal remembers a chosen window by its id, new at each launch: the choice behind the restore token in `token_file`
+/// is pointed at `window`. A screen chosen, or anything else kept there, stays.
+pub async fn keep_window_choice(token_file: &Path, window: &str) -> Result<(), String> {
+    let Ok(token) = std::fs::read_to_string(token_file) else { return Ok(()) };
+    let conn = zbus::Connection::session().await.map_err(said)?;
+    let store = zbus::Proxy::new(&conn, STORE, "/org/freedesktop/impl/portal/PermissionStore", STORE).await.map_err(said)?;
+    let kept: zbus::Result<(HashMap<String, Vec<String>>, OwnedVariant)> = store.call("Lookup", &("screencast", token.trim())).await;
+    let Ok((apps, data)) = kept else { return Ok(()) };
+    let Ok((vendor, version, choice)) = <(String, u32, OwnedVariant)>::try_from(data) else { return Ok(()) };
+    let mut choice = &*choice;
+    while let Variant::Variant(inner) = choice {
+        choice = inner;
+    }
+    let Some((screens, windows)) = choice.try_clone().ok().and_then(|c| <(Vec<String>, Vec<String>)>::try_from(c).ok()) else { return Ok(()) };
+    if vendor != "COSMIC" || version != 1 || !screens.is_empty() || windows.len() != 1 {
+        return Ok(());
+    }
+    let choice = Variant::from(Structure::from((screens, vec![window.to_string()])));
+    let data = Variant::from(Structure::from((vendor, version, Variant::Variant(Box::new(choice)))));
+    store.call("Set", &("screencast", false, token.trim(), apps, data)).await.map_err(said)
 }
 
 /// `screen` is the output's connector; `window` takes the focused window alone, the screen where none has the focus.
@@ -449,6 +474,35 @@ mod tests {
         compositor.open(Window { colour: [1, 2, 3], focused: true, ..Window::new("game", "sample.exe", (16, 8)) });
         assert_eq!(shot("window.png", true).await, ((16, 8), [1, 2, 3]));
         assert_eq!(shot("over.png", false).await, (SCREEN, SCREEN_COLOUR), "the screen stays the screen");
+    }
+
+    #[tokio::test]
+    async fn a_window_chosen_in_cosmics_portal_is_moved_to_the_games_new_window() {
+        use crate::testbus::cosmic::PermissionStore;
+        let Some(bus) = crate::testbus::Bus::start() else { return };
+        let env = crate::paths::test_env();
+        std::env::set_var("DBUS_SESSION_BUS_ADDRESS", &bus.address);
+        let store = PermissionStore::default();
+        let portal = bus.connect().await;
+        portal.object_server().at("/org/freedesktop/impl/portal/PermissionStore", store.clone()).await.unwrap();
+        portal.request_name(STORE).await.unwrap();
+        let chosen = |screens: &[&str], windows: &[&str]| {
+            let owned = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+            let choice = Variant::from(Structure::from((owned(screens), owned(windows))));
+            let data = Variant::from(Structure::from(("COSMIC", 1u32, Variant::Variant(Box::new(choice)))));
+            (HashMap::from([("".to_string(), vec!["yes".to_string()])]), data.try_to_owned().unwrap())
+        };
+        let kept = |id: &str| store.0.lock().unwrap().get(id).map(|(apps, data)| (apps.clone(), data.try_clone().unwrap()));
+        store.0.lock().unwrap().extend([("window".into(), chosen(&[], &["last-launch"])), ("screen".into(), chosen(&["DP-1"], &[]))]);
+        for id in ["window", "screen", "gone"] {
+            let file = env.path().join(id);
+            std::fs::write(&file, id).unwrap();
+            keep_window_choice(&file, "this-launch").await.unwrap();
+        }
+        keep_window_choice(&env.path().join("never-asked"), "this-launch").await.unwrap();
+        assert_eq!(kept("window"), Some(chosen(&[], &["this-launch"])));
+        assert_eq!(kept("screen"), Some(chosen(&["DP-1"], &[])), "a screen chosen stays chosen");
+        assert_eq!(kept("gone"), None);
     }
 
     #[test]

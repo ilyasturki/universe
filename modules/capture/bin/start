@@ -24,13 +24,14 @@ RECORD = os.path.join(os.path.dirname(os.path.abspath(__file__)), "record")
 
 def window_token(settings, data_dir):
     wait_s = max(0, int(settings.get("window_wait_s", 60)))
-    # The CLI opens the core and asks the desktop before its own wait starts: Unavailable where no window list is reachable.
-    if not cli_json(["session-window", "--wait", str(wait_s)], timeout=wait_s + 30):
-        log(f"no game window within {wait_s}s")
-        return None
     tokens = os.path.join(data_dir, "portal")
     os.makedirs(tokens, exist_ok=True)
-    return os.path.join(tokens, os.environ["GAME_ID"])
+    token = os.path.join(tokens, os.environ["GAME_ID"])
+    # The CLI opens the core and asks the desktop before its own wait starts: Unavailable where no window list is reachable.
+    if not cli_json(["session-window", "--wait", str(wait_s), "--restore", token], timeout=wait_s + 30):
+        log(f"no game window within {wait_s}s")
+        return None
+    return token
 
 
 def main():

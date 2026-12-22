@@ -1,5 +1,6 @@
 //! A stand-in cosmic-comp: its window list, activation and screen capture over a real Wayland socket.
 
+use std::collections::HashMap;
 use std::os::fd::OwnedFd;
 use std::os::unix::fs::FileExt;
 use std::path::Path;
@@ -57,6 +58,25 @@ pub const SCREEN: (i32, i32) = (64, 32);
 pub const CONNECTOR: &str = "STUB-1";
 /// What a frame of the screen is filled with, red green blue.
 pub const SCREEN_COLOUR: [u8; 3] = [200, 40, 10];
+
+type Kept = Arc<Mutex<HashMap<String, (HashMap<String, Vec<String>>, zbus::OwnedVariant)>>>;
+
+/// The portal's permission store, on a test bus.
+#[derive(Clone, Default)]
+pub struct PermissionStore(pub Kept);
+
+#[zbus::interface(name = "org.freedesktop.impl.portal.PermissionStore")]
+impl PermissionStore {
+    fn lookup(&self, _table: &str, id: &str) -> zbus::fdo::Result<(HashMap<String, Vec<String>>, zbus::OwnedVariant)> {
+        let kept = self.0.lock().unwrap();
+        let (apps, data) = kept.get(id).ok_or_else(|| zbus::fdo::Error::Failed("no such entry".into()))?;
+        Ok((apps.clone(), data.try_clone().unwrap()))
+    }
+
+    fn set(&self, _table: &str, _create: bool, id: &str, apps: HashMap<String, Vec<String>>, data: zbus::Variant<'_>) {
+        self.0.lock().unwrap().insert(id.into(), (apps, data.try_to_owned().unwrap()));
+    }
+}
 
 #[derive(Clone, Default)]
 pub struct Window {

@@ -446,6 +446,14 @@ pub async fn show_osd(profile: Profile, icon: &str, label: &str, level: Option<f
     }
 }
 
+/// Where the portal forgets a recorded window once it closes, the choice behind `token_file` is moved to `window`.
+pub async fn keep_window_choice(profile: Profile, token_file: &std::path::Path, window: &str) -> Result<(), String> {
+    match profile {
+        Profile::Cosmic => cosmic::keep_window_choice(token_file, window).await,
+        _ => Ok(()),
+    }
+}
+
 /// `screen` is the DRM connector a whole-screen shot takes; `window` the focused window alone.
 /// `grabbed` runs as the desktop answers: GNOME's extension once Mutter has read the pixels, before its png is encoded; the others once the file is written.
 pub async fn screenshot(profile: Profile, path: &std::path::Path, screen: &str, window: bool, cursor: bool, grabbed: impl FnOnce()) -> Result<(), String> {
@@ -607,7 +615,7 @@ pub fn cursor_route(profile: Profile) -> Result<&'static str, &'static str> {
         Profile::Hyprland => Ok("cursor:inactive_timeout"),
         Profile::Sway => Ok("seat * hide_cursor"),
         // Its own setting: writing it would outlive a crash, so Universe leaves it alone.
-        Profile::Cosmic if cosmic::hides_cursor() => Ok("COSMIC's own, over a full-screen window"),
+        Profile::Cosmic if cosmic::hides_cursor() => Ok("COSMIC's own, over a full-screen window (COSMIC 1.3 and later)"),
         Profile::Cosmic => Err("COSMIC's settings keep the pointer shown over a full-screen window"),
         Profile::Niri => Err("niri hides the cursor from its own config only: cursor { hide-after-inactive-ms 5000; }"),
         Profile::Cinnamon | Profile::X11 => Err("no cursor hiding on this desktop: unclutter does it for any X11 session"),
