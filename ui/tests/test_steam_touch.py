@@ -184,6 +184,18 @@ def lines(rows):
     return [(i, c) for i, c in enumerate(built) if not (e := entry(c)).get("heading") and e.get("type") not in dead and not e.get("disabled")]
 
 
+def stopped(window, line):
+    """The list a swipe sent coasting, at rest."""
+    seen = [None]
+
+    def same():
+        before, seen[0] = seen[0], centre(line())[1]
+        settle(window)
+        return before == seen[0]
+
+    until(same, "the list comes to rest")
+
+
 def sweep(window, root, rows, skip=lambda entry: False):
     """Every row of `rows` tapped: the first tap puts the cursor on it, the next one is A."""
     picked = record(rows.activated)
@@ -202,8 +214,9 @@ def sweep(window, root, rows, skip=lambda entry: False):
             x, y = centre(line())
             if y < window.height() * 0.85:
                 break
-            gamepad.touch(window, [(x, window.height() * 0.6), (x, window.height() * 0.3)])
-            settle(window)
+            gamepad.touch(window, [(x, window.height() * at) for at in (0.6, 0.5, 0.4, 0.3)])
+            stopped(window, line)
+        assert centre(line())[1] < window.height() * 0.85, f"a swipe brings row {i} up"
         if rows.property("index") != i:
             tap(window, line())
             until(lambda i=i: rows.property("index") == i, f"a tap moves to row {i}")

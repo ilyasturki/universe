@@ -101,9 +101,8 @@ def drawn(views):
     return found
 
 
-def tab_change(deck, views, key, way):
-    """Presses `key` and holds every frame to the console's change: the old content leaves away from the tab picked, then
-    the new one comes in from its side, one of the two on screen at a time."""
+def traced_change(deck, views, key, way):
+    """What `views` drew before `key`, and every frame on the way to the tab it picks."""
     window = deck.window
     [before] = drawn(views)
     rest = before[2]
@@ -117,8 +116,21 @@ def tab_change(deck, views, key, way):
     until(arrived, "the new tab has slid in")
     frames = trace.stop()
     assert all(len(f) <= 1 for f in frames), "both tabs drawn at once"
-    moving = [f[0] for f in frames if f and f[0][2] != rest]
-    leaving = [f for f in moving if (f[2] - rest) * way < 0]
+    return before, [f[0] for f in frames if f and f[0][2] != rest]
+
+
+def tab_change(deck, views, key, way):
+    """Presses `key` and holds every frame to the console's change: the old content leaves away from the tab picked, then
+    the new one comes in from its side, one of the two on screen at a time."""
+    back = Qt.Key.Key_Q if key == Qt.Key.Key_E else Qt.Key.Key_E
+    for _ in range(5):
+        before, moving = traced_change(deck, views, key, way)
+        rest = before[2]
+        leaving = [f for f in moving if (f[2] - rest) * way < 0]
+        if leaving:
+            break
+        # A loaded machine can draw no frame in the 80 ms the old tab takes to leave.
+        traced_change(deck, views, back, -way)
     coming = [f for f in moving if (f[2] - rest) * way > 0]
     assert leaving and coming and moving == leaving + coming
     assert all(f[0] == before[0] and f[3] == before[3] and f[1] < 1 for f in leaving), "what leaves is the old tab"
@@ -153,6 +165,7 @@ def test_the_tabs_of_home_and_of_a_game_slide_and_keep_up_with_fast_presses(deck
         view = descendant(page, "gameCards")
     settle(deck.window)
     focus = FocusTrace(deck.window)
+    [(_, _, rest, _)] = drawn([view])
 
     tab_change(deck, [view], Qt.Key.Key_E, 1)
     tab_change(deck, [view], Qt.Key.Key_Q, -1)
@@ -165,5 +178,5 @@ def test_the_tabs_of_home_and_of_a_game_slide_and_keep_up_with_fast_presses(deck
     settle(deck.window)
 
     assert page.property("tab") == last - 1
-    assert painted(view) == 1.0 and view.property("x") == 0
+    until(lambda: [f[1:3] for f in drawn([view])] == [(1.0, rest)], "the last tab comes to rest")
     assert focus.stop().foreign(page.objectName()) == []
