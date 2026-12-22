@@ -6,6 +6,7 @@ use std::io::Read as _;
 use std::os::fd::AsFd;
 use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use wayland_client::globals::{registry_queue_init, GlobalList, GlobalListContents};
 use wayland_client::protocol::{wl_buffer, wl_output, wl_registry, wl_seat, wl_shm, wl_shm_pool};
@@ -156,14 +157,18 @@ fn said(e: impl std::fmt::Display) -> String {
     format!("COSMIC: {e}")
 }
 
+fn connect() -> Result<UnixStream, String> {
+    let display = super::env("WAYLAND_DISPLAY").ok_or("COSMIC: no WAYLAND_DISPLAY")?;
+    let mut path = PathBuf::from(display);
+    if path.is_relative() {
+        path = Path::new(&super::env("XDG_RUNTIME_DIR").ok_or("COSMIC: no XDG_RUNTIME_DIR")?).join(path);
+    }
+    UnixStream::connect(path).map_err(said)
+}
+
 impl Session {
-    fn open() -> Result<Session, String> {
-        let display = super::env("WAYLAND_DISPLAY").ok_or("COSMIC: no WAYLAND_DISPLAY")?;
-        let mut path = PathBuf::from(display);
-        if path.is_relative() {
-            path = Path::new(&super::env("XDG_RUNTIME_DIR").ok_or("COSMIC: no XDG_RUNTIME_DIR")?).join(path);
-        }
-        let conn = Connection::from_socket(UnixStream::connect(path).map_err(said)?).map_err(said)?;
+    fn open(stream: UnixStream) -> Result<Session, String> {
+        let conn = Connection::from_socket(stream).map_err(said)?;
         let (globals, queue) = registry_queue_init(&conn).map_err(said)?;
         Ok(Session { conn, queue, globals, state: State::default() })
     }
@@ -206,7 +211,7 @@ impl Session {
             if self.state.windows.iter().all(|w| w.closed || w.stated) {
                 break;
             }
-            std::thread::sleep(std::time::Duration::from_millis(5));
+            std::thread::sleep(Duration::from_millis(5));
         }
         Ok(self.state.windows.iter().filter(|w| !w.closed).map(|w| w.top.clone()).collect())
     }
@@ -217,21 +222,28 @@ impl Session {
 }
 
 /// On a thread of its own: each call blocks on the compositor.
-async fn on_compositor<T: Send + 'static>(f: impl FnOnce() -> Result<T, String> + Send + 'static) -> Result<T, String> {
-    tokio::time::timeout(std::time::Duration::from_secs(10), tokio::task::spawn_blocking(f))
-        .await
-        .map_err(|_| "COSMIC did not answer".to_string())?
-        .map_err(said)?
+async fn on_compositor<T: Send + 'static>(f: impl FnOnce(Session) -> Result<T, String> + Send + 'static) -> Result<T, String> {
+    on_compositor_within(Duration::from_secs(10), f).await
+}
+
+async fn on_compositor_within<T: Send + 'static>(limit: Duration, f: impl FnOnce(Session) -> Result<T, String> + Send + 'static) -> Result<T, String> {
+    let stream = connect()?;
+    let line = stream.try_clone().map_err(said)?;
+    let Ok(done) = tokio::time::timeout(limit, tokio::task::spawn_blocking(move || f(Session::open(stream)?))).await else {
+        // Ends the thread's wait on a compositor that stopped answering.
+        let _ = line.shutdown(std::net::Shutdown::Both);
+        return Err("COSMIC did not answer".into());
+    };
+    done.map_err(said)?
 }
 
 pub async fn list_windows() -> Result<Vec<Toplevel>, String> {
-    on_compositor(|| Session::open()?.windows()).await
+    on_compositor(|mut session| session.windows()).await
 }
 
 pub async fn activate_window(id: &str) -> Result<bool, String> {
     let id = id.to_string();
-    on_compositor(move || {
-        let mut session = Session::open()?;
+    on_compositor(move |mut session| {
         session.windows()?;
         let manager: ZcosmicToplevelManagerV1 = session.bind(1..=4)?;
         let seat: wl_seat::WlSeat = session.bind(1..=7)?;
@@ -270,11 +282,10 @@ pub async fn keep_window_choice(token_file: &Path, window: &str) -> Result<(), S
 /// `screen` is the output's connector; `window` takes the focused window alone, the screen where none has the focus.
 pub async fn screenshot(path: &Path, screen: &str, window: bool, cursor: bool) -> Result<(), String> {
     let (path, screen) = (path.to_path_buf(), screen.to_string());
-    on_compositor(move || capture(&path, &screen, window, cursor)).await
+    on_compositor(move |session| capture(session, &path, &screen, window, cursor)).await
 }
 
-fn capture(path: &Path, screen: &str, window: bool, cursor: bool) -> Result<(), String> {
-    let mut session = Session::open()?;
+fn capture(mut session: Session, path: &Path, screen: &str, window: bool, cursor: bool) -> Result<(), String> {
     session.windows()?;
     let qh = session.queue.handle();
     let focused = window.then(|| session.state.windows.iter().find(|w| !w.closed && w.top.focused)).flatten();
@@ -494,6 +505,27 @@ mod tests {
         std::fs::write(file.with_file_name("cursor_hide_timeout"), "None").unwrap();
         std::fs::write(comp.join("exe"), b"\x7fELF fullscreen_idle_timeout").unwrap();
         assert!(hides_cursor(), "1.10 and later");
+    }
+
+    #[tokio::test]
+    async fn a_compositor_that_never_answers_holds_no_thread() {
+        let env = crate::paths::test_env();
+        std::env::set_var("WAYLAND_DISPLAY", env.path().join("mute"));
+        let _listener = std::os::unix::net::UnixListener::bind(env.path().join("mute")).unwrap();
+        let held = std::sync::Arc::new(());
+        let token = held.clone();
+        let listed = on_compositor_within(Duration::from_millis(100), move |mut session| {
+            let _held = token;
+            session.windows()
+        });
+        assert!(listed.await.is_err());
+        for _ in 0..100 {
+            if std::sync::Arc::strong_count(&held) == 1 {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        panic!("the thread still waits on the compositor");
     }
 
     #[tokio::test]

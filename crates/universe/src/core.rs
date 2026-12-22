@@ -93,8 +93,8 @@ fn real(p: &Path) -> PathBuf {
     p.canonicalize().unwrap_or_else(|_| p.to_path_buf())
 }
 
-fn windows_before_launch() -> Vec<String> {
-    crate::session::read_marker().map(|m| m.windows).unwrap_or_default()
+fn windows_before_launch() -> Option<Vec<String>> {
+    crate::session::read_marker().and_then(|m| m.windows)
 }
 
 fn scan_dirs(settings: &serde_json::Map<String, serde_json::Value>) -> Vec<PathBuf> {
@@ -896,8 +896,8 @@ impl Core {
         if profile == crate::desktop::Profile::Cosmic {
             let before = windows_before_launch();
             return Ok(match c.gamescope_pid {
-                0 => crate::desktop::game_window(&windows, &before),
-                _ => crate::desktop::launcher_window(&windows, &before, true),
+                0 => before.and_then(|before| crate::desktop::game_window(&windows, &before)),
+                _ => crate::desktop::launcher_window(&windows, &before.unwrap_or_default(), true),
             });
         }
         if c.gamescope_pid != 0 {
@@ -1044,7 +1044,7 @@ impl Core {
 
     /// The window `pids` name where the desktop gives none: this launcher's, else Universe Desktop's when it launched the game.
     fn cosmic_window(&self, windows: &[crate::desktop::Toplevel], pids: &[i64]) -> Option<crate::desktop::Toplevel> {
-        let before = windows_before_launch();
+        let before = windows_before_launch().unwrap_or_default();
         if pids.contains(&i64::from(std::process::id())) {
             return crate::desktop::launcher_window(windows, &before, self.nest().is_some_and(|n| !n.steam));
         }
@@ -1058,6 +1058,8 @@ impl Core {
         let windows = crate::desktop::list_windows(crate::desktop::Profile::Cosmic).await.map_err(Error::Unavailable)?;
         let Some(focused) = windows.iter().find(|w| w.focused) else { return Ok(crate::desktop::HostFocus::default()) };
         let before = windows_before_launch();
+        let listed = before.is_some();
+        let before = before.unwrap_or_default();
         let current = self.current().await;
         let nested = current.as_ref().is_some_and(|c| c.gamescope_pid != 0) || self.nest().is_some_and(|n| !n.steam);
         let launcher = crate::desktop::launcher_window(&windows, &before, nested).is_some_and(|w| w.id == focused.id);
@@ -1065,7 +1067,8 @@ impl Core {
             None => false,
             Some(c) if c.gamescope_pid != 0 => launcher,
             Some(_) => {
-                !before.contains(&focused.id)
+                listed
+                    && !before.contains(&focused.id)
                     && ![crate::desktop::LAUNCHER_APP, crate::desktop::DESKTOP_APP].contains(&focused.wm_class.as_deref().unwrap_or_default())
             }
         };

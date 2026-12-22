@@ -57,9 +57,10 @@ pub struct Marker {
     /// Its unit not started yet: while its launcher holds the starting lock, no one else closes it.
     #[serde(default)]
     pub starting: bool,
-    /// The desktop's windows as the launch found them, where only those can tell the game's: COSMIC gives no pid.
+    /// The desktop's windows as the launch found them, where only those can tell the game's: COSMIC gives no pid. None when
+    /// they could not be listed.
     #[serde(default)]
-    pub windows: Vec<String>,
+    pub windows: Option<Vec<String>>,
 }
 
 /// What HOME changed in the running game alone, seeded from its settings at launch: the next launch starts from them again.
@@ -666,12 +667,13 @@ impl Core {
         Ok(session_id)
     }
 
-    async fn windows_before_launch(&self) -> Vec<String> {
+    async fn windows_before_launch(&self) -> Option<Vec<String>> {
         if self.desktop().await != crate::desktop::Profile::Cosmic {
-            return vec![];
+            return None;
         }
         let windows = crate::desktop::list_windows(crate::desktop::Profile::Cosmic).await;
-        windows.inspect_err(|e| tracing::warn!("window list: {e}")).unwrap_or_default().into_iter().map(|w| w.id).collect()
+        let windows = windows.inspect_err(|e| tracing::warn!("window list: {e}")).ok()?;
+        Some(windows.into_iter().map(|w| w.id).collect())
     }
 
     /// Each noted on the marker before it starts, so a launch that goes no further undoes it; the first refusal or call-off ends them.
@@ -1329,6 +1331,20 @@ pub(crate) mod tests {
         assert_eq!(game().await.as_deref(), Some("nest"), "a game inside the launcher's gamescope is seen in its window");
         compositor.focus("nest");
         assert_eq!(core.host_focus().await.unwrap(), crate::desktop::HostFocus { launcher: true, session: true });
+    }
+
+    #[tokio::test]
+    async fn no_window_passes_for_the_game_when_the_launch_could_not_list_them() {
+        use crate::testbus::cosmic::Window;
+        let (sandbox, compositor) = on_cosmic();
+        compositor.open(Window::new("steam", "steam", (1600, 900)));
+        let (core, _) = open().await;
+        std::env::set_var("WAYLAND_DISPLAY", sandbox._env.path().join("nowhere"));
+        core.launch("sample", "", "").await.unwrap();
+        std::env::set_var("WAYLAND_DISPLAY", sandbox._env.path().join("cosmic-0"));
+        assert!(core.session_window().await.unwrap().is_none());
+        compositor.focus("steam");
+        assert_eq!(core.host_focus().await.unwrap(), crate::desktop::HostFocus::default());
     }
 
     #[tokio::test]
