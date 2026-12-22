@@ -4,6 +4,7 @@ import "../../ui" as Base
 
 Column {
     id: card
+    objectName: "loginCard"
 
     property string source: ""
     // An add-on's { url, picture }, shown in place of the sign-in.
@@ -26,6 +27,7 @@ Column {
     }
 
     Label {
+        objectName: "scanLine"
         width: parent.width
         visible: card.url !== ""
         text: card.link ? "Scan to read its source on your phone" : "Scan to sign in on your phone"
