@@ -120,6 +120,6 @@ def test_a_list_with_only_a_note_is_offered_and_says_it_in_each_look(api, look):
     core._data["achievements"]["batman-arkham-origins"] = {"source": "ps4-trophies", "fetched_at": "", "items": [], "note": "No key yet."}
     api._client.libraryChanged.emit(["batman-arkham-origins"])
     until(lambda: api.allGames.byId("batman-arkham-origins").achievementsNoted)
-    invoke(look.root, "push" if look.stacked else "openSub", "pages/AchievementsPage.qml", look.game("batman-arkham-origins"))
+    look.open("pages/AchievementsPage.qml", look.game("batman-arkham-origins"))
     store = api.screens.achievements
     until(lambda: not store.loading and store.error == "No key yet." and store.count == 0)
