@@ -11,7 +11,7 @@ from signin import report
 
 def main():
     provider = options().provider
-    if provider in stream.ANSWER:
+    if provider in stream.READY:
         report(provider, False)
     return 0
 

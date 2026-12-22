@@ -81,6 +81,9 @@ NEVER_STARTED = ("off", "setup")
 class FakeAsk:
     def __init__(self):
         self.asked = []
+        # The picture of what `ask_prepare` started, `None` with nothing under way.
+        self.prepared: str | None = None
+        self.pictures = 0
         self._session, self._turns = "", []
         self._lock = threading.Lock()
         self._running = None

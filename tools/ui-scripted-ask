@@ -25,6 +25,12 @@ class Scripted:
     def ask(self, ident, question, on_event, picture=None, dry_run=False):
         return self._asking.play(question, picture, self._core.current()["session_id"], on_event)
 
+    def ask_prepare(self, ident):
+        return ""
+
+    def ask_drop(self):
+        return False
+
     def ask_cancel(self):
         return self._asking.cancel()
 

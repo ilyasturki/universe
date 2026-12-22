@@ -1692,25 +1692,26 @@ that is not `*.json` are ignored.
 
 A question about a game while it runs, answered as it is written. The active module declaring the
 `ask` hook answers it (the shipped **assistant**, off by default; the first by id when several do).
-Nothing is gathered, pictured or sent before a question is asked.
+Nothing is gathered or pictured before the player asks, and nothing sent before the question exists.
 
 | Rust | Python | CLI | Role |
 |---|---|---|---|
 | `ask(id, &Ask, on_event)` | `ask(id, question, on_event, picture=None, dry_run=False)` | `universe ask <game> "question" [--picture <png>] [--no-picture] [--dry-run]` | asks, hands each event over as it comes and returns the last one; one question at a time, a new one calling off the one still running |
 | `ask_cancel()` | `ask_cancel()` | Ctrl-C, SIGTERM | calls it off: the hook's whole process group ends, `false` when none runs |
-| `ask_picture()` | `ask_picture()` | — | the running game as it is now, a file of the user's alone (0600, in `$XDG_RUNTIME_DIR/universe/ask/`), replaced at each call, removed once the question it goes with is answered, else at the next start; `Unavailable` when nothing can take it |
+| `ask_prepare(id)` | `ask_prepare(id)` | — | at the press, before the words exist: starts the module and looks for the saves, and returns the running game's picture as it is now (`""` without one), a file of the user's alone (0600, in `$XDG_RUNTIME_DIR/universe/ask/`), removed once a question is answered, else at the next start. The next `ask` of the same game takes it all over; a new call replaces it |
+| `ask_drop()` | `ask_drop()` | — | puts away what `ask_prepare` started, picture included, for a press that asked nothing; `false` when nothing was |
 | `ask_history(id)` | `ask_history(id)` | `universe ask <game> --history` | the questions answered in the running play session, oldest first: `[{"question", "answer", "sources", "asked_at"}]` |
 | `ask_ready()` | `ask_ready()` | — | whether a module answers now: `{"on", "available", "module"}`; `module` is the one to turn on |
 
 `picture` is a path to send, `""` for none; left out, `ask` takes it itself when the game is the one
-running. A frontend that waits for the player's words takes it at the press with `ask_picture` and
-passes its path. It is the game alone: gamescope's base plane inside a gamescope, else the desktop's
+running, or the one `ask_prepare` took at the press. It is the game alone: gamescope's base plane inside a gamescope, else the desktop's
 own grab of the focused window, so a frontend with no gamescope takes it before raising itself. A
 desktop that cannot name the game's window, or grab it alone, gives none rather than the whole screen. It
 never goes to the player's screenshots, and a picture that fails leaves the question to go without.
 
-Gathering says nothing: `start` comes once the provider answers, up to 3 s (the saves looked for the
-first time, a slow picture) and the provider's own start later. An `error` can come without any `start`
+Gathering says nothing: `start` comes once the provider answers. A question that was prepared leaves out
+what is not there 500 ms after it is put, the picture or the saves; one that was not waits for them up to
+3 s, then for the provider's own start. What `ask_prepare` started serves for a minute. An `error` can come without any `start`
 before it (`off`, `setup`, a provider that refuses at once). A question ends within the module's
 `timeout_s`, 180 s for the assistant.
 
@@ -1746,9 +1747,11 @@ An answered question joins `<state>/ask/history.json`, kept for one play session
 first question replaces it, and a question asked with no session running is neither kept nor given
 earlier ones.
 
-**What the hook gets.** `ASK_FILE` names a JSON file, in a directory of the question's own (`ASK_DIR`,
+**What the hook gets.** `ASK_FILE` names a pipe holding one JSON object, in a directory of the question's own (`ASK_DIR`,
 mode 0700, in `$XDG_RUNTIME_DIR/universe/ask/`) removed with the question, or at the next start when the
-process asking was killed:
+process asking was killed. The hook starts before the question does, and reading the pipe waits for it: what
+can be readied without it (a program, a connection) is started first, nothing sent. The pipe is read once.
+`ASK_DRY_RUN` is `1` when nothing is to be started at all:
 
 ```json
 {"question": "Where do I go now?", "dry_run": false, "picture": "/…/picture.png",
@@ -2532,7 +2535,7 @@ label = "Writing model"
 | `UNIVERSE_ENV_FILE` | write `KEY=VALUE` lines here to add them to the game's environment, ahead of `launch.env`; two keys are not the environment: `UNIVERSE_GAMESCOPE_ARGS` is flags for the game's gamescope (see Gamescope), `UNIVERSE_GAME_ARGS` the game's own arguments, shell-quoted, ahead of `launch.args` (the session's recorded command line holds them) | `pre-launch` |
 | `MODULE_DIR`, `MODULE_DATA_DIR` | the module's directory, `$XDG_DATA_HOME/universe/modules/<id>` | all |
 | `UNIVERSE_LIB` | the code Universe's own modules share, `modules/_lib` | all, and a setting's `choices_exec` |
-| `ASK_FILE`, `ASK_DIR` | the question and its context, and the directory made for it (see Assistant) | `ask` |
+| `ASK_FILE`, `ASK_DIR`, `ASK_DRY_RUN` | the pipe the question and its context come by, the directory made for it, and `1` for a dry run (see Assistant) | `ask` |
 | `UNIVERSE_BIN`, `UNIVERSE_{DATA,CONFIG,STATE}_HOME`, `UNIVERSE_{MODULES,SOURCES}_PATH`, `PATH` | the CLI to call back (`recording-file`, `journal-add`, `session-window`, `screen-mode`) and the environment that makes it open the same core | all |
 | `UNIVERSE_GAME_JSON` | the resolved `Game`, serialized | all |
 

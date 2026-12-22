@@ -488,8 +488,11 @@ impl Core {
     fn ask_cancel(&self) -> bool {
         self.core.ask_cancel()
     }
-    fn ask_picture(&self, py: Python<'_>) -> PyResult<String> {
-        self.run(py, |c| c.ask_picture())
+    fn ask_prepare(&self, py: Python<'_>, id: String) -> PyResult<String> {
+        self.run(py, |c| async move { c.ask_prepare(&id).await })
+    }
+    fn ask_drop(&self) -> bool {
+        self.core.ask_drop()
     }
     fn ask_history(&self, py: Python<'_>, id: String) -> PyResult<Py<PyAny>> {
         self.value(py, |c| async move { c.ask_history(&id).await })

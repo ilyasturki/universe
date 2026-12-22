@@ -119,9 +119,13 @@ FocusScope {
         glide.start();
     }
 
+    onDraftChanged: if (draft !== "")
+        ask.typing()
+
     function type() {
         if (byKeyboard || !active || busy)
             return;
+        ask.typing();
         keys.active = true;
         keys.item.ask("Ask about the game", function (value) {
             root.forceActiveFocus();

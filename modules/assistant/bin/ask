@@ -33,28 +33,39 @@ class Printed(stream.Events):
         emit(event, **fields)
 
 
-def main():
+def question(opts, folder):
+    """The question with its context, once the player has said it, and the picture as it is sent."""
     with open(os.environ["ASK_FILE"], encoding="utf-8") as f:
         pack = json.load(f)
+    picture = pack.get("picture") or ""
+    shown = pictures.as_jpeg(picture, os.path.join(folder, "picture.jpg")) if picture else None
+    return pack, shown, *build(pack, shown, opts.web_search)
+
+
+def dry_run(opts, system, folder):
+    pack, shown, text, _sent = question(opts, folder)
+    shape = {"provider": opts.provider, "model": opts.model, "effort": opts.effort, "web_search": opts.web_search}
+    emit("prompt", system=system, text=text, picture=pack["picture"] if shown else "", **shape)
+    emit("done", text="")
+
+
+def main():
     opts = options()
     if not opts.provider:
         return fail("setup", "no provider: pick one in the assistant's settings, or in the play journal's")
-    if opts.provider not in stream.ANSWER:
+    if opts.provider not in stream.READY:
         return fail("setup", f"{opts.provider} cannot answer here: pick Codex, Claude, an API or Ollama in the assistant's settings")
     folder = os.environ["ASK_DIR"]
-    picture = pack.get("picture") or ""
-    shown = pictures.as_jpeg(picture, os.path.join(folder, "picture.jpg")) if picture else None
-    text, sent = build(pack, shown, opts.web_search)
     system = setting_str(load_settings(), "system_prompt")
-    if pack.get("dry_run"):
-        shape = {"provider": opts.provider, "model": opts.model, "effort": opts.effort, "web_search": opts.web_search}
-        emit("prompt", system=system, text=text, picture=picture if shown else "", **shape)
-        return emit("done", text="")
+    if os.environ.get("ASK_DRY_RUN"):
+        return dry_run(opts, system, folder)
     work = os.path.join(folder, "work")
     os.makedirs(work, exist_ok=True)
-    events = Printed(opts.provider, sent)
     try:
-        answer = stream.answer(opts, system, text, shown, work, events)
+        with stream.ready(opts, system, work) as ask:
+            _pack, shown, text, sent = question(opts, folder)
+            events = Printed(opts.provider, sent)
+            answer = stream.answer(ask, opts, text, shown, events)
     except accounts.QuotaExceeded as e:
         return fail("quota", e, e.until.astimezone().isoformat(timespec="seconds"))
     except accounts.SignedOut as e:

@@ -113,8 +113,9 @@ def test_a_question_is_told_event_by_event_and_a_new_one_calls_it_off(fake):
     fake.launch("control", "")
     until(lambda: fake.currentSession)
     pictures = []
-    fake.askPicture(pictures.append)
+    fake.prepareAsk("control", pictures.append)
     until(lambda: pictures)
+    assert fake.dropAsk() and not fake.dropAsk()
     ask("search the blue ones", "/a/picture.png")
     kinds = [e["event"] for (e,) in events]
     assert kinds[0] == "start" and {"status", "delta"} <= set(kinds) and kinds[-2:] == ["sources", "done"]

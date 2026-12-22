@@ -1,4 +1,4 @@
-"""One question answered as it is written. `answer` returns the whole text, or raises Quota/SignedOut/Unreachable/Transient/Permanent."""
+"""One question answered as it is written: `ready` starts what answers it, `answer` returns the whole text. Both raise Quota/SignedOut/Unreachable/Transient/Permanent."""
 
 import base64
 import contextlib
@@ -192,7 +192,14 @@ def claude_pages(content):
     return [r for r in rows if isinstance(r, dict) and r.get("url")]
 
 
-def ask_claude(opts, system, text, picture, work_dir, on):
+@contextlib.contextmanager
+def claude_ready(opts, system, work_dir):
+    env = {"CLAUDE_CODE_MAX_RETRIES": "1", "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"}
+    with running(claude_args(opts, system), work_dir, env=env) as (proc, stderr):
+        yield lambda text, picture, on: ask_claude(proc, stderr, opts, text, picture, on)
+
+
+def ask_claude(proc, stderr, opts, text, picture, on):
     cli = CLIS["claude"]
     content = [{"type": "text", "text": text}]
     if picture:
@@ -200,46 +207,44 @@ def ask_claude(opts, system, text, picture, work_dir, on):
             data = base64.b64encode(f.read()).decode("ascii")
         content.insert(0, {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": data}})
     reset = None
-    env = {"CLAUDE_CODE_MAX_RETRIES": "1", "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"}
-    with running(claude_args(opts, system), work_dir, env=env) as (proc, stderr):
-        assert proc.stdin and proc.stdout
-        with contextlib.suppress(BrokenPipeError):
-            proc.stdin.write((json.dumps({"type": "user", "message": {"role": "user", "content": content}}) + "\n").encode())
-            proc.stdin.close()
-        for event in json_lines(proc.stdout):
-            kind = event.get("type")
-            if kind == "system" and event.get("subtype") == "init":
-                on.start(str(event.get("model") or opts.model), True)
-            elif kind == "stream_event":
-                inner = event.get("event") or {}
-                block, delta = inner.get("content_block") or {}, inner.get("delta") or {}
-                if inner.get("type") == "content_block_start" and block.get("type") == "text":
-                    on.paragraph()
-                elif inner.get("type") == "content_block_start" and block.get("type") == "thinking":
-                    on.status("thinking")
-                elif delta.get("type") == "text_delta":
-                    on.delta(str(delta.get("text") or ""))
-            elif kind in ("assistant", "user"):
-                blocks = (event.get("message") or {}).get("content")
-                for block in blocks if isinstance(blocks, list) else []:
-                    if block.get("type") == "tool_use":
-                        on.status("searching", str((block.get("input") or {}).get("query") or ""))
-                    elif block.get("type") == "tool_result":
-                        for row in claude_pages(block.get("content")):
-                            on.page(str(row["url"]), str(row.get("title") or ""))
-            elif kind == "rate_limit_event":
-                info = event.get("rate_limit_info") or {}
-                if info.get("status") == "rejected" and info.get("resetsAt"):
-                    reset = datetime.fromtimestamp(info["resetsAt"])
-            elif kind == "result":
-                if not event.get("is_error"):
-                    return
-                output = str(event.get("result") or event.get("subtype") or "")
-                if reset:
-                    raise QuotaExceeded(reset, cli.provider)
-                raise cli_failure(cli, output)
-        proc.wait()
-        raise cli_failure(cli, stderr())
+    assert proc.stdin and proc.stdout
+    with contextlib.suppress(BrokenPipeError):
+        proc.stdin.write((json.dumps({"type": "user", "message": {"role": "user", "content": content}}) + "\n").encode())
+        proc.stdin.close()
+    for event in json_lines(proc.stdout):
+        kind = event.get("type")
+        if kind == "system" and event.get("subtype") == "init":
+            on.start(str(event.get("model") or opts.model), True)
+        elif kind == "stream_event":
+            inner = event.get("event") or {}
+            block, delta = inner.get("content_block") or {}, inner.get("delta") or {}
+            if inner.get("type") == "content_block_start" and block.get("type") == "text":
+                on.paragraph()
+            elif inner.get("type") == "content_block_start" and block.get("type") == "thinking":
+                on.status("thinking")
+            elif delta.get("type") == "text_delta":
+                on.delta(str(delta.get("text") or ""))
+        elif kind in ("assistant", "user"):
+            blocks = (event.get("message") or {}).get("content")
+            for block in blocks if isinstance(blocks, list) else []:
+                if block.get("type") == "tool_use":
+                    on.status("searching", str((block.get("input") or {}).get("query") or ""))
+                elif block.get("type") == "tool_result":
+                    for row in claude_pages(block.get("content")):
+                        on.page(str(row["url"]), str(row.get("title") or ""))
+        elif kind == "rate_limit_event":
+            info = event.get("rate_limit_info") or {}
+            if info.get("status") == "rejected" and info.get("resetsAt"):
+                reset = datetime.fromtimestamp(info["resetsAt"])
+        elif kind == "result":
+            if not event.get("is_error"):
+                return
+            output = str(event.get("result") or event.get("subtype") or "")
+            if reset:
+                raise QuotaExceeded(reset, cli.provider)
+            raise cli_failure(cli, output)
+    proc.wait()
+    raise cli_failure(cli, stderr())
 
 
 # --- Codex ----------------------------------------------------------------------------------
@@ -341,6 +346,7 @@ def codex_home(work_dir):
 
 
 def codex_thread(server, opts, system, work_dir, web_search):
+    """What `thread/start` takes: it is sent with the question, since a thread may reach the provider."""
     servers = (server.call("config/read", {}).get("config") or {}).get("mcp_servers") or {}
     thread = {
         "cwd": work_dir,
@@ -364,7 +370,7 @@ def codex_thread(server, opts, system, work_dir, web_search):
         # Leaves the home's AGENTS.md out, and every built-in tool with it, the web search among them.
         thread.update(isolatedDynamicTools=True, dynamicTools=[])
     model = codex_model(server, opts.model)
-    return server.call("thread/start", {**thread, **({"model": model} if model else {})})
+    return {**thread, **({"model": model} if model else {})}
 
 
 def codex_search(item, on):
@@ -379,7 +385,8 @@ def codex_search(item, on):
             on.page(str(row["url"]), str(row.get("title") or ""))
 
 
-def ask_codex(opts, system, text, picture, work_dir, on):
+@contextlib.contextmanager
+def codex_ready(opts, system, work_dir):
     args = ["codex", "app-server", "--listen", "stdio://"]
     for feature in CODEX_OFF:
         args += ["-c", f"features.{feature}=false"]
@@ -389,41 +396,47 @@ def ask_codex(opts, system, text, picture, work_dir, on):
         client = {"name": "universe-assistant", "title": "Universe", "version": "1"}
         server.call("initialize", {"clientInfo": client, "capabilities": {"experimentalApi": True}})
         server.send("initialized", {}, notify=True)
-        started = codex_thread(server, opts, system, work_dir, opts.web_search and bool(home))
-        on.start(str(started.get("model") or opts.model), True)
-        content = [{"type": "text", "text": text}]
-        if picture:
-            content.insert(0, {"type": "localImage", "path": picture})
-        server.send("turn/start", {"threadId": started["thread"]["id"], "effort": opts.effort, "input": content})
-        reconnects = 0
-        for event in server.lines:
-            method, params = event.get("method"), event.get("params") or {}
-            item = params.get("item") or {}
-            if event.get("id") == server.sent and "error" in event:
-                raise codex_failure(event["error"] or {})
-            if method == "item/agentMessage/delta":
-                on.delta(str(params.get("delta") or ""))
-            elif method == "item/started" and item.get("type") == "agentMessage":
-                on.paragraph()
-            elif method == "item/started" and item.get("type") == "reasoning":
-                on.status("thinking")
-            elif method in ("item/started", "item/completed") and item.get("type") == "webSearch":
-                codex_search(item, on)
-            elif method == "error":
-                reconnects += 1
-                if not params.get("willRetry") or reconnects >= CODEX_RECONNECTS:
-                    raise codex_failure(params.get("error") or {})
-            elif method == "turn/completed":
-                turn = params.get("turn") or {}
-                if turn.get("status") == "failed":
-                    raise codex_failure(turn.get("error") or {})
-                # End of input stops it cleanly: a kill in the middle of a token refresh could leave auth.json a spent token.
-                assert proc.stdin
-                with contextlib.suppress(OSError, subprocess.TimeoutExpired):
-                    proc.stdin.close()
-                    proc.wait(timeout=2)
-                return
-        raise cli_failure_codex(stderr())
+        thread = codex_thread(server, opts, system, work_dir, opts.web_search and bool(home))
+        yield lambda text, picture, on: ask_codex(server, stderr, thread, opts, text, picture, on)
+
+
+def ask_codex(server, stderr, thread, opts, text, picture, on):
+    proc = server.proc
+    started = server.call("thread/start", thread)
+    on.start(str(started.get("model") or opts.model), True)
+    content = [{"type": "text", "text": text}]
+    if picture:
+        content.insert(0, {"type": "localImage", "path": picture})
+    server.send("turn/start", {"threadId": started["thread"]["id"], "effort": opts.effort, "input": content})
+    reconnects = 0
+    for event in server.lines:
+        method, params = event.get("method"), event.get("params") or {}
+        item = params.get("item") or {}
+        if event.get("id") == server.sent and "error" in event:
+            raise codex_failure(event["error"] or {})
+        if method == "item/agentMessage/delta":
+            on.delta(str(params.get("delta") or ""))
+        elif method == "item/started" and item.get("type") == "agentMessage":
+            on.paragraph()
+        elif method == "item/started" and item.get("type") == "reasoning":
+            on.status("thinking")
+        elif method in ("item/started", "item/completed") and item.get("type") == "webSearch":
+            codex_search(item, on)
+        elif method == "error":
+            reconnects += 1
+            if not params.get("willRetry") or reconnects >= CODEX_RECONNECTS:
+                raise codex_failure(params.get("error") or {})
+        elif method == "turn/completed":
+            turn = params.get("turn") or {}
+            if turn.get("status") == "failed":
+                raise codex_failure(turn.get("error") or {})
+            # End of input stops it cleanly: a kill in the middle of a token refresh could leave auth.json a spent token.
+            assert proc.stdin
+            with contextlib.suppress(OSError, subprocess.TimeoutExpired):
+                proc.stdin.close()
+                proc.wait(timeout=2)
+            return
+    raise cli_failure_codex(stderr())
 
 
 def cli_failure_codex(output):
@@ -476,9 +489,14 @@ def chat_stream(opts, system, text, picture):
 NO_PICTURE = "You cannot be shown the picture of the game: answer from this text, and say so when the answer depends on what is on the screen."
 
 
-def ask_endpoint(opts, system, text, picture, work_dir, on):
+@contextlib.contextmanager
+def endpoint_ready(opts, system, work_dir):
     if opts.model in ("", FAST, LATEST):
         raise Permanent("no model set: this provider needs one named")
+    yield lambda text, picture, on: ask_endpoint(opts, system, text, picture, on)
+
+
+def ask_endpoint(opts, system, text, picture, on):
     reply, seen = chat_stream(opts, system, text, picture)
     on.start(opts.model, seen or not picture)
     with reply:
@@ -514,11 +532,16 @@ def searches(provider, model):
 
 
 # Antigravity, Grok, Copilot and Vibe stay out: none can be run without tools, and each takes the question on its command line, which every user of the machine can read.
-ANSWER = {"codex": ask_codex, "claude": ask_claude, "openai": ask_endpoint, "ollama": ask_endpoint}
+READY = {"codex": codex_ready, "claude": claude_ready, "openai": endpoint_ready, "ollama": endpoint_ready}
 
 
-def answer(opts, system, text, picture, work_dir, on):
-    ANSWER[opts.provider](opts, system, text, picture, work_dir, on)
+def ready(opts, system, work_dir):
+    """The provider's program started and told nothing yet; yields what puts the question to it: `ask(text, picture, on)`."""
+    return READY[opts.provider](opts, system, work_dir)
+
+
+def answer(ask, opts, text, picture, on):
+    ask(text, picture, on)
     if not on.text.strip():
         raise Transient(f"{opts.provider} gave an empty answer")
     return on.text.strip()

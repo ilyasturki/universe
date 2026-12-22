@@ -7,8 +7,13 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
+use tokio::sync::{mpsc, watch};
+use tokio::task::JoinHandle;
+use tokio::time::Instant;
 
+use crate::config::Config;
 use crate::core::{blocking, Core};
+use crate::game::Game;
 use crate::library::Resolved;
 use crate::modules::{self, Hooker};
 use crate::session::Current;
@@ -22,6 +27,10 @@ const SAVE_BYTES: usize = 48 * 1024;
 const SAVES_WAIT: Duration = Duration::from_secs(3);
 const LOCATED_FOR: Duration = Duration::from_secs(10 * 60);
 const PICTURE_WAIT: Duration = Duration::from_secs(3);
+/// What a prepared question still waits for once it is put.
+const GRACE: Duration = Duration::from_millis(500);
+/// Its hook's timeout runs from the press.
+const PREPARED_FOR: Duration = Duration::from_secs(60);
 
 #[derive(Debug, Clone, Default)]
 pub struct Ask {
@@ -82,8 +91,34 @@ pub(crate) fn sweep() {
     }
 }
 
+const PICTURES: &str = "picture";
+
 fn picture_dir() -> PathBuf {
-    desks().join(format!("{}-picture", std::process::id()))
+    static TAKEN: AtomicU32 = AtomicU32::new(0);
+    desks().join(format!("{}-{PICTURES}-{}", std::process::id(), TAKEN.fetch_add(1, Ordering::Relaxed)))
+}
+
+/// Which of this process's own pictures it is, `None` for a file of the player's.
+fn taken(picture: &Path) -> Option<u32> {
+    let dir = picture.parent().filter(|d| d.parent() == Some(&desks()))?;
+    dir.file_name()?.to_str()?.strip_prefix(&format!("{}-{PICTURES}-", std::process::id()))?.parse().ok()
+}
+
+fn forget(picture: &str) {
+    if let (Some(_), Some(dir)) = (taken(Path::new(picture)), Path::new(picture).parent()) {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+/// Those a failed question kept, for another try that never came.
+fn forget_before(picture: &str) {
+    let Some(kept) = taken(Path::new(picture)) else { return };
+    for e in std::fs::read_dir(desks()).into_iter().flatten().flatten() {
+        let older = e.path().join("picture.png");
+        if taken(&older).is_some_and(|n| n < kept) {
+            forget(&older.to_string_lossy());
+        }
+    }
 }
 
 fn turns_of(session: &str) -> Vec<Turn> {
@@ -136,6 +171,41 @@ impl Drop for Desk {
     fn drop(&mut self) {
         let _ = std::fs::remove_dir_all(&self.0);
     }
+}
+
+/// The module at work before it has the question, and what goes with it being looked for.
+pub(crate) struct Begun {
+    game: String,
+    at: Instant,
+    called_off: Arc<AtomicBool>,
+    hooker: Hooker,
+    hook: JoinHandle<Result<modules::HookOutcome>>,
+    lines: mpsc::UnboundedReceiver<String>,
+    pack: PathBuf,
+    saves: JoinHandle<Vec<Value>>,
+    picture: Option<watch::Receiver<Option<String>>>,
+}
+
+impl Begun {
+    fn drop_it(self) {
+        self.called_off.store(true, Ordering::Relaxed);
+        self.saves.abort();
+        if let Some(path) = self.picture.and_then(|p| p.borrow().clone()) {
+            forget(&path);
+        }
+    }
+}
+
+/// Written once the hook opens it: a pipe has no writer without a reader.
+async fn hand_over(pack: Vec<u8>, pipe: &Path) -> std::io::Result<()> {
+    use tokio::io::AsyncWriteExt;
+    let mut into = loop {
+        match tokio::net::unix::pipe::OpenOptions::new().open_sender(pipe) {
+            Err(e) if e.raw_os_error() == Some(libc::ENXIO) => tokio::time::sleep(Duration::from_millis(10)).await,
+            opened => break opened?,
+        }
+    };
+    into.write_all(&pack).await
 }
 
 fn error(kind: &str, message: &str) -> Value {
@@ -282,14 +352,50 @@ async fn pictured_by(cmd: &mut tokio::process::Command, path: &Path) -> bool {
 }
 
 impl Core {
+    /// Starts, at the press, all that a question of `id` needs but its words, and returns the picture of the game at that moment, `""` without one.
+    /// The next `ask` takes it over; `ask_drop` puts it away.
+    pub async fn ask_prepare(&self, id: &str) -> Result<String> {
+        let r = self.get(id).await?;
+        let (tell, picture) = watch::channel(None);
+        let begin = async {
+            let begun = self.begin_ask(&r, Arc::default(), false).await?;
+            if let Ok(begun) = begun {
+                let before = self.prepared.lock().unwrap().replace(Begun { picture: Some(picture), ..begun });
+                if let Some(before) = before {
+                    before.drop_it();
+                }
+            }
+            Ok::<_, Error>(())
+        };
+        let (begun, taken) = tokio::join!(begin, self.ask_picture());
+        let path = taken.inspect_err(|e| tracing::warn!("ask: no picture: {e}")).unwrap_or_default();
+        if begun.is_err() || tell.send(Some(path.clone())).is_err() {
+            forget(&path);
+            return begun.map(|()| String::new());
+        }
+        Ok(path)
+    }
+
+    /// False when nothing was prepared.
+    pub fn ask_drop(&self) -> bool {
+        self.prepared.lock().unwrap().take().map(Begun::drop_it).is_some()
+    }
+
     /// The running game as it is now, never among the player's screenshots: gone once the question it goes with is answered.
-    pub async fn ask_picture(&self) -> Result<String> {
+    async fn ask_picture(&self) -> Result<String> {
         let Some(c) = self.current().await else { return Err(Error::Unavailable("no game is running".into())) };
-        private(&picture_dir())?;
-        let path = picture_dir().join("picture.png");
-        let _ = std::fs::remove_file(&path);
-        self.picture_into(&c, &path).await?;
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600))?;
+        let dir = picture_dir();
+        private(&dir)?;
+        let path = dir.join("picture.png");
+        let taken = async {
+            self.picture_into(&c, &path).await?;
+            Ok(std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600))?)
+        };
+        let taken: Result<()> = taken.await;
+        if let Err(e) = taken {
+            forget(&path.to_string_lossy());
+            return Err(e);
+        }
         Ok(path.to_string_lossy().into_owned())
     }
 
@@ -341,10 +447,18 @@ impl Core {
             return Err(Error::Invalid("ask: an empty question".into()));
         }
         self.ask_cancel();
+        let prepared = if ask.dry_run { None } else { self.prepared.lock().unwrap().take() };
+        let begun = prepared.and_then(|p| {
+            if p.game == id && p.at.elapsed() < PREPARED_FOR {
+                return Some(p);
+            }
+            p.drop_it();
+            None
+        });
         // Before the first wait: a call off reaches the question from the moment it is put.
-        let called_off = Arc::new(AtomicBool::new(false));
+        let called_off = begun.as_ref().map(|b| b.called_off.clone()).unwrap_or_default();
         *self.asking.lock().unwrap() = Some(called_off.clone());
-        let answered = self.put_to(id, question, ask, &called_off, on_event).await;
+        let answered = self.put_to(id, question, ask, begun, &called_off, on_event).await;
         let mut asking = self.asking.lock().unwrap();
         if asking.as_ref().is_some_and(|flag| Arc::ptr_eq(flag, &called_off)) {
             *asking = None;
@@ -352,7 +466,15 @@ impl Core {
         answered
     }
 
-    async fn put_to(&self, id: &str, question: &str, ask: &Ask, called_off: &AtomicBool, on_event: &mut (dyn FnMut(&Value) + Send)) -> Result<Value> {
+    async fn put_to(
+        &self,
+        id: &str,
+        question: &str,
+        ask: &Ask,
+        begun: Option<Begun>,
+        called_off: &Arc<AtomicBool>,
+        on_event: &mut (dyn FnMut(&Value) + Send),
+    ) -> Result<Value> {
         let r = self.get(id).await?;
         let mut last = None;
         let mut hand_over = |event: &Value| {
@@ -361,10 +483,11 @@ impl Core {
                 last = ends(event).then(|| event.clone());
             }
         };
-        let ran = self.put(&r, question, ask, called_off, &mut hand_over).await;
+        let mut picture = String::new();
+        let ran = self.put(&r, question, ask, begun, &mut picture, called_off, &mut hand_over).await;
         if let Some(last) = last {
             if last["event"] == "done" && !ask.dry_run {
-                let _ = std::fs::remove_dir_all(picture_dir());
+                forget(&picture);
             }
             return Ok(last);
         }
@@ -377,24 +500,75 @@ impl Core {
         Ok(event)
     }
 
-    /// The event that ends a question its hook left without one.
-    async fn put(&self, r: &Resolved, question: &str, ask: &Ask, called_off: &AtomicBool, on_event: &mut (dyn FnMut(&Value) + Send)) -> Result<Value> {
+    /// The module started and the saves looked for; the event that ends the question when none can answer.
+    async fn begin_ask(&self, r: &Resolved, called_off: Arc<AtomicBool>, dry_run: bool) -> Result<std::result::Result<Begun, Value>> {
         let cfg = self.config.read().await.clone();
         let Some(module) = self.modules_with_hook(&cfg, Some(&r.game), HOOK).await.into_iter().next() else {
             let modules = self.modules.read().await;
             let lacking = modules.iter().find(|m| m.hook(HOOK).is_some() && m.enabled && !m.available);
-            return Ok(match lacking {
+            return Ok(Err(match lacking {
                 Some(m) => error("setup", &format!("{}: {}", m.id(), m.unavailable())),
                 None => error("off", "no module that answers questions is on"),
-            });
+            }));
         };
+        let desk = Desk::lay()?;
+        let pack = desk.0.join("ask.json");
+        rustix::fs::mknodat(rustix::fs::CWD, &pack, rustix::fs::FileType::Fifo, rustix::fs::Mode::from_raw_mode(0o600), 0).map_err(std::io::Error::from)?;
+        let hooker = Hooker::Module(module);
+        let mut env = self.module_env(&hooker, Some(&r.game), &cfg, &self.hook_env_base(r));
+        env.set("ASK_FILE", pack.to_string_lossy().into_owned());
+        env.set("ASK_DIR", desk.0.to_string_lossy().into_owned());
+        env.set("ASK_DRY_RUN", if dry_run { "1" } else { "" });
+        let (say, lines) = mpsc::unbounded_channel();
+        let hook = tokio::spawn({
+            let (hooker, called_off) = (hooker.clone(), called_off.clone());
+            async move {
+                let _desk = desk;
+                let on_line = |line: &str| {
+                    let _ = say.send(line.to_string());
+                };
+                modules::run_lines_unless(&hooker, HOOK, &env, on_line, &called_off).await
+            }
+        });
+        let saves = tokio::spawn(saves_of(r.game.clone(), cfg));
+        Ok(Ok(Begun { game: r.game.id.clone(), at: Instant::now(), called_off, hooker, hook, lines, pack, saves, picture: None }))
+    }
+
+    /// The event that ends a question its hook left without one.
+    #[allow(clippy::too_many_arguments)]
+    async fn put(
+        &self,
+        r: &Resolved,
+        question: &str,
+        ask: &Ask,
+        begun: Option<Begun>,
+        picture: &mut String,
+        called_off: &Arc<AtomicBool>,
+        on_event: &mut (dyn FnMut(&Value) + Send),
+    ) -> Result<Value> {
+        let patience = if begun.is_some() { GRACE } else { SAVES_WAIT };
+        let begun = match begun {
+            Some(begun) => begun,
+            None => match self.begin_ask(r, called_off.clone(), ask.dry_run).await? {
+                Ok(begun) => begun,
+                Err(event) => return Ok(event),
+            },
+        };
+        let Begun { at, hooker, hook, mut lines, pack: pipe, saves, picture: coming, .. } = begun;
         let running = self.current().await.filter(|c| c.id == r.game.id);
         let asked_at = chrono::Local::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, false);
-        let gathered = async { tokio::join!(self.picture_of(ask, running.as_ref()), self.saves_of(r)) };
-        let (picture, saves) = tokio::select! {
-            got = gathered => got,
-            () = crate::called_off(called_off) => return Ok(error("cancelled", "called off")),
+        let gathered = async { tokio::join!(self.picture_of(ask, coming, running.as_ref()), tokio::time::timeout(patience, saves)) };
+        let saves = tokio::select! {
+            (shown, saves) = gathered => {
+                *picture = shown;
+                saves.inspect_err(|_| tracing::warn!("ask: the saves were not found within {patience:?}")).ok().and_then(|s| s.ok()).unwrap_or_default()
+            }
+            () = crate::called_off(called_off) => {
+                let _ = hook.await;
+                return Ok(error("cancelled", "called off"));
+            }
         };
+        forget_before(picture);
         let history = running.as_ref().map(|c| turns_of(&c.session_id)).unwrap_or_default();
         let mut pack = json!({"question": question, "dry_run": ask.dry_run, "picture": picture, "game": game_part(r)});
         for (key, part) in [
@@ -408,15 +582,8 @@ impl Core {
                 pack[key] = part;
             }
         }
-        let desk = Desk::lay()?;
-        let file = desk.0.join("ask.json");
-        std::fs::write(&file, serde_json::to_vec(&pack)?)?;
-        let hooker = Hooker::Module(module);
-        let mut env = self.module_env(&hooker, Some(&r.game), &cfg, &self.hook_env_base(r));
-        env.set("ASK_FILE", file.to_string_lossy().into_owned());
-        env.set("ASK_DIR", desk.0.to_string_lossy().into_owned());
         let mut sources = Vec::new();
-        let on_line = |line: &str| {
+        let mut on_line = |line: &str| {
             let Some(event) = serde_json::from_str::<Value>(line).ok().filter(|e| e["event"].is_string()) else {
                 tracing::debug!("{}:{HOOK}: {line}", hooker.id());
                 return;
@@ -436,57 +603,70 @@ impl Core {
             }
             on_event(&event);
         };
-        let started = std::time::Instant::now();
-        match modules::run_lines_unless(&hooker, HOOK, &env, on_line, called_off).await {
+        {
+            let handed = hand_over(serde_json::to_vec(&pack)?, &pipe);
+            tokio::pin!(handed);
+            let mut waiting = true;
+            loop {
+                tokio::select! {
+                    done = &mut handed, if waiting => {
+                        waiting = false;
+                        if let Err(e) = done {
+                            tracing::debug!("ask: the module took no question: {e}");
+                        }
+                    }
+                    line = lines.recv() => match line {
+                        Some(line) => on_line(&line),
+                        None => break,
+                    }
+                }
+            }
+        }
+        match hook.await.map_err(|e| Error::Io(e.to_string()))? {
             Ok(out) => Ok(error("failed", out.stderr.trim().lines().last().unwrap_or("the module gave no answer"))),
-            Err(_) if started.elapsed() >= hooker.timeout() => Ok(error("timeout", &format!("no answer within {} s", hooker.timeout().as_secs()))),
+            Err(_) if at.elapsed() >= hooker.timeout() => Ok(error("timeout", &format!("no answer within {} s", hooker.timeout().as_secs()))),
             Err(e) => Err(e),
         }
     }
 
-    async fn picture_of(&self, ask: &Ask, running: Option<&Current>) -> String {
-        match (&ask.picture, running) {
-            (Some(path), _) if path.is_empty() || held(Path::new(path)) => path.clone(),
-            (Some(path), _) => {
+    async fn picture_of(&self, ask: &Ask, coming: Option<watch::Receiver<Option<String>>>, running: Option<&Current>) -> String {
+        match (&ask.picture, coming, running) {
+            (Some(path), ..) if path.is_empty() || held(Path::new(path)) => path.clone(),
+            (Some(path), ..) => {
                 tracing::warn!("ask: no picture at {path}");
                 String::new()
             }
-            (None, None) => String::new(),
-            (None, Some(_)) => self.ask_picture().await.inspect_err(|e| tracing::warn!("ask: no picture: {e}")).unwrap_or_default(),
+            (None, Some(mut coming), _) => {
+                let came = tokio::time::timeout(GRACE, coming.wait_for(Option::is_some)).await;
+                came.ok().and_then(|path| path.ok()?.clone()).unwrap_or_default()
+            }
+            (None, None, None) => String::new(),
+            (None, None, Some(_)) => self.ask_picture().await.inspect_err(|e| tracing::warn!("ask: no picture: {e}")).unwrap_or_default(),
         }
     }
+}
 
-    async fn saves_of(&self, r: &Resolved) -> Vec<Value> {
-        let cfg = self.config.read().await.clone();
-        let look = async {
-            let paths = match located(&r.game.id) {
-                Some(paths) => paths,
-                None => {
-                    let ask = saves::ask(&r.game, &cfg, false).await?;
-                    let paths: Vec<String> = saves::locate(&ask, &cfg, &r.game.id).await?.into_iter().map(|f| f.path).collect();
-                    let paths = blocking(move || Ok(saves::without_options(&ask.name, paths))).await?;
-                    if !paths.is_empty() {
-                        let seen = Located { game: r.game.id.clone(), paths: paths.clone() };
-                        private(&folder())?;
-                        crate::game::atomic_write(&located_file(), &serde_json::to_vec(&seen)?)?;
-                    }
-                    paths
-                }
-            };
-            blocking(move || Ok(read_saves(&paths))).await
-        };
-        match tokio::time::timeout(SAVES_WAIT, look).await {
-            Ok(Ok(saves)) => saves,
-            Ok(Err(e)) => {
-                tracing::debug!("ask: no save: {e}");
-                Vec::new()
+async fn find_saves(game: &Game, cfg: &Config) -> Result<Vec<Value>> {
+    let paths = match located(&game.id) {
+        Some(paths) => paths,
+        None => {
+            let ask = saves::ask(game, cfg, false).await?;
+            let paths: Vec<String> = saves::locate(&ask, cfg, &game.id).await?.into_iter().map(|f| f.path).collect();
+            let paths = blocking(move || Ok(saves::without_options(&ask.name, paths))).await?;
+            if !paths.is_empty() {
+                let seen = Located { game: game.id.clone(), paths: paths.clone() };
+                private(&folder())?;
+                crate::game::atomic_write(&located_file(), &serde_json::to_vec(&seen)?)?;
             }
-            Err(_) => {
-                tracing::warn!("ask: the saves were not found within {} s", SAVES_WAIT.as_secs());
-                Vec::new()
-            }
+            paths
         }
-    }
+    };
+    blocking(move || Ok(read_saves(&paths))).await
+}
+
+/// Runs on past the question that did not wait for it: where they are is kept for the next one.
+async fn saves_of(game: Game, cfg: Config) -> Vec<Value> {
+    find_saves(&game, &cfg).await.inspect_err(|e| tracing::debug!("ask: no save: {e}")).unwrap_or_default()
 }
 
 #[cfg(test)]
@@ -515,12 +695,19 @@ mod tests {
         let module = std::path::PathBuf::from(std::env::var_os("UNIVERSE_MODULES_PATH").unwrap()).join("answers");
         let kept = crate::paths::state_home().join("pack.json");
         let shown = crate::paths::state_home().join("shown.png");
-        let copies = format!("cp \"$ASK_FILE\" {}\ncp $(sed 's/.*\"picture\":\"\\([^\"]*\\)\".*/\\1/' \"$ASK_FILE\") {}", kept.display(), shown.display());
+        let copies = format!(
+            "echo $$ >> {0}.pids\ncat \"$ASK_FILE\" > {0}\ncp $(sed 's/.*\"picture\":\"\\([^\"]*\\)\".*/\\1/' {0}) {1}",
+            kept.display(),
+            shown.display()
+        );
         script(&module.join("bin/ask"), &format!("{copies}\n[ -f \"$ASK_DIR/../../fails\" ] || echo '{{\"event\":\"done\",\"text\":\"there\"}}'"));
         std::fs::write(module.join("module.toml"), "api = 2\nid = \"answers\"\n[hooks]\nask = \"bin/ask\"\n").unwrap();
         let programs = crate::paths::state_home().join("bin");
         script(&programs.join("gpu-screen-recorder"), "while [ $# -gt 1 ]; do shift; done\necho screen > \"$1\"");
-        script(&programs.join("universe"), "[ \"$1\" = nest-shot ] && echo \"$GAMESCOPE_WAYLAND_DISPLAY\" > \"$2\"");
+        script(
+            &programs.join("universe"),
+            "[ \"$1\" = nest-shot ] || exit 1\n[ \"$GAMESCOPE_WAYLAND_DISPLAY\" = stuck ] && exec sleep 60\necho \"$GAMESCOPE_WAYLAND_DISPLAY\" > \"$2\"",
+        );
         let path = std::env::var("PATH").unwrap_or_default();
         std::env::set_var("PATH", format!("{}:{path}", programs.display()));
         std::env::set_var("UNIVERSE_BIN", programs.join("universe"));
@@ -558,6 +745,43 @@ mod tests {
             (&json!(""), &json!([{"question": "where?", "answer": "there"}, {"question": "what is it?", "answer": "there"}]))
         );
         assert_eq!(core.ask_history("sample").await.unwrap().iter().map(|t| t.question.as_str()).collect::<Vec<_>>(), ["where?", "what is it?", "and then?"]);
+
+        let display = |name: &str| std::fs::write(crate::session::display_file(&sid), format!("GAMESCOPE_WAYLAND_DISPLAY={name}\n")).unwrap();
+        let started = || std::fs::read_to_string(format!("{}.pids", kept.display())).unwrap().lines().map(String::from).collect::<Vec<_>>();
+        let before = started().len();
+        display("at-the-press");
+        let pressed = core.ask_prepare("sample").await.unwrap();
+        while started().len() == before {
+            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        }
+        display("later");
+        asked(&core, "spoken?", None).await;
+        assert_eq!(std::fs::read_to_string(&shown).unwrap(), "at-the-press\n", "the picture of the press");
+        assert!(started().len() == before + 1 && !std::path::Path::new(&pressed).exists(), "the module that was waiting answers, and nothing stays");
+
+        core.ask_prepare("sample").await.unwrap();
+        while started().len() == before + 1 {
+            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        }
+        assert!(core.ask_drop() && !core.ask_drop());
+        while std::fs::read_dir(super::desks()).unwrap().count() > 0 {
+            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        }
+        assert!(!std::path::Path::new("/proc").join(started().last().unwrap()).exists(), "a press called off leaves nothing");
+
+        display("stuck");
+        let late = core.ask_prepare("sample");
+        tokio::pin!(late);
+        let left_out = tokio::select! {
+            _ = &mut late => panic!("the picture came"),
+            pack = async {
+                while started().len() == before + 2 {
+                    tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+                }
+                asked(&core, "without it?", None).await
+            } => pack,
+        };
+        assert_eq!(left_out["picture"], "", "what is late is left out");
 
         memory.finish(&format!("universe-game-sample-{sid}.service"), 0);
         core.session_end("sample", &sid, Some(0), None).await.unwrap();

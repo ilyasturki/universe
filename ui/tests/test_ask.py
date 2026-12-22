@@ -89,6 +89,8 @@ def test_a_question_spoken_over_the_game_is_answered_in_the_bubble_and_leaves_by
     played.ask.changed.connect(lambda: phases.append(played.ask.phase) if not phases or phases[-1] != played.ask.phase else None)
     played.pad.ask(True)
     until(lambda: played.ask.phase == "listening" and played.ask.level > 0)
+    until(lambda: played.fake.core.asking.prepared)
+    pressed = played.fake.core.asking.prepared
     played.shot("listening")
     pump(ask.TAP_MS)
     monkeypatch.setattr(ask, "LIFE_MIN_MS", 60)
@@ -97,7 +99,7 @@ def test_a_question_spoken_over_the_game_is_answered_in_the_bubble_and_leaves_by
     until(lambda: played.ask.mode == "" and "answered" in phases, "the bubble never left")
     assert phases == ["listening", "reading", "thinking", "answering", "answered", "idle"]
     question, picture = played.fake.core.asking.asked[0]
-    assert question == played.fake.core.ear.words and picture, "asked with the picture taken at the press"
+    assert question == played.fake.core.ear.words and picture == pressed, "asked with the picture taken at the press"
     assert played.api.home.shown == "game" and played.api.home.padCovered, "the game kept its pad"
 
 
@@ -146,6 +148,7 @@ def test_the_panel_is_read_followed_up_and_left_by_the_pad(played):
     played.reaches("answered")
     played.tap()
     until(lambda: played.ask.phase == "answered" and played.ask.active)
+    until(lambda: played.fake.core.asking.pictures == 2 and played.fake.core.asking.prepared is None, "a tap asks nothing: what it readied goes")
     assert not played.api.home.padCovered
     page = played.window.findChild(QObject, "askPage")
     until(lambda: page.property("contentHeight") > page.property("height"))
@@ -188,9 +191,11 @@ def test_a_question_is_typed_on_either_keyboard(played):
     assert played.ask.active, "B closed the keyboard alone"
     for letter in "short way":
         QTest.keyClick(played.window, letter)
+    until(lambda: played.fake.core.asking.prepared, "readied while it is typed")
+    typed = played.fake.core.asking.prepared
     played.shot("typed")
     QTest.keyClick(played.window, Qt.Key.Key_Return)
-    until(lambda: played.asked == ["short way"])
+    until(lambda: played.fake.core.asking.asked == [("short way", typed)])
     played.reaches("answered")
 
 

@@ -93,6 +93,9 @@ class Ask(QObject):
         self._error = ""
         self._retry_at = ""
         self._picture = None
+        # What the core readies from the press on, its picture the next question's.
+        self._prepared = False
+        self._taken = None
         self._picture_seq = 0
         self._turns = []
         self._level = 0.0
@@ -169,7 +172,9 @@ class Ask(QObject):
             self._controller.askShown(self._told)
         self._home.asking(shown, self._active)
 
-    def _call_off(self):
+    def _call_off(self, prepared=True):
+        if prepared:
+            self._unprepare()
         for timer in (self._tap, self._life, self._reveal, self._wait):
             timer.stop()
         self._held = self._follows = False
@@ -220,8 +225,7 @@ class Ask(QObject):
         self._life.stop()
         self._early = None
         if self._client.askReady().get("on"):
-            if self._phase not in ("thinking", "answering"):
-                self._capture()
+            self._prepare()
             self._hearing = True
             self._client.listen(str(session["id"]))
         else:
@@ -241,6 +245,7 @@ class Ask(QObject):
         if self._tap.isActive():
             self._tap.stop()
             self._deafen()
+            self._unprepare()
             self._tapped()
         elif self._phase == "listening":
             self._client.stopListening()
@@ -289,24 +294,41 @@ class Ask(QObject):
         self._reveal.stop()
         self._file()
         self._question = self._arrived = self._answer = self._error = ""
-        self._sources, self._sent = [], []
+        self._sources, self._sent, self._picture = [], [], self._taken
         self.textChanged.emit()
         self._level = 0.0
         self._show(self._mode or "bubble", "listening")
 
-    # ---- The picture: taken as the button goes down, before anything is drawn over the game ----
+    # ---- What goes with the question: gathered from the press, the picture before anything is drawn over the game ----
 
-    def _capture(self):
+    def _prepare(self):
+        session = self._session()
+        if not session:
+            return
         self._picture_seq += 1
         seq = self._picture_seq
-        self._picture = None
+        self._prepared, self._taken = True, None
 
         def landed(path):
-            if seq == self._picture_seq:
-                self._picture = str(path or "")
+            if seq != self._picture_seq:
+                return
+            self._taken = str(path or "")
+            if self._phase in ("listening", "reading") or not self._prepared:
+                self._picture = self._taken
                 self.changed.emit()
 
-        self._client.askPicture(landed)
+        self._client.prepareAsk(str(session["id"]), landed)
+
+    def _unprepare(self):
+        if self._prepared:
+            self._prepared, self._taken = False, None
+            self._picture_seq += 1
+            self._client.dropAsk()
+
+    @Slot()
+    def typing(self):
+        if not self._prepared and self._client.askReady().get("on"):
+            self._prepare()
 
     # ---- Listening ----
 
@@ -343,9 +365,9 @@ class Ask(QObject):
     def askText(self, text):
         text = text.strip()
         if text and self._session():
-            self._call_off()
+            self._call_off(prepared=False)
             self._file()
-            self._picture = None
+            self._picture = self._taken
             self._put(text, text)
 
     @Slot()
@@ -381,7 +403,7 @@ class Ask(QObject):
         self._life.stop()
         self.textChanged.emit()
         self._show("panel" if self._follows else self._mode or "bubble", "thinking")
-        self._follows = False
+        self._follows = self._prepared = False
         self._client.ask(str(session["id"]), text, self._picture)
 
     def _on_ask(self, event):
@@ -469,6 +491,7 @@ class Ask(QObject):
         self.changed.emit()
 
     def _fail(self, why):
+        self._unprepare()
         self._reveal.stop()
         self._wait.stop()
         self._error = why if why in ERRORS else "failed"

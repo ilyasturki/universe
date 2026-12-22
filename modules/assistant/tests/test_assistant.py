@@ -232,6 +232,12 @@ def test_without_a_module_a_provider_or_its_program_the_question_goes_nowhere(de
     assert not desk.asked.exists()
 
 
+def test_doctor_says_whether_the_provider_is_signed_in(desk):
+    desk.set(provider="codex")
+    checks = json.loads(desk.cli("doctor", "--json").stdout)
+    assert any("codex-signin" in c["check"] for c in checks), checks
+
+
 def test_a_dry_run_prints_what_would_be_sent_and_reaches_nobody(desk):
     started = "2026-10-26T23:09:00+01:00"
     row = {"session": "20261026-230900", "game": "quest", "started_at": started, "ended_at": "2026-10-27T01:09:00+01:00", "duration_s": 7200, "exit": 0}
@@ -286,6 +292,22 @@ def test_a_follow_up_goes_with_what_was_said_before(desk):
     assert "history" in json.loads(done.stdout.splitlines()[0])["sent"]
     text = desk.sent()["content"][0]["text"]
     assert text.index("Where am I?") < text.index("At the temple.") < text.index("And then?")
+
+
+def test_the_provider_starts_before_the_question_and_is_told_nothing_until_it_comes(desk):
+    (desk.root / ".codex").mkdir()
+    (desk.root / ".codex" / "auth.json").write_text("{}")
+    pack = desk.root / "ask.json"
+    os.mkfifo(pack)
+    env = {**desk.env, "ASK_FILE": str(pack), "ASK_DIR": str(desk.root), "MODULE_SETTINGS_JSON": '{"provider": "codex"}'}
+    env.pop("CODEX_HOME", None)
+    hook = subprocess.Popen([MODULES / "assistant" / "bin" / "ask"], env=env, stdout=subprocess.PIPE, text=True)
+    until(lambda: desk.asked.exists() and "model/list" in desk.asked.read_text())
+    assert not {"thread/start", "turn/start"} & set(json.loads(desk.asked.read_text()))
+    pack.write_text(json.dumps({"question": "Where am I?", "game": {"title": "Quest"}}))
+    out, _ = hook.communicate(timeout=10)
+    assert json.loads(out.splitlines()[-1]) == {"event": "done", "text": "At the temple."}
+    assert "Where am I?" in desk.sent()["turn/start"]["input"][-1]["text"]
 
 
 def test_a_long_save_is_cut_and_the_answer_still_comes_without_one(desk):

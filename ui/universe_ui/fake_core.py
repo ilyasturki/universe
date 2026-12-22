@@ -1955,20 +1955,31 @@ class FakeCore:
         current = self.current()
         session = current["session_id"] if current and current["id"] == ident else ""
         if picture is None:
-            picture = self.ask_picture() if session else ""
+            picture = (self.asking.prepared or self._ask_picture()) if session else ""
+        self.asking.prepared = None
         return self.asking.play(question.strip(), picture, session, on_event)
 
     def ask_cancel(self):
         return self.asking.cancel()
 
-    def ask_picture(self):
+    def ask_prepare(self, ident):
+        self._game(ident)
+        self.asking.prepared = self._ask_picture()
+        return self.asking.prepared
+
+    def ask_drop(self):
+        dropped, self.asking.prepared = self.asking.prepared, None
+        return dropped is not None
+
+    def _ask_picture(self):
         current = self.current()
         if not current:
-            raise UniverseError("Unavailable", "no game is running")
+            return ""
         shots = self._game(current["id"]).get("media", {}).get("screenshots") or []
         if not shots or not os.path.exists(shots[0]):
-            raise UniverseError("Unavailable", "gamescope painted no frame")
-        return _place(shots[0], str(self._root / "state" / "ask" / "picture.png"))
+            return ""
+        self.asking.pictures += 1
+        return _place(shots[0], str(self._root / "state" / "ask" / f"{self.asking.pictures}.png"))
 
     def ask_history(self, ident):
         self._game(ident)
