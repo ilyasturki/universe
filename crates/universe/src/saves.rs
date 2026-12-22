@@ -407,6 +407,46 @@ fn backup_args(verb: &str, ask: &Ask, dir: &Path, extra: &[&str]) -> Vec<std::ff
     args
 }
 
+/// ludusavi's manifest lists a game's options beside its saves: each path of its entry, from after its last placeholder, and whether it holds options alone.
+fn tagged(manifest: &str, name: &str) -> Vec<(String, bool)> {
+    let keys = [format!("{name}:"), format!("\"{name}\":"), format!("'{}':", name.replace('\'', "''"))];
+    let mut out: Vec<(String, bool)> = Vec::new();
+    let entry = manifest.lines().skip_while(|l| !keys.iter().any(|k| l == k)).skip(1).take_while(|l| l.starts_with(' '));
+    let mut in_files = false;
+    for line in entry {
+        let deep = line.len() - line.trim_start().len();
+        match (deep, line.trim()) {
+            (2, section) => in_files = section == "files:",
+            (4, path) if in_files => {
+                let path = path.trim_end_matches(':').trim_matches(['"', '\'']);
+                out.push((path.rsplit('>').next().unwrap_or(path).trim_matches('/').to_string(), true));
+            }
+            (8, "- save") if in_files => {
+                if let Some(last) = out.last_mut() {
+                    last.1 = false;
+                }
+            }
+            _ => {}
+        }
+    }
+    out.retain(|(path, _)| !path.is_empty());
+    out
+}
+
+/// The files of `paths` that hold the player's progress, by what ludusavi's manifest says of them; Wine's registry is none of the game's.
+pub(crate) fn without_options(name: &str, paths: Vec<String>) -> Vec<String> {
+    let manifest = std::fs::read_to_string(config_dir().join("manifest.yaml")).unwrap_or_default();
+    let known: Vec<(usize, regex::Regex, bool)> = tagged(&manifest, name)
+        .into_iter()
+        .filter_map(|(path, options)| {
+            let glob = regex::escape(&path).replace(r"\*\*", ".*").replace(r"\*", "[^/]*");
+            regex::Regex::new(&format!("(?i)/{glob}(/|$)")).ok().map(|re| (path.len(), re, options))
+        })
+        .collect();
+    let options = |path: &str| known.iter().filter(|(_, re, _)| re.is_match(path)).max_by_key(|(len, ..)| *len).is_some_and(|(.., options)| *options);
+    paths.into_iter().filter(|p| !p.ends_with(".reg") && !options(p)).collect()
+}
+
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct Found {
     pub path: String,

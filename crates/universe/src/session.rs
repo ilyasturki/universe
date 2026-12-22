@@ -15,7 +15,7 @@ use crate::{Error, Result};
 const OVERLAY_PROGRAM: &str = "universe-ui";
 
 /// Where splash records the display of a game's own gamescope for the overlay.
-fn display_file(session_id: &str) -> std::path::PathBuf {
+pub(crate) fn display_file(session_id: &str) -> std::path::PathBuf {
     paths::runtime_dir().join(format!("display-{session_id}"))
 }
 

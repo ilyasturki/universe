@@ -1,0 +1,537 @@
+//! A question about a game, answered by the module declaring the `ask` hook (docs/api.md, Assistant).
+use std::os::unix::fs::DirBuilderExt;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::Arc;
+use std::time::Duration;
+
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+
+use crate::core::{blocking, Core};
+use crate::library::Resolved;
+use crate::modules::{self, Hooker};
+use crate::session::Current;
+use crate::{paths, saves, Error, Result};
+
+const HOOK: &str = "ask";
+const JOURNAL_ENTRIES: usize = 3;
+const ACHIEVEMENTS: usize = 10;
+const SAVE_BYTES: usize = 48 * 1024;
+/// A first look for a game's saves can fetch ludusavi's manifest: the question goes without them rather than wait.
+const SAVES_WAIT: Duration = Duration::from_secs(3);
+const LOCATED_FOR: Duration = Duration::from_secs(10 * 60);
+const PICTURE_WAIT: Duration = Duration::from_secs(3);
+
+#[derive(Debug, Clone, Default)]
+pub struct Ask {
+    pub question: String,
+    /// The picture to send, `""` for none; `None` takes it now when the game is the one running.
+    pub picture: Option<String>,
+    pub dry_run: bool,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct Turn {
+    pub question: String,
+    pub answer: String,
+    pub sources: Vec<Value>,
+    pub asked_at: String,
+}
+
+#[derive(Default, Serialize, Deserialize)]
+#[serde(default)]
+struct History {
+    session: String,
+    turns: Vec<Turn>,
+}
+
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct Ready {
+    pub on: bool,
+    pub available: bool,
+    pub module: String,
+}
+
+fn folder() -> PathBuf {
+    paths::state_home().join("ask")
+}
+
+fn history_file() -> PathBuf {
+    folder().join("history.json")
+}
+
+fn turns_of(session: &str) -> Vec<Turn> {
+    let history: History = std::fs::read(history_file()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+    if history.session == session {
+        history.turns
+    } else {
+        Vec::new()
+    }
+}
+
+fn remember(session: &str, turn: Turn) -> Result<()> {
+    let mut turns = turns_of(session);
+    turns.push(turn);
+    crate::game::atomic_write(&history_file(), &serde_json::to_vec_pretty(&History { session: session.into(), turns })?)
+}
+
+/// Where the saves of the game last asked about are: ludusavi takes a second to say it.
+#[derive(Default, Serialize, Deserialize)]
+struct Located {
+    game: String,
+    paths: Vec<String>,
+}
+
+fn located_file() -> PathBuf {
+    folder().join("saves.json")
+}
+
+fn located(id: &str) -> Option<Vec<String>> {
+    let fresh = std::fs::metadata(located_file()).ok()?.modified().ok()?.elapsed().is_ok_and(|age| age < LOCATED_FOR);
+    let seen: Located = serde_json::from_slice(&std::fs::read(located_file()).ok().filter(|_| fresh)?).ok()?;
+    (seen.game == id).then_some(seen.paths)
+}
+
+/// `ASK_DIR`, removed once dropped.
+struct Desk(PathBuf);
+
+impl Desk {
+    fn lay() -> Result<Desk> {
+        static ASKED: AtomicU32 = AtomicU32::new(0);
+        let desks = folder().join("asking");
+        std::fs::create_dir_all(&desks)?;
+        // One a killed process left holds a question and what went with it.
+        for e in std::fs::read_dir(&desks)?.flatten() {
+            let owner = e.file_name().to_string_lossy().split('-').next().unwrap_or_default().to_string();
+            if !Path::new("/proc").join(owner).exists() {
+                let _ = std::fs::remove_dir_all(e.path());
+            }
+        }
+        let dir = desks.join(format!("{}-{}", std::process::id(), ASKED.fetch_add(1, Ordering::Relaxed)));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::DirBuilder::new().mode(0o700).create(&dir)?;
+        Ok(Desk(dir))
+    }
+}
+
+impl Drop for Desk {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+fn error(kind: &str, message: &str) -> Value {
+    json!({"event": "error", "kind": kind, "message": message, "retry_at": ""})
+}
+
+fn ends(event: &Value) -> bool {
+    matches!(event["event"].as_str(), Some("done" | "error"))
+}
+
+fn game_part(r: &Resolved) -> Value {
+    let mut game = json!({"id": r.game.id, "title": r.game.title});
+    if r.game.release_year != 0 {
+        game["year"] = json!(r.game.release_year);
+    }
+    for (key, value) in [("genres", &r.game.metadata.genres), ("developers", &r.game.metadata.developers)] {
+        if !value.is_empty() {
+            game[key] = json!(value);
+        }
+    }
+    if !r.effective.platform.is_empty() {
+        game["platform"] = json!(r.effective.platform);
+    }
+    game
+}
+
+fn play_part(r: &Resolved, running: Option<&Current>) -> Option<Value> {
+    let mut play = json!({});
+    if !r.sessions.is_empty() {
+        play = json!({
+            "total_s": r.sessions.iter().map(|s| s.duration_s).sum::<u64>(),
+            "sessions": crate::sessions::stats(&r.sessions).play_count,
+            "first_played": r.sessions.iter().map(|s| s.started_at.as_str()).filter(|s| !s.is_empty()).min(),
+            "last_played": r.sessions.iter().map(|s| s.ended_at.as_str()).max(),
+        });
+    }
+    if let Some(c) = running {
+        play["session_started_at"] = json!(c.started_at);
+        if let Ok(started) = chrono::DateTime::parse_from_rfc3339(&c.started_at) {
+            play["session_s"] = json!((chrono::Utc::now() - started.to_utc()).num_seconds().max(0));
+        }
+    }
+    play.as_object().is_some_and(|p| !p.is_empty()).then_some(play)
+}
+
+fn journal_part(r: &Resolved) -> Option<Value> {
+    let mut entries = crate::journal::read_all(&r.game.journal_dir()).unwrap_or_default();
+    entries.retain(|e| e.state == "written");
+    crate::journal::fill_timing(&mut entries, &crate::journal::sessions_by_id(&r.sessions));
+    entries.sort_by(|a, b| a.session.cmp(&b.session));
+    let last = &entries[entries.len().saturating_sub(JOURNAL_ENTRIES)..];
+    let told: Vec<Value> =
+        last.iter().map(|e| json!({"started_at": e.started_at, "title": e.title, "text": e.paragraphs.join("\n\n"), "next_up": e.next_up})).collect();
+    (!told.is_empty()).then(|| json!(told))
+}
+
+fn achievements_part(r: &Resolved) -> Option<Value> {
+    let items = crate::achievements::read(&crate::achievements::path(&r.game))?.items;
+    let (mut earned, mut locked): (Vec<_>, Vec<_>) = items.iter().partition(|a| !a.unlocked_at.is_empty());
+    if items.is_empty() {
+        return None;
+    }
+    let unlocked = earned.len();
+    earned.sort_by(|a, b| b.unlocked_at.cmp(&a.unlocked_at));
+    locked.sort_by(|a, b| b.rarity.unwrap_or(-1.0).total_cmp(&a.rarity.unwrap_or(-1.0)));
+    let earned: Vec<Value> =
+        earned.iter().take(ACHIEVEMENTS).map(|a| json!({"name": a.name, "description": a.description, "unlocked_at": a.unlocked_at})).collect();
+    let next: Vec<Value> = locked
+        .iter()
+        .take(ACHIEVEMENTS)
+        .map(|a| {
+            let mut row = json!({"name": a.name, "rarity": a.rarity});
+            if !a.hidden && !a.description.is_empty() {
+                row["description"] = json!(a.description);
+            }
+            row
+        })
+        .collect();
+    Some(json!({"total": items.len(), "unlocked": unlocked, "earned": earned, "next": next}))
+}
+
+/// `None` for bytes that are no text a model could read: a binary save, one encoded as a single run of letters, an account's id.
+fn readable(bytes: &[u8], room: usize) -> Option<(String, bool)> {
+    let head = &bytes[..bytes.len().min(room)];
+    let text = match std::str::from_utf8(head) {
+        Ok(text) => text,
+        // Cut in the middle of a character.
+        Err(e) if e.error_len().is_none() && head.len() < bytes.len() => std::str::from_utf8(&head[..e.valid_up_to()]).ok()?,
+        Err(_) => return None,
+    };
+    let text = text.trim_start_matches('\u{feff}').trim();
+    let encoded =
+        text.len() > 256 && text.chars().filter(|c| !c.is_alphanumeric() && !matches!(c, '+' | '/' | '=' | '-' | '_')).count() * 50 < text.chars().count();
+    let binary = text.chars().any(|c| c.is_control() && !c.is_whitespace());
+    (!text.is_empty() && !encoded && !binary).then(|| (text.to_string(), head.len() < bytes.len()))
+}
+
+fn read_saves(paths: &[String]) -> Vec<Value> {
+    use std::io::Read;
+    let mut dated: Vec<(std::time::SystemTime, &str)> = paths
+        .iter()
+        .filter_map(|p| {
+            let meta = std::fs::metadata(p).ok().filter(|m| m.is_file())?;
+            Some((meta.modified().ok()?, p.as_str()))
+        })
+        .collect();
+    dated.sort_by(|a, b| b.cmp(a));
+    // One of each file name: the slots beside the last one written tell older states of the same game.
+    let mut names = std::collections::HashSet::new();
+    dated.retain(|&(_, path)| names.insert(path.rsplit('/').next().unwrap_or(path)));
+    let (mut out, mut room) = (Vec::new(), SAVE_BYTES);
+    for (modified, path) in dated {
+        let mut bytes = Vec::new();
+        let read = std::fs::File::open(path).and_then(|f| f.take(room as u64 + 1).read_to_end(&mut bytes));
+        let Some((text, cut)) = read.ok().and_then(|_| readable(&bytes, room)) else { continue };
+        room -= text.len().min(room);
+        let modified: chrono::DateTime<chrono::Local> = modified.into();
+        out.push(json!({"path": path, "modified_at": modified.to_rfc3339_opts(chrono::SecondsFormat::Secs, false), "text": text, "cut": cut}));
+        if room == 0 {
+            break;
+        }
+    }
+    out
+}
+
+/// The game's own gamescope's display, which the desktop around it cannot picture alone: `universe splash` wrote it for the overlay.
+fn own_gamescope(c: &Current) -> Option<Vec<(String, String)>> {
+    let text = std::fs::read_to_string(crate::session::display_file(&c.session_id)).ok()?;
+    Some(text.lines().filter_map(|l| l.split_once('=')).map(|(k, v)| (k.to_string(), v.to_string())).collect())
+}
+
+fn held(path: &Path) -> bool {
+    std::fs::metadata(path).is_ok_and(|m| m.len() > 0)
+}
+
+/// The program's own exit says little: what counts is the picture at `path`.
+async fn pictured_by(cmd: &mut tokio::process::Command, path: &Path) -> bool {
+    let quiet = std::process::Stdio::null;
+    let run = crate::dies_with_parent(cmd).stdin(quiet()).stdout(quiet()).stderr(quiet()).kill_on_drop(true).status();
+    tokio::time::timeout(PICTURE_WAIT, run).await.is_ok_and(|s| s.is_ok_and(|s| s.success())) && held(path)
+}
+
+impl Core {
+    /// The running game as it is now: `<state>/ask/picture.png`, never among the player's screenshots.
+    pub async fn ask_picture(&self) -> Result<String> {
+        let Some(c) = self.current().await else { return Err(Error::Unavailable("no game is running".into())) };
+        let path = folder().join("picture.png");
+        std::fs::create_dir_all(folder())?;
+        let _ = std::fs::remove_file(&path);
+        self.picture_into(&c, &path).await?;
+        Ok(path.to_string_lossy().into_owned())
+    }
+
+    async fn picture_into(&self, c: &Current, path: &Path) -> Result<()> {
+        if self.nest().is_some() {
+            let into = path.to_path_buf();
+            let framed = blocking(move || crate::nest::Nest::open()?.frame(&into, crate::nest::Shot::BasePlane, PICTURE_WAIT, || {})).await?;
+            return framed.map(drop).ok_or_else(|| Error::Unavailable("gamescope painted no frame".into()));
+        }
+        if let Some(display) = own_gamescope(c) {
+            if pictured_by(tokio::process::Command::new(paths::self_exe()).arg("nest-shot").arg(path).envs(display), path).await {
+                return Ok(());
+            }
+        }
+        if let Ok(Some(w)) = self.session_window().await {
+            if !w.focused {
+                return Err(Error::Unavailable("another window is in front of the game".into()));
+            }
+        }
+        let Err(why) = crate::desktop::screenshot(self.desktop().await, path, &c.screen, true, false, || {}).await else { return Ok(()) };
+        if let Some(recorder) = crate::runners::on_path("gpu-screen-recorder").filter(|_| !c.screen.is_empty()) {
+            if pictured_by(tokio::process::Command::new(recorder).args(["-w", &c.screen, "-o"]).arg(path), path).await {
+                return Ok(());
+            }
+        }
+        Err(Error::Unavailable(why))
+    }
+
+    /// The questions answered in the running play session, oldest first; none when `id` is not the game running.
+    pub async fn ask_history(&self, id: &str) -> Result<Vec<Turn>> {
+        self.get(id).await?;
+        Ok(self.current().await.filter(|c| c.id == id).map(|c| turns_of(&c.session_id)).unwrap_or_default())
+    }
+
+    pub async fn ask_ready(&self) -> Ready {
+        let modules = self.modules.read().await;
+        let answering = |m: &&modules::Module| m.hook(HOOK).is_some();
+        let m = modules.iter().filter(answering).find(|m| m.active()).or_else(|| modules.iter().find(answering));
+        m.map(|m| Ready { on: m.enabled, available: m.available, module: m.id().into() }).unwrap_or_default()
+    }
+
+    /// False when no question is being answered.
+    pub fn ask_cancel(&self) -> bool {
+        self.asking.lock().unwrap().take().is_some_and(|flag| !flag.swap(true, Ordering::Relaxed))
+    }
+
+    /// Hands each event over as it comes and returns the last, a `done` or an `error`. A question still being answered is called off.
+    pub async fn ask(&self, id: &str, ask: &Ask, on_event: &mut (dyn FnMut(&Value) + Send)) -> Result<Value> {
+        let question = ask.question.trim();
+        if question.is_empty() {
+            return Err(Error::Invalid("ask: an empty question".into()));
+        }
+        let r = self.get(id).await?;
+        self.ask_cancel();
+        let called_off = Arc::new(AtomicBool::new(false));
+        *self.asking.lock().unwrap() = Some(called_off.clone());
+        let mut last = None;
+        let mut hand_over = |event: &Value| {
+            if last.is_none() {
+                on_event(event);
+                last = ends(event).then(|| event.clone());
+            }
+        };
+        let ran = self.put(&r, question, ask, &called_off, &mut hand_over).await;
+        {
+            let mut asking = self.asking.lock().unwrap();
+            if asking.as_ref().is_some_and(|flag| Arc::ptr_eq(flag, &called_off)) {
+                *asking = None;
+            }
+        }
+        if let Some(last) = last {
+            return Ok(last);
+        }
+        let event = match ran {
+            _ if called_off.load(Ordering::Relaxed) => error("cancelled", "called off"),
+            Ok(event) => event,
+            Err(e) => error("failed", e.message()),
+        };
+        on_event(&event);
+        Ok(event)
+    }
+
+    /// The event that ends a question its hook left without one.
+    async fn put(&self, r: &Resolved, question: &str, ask: &Ask, called_off: &AtomicBool, on_event: &mut (dyn FnMut(&Value) + Send)) -> Result<Value> {
+        let cfg = self.config.read().await.clone();
+        let Some(module) = self.modules_with_hook(&cfg, Some(&r.game), HOOK).await.into_iter().next() else {
+            let modules = self.modules.read().await;
+            let lacking = modules.iter().find(|m| m.hook(HOOK).is_some() && m.enabled && !m.available);
+            return Ok(match lacking {
+                Some(m) => error("setup", &format!("{}: {}", m.id(), m.unavailable())),
+                None => error("off", "no module that answers questions is on"),
+            });
+        };
+        let running = self.current().await.filter(|c| c.id == r.game.id);
+        let asked_at = chrono::Local::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, false);
+        let gathered = async { tokio::join!(self.picture_of(ask, running.as_ref()), self.saves_of(r)) };
+        let (picture, saves) = tokio::select! {
+            got = gathered => got,
+            () = crate::called_off(called_off) => return Ok(error("cancelled", "called off")),
+        };
+        let history = running.as_ref().map(|c| turns_of(&c.session_id)).unwrap_or_default();
+        let mut pack = json!({"question": question, "dry_run": ask.dry_run, "picture": picture, "game": game_part(r)});
+        for (key, part) in [
+            ("play", play_part(r, running.as_ref())),
+            ("journal", journal_part(r)),
+            ("achievements", achievements_part(r)),
+            ("saves", (!saves.is_empty()).then(|| json!(saves))),
+            ("history", (!history.is_empty()).then(|| history.iter().map(|t| json!({"question": t.question, "answer": t.answer})).collect())),
+        ] {
+            if let Some(part) = part {
+                pack[key] = part;
+            }
+        }
+        let desk = Desk::lay()?;
+        let file = desk.0.join("ask.json");
+        std::fs::write(&file, serde_json::to_vec(&pack)?)?;
+        let hooker = Hooker::Module(module);
+        let mut env = self.module_env(&hooker, Some(&r.game), &cfg, &self.hook_env_base(r));
+        env.set("ASK_FILE", file.to_string_lossy().into_owned());
+        env.set("ASK_DIR", desk.0.to_string_lossy().into_owned());
+        let mut sources = Vec::new();
+        let on_line = |line: &str| {
+            let Some(event) = serde_json::from_str::<Value>(line).ok().filter(|e| e["event"].is_string()) else {
+                tracing::debug!("{}:{HOOK}: {line}", hooker.id());
+                return;
+            };
+            match event["event"].as_str() {
+                Some("sources") => sources = event["sources"].as_array().cloned().unwrap_or_default(),
+                Some("done") if !ask.dry_run => {
+                    if let Some(c) = &running {
+                        let answer = event["text"].as_str().unwrap_or_default().to_string();
+                        let turn = Turn { question: question.into(), answer, sources: std::mem::take(&mut sources), asked_at: asked_at.clone() };
+                        if let Err(e) = remember(&c.session_id, turn) {
+                            tracing::warn!("ask: the history was not written: {e}");
+                        }
+                    }
+                }
+                _ => {}
+            }
+            on_event(&event);
+        };
+        let started = std::time::Instant::now();
+        match modules::run_lines_unless(&hooker, HOOK, &env, on_line, called_off).await {
+            Ok(out) => Ok(error("failed", out.stderr.trim().lines().last().unwrap_or("the module gave no answer"))),
+            Err(_) if started.elapsed() >= hooker.timeout() => Ok(error("timeout", &format!("no answer within {} s", hooker.timeout().as_secs()))),
+            Err(e) => Err(e),
+        }
+    }
+
+    async fn picture_of(&self, ask: &Ask, running: Option<&Current>) -> String {
+        match (&ask.picture, running) {
+            (Some(path), _) if path.is_empty() || held(Path::new(path)) => path.clone(),
+            (Some(path), _) => {
+                tracing::warn!("ask: no picture at {path}");
+                String::new()
+            }
+            (None, None) => String::new(),
+            (None, Some(_)) => self.ask_picture().await.inspect_err(|e| tracing::warn!("ask: no picture: {e}")).unwrap_or_default(),
+        }
+    }
+
+    async fn saves_of(&self, r: &Resolved) -> Vec<Value> {
+        let cfg = self.config.read().await.clone();
+        let look = async {
+            let paths = match located(&r.game.id) {
+                Some(paths) => paths,
+                None => {
+                    let ask = saves::ask(&r.game, &cfg, false).await?;
+                    let paths: Vec<String> = saves::locate(&ask, &cfg, &r.game.id).await?.into_iter().map(|f| f.path).collect();
+                    let paths = blocking(move || Ok(saves::without_options(&ask.name, paths))).await?;
+                    let seen = Located { game: r.game.id.clone(), paths: paths.clone() };
+                    std::fs::create_dir_all(folder())?;
+                    crate::game::atomic_write(&located_file(), &serde_json::to_vec(&seen)?)?;
+                    paths
+                }
+            };
+            blocking(move || Ok(read_saves(&paths))).await
+        };
+        match tokio::time::timeout(SAVES_WAIT, look).await {
+            Ok(Ok(saves)) => saves,
+            Ok(Err(e)) => {
+                tracing::debug!("ask: no save: {e}");
+                Vec::new()
+            }
+            Err(_) => {
+                tracing::warn!("ask: the saves were not found within {} s", SAVES_WAIT.as_secs());
+                Vec::new()
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{readable, Ask};
+    use crate::session::tests::{open, sandbox};
+    use serde_json::{json, Value};
+
+    fn script(path: &std::path::Path, body: &str) {
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, format!("#!/bin/sh\n{body}\n")).unwrap();
+        std::fs::set_permissions(path, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    }
+
+    /// The pack the module was handed, its answer being the question.
+    async fn asked(core: &crate::core::Core, question: &str, picture: Option<&str>) -> Value {
+        let ask = Ask { question: question.into(), picture: picture.map(String::from), dry_run: false };
+        let last = core.ask("sample", &ask, &mut |_| {}).await.unwrap();
+        assert_eq!(last["event"], "done", "{last}");
+        serde_json::from_slice(&std::fs::read(crate::paths::state_home().join("pack.json")).unwrap()).unwrap()
+    }
+
+    #[tokio::test]
+    async fn a_play_session_keeps_its_questions_and_pictures_the_game_outside_the_gallery() {
+        let _sb = sandbox();
+        let module = std::path::PathBuf::from(std::env::var_os("UNIVERSE_MODULES_PATH").unwrap()).join("answers");
+        let kept = crate::paths::state_home().join("pack.json");
+        script(&module.join("bin/ask"), &format!("cp \"$ASK_FILE\" {}\necho '{{\"event\":\"done\",\"text\":\"there\"}}'", kept.display()));
+        std::fs::write(module.join("module.toml"), "api = 2\nid = \"answers\"\n[hooks]\nask = \"bin/ask\"\n").unwrap();
+        let programs = crate::paths::state_home().join("bin");
+        script(&programs.join("gpu-screen-recorder"), "while [ $# -gt 1 ]; do shift; done\necho screen > \"$1\"");
+        script(&programs.join("universe"), "[ \"$1\" = nest-shot ] && echo \"$GAMESCOPE_WAYLAND_DISPLAY\" > \"$2\"");
+        let path = std::env::var("PATH").unwrap_or_default();
+        std::env::set_var("PATH", format!("{}:{path}", programs.display()));
+        std::env::set_var("UNIVERSE_BIN", programs.join("universe"));
+        let (core, memory) = open().await;
+        core.enable_module("answers", true).await.unwrap();
+
+        let alone = asked(&core, "before?", None).await;
+        assert_eq!((&alone["picture"], alone.get("history")), (&json!(""), None));
+        assert!(core.ask_picture().await.is_err() && core.ask_history("sample").await.unwrap().is_empty());
+
+        let sid = core.launch("sample", "DP-1", "").await.unwrap();
+        let first = asked(&core, "where?", None).await;
+        let picture = first["picture"].as_str().unwrap();
+        assert_eq!(std::fs::read_to_string(picture).unwrap(), "screen\n");
+        std::fs::write(crate::session::display_file(&sid), "GAMESCOPE_WAYLAND_DISPLAY=gamescope-7\n").unwrap();
+        assert_eq!(std::fs::read_to_string(core.ask_picture().await.unwrap()).unwrap(), "gamescope-7\n", "a game in its own gamescope");
+        assert!(core.screenshots("sample").await.unwrap().is_empty(), "the player's shots are left alone");
+        assert!(first.get("history").is_none() && first["play"]["session_started_at"].is_string());
+
+        let second = asked(&core, "and then?", Some("")).await;
+        assert_eq!((&second["picture"], &second["history"]), (&json!(""), &json!([{"question": "where?", "answer": "there"}])));
+        assert_eq!(core.ask_history("sample").await.unwrap().iter().map(|t| t.question.as_str()).collect::<Vec<_>>(), ["where?", "and then?"]);
+
+        memory.finish(&format!("universe-game-sample-{sid}.service"), 0);
+        core.session_end("sample", &sid, Some(0), None).await.unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(1100));
+        core.launch("sample", "", "").await.unwrap();
+        assert!(core.ask_history("sample").await.unwrap().is_empty(), "another session starts afresh");
+        assert!(asked(&core, "again?", Some("")).await.get("history").is_none());
+    }
+
+    #[test]
+    fn a_save_reads_as_text_only_when_a_model_could_read_it() {
+        let whole = |b: &[u8]| readable(b, 1024);
+        assert_eq!(whole(b"{\"level\": 3}"), Some(("{\"level\": 3}".into(), false)));
+        assert_eq!(whole("\u{feff}<save/>".as_bytes()), Some(("<save/>".into(), false)));
+        assert_eq!(whole(b"SAVE\0\x01\x02"), None, "a NUL");
+        assert_eq!(whole(&[0xff, 0xfe, 0x41, 0x00]), None, "no UTF-8");
+        assert_eq!(whole("QUJD".repeat(200).as_bytes()), None, "base64");
+        assert_eq!(whole(b"  \n"), None, "empty");
+        assert_eq!(readable("é:1 ".repeat(10).as_bytes(), 6), Some(("é:1".into(), true)), "cut in the middle of a character");
+    }
+}

@@ -307,6 +307,8 @@ pub struct Core {
     pub(crate) component_jobs: std::sync::Mutex<BTreeMap<String, std::sync::Arc<std::sync::atomic::AtomicBool>>>,
     /// The launches of this process still preparing, each by the flag that calls it off.
     pub(crate) launches: std::sync::Mutex<Vec<std::sync::Arc<std::sync::atomic::AtomicBool>>>,
+    /// The question being answered, by the flag that calls it off.
+    pub(crate) asking: std::sync::Mutex<Option<std::sync::Arc<std::sync::atomic::AtomicBool>>>,
 }
 
 impl Core {
@@ -333,6 +335,7 @@ impl Core {
             host,
             component_jobs: std::sync::Mutex::new(BTreeMap::new()),
             launches: std::sync::Mutex::new(Vec::new()),
+            asking: std::sync::Mutex::new(None),
         }
     }
 
@@ -812,7 +815,7 @@ impl Core {
 
     /// The active modules declaring `hook` and switched on for `game`, or globally without one; a game's runner kind must be one
     /// the module's `[applies]` takes.
-    async fn modules_with_hook(&self, cfg: &Config, game: Option<&Game>, hook: &str) -> Vec<Module> {
+    pub(crate) async fn modules_with_hook(&self, cfg: &Config, game: Option<&Game>, hook: &str) -> Vec<Module> {
         let kind = game.map(Game::runner_kind);
         let runner = game.map(Game::runner_id);
         let platform = game.map(|g| {

@@ -71,6 +71,25 @@ pub enum Cmd {
         #[arg(long)]
         no_wait: bool,
     },
+    /// Ask the assistant about a game: it answers from the picture of the running game, the play time, the journal, the achievements and the saves it can read (needs the assistant module on)
+    Ask {
+        /// Game: exact id, then whole word, substring or path
+        name: String,
+        #[arg(required_unless_present = "history")]
+        question: Option<String>,
+        /// This image in place of the running game's own picture
+        #[arg(long, value_name = "PNG", conflicts_with = "no_picture")]
+        picture: Option<std::path::PathBuf>,
+        /// Send no picture
+        #[arg(long)]
+        no_picture: bool,
+        /// Print exactly what would be sent, and send nothing
+        #[arg(long)]
+        dry_run: bool,
+        /// The questions answered in the running play session
+        #[arg(long, conflicts_with_all = ["question", "picture", "no_picture", "dry_run"])]
+        history: bool,
+    },
     /// Stop the running session
     Stop,
     /// Current session and last sessions
@@ -1501,6 +1520,23 @@ pub async fn run(cli: Cli) -> anyhow::Result<()> {
                 tokio::time::sleep(std::time::Duration::from_secs(1)).await;
             }
             anyhow::bail!("session {sid} ended but was not closed; see `universe logs {id} {sid}` or `journalctl --user -u {unit}`");
+        }
+        Cmd::Ask { name, history: true, .. } => {
+            let turns = core.ask_history(&core.resolve_one(&name).await?).await?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&turns)?);
+            } else {
+                let blocks: Vec<String> = turns.iter().map(|t| format!("> {}\n\n{}\n", t.question, t.answer)).collect();
+                print!("{}", blocks.join("\n"));
+            }
+        }
+        Cmd::Ask { name, question, picture, no_picture, dry_run, history: false } => {
+            let picture = match picture {
+                Some(path) => Some(path.canonicalize().map_err(|e| anyhow::anyhow!("{}: {e}", path.display()))?.to_string_lossy().into_owned()),
+                None => no_picture.then(String::new),
+            };
+            let id = core.resolve_one(&name).await?;
+            put_question(&core, &id, crate::ask::Ask { question: question.unwrap_or_default(), picture, dry_run }, json).await?;
         }
         Cmd::Stop => {
             core.stop("").await?;
@@ -3200,6 +3236,70 @@ fn updated(json: bool, list: &[Value]) -> anyhow::Result<()> {
     outcome(json, failures == 0, message, list)
 }
 
+/// The answer on stdout as it comes; what the model is doing, and why it failed, on stderr.
+async fn put_question(core: &Core, id: &str, ask: crate::ask::Ask, json: bool) -> anyhow::Result<()> {
+    use std::io::Write;
+    use tokio::signal::unix::{signal, SignalKind};
+    let (mut int, mut term) = (signal(SignalKind::interrupt())?, signal(SignalKind::terminate())?);
+    let tells = std::io::IsTerminal::is_terminal(&std::io::stderr());
+    let mut show = |e: &serde_json::Value| {
+        let text = |k: &str| e[k].as_str().unwrap_or_default();
+        let mut out = std::io::stdout().lock();
+        let _ = match text("event") {
+            _ if json => writeln!(out, "{e}"),
+            "delta" => write!(out, "{}", text("text")),
+            "status" if tells => {
+                eprintln!("{}", format!("{} {}", text("doing"), text("detail")).trim().dimmed());
+                Ok(())
+            }
+            "sources" => {
+                let _ = writeln!(out, "\n");
+                e["sources"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .try_for_each(|s| writeln!(out, "- {}: {}", s["title"].as_str().unwrap_or_default(), s["url"].as_str().unwrap_or_default()))
+            }
+            "prompt" => {
+                let picture = if text("picture").is_empty() { "none" } else { text("picture") };
+                let web = if e["web_search"] == true { "on" } else { "off" };
+                writeln!(
+                    out,
+                    "provider: {}\nmodel: {}\neffort: {}\nweb search: {web}\npicture: {picture}\n\n--- instructions ---\n{}\n\n--- text ---\n{}",
+                    text("provider"),
+                    text("model"),
+                    text("effort"),
+                    text("system"),
+                    text("text")
+                )
+            }
+            "done" if !ask.dry_run => writeln!(out),
+            _ => Ok(()),
+        };
+        let _ = out.flush();
+    };
+    let last = {
+        let answered = core.ask(id, &ask, &mut show);
+        tokio::pin!(answered);
+        loop {
+            tokio::select! {
+                last = &mut answered => break last?,
+                _ = int.recv() => {}
+                _ = term.recv() => {}
+            }
+            core.ask_cancel();
+        }
+    };
+    if last["event"] == "error" {
+        let kind = last["kind"].as_str().unwrap_or_default();
+        if !json {
+            eprintln!("universe: {}", last["message"].as_str().unwrap_or(kind));
+        }
+        std::process::exit(if kind == "cancelled" { 130 } else { 1 });
+    }
+    Ok(())
+}
+
 async fn keep_awake(reason: &str) -> anyhow::Result<()> {
     let inhibitor = crate::desktop::inhibit_idle(reason).await.map_err(|e| anyhow::anyhow!("{e}"))?;
     tracing::info!("holding {}", inhibitor.held().join(", "));
@@ -3414,6 +3514,7 @@ const POSITIONALS: &[(&str, usize, &str)] = &[
     ("achievements", 1, "games"),
     ("output", 1, "outputs"),
     ("journal", 1, "games"),
+    ("ask", 1, "games"),
     ("recordings", 1, "games"),
     ("update", 1, "games"),
     ("media", 1, "games all"),

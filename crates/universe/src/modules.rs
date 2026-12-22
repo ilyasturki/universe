@@ -150,8 +150,8 @@ pub struct Module {
     pub unset: Vec<String>,
 }
 
-pub const HOOKS: [&str; 11] =
-    ["pre-launch", "post-launch", "freeze", "thaw", "reconnect", "session-end", "post-process", "screenshot", "achievements", "check", "pads"];
+pub const HOOKS: [&str; 12] =
+    ["pre-launch", "post-launch", "freeze", "thaw", "reconnect", "session-end", "post-process", "screenshot", "achievements", "check", "pads", "ask"];
 
 impl Module {
     pub fn id(&self) -> &str {
@@ -443,6 +443,11 @@ pub struct HookOutcome {
     pub stderr: String,
 }
 
+/// The code Universe's own modules share, exported as `UNIVERSE_LIB`.
+fn shared_lib() -> Option<PathBuf> {
+    paths::system_module_dirs().into_iter().map(|d| d.join("_lib")).find(|d| d.is_dir())
+}
+
 pub(crate) fn command(exe: &Path, dir: &Path, data_dir: &Path, prefix: &str) -> crate::Result<tokio::process::Command> {
     std::fs::create_dir_all(data_dir)?;
     let mut cmd = tokio::process::Command::new(exe);
@@ -450,6 +455,7 @@ pub(crate) fn command(exe: &Path, dir: &Path, data_dir: &Path, prefix: &str) -> 
         .env(format!("{prefix}_DIR"), dir)
         .env(format!("{prefix}_DATA_DIR"), data_dir)
         .env("PATH", crate::tools::search_path())
+        .envs(shared_lib().map(|lib| ("UNIVERSE_LIB", lib)))
         .current_dir(dir)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -523,6 +529,17 @@ pub async fn run_unless(hooker: &Hooker, hook: &str, env: &HookEnv, cancel: &std
 /// `run_blocking`, each stdout line handed to `on_line` the moment the hook prints it.
 pub async fn run_lines(hooker: &Hooker, hook: &str, env: &HookEnv, on_line: impl FnMut(&str) + Send) -> crate::Result<HookOutcome> {
     run_hook(hooker, hook, env, on_line, None).await
+}
+
+/// `run_lines` in a process group of its own, ended whole as `run_unless` does.
+pub async fn run_lines_unless(
+    hooker: &Hooker,
+    hook: &str,
+    env: &HookEnv,
+    on_line: impl FnMut(&str) + Send,
+    cancel: &std::sync::atomic::AtomicBool,
+) -> crate::Result<HookOutcome> {
+    run_hook(hooker, hook, env, on_line, Some(cancel)).await
 }
 
 /// Set by a command in the terminal's foreground, SIGTTOU ignored: a cancellable hook's group holds the terminal while it runs,
@@ -689,6 +706,7 @@ pub async fn run_async(
     let mut unit_env: BTreeMap<String, String> = env.vars.iter().cloned().collect();
     unit_env.insert(format!("{prefix}_DIR"), hooker.dir().to_string_lossy().into());
     unit_env.insert(format!("{prefix}_DATA_DIR"), data_dir.to_string_lossy().into());
+    unit_env.extend(shared_lib().map(|lib| ("UNIVERSE_LIB".into(), lib.to_string_lossy().into())));
     let limits = hooker.limits();
     let spec = crate::host::UnitSpec {
         name: format!("universe-{}-{}-{}", hooker.id(), hook, session_id),

@@ -1732,8 +1732,8 @@ mode 0700) removed with the question:
 A part with nothing to say is absent. `journal` holds the last three written entries, `achievements` the
 list as last read (a question fetches none), the ten last earned and the ten most common still locked;
 a hidden one has no description. `saves` are the save files that read as text (JSON, XML, INI or plain,
-UTF-8) where Universe finds the game's saves (see Saves), the last written first, 48 KB in all, `cut` when only a file's
-start fits. `picture` is `""` without one.
+UTF-8) where Universe finds the game's saves (see Saves), the last written first and one per file name,
+48 KB in all, `cut` when only a file's start fits; a game's options files are left out. `picture` is `""` without one.
 
 The hook prints the events above, one a line, flushed. One that ends without a `done` or an `error` is
 a `failed`, with the last line of its stderr.
