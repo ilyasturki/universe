@@ -1,0 +1,8 @@
+[[take]]
+name = "look-ps3"
+look = "ps3"
+size = "1920x1080"
+kind = "still"
+keys = "Wait:5 Shot:"
+alt = "The PS3 look"
+fake = true

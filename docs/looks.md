@@ -1,6 +1,6 @@
 # Adding a look
 
-A look is one row in `THEMES` (`ui/universe_ui/themes.py`) and one folder, `ui/universe_ui/qml/<id>/`. The setup, Settings, the tests and the tools list the looks from those rows. A console look (Switch 2, PS5, Wii U) draws its own shell and pages over the shared kit, `ui/universe_ui/qml/kit/`; the Universe look (`reprise`, at the root of `qml/`) keeps its own shell. The pages' contract (`shell`, `args`, `hints`, `closeRequested`) is in `qml/switch2/README.md`, what `api` holds in `docs/frontends.md`.
+A look is one row in `THEMES` (`ui/universe_ui/themes.py`) and one folder, `ui/universe_ui/qml/<id>/`. The setup, Settings, the tests and the tools list the looks from those rows. A console look (Switch 2, PS5, Wii U, PS3) draws its own shell and pages over the shared kit, `ui/universe_ui/qml/kit/`; the Universe look (`reprise`, at the root of `qml/`) keeps its own shell. The pages' contract (`shell`, `args`, `hints`, `closeRequested`) is in `qml/switch2/README.md`, what `api` holds in `docs/frontends.md`.
 
 ## The registry row
 

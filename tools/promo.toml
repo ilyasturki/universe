@@ -3,7 +3,7 @@
 #
 # [[take]]
 # name   [a-z0-9-], unique
-# look   reprise | switch2 | ps5
+# look   reprise | switch2 | ps5 | ps3
 # kind   clip | gamescope-clip (a real launch, HOME over the game)
 # keys   the --keys phases (ui-record); `Mark:NAME` is a cut point, `start` the take's first frame. On the real core
 #        Return launches whatever is focused: put `Expect:<id>` (or `Expect:` for nothing) before a Return on a screen the Universe look answers.

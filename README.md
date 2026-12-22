@@ -64,8 +64,9 @@ Switch live from the settings, or install a theme as an add-on.
 - **Universe**, the default look, is a port of my [Pegasus theme Reprise](https://github.com/ilyasturki/pegasus-theme-reprise), with the game's art behind everything.
 - **Switch 2** puts a row of games over a bar of round buttons, like the Switch 2's HOME menu.
 - **PS5** puts the game's world behind a row of tiles, with a hub for each game, like the PS5's home.
+- **PS3** is the cross: a row of categories and a column for each, over the wave, like the PS3's XMB.
 
-<sub>Not affiliated with Nintendo or Sony. Nintendo Switch is a trademark of Nintendo; PlayStation and PS5 are trademarks of Sony Interactive Entertainment.</sub>
+<sub>Not affiliated with Nintendo or Sony. Nintendo Switch is a trademark of Nintendo; PlayStation, PS3 and PS5 are trademarks of Sony Interactive Entertainment.</sub>
 
 ## HOME over a running game
 
