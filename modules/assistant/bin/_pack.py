@@ -78,7 +78,8 @@ def about_saves(saves):
 def about_unread_save(save):
     return (
         f"The game's last save, {os.path.basename(save['path'])}, written {day(save.get('modified_at'))}, is in a form that cannot be read here."
-        " A level, a count or an item you take from the journal is then as old as its entry: when the answer gives one, say in a few words that it comes from the journal."
+        " When the player asks for a level, a count or an item and you take it from the journal, say in a few words that it comes from there."
+        " For any other question, where to go next included, leave the save, the journal and how old they are out of the answer."
     )
 
 
