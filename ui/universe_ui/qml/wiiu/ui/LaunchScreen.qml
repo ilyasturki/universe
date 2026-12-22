@@ -12,15 +12,25 @@ Item {
     signal finished
     signal failed(var game, string message)
 
-    function begin(target) {
+    function begin(target, from) {
         if (running)
             return;
         game = target;
         launchedSession = "";
+        if (from) {
+            var r = from.mapToItem(screen, 0, 0, from.width, from.height);
+            halo.x = r.x;
+            halo.y = r.y;
+            halo.width = r.width;
+            halo.height = r.height;
+        }
+        halo.shown = !!from;
         sequence.start();
     }
 
     function reset() {
+        sequence.stop();
+        halo.shown = false;
         settle.stop();
         waiting = false;
         launchedSession = "";
@@ -35,7 +45,6 @@ Item {
 
     function abort(message) {
         var g = game;
-        sequence.stop();
         done();
         failed(g, message);
     }
@@ -65,6 +74,45 @@ Item {
         function onSessionEnded(sessionId, id, duration) {
             if (screen.waiting && sessionId === screen.launchedSession)
                 screen.done();
+        }
+    }
+
+    // While the software starts, the pressed icon glows where it stands, then the sheet covers it.
+    Item {
+        id: halo
+
+        property bool shown: false
+
+        opacity: shown ? 1 : 0
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: 300
+            }
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            radius: Theme.dp(34)
+            color: "transparent"
+            border.width: Theme.dp(14)
+            border.color: Theme.focus
+        }
+
+        Repeater {
+            model: 4
+
+            Rectangle {
+                required property int index
+
+                anchors.fill: parent
+                anchors.margins: -Theme.dp(10 + 11 * index)
+                radius: Theme.dp(34 + 11 * index)
+                color: "transparent"
+                border.width: Theme.dp(12)
+                border.color: Theme.focus
+                opacity: 0.5 - 0.11 * index
+            }
         }
     }
 
@@ -130,13 +178,6 @@ Item {
     SequentialAnimation {
         id: sequence
 
-        NumberAnimation {
-            target: frame
-            property: "opacity"
-            to: 1.0
-            duration: 200
-            easing.type: Easing.InQuad
-        }
         ScriptAction {
             script: {
                 if (screen.game) {
@@ -144,6 +185,16 @@ Item {
                     screen.game.launch();
                 }
             }
+        }
+        PauseAnimation {
+            duration: halo.shown ? 640 : 0
+        }
+        NumberAnimation {
+            target: frame
+            property: "opacity"
+            to: 1.0
+            duration: 200
+            easing.type: Easing.InQuad
         }
     }
 
