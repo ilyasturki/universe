@@ -188,6 +188,7 @@ Kit.Shell {
 
     Backdrop {
         anchors.fill: parent
+        shapes: true
     }
 
     Item {
