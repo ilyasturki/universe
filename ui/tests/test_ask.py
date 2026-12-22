@@ -173,7 +173,7 @@ def test_asked_again_the_bubble_listens_in_place_then_grows_with_the_follow_up(p
 
 @pytest.mark.slow
 @in_each_look
-def test_a_follow_up_on_a_grown_panel_keeps_its_size_and_rises_to_the_new_question(played):
+def test_a_grown_panel_keeps_its_size_and_every_follow_up_comes_in_under_the_last_answer(played, monkeypatch):
     played.say("Long way up")
     played.reaches("answered")
     until(lambda: played.card.property("grow") == 1)
@@ -181,27 +181,105 @@ def test_a_follow_up_on_a_grown_panel_keeps_its_size_and_rises_to_the_new_questi
     pump(300)
     tall, at = played.box("askCard").height(), page.property("contentY")
     frames = []
-
-    def look():
-        frames.append((time.monotonic(), played.ask.phase, played.box("askCard").height(), page.property("contentY")))
-
-    played.window.frameSwapped.connect(look)
+    played.window.frameSwapped.connect(lambda: frames.append((time.monotonic(), played.ask.phase, played.box("askCard").height(), page.property("contentY"))))
     played.pad.ask(True)
     until(lambda: played.ask.phase == "listening" and played.ask.level > 0)
     pump(ask.TAP_MS + 250)
     assert played.shows("askEnds"), "it still ends on a whole row, over less room"
     played.shot("follow-up-listening")
     assert {round(y - at) for _t, phase, _h, y in frames if phase == "listening"} == {0}, "the last answer holds still while the player speaks"
-    played.fake.core.ear.words = "Slow and the monkeys?"
+    played.fake.core.ear.words = ""
     played.pad.ask(False)
-    until(lambda: played.ask.question == "Slow and the monkeys?")
-    until(lambda: now.property("y") > at + 1 and abs(page.property("contentY") - now.property("y")) < 1, "the new question comes to the top")
+
+    def seen_whole():
+        until(lambda: 0 <= now.property("y") - page.property("contentY") <= page.property("height") - now.property("height") + 1, "what came in is seen whole")
+        pump(300)
+
+    played.reaches("error")
+    assert played.ask.error == "silence"
+    seen_whole()
+    played.shot("follow-up-silence")
+    moving = [(t, y) for t, phase, _h, y in frames if phase == "error" and at + 1 < y < page.property("contentY") - 1]
+    assert len(moving) > 3 and moving[-1][0] - moving[0][0] > 0.3 and moving == sorted(moving, key=lambda m: m[1]), "one calm way there"
+
+    played.say("offline")
+    played.reaches("error")
+    assert played.ask.error == "network"
+    seen_whole()
+    played.shot("follow-up-offline")
+
+    monkeypatch.setattr(fake_ask, "PACE", 1.0)
+    played.say("slow one")
+    until(lambda: played.asked[-1] == "slow one")
+    played.ask.cancel()
+    assert played.ask.error == "stopped"
+    seen_whole()
+
+    monkeypatch.setattr(fake_ask, "PACE", 0.01)
+    played.say("Short, and the monkeys?")
     played.reaches("answered")
-    assert min(h for _t, phase, h, _y in frames if phase != "answered") >= tall - 1, "never a strip"
-    moving = [(t, y) for t, _p, _h, y in frames if at + 1 < y < now.property("y") - 1]
-    until(lambda: played.box("askCard").height() < tall * 0.9, "whole, the answer has the room it needs")
-    assert len(moving) > 3 and moving[-1][0] - moving[0][0] > 0.3 and moving == sorted(moving, key=lambda m: m[1]), "one calm way up"
+    seen_whole()
     played.shot("follow-up-answered")
+    assert {round(h) for _t, _p, h, _y in frames} == {round(tall)}, "one size, whatever comes of the question"
+
+
+@pytest.mark.slow
+@in_each_look
+def test_a_panel_whose_answer_breaks_off_keeps_the_size_it_had_grown_to(played, monkeypatch):
+    monkeypatch.setitem(fake_ask.SCRIPTS, "flowing", lambda: [(0.5, fake_ask.LONG)])
+    monkeypatch.setattr(fake_ask, "PACE", 0.12)
+    played.say("Flowing way up")
+    until(lambda: played.card.property("grow") == 1 and len(played.ask.answer) > 300)
+    tall = played.box("askCard").height()
+    played.ask.cancel()
+    assert played.ask.phase == "error"
+    pump(250)
+    assert played.box("askCard").height() >= tall
+    played.ask.dismiss()
+    until(lambda: not played.shows("askCard"))
+    monkeypatch.setattr(fake_ask, "PACE", 0.01)
+    played.say("Search the blue enemies")
+    played.reaches("answered")
+    until(lambda: 0 < played.box("askCard").height() < tall / 2, "closed, it starts over")
+
+
+def overflowing(played):
+    """What is drawn past the card's sides: each text's end beyond them, in pixels."""
+    card, out = played.box("askCard"), []
+    waiting = played.shows("askCard")
+    while waiting:
+        item = waiting.pop(0)
+        if not item.isVisible() or item.opacity() < 0.05:
+            continue
+        waiting += item.childItems()
+        if item.inherits("QQuickText") and item.property("text"):
+            ends = item.mapToScene(QPointF(item.property("contentWidth"), 0)).x()
+            if ends > card.right() + 1:
+                out.append((item.property("text"), round(ends - card.right())))
+    return out
+
+
+@pytest.mark.slow
+@in_each_look
+def test_no_line_is_cut_by_the_side_of_a_bubble_that_widens(played):
+    cut = []
+    played.window.frameSwapped.connect(lambda: played.card.property("grow") == 0 and cut.extend(overflowing(played)))
+    played.fake.core.ear.ready = False
+    played.fake.core.enable_module("assistant", False)
+    played.pad.ask(True)
+    played.reaches("error")
+    played.pad.ask(False)
+    pump(ask.TAP_MS + 150)
+    played.tap()
+    until(lambda: played.ask.error == "no_model")
+    pump(300)
+    played.tap()
+    played.reaches("ready")
+    pump(300)
+    played.say("offline")
+    played.reaches("error")
+    pump(300)
+    assert not cut
 
 
 @pytest.mark.slow

@@ -49,10 +49,8 @@ FocusScope {
     Component.onCompleted: sync()
 
     onPhaseChanged: {
-        if (phase === "listening" && mode === "panel" && !taken)
-            kept = ph;
-        else if (["listening", "reading", "thinking", "answering"].indexOf(phase) < 0)
-            kept = 0;
+        if (phase !== "answering")
+            keep();
         if (talks || waits) {
             follows = true;
             Qt.callLater(root.toEnd);
@@ -93,12 +91,24 @@ FocusScope {
         }
     }
 
+    onTakenChanged: if (!taken)
+        keep();
+    onModeChanged: if (mode !== "panel")
+        kept = 0;
+    onStillChanged: if (still && ask.mode === "")
+        kept = 0;
+
+    function keep() {
+        if (mode === "panel" && grow > 0)
+            kept = Math.max(kept, ph);
+    }
+
     // The page follows the question of the moment until the player scrolls.
     property bool follows: true
 
     function toEnd() {
         // While the player speaks, what they answer to stays under their eyes.
-        if (!follows || (talks && kept > 0))
+        if (!follows || (talks && holds))
             return;
         var to = Math.max(0, Math.min(now.y, page.contentHeight - page.height));
         if (Math.abs(to - (glide.running ? glide.to : page.contentY)) < 1)
@@ -108,7 +118,7 @@ FocusScope {
             page.contentY = to;
             return;
         }
-        glide.far = kept > 0;
+        glide.far = holds;
         glide.from = page.contentY;
         glide.to = to;
         glide.start();
@@ -401,10 +411,11 @@ FocusScope {
     readonly property real panelW: Math.min(616 * unit * scaled, width - 2 * edge)
     readonly property real edge: 48 * unit
     readonly property real bubbleH: Math.max(bubble.height, answers ? asking.height + bubble.spacing + wave.tall : 0) + 2 * bubble.pad
-    // The size of a panel grown by itself, held from a follow-up's first word until its answer is whole.
+    // The height a panel has reached, held until it closes.
     property real kept: 0
+    readonly property bool holds: kept > 0 && !taken
     // Empty, it takes only the room its line needs.
-    readonly property real panelH: taken && (question !== "" || turns.length > 0) ? height - 2 * edge : Math.min(height - 2 * edge, kept > 0 && talks ? kept : Math.max(kept, panel.wanted))
+    readonly property real panelH: taken && (question !== "" || turns.length > 0) ? height - 2 * edge : Math.min(height - 2 * edge, Math.max(kept, panel.wanted))
 
     function said() {
         if (talks)
@@ -414,6 +425,11 @@ FocusScope {
         if (phase === "error")
             return Math.max(asking.implicitWidth, failed.wide, bubbleHint.implicitWidth);
         return Math.max(holdRow.implicitWidth, arrived.visible ? arrived.implicitWidth : 0);
+    }
+
+    // How much of a line that wide shows while the bubble widens for it: none until its end clears the edge.
+    function room(wide) {
+        return Math.max(0, 1 - Math.max(0, Math.min(widest, 2 * bubble.x + Math.ceil(wide)) - bw) / bubble.x);
     }
 
     property real grow: mode === "panel" ? 1 : 0
@@ -597,11 +613,13 @@ FocusScope {
                 id: failed
                 width: parent.width
                 visible: root.phase === "error"
+                opacity: root.room(wide)
             }
 
             Said {
                 id: arrived
                 visible: root.phase === "ready"
+                opacity: root.room(implicitWidth)
                 text: "The voice model is ready."
                 size: 30
                 strong: true
@@ -609,6 +627,7 @@ FocusScope {
             Row {
                 id: holdRow
                 visible: root.phase === "hint" || root.phase === "ready"
+                opacity: root.room(implicitWidth)
                 spacing: 14 * root.unit
 
                 HintGlyph {
@@ -668,7 +687,7 @@ FocusScope {
             id: panel
 
             readonly property real pad: 30 * root.unit
-            readonly property real wanted: head.height + page.anchors.topMargin + (root.talks ? body.height : now.height) + foot.height + foot.anchors.topMargin + 2 * pad
+            readonly property real wanted: head.height + page.anchors.topMargin + now.height + foot.height + foot.anchors.topMargin + 2 * pad
 
             x: pad
             y: pad
@@ -703,15 +722,20 @@ FocusScope {
                 id: page
                 objectName: "askPage"
 
+                // Where the player was reading as they started to speak.
+                property real read: 0
+
                 anchors.top: head.bottom
                 anchors.topMargin: 20 * root.unit
                 anchors.bottom: foot.top
                 anchors.bottomMargin: foot.height > 0 ? 18 * root.unit : 0
                 width: parent.width
-                // Left to itself, the panel keeps the question at its top whatever the answer has reached.
-                contentHeight: root.kept > 0 && root.talks ? Math.max(body.height, contentY + height) : root.taken || root.talks ? body.height : Math.max(body.height, now.y + height)
+                // The first time it grows, the panel keeps the question at its top whatever the answer has reached.
+                contentHeight: root.holds && root.talks ? Math.max(body.height, read + height) : root.taken || root.holds ? body.height : Math.max(body.height, now.y + height)
                 onContentHeightChanged: Qt.callLater(root.toEnd)
                 onHeightChanged: Qt.callLater(root.toEnd)
+                onContentYChanged: if (!root.talks)
+                    read = contentY
                 onMovementStarted: root.follows = false
                 clip: true
                 interactive: root.active
@@ -846,7 +870,7 @@ FocusScope {
                 objectName: "askEnds"
 
                 // While the player speaks, the answer on show is the last turn's.
-                readonly property Item turn: root.answers ? now : root.talks && root.kept > 0 && earlier.count > 0 ? earlier.itemAt(earlier.count - 1) : null
+                readonly property Item turn: root.answers ? now : root.talks && root.holds && earlier.count > 0 ? earlier.itemAt(earlier.count - 1) : null
                 readonly property Item cut: !turn ? null : turn === now ? whole : turn.reply
                 readonly property real starts: cut ? turn.y + cut.y - page.contentY : 0
 
