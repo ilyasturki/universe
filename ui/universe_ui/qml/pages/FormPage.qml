@@ -51,6 +51,7 @@ FocusScope {
             "Games": "library",
             "Settings": "sliders",
             "Sign-in": "user",
+            "Asking": "ask",
             "Updates available": "download",
             "Can't tell": "info",
             "Features": "sliders",
@@ -124,6 +125,8 @@ FocusScope {
             api.screens.updates.close();
         if (page.store || page.addon !== "")
             page.form.close();
+        if (page.module !== "")
+            api.screens.module.leave();
     }
 
     // The derived runner/module/source are still stale here: read the args themselves. The cursor settles once the page is
@@ -322,6 +325,8 @@ FocusScope {
                 if (setup >= 0)
                     body.landOn(setup);
             }
+        } else if (row.verb === true && module !== "") {
+            form.press(index) ? Sound.enter() : Sound.edge();
         } else if (row.key === "link" && source !== "") {
             Sound.enter();
             login.begin(source);

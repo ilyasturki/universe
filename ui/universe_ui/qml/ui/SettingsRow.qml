@@ -1,5 +1,6 @@
 import QtQuick
 import "../core"
+import "../kit"
 
 Item {
     id: row
@@ -365,6 +366,15 @@ Item {
                 visible: row.entry.switch === true
                 on: row.entry.value === true
                 focused: row.focused
+            }
+
+            AskWave {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: row.entry.meter === true
+                ink: row.focused ? row.onFocus : Theme.text
+                tall: Theme.dp(34)
+                level: visible ? api.screens.module.level : 0
+                hearing: visible
             }
 
             Text {

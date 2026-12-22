@@ -7,6 +7,7 @@ from .achievements import AchievementsList
 from .add import AddGameForm
 from .addons import AddonForm, AddonsForm, StoreForm
 from .artwork import ArtworkForm, ArtworkOverview
+from .assistant import AssistantRows
 from .bluetooth import BluetoothScreen
 from .changelog import Changelog
 from .components import ComponentsForm
@@ -47,7 +48,6 @@ class Screens(QObject):
         self._store = StoreForm(client, self._addons, self)
         self._addon = AddonForm(client, self._addons, self)
         self._modules = ModulesForm(client, self, self._addons)
-        self._module = ModuleForm(client, self)
         self._sourceList = SourcesForm(client, self, self._addons)
         self._source = SourceForm(client, self)
         self._launch = LaunchForm(client, screen_mode, self)
@@ -67,6 +67,7 @@ class Screens(QObject):
         self._dockAchievements = AchievementsList(client, self)
         self._paths = PathBrowser(client, self)
         self._controller = ControllerScreen(client, memory, power, self)
+        self._module = ModuleForm(client, self, {"assistant": AssistantRows(client, self._controller, self)})
         self._components = ComponentsForm(client, self)
         self._runners = RunnersForm(client, self._components, self)
         self._runner = RunnerForm(client, self._components, screen_mode, self)

@@ -27,6 +27,8 @@ FormColumns {
             api.screens.runner.load("");
         else if (page.store || page.addon)
             page.form.close();
+        else if (page.kind === "Module")
+            api.screens.module.leave();
     }
 
     // Read off `args`: the bindings above are still the page's previous ones while its arguments change.
@@ -153,6 +155,8 @@ FormColumns {
             });
         } else if (row.type === "bool") {
             toggleRow(row);
+        } else if (row.verb === true && kind === "Module") {
+            shell.play(form.press(row.form) ? "ok" : "edge");
         } else if (row.key === "link" && source) {
             shell.play("ok");
             login.begin(args.source);

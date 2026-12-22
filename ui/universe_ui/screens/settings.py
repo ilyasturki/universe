@@ -956,9 +956,54 @@ class PageForm(RowsForm):
 
 
 class ModuleForm(ModuleApi, PageForm):
-    def __init__(self, client, parent=None):
+    levelChanged = Signal()
+
+    # `extras`: module id → what adds rows of the app's own to that module's page (AssistantRows).
+    def __init__(self, client, parent=None, extras=None):
         super().__init__(client, parent)
+        self._extras = dict(extras or {})
         client.modulesChanged.connect(self.reload)
+        for extra in self._extras.values():
+            extra.changed.connect(self._on_extra)
+            extra.levelChanged.connect(self.levelChanged)
+
+    def _extra(self):
+        return self._extras.get(self._ident)
+
+    def _on_extra(self):
+        if self.sender() is self._extra():
+            self._refresh()
+
+    @Slot(str)
+    def load(self, ident):
+        self.leave()
+        super().load(ident)
+        if extra := self._extra():
+            extra.load()
+
+    @Slot()
+    def leave(self):
+        if extra := self._extra():
+            extra.leave()
+
+    def _build(self, ident, entries, fields=None):
+        rows, groups = super()._build(ident, entries, fields)
+        if (extra := self._extras.get(ident)) and self._module.get("enabled"):
+            extra.add(self._module["name"], rows, groups)
+        return rows, groups
+
+    def _write(self, row, payload):
+        extra = self._extra()
+        done = extra.write(row, payload) if extra else None
+        return super()._write(row, payload) if done is None else done
+
+    # A on a row that acts instead of holding a value: whether it was one of the page's own.
+    @Slot(int, result=bool)
+    def press(self, index):
+        extra = self._extra()
+        return bool(extra and extra.press(self.row(index)))
+
+    level = Property(float, lambda self: extra.level if (extra := self._extra()) else 0.0, notify=levelChanged)
 
 
 class SourceForm(SourceApi, PageForm):
