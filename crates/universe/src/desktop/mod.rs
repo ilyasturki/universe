@@ -459,6 +459,15 @@ pub async fn screenshot(profile: Profile, path: &std::path::Path, screen: &str, 
     Ok(())
 }
 
+/// Whether `screenshot` of the focused window `w` holds nothing else.
+pub async fn grabs_alone(profile: Profile, w: &Toplevel) -> bool {
+    match profile {
+        Profile::Niri => niri::focused_output().await.is_ok_and(|size| size == (w.width, w.height)),
+        Profile::Sway | Profile::Hyprland => w.width > 0 && w.height > 0,
+        _ => true,
+    }
+}
+
 /// niri lists no window's place on the output: its shot is the output's.
 async fn focused_region(profile: Profile) -> Option<(i64, i64, i64, i64)> {
     if profile == Profile::Niri {

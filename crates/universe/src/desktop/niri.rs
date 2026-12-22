@@ -27,6 +27,16 @@ pub fn parse_windows(json: &str) -> Result<Vec<Toplevel>, String> {
         .collect())
 }
 
+pub async fn focused_output() -> Result<(i64, i64), String> {
+    parse_output(&run("niri", &["msg".into(), "-j".into(), "focused-output".into()]).await?)
+}
+
+fn parse_output(json: &str) -> Result<(i64, i64), String> {
+    let output: Value = serde_json::from_str(json).map_err(|e| format!("niri msg focused-output: {e}"))?;
+    let size = |key: &str| output["logical"][key].as_i64();
+    size("width").zip(size("height")).ok_or_else(|| "niri has no focused output".into())
+}
+
 pub async fn activate_window(id: &str) -> Result<bool, String> {
     let id: u64 = id.parse().map_err(|_| format!("not a niri window id: {id}"))?;
     if !list_windows().await?.iter().any(|w| w.id == id.to_string()) {
@@ -50,5 +60,8 @@ mod tests {
         assert_eq!((windows[0].id.as_str(), windows[0].pid, windows[0].width, windows[0].height), ("7", 42, 2560, 1440));
         assert!(windows[0].focused);
         assert_eq!((windows[1].pid, windows[1].width, windows[1].height), (0, 1, 1));
+        let output = r#"{"name":"DP-1","modes":[{"width":3840,"height":2160}],"logical":{"x":0,"y":0,"width":2560,"height":1440,"scale":1.5}}"#;
+        assert_eq!(parse_output(output), Ok((windows[0].width, windows[0].height)), "a game that fills its output is all its shot holds");
+        assert!(parse_output("null").is_err());
     }
 }

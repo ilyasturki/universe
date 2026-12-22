@@ -55,6 +55,13 @@ def test_the_core_build_script_watches_real_paths_and_leaves_the_index_alone(tmp
     assert [path for path in watched if not path.exists()] == [], "cargo counts a missing path as changed on every build"
 
 
+@pytest.mark.slow
+def test_the_release_smoke_imports_every_hook_as_the_core_starts_it():
+    hooks = (ROOT / "tools/release-smoke").read_text().split('echo "── hooks"')[1].split("<<'PY'\n")[1].split("\nPY\n")[0]
+    run = subprocess.run(["python3", "-I", "-B", "-", ROOT], input=hooks, capture_output=True, text=True, check=False)
+    assert run.returncode == 0, run.stderr
+
+
 def test_just_develop_installs_again_for_a_source_file_only(tmp_path):
     source = tmp_path / "crates/universe-py/src/lib.rs"
     tests = tmp_path / "crates/universe-py/tests"

@@ -21,13 +21,13 @@ def fail(kind, message, retry_at=""):
 
 
 class Printed(stream.Events):
-    def __init__(self, provider, sent, sees):
+    def __init__(self, provider, sent):
         super().__init__()
-        self.provider, self.sent, self.sees = provider, sent, sees
+        self.provider, self.sent = provider, sent
 
     def emit(self, event, **fields):
         if event == "start":
-            sees = fields["sees"] and self.sees
+            sees = fields["sees"]
             sent = self.sent if sees else [x for x in self.sent if x != "picture"]
             fields = {"provider": self.provider, "model": fields["model"], "sent": sent, "sees": sees}
         emit(event, **fields)
@@ -39,11 +39,12 @@ def main():
     opts = options()
     if not opts.provider:
         return fail("setup", "no provider: pick one in the assistant's settings, or in the play journal's")
+    if opts.provider not in stream.ANSWER:
+        return fail("setup", f"{opts.provider} cannot answer here: pick Codex, Claude, an API or Ollama in the assistant's settings")
     folder = os.environ["ASK_DIR"]
-    sees = stream.shows_pictures(opts.provider)
     picture = pack.get("picture") or ""
-    shown = pictures.as_jpeg(picture, os.path.join(folder, "picture.jpg")) if picture and sees else None
-    text, sent = build(pack, shown, opts.web_search, stream.NO_PICTURE if picture and not sees else "")
+    shown = pictures.as_jpeg(picture, os.path.join(folder, "picture.jpg")) if picture else None
+    text, sent = build(pack, shown, opts.web_search)
     system = setting_str(load_settings(), "system_prompt")
     if pack.get("dry_run"):
         shape = {"provider": opts.provider, "model": opts.model, "effort": opts.effort, "web_search": opts.web_search}
@@ -51,7 +52,7 @@ def main():
         return emit("done", text="")
     work = os.path.join(folder, "work")
     os.makedirs(work, exist_ok=True)
-    events = Printed(opts.provider, sent, sees)
+    events = Printed(opts.provider, sent)
     try:
         answer = stream.answer(opts, system, text, shown, work, events)
     except accounts.QuotaExceeded as e:

@@ -1,7 +1,6 @@
 """One question answered as it is written. `answer` returns the whole text, or raises Quota/SignedOut/Unreachable/Transient/Permanent."""
 
 import base64
-import codecs
 import contextlib
 import ctypes
 import json
@@ -45,6 +44,7 @@ NETWORK_RE = re.compile(
     r"|could not resolve|network (?:error|is unreachable)|error sending request|dns error|fetch failed|routing discovery failed|stream disconnected",
     re.IGNORECASE,
 )
+# Read without the model's own name, which can hold one of these words (llama3.2-vision).
 NO_PICTURE_RE = re.compile(r"image|vision|multimodal", re.IGNORECASE)
 PR_SET_PDEATHSIG = 1
 # Short of the 2 s the core gives the group: a client told to end saves the token it was refreshing.
@@ -263,6 +263,8 @@ CODEX_OFF = (
     "unified_exec",
     "view_image",
 )
+# Written through the link: a token it refreshes is the user's own again. The lock keeps two of them from spending the same one.
+CODEX_SHARED = ("auth.json", "auth.lock", "auth.json.lock")
 CODEX_FAST = ("-terra", "-luna", "-mini")
 CODEX_LIMITS = (
     "usageLimitExceeded",
@@ -326,7 +328,19 @@ def codex_model(server, model):
     return next((n for ending in CODEX_FAST for n in names if n.endswith(ending)), "")
 
 
-def codex_thread(server, opts, system, work_dir):
+def codex_home(work_dir):
+    """A home holding a link to the sign-in alone: Codex sends its home's AGENTS.md with every question, whatever its settings say."""
+    theirs = os.environ.get("CODEX_HOME") or os.path.expanduser("~/.codex")
+    if not os.path.isfile(os.path.join(theirs, "auth.json")):
+        return ""
+    ours = os.path.join(work_dir, "codex")
+    os.makedirs(ours, mode=0o700, exist_ok=True)
+    for name in CODEX_SHARED:
+        os.symlink(os.path.join(theirs, name), os.path.join(ours, name))
+    return ours
+
+
+def codex_thread(server, opts, system, work_dir, web_search):
     servers = (server.call("config/read", {}).get("config") or {}).get("mcp_servers") or {}
     thread = {
         "cwd": work_dir,
@@ -335,9 +349,10 @@ def codex_thread(server, opts, system, work_dir):
         "approvalPolicy": "never",
         "environments": [],
         "baseInstructions": system,
+        "developerInstructions": "",
         "config": {
             "mcp_servers": {name: {"enabled": False} for name in servers},
-            "web_search": "live" if opts.web_search else "disabled",
+            "web_search": "live" if web_search else "disabled",
             "project_doc_max_bytes": 0,
             "include_apps_instructions": False,
             "include_environment_context": False,
@@ -345,9 +360,9 @@ def codex_thread(server, opts, system, work_dir):
             "skills.include_instructions": False,
         },
     }
-    if not opts.web_search:
-        # Leaves the user's own AGENTS.md out too, and with it every built-in tool, the web search among them.
-        thread.update(isolatedDynamicTools=True, developerInstructions="", dynamicTools=[])
+    if not web_search:
+        # Leaves the home's AGENTS.md out, and every built-in tool with it, the web search among them.
+        thread.update(isolatedDynamicTools=True, dynamicTools=[])
     model = codex_model(server, opts.model)
     return server.call("thread/start", {**thread, **({"model": model} if model else {})})
 
@@ -368,12 +383,13 @@ def ask_codex(opts, system, text, picture, work_dir, on):
     args = ["codex", "app-server", "--listen", "stdio://"]
     for feature in CODEX_OFF:
         args += ["-c", f"features.{feature}=false"]
-    with running(args, work_dir) as (proc, stderr):
+    home = codex_home(work_dir)
+    with running(args, work_dir, env={"CODEX_HOME": home} if home else None) as (proc, stderr):
         server = CodexServer(proc)
         client = {"name": "universe-assistant", "title": "Universe", "version": "1"}
         server.call("initialize", {"clientInfo": client, "capabilities": {"experimentalApi": True}})
         server.send("initialized", {}, notify=True)
-        started = codex_thread(server, opts, system, work_dir)
+        started = codex_thread(server, opts, system, work_dir, opts.web_search and bool(home))
         on.start(str(started.get("model") or opts.model), True)
         content = [{"type": "text", "text": text}]
         if picture:
@@ -414,45 +430,6 @@ def cli_failure_codex(output):
     return codex_failure({"message": output[-300:]})
 
 
-# --- The other subscription CLIs ------------------------------------------------------------
-
-
-def cli_args(opts, prompt, picture, work_dir):
-    model = "" if opts.model in (FAST, LATEST) else opts.model
-    if opts.provider == "antigravity":
-        return ["agy", "-p", prompt, "--output-format", "json", *(["--model", model] if model else [])]
-    if opts.provider == "grok":
-        args = ["grok", "--no-auto-update", "--cwd", work_dir, "-p", prompt, "--output-format", "plain", *(["-m", model] if model else [])]
-        return args + ([] if opts.web_search else ["--disable-web-search"])
-    if opts.provider == "copilot":
-        args = ["copilot", "-p", prompt, "-s", "--no-ask-user", "--no-auto-update", *(["--model", model] if model else [])]
-        return args + (["--attachment", picture] if picture else [])
-    return ["vibe", "-p", prompt, "--output", "text", *(["--model", model] if model else [])]
-
-
-def ask_cli(opts, system, text, picture, work_dir, on):
-    cli = CLIS[opts.provider]
-    args = cli_args(opts, f"{system}\n\n---\n\n{text}", picture, work_dir)
-    with running(args, work_dir, stdin=subprocess.DEVNULL) as (proc, stderr):
-        assert proc.stdout
-        on.start("" if opts.model in (FAST, LATEST) else opts.model, cli.images)
-        if opts.provider == "antigravity":
-            printed = proc.stdout.read().decode("utf-8", "replace")
-            try:
-                reply = json.loads(printed)
-            except ValueError:
-                reply = {}
-            if proc.wait() != 0 or reply.get("status") != "SUCCESS":
-                raise cli_failure(cli, str(reply.get("error") or reply.get("status") or stderr() or printed))
-            on.delta(str(reply.get("response") or "").strip())
-            return
-        decoder = codecs.getincrementaldecoder("utf-8")("replace")
-        while chunk := os.read(proc.stdout.fileno(), 65536):
-            on.delta(decoder.decode(chunk))
-        if proc.wait() != 0:
-            raise cli_failure(cli, stderr() or on.text)
-
-
 # --- OpenAI-compatible endpoint -------------------------------------------------------------
 
 
@@ -486,7 +463,7 @@ def chat_stream(opts, system, text, picture):
             field = unsupported_field(message)
             if e.code < 500 and field in payload:
                 del payload[field]
-            elif e.code not in (401, 403, 429) and len(content) > 1 and NO_PICTURE_RE.search(message):
+            elif e.code not in (401, 403, 429) and len(content) > 1 and NO_PICTURE_RE.search(message.replace(opts.model, "")):
                 content.pop()
                 content[0]["text"] = f"{text}\n\n{NO_PICTURE}"
             else:
@@ -536,15 +513,12 @@ def searches(provider, model):
     return provider != "ollama" and (provider != "openai" or "search" in model)
 
 
-def shows_pictures(provider):
-    return provider not in CLIS or CLIS[provider].images
+# Antigravity, Grok, Copilot and Vibe stay out: none can be run without tools, and each takes the question on its command line, which every user of the machine can read.
+ANSWER = {"codex": ask_codex, "claude": ask_claude, "openai": ask_endpoint, "ollama": ask_endpoint}
 
 
 def answer(opts, system, text, picture, work_dir, on):
-    asked = {"codex": ask_codex, "claude": ask_claude, "openai": ask_endpoint, "ollama": ask_endpoint}.get(opts.provider)
-    if asked is None and opts.provider not in CLIS:
-        raise Permanent(f"unknown provider {opts.provider!r}")
-    (asked or ask_cli)(opts, system, text, picture, work_dir, on)
+    ANSWER[opts.provider](opts, system, text, picture, work_dir, on)
     if not on.text.strip():
         raise Transient(f"{opts.provider} gave an empty answer")
     return on.text.strip()

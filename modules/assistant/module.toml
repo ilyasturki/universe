@@ -14,12 +14,12 @@ key = "provider"
 type = "enum"
 default = "journal"
 label = "Answering model"
-description = "The provider that answers. The journal's is the one Play journal writes with."
-keywords = ["openai", "codex", "claude", "gemini", "google", "antigravity", "grok", "xai", "copilot", "mistral", "ollama", "model", "ai", "chat"]
-choice_labels = { journal = "Same as the journal", codex = "Codex", claude = "Claude", antigravity = "Google AI (Antigravity)", grok = "Grok", copilot = "GitHub Copilot", vibe = "Mistral Vibe", openai = "OpenAI-compatible API", ollama = "Ollama (on this computer)" }
+description = "The provider that answers. The journal's is the one Play journal writes with, when it is one of these: the other programs cannot be held to answering alone."
+keywords = ["openai", "codex", "claude", "ollama", "model", "ai", "chat"]
+choice_labels = { journal = "Same as the journal", codex = "Codex", claude = "Claude", openai = "OpenAI-compatible API", ollama = "Ollama (on this computer)" }
 scope = "global"
-choices = ["journal", "codex", "claude", "antigravity", "grok", "copilot", "vibe", "openai", "ollama"]
-requires_bins = { codex = ["codex"], claude = ["claude"], antigravity = ["agy"], grok = ["grok"], copilot = ["copilot"], vibe = ["vibe"] }
+choices = ["journal", "codex", "claude", "openai", "ollama"]
+requires_bins = { codex = ["codex"], claude = ["claude"] }
 
 [[settings]]
 key = "model"
@@ -36,7 +36,7 @@ choices_exec = "bin/choices"
 [[settings]]
 key = "system_prompt"
 type = "string"
-default = "You help a player in the middle of a game. Answer their question briefly and precisely, in its language."
+default = "You help a player in the middle of a game, who reads your answer over it. Answer only what they ask, in two or three short sentences, in the language of the question. Write steps, a list or a table only when they ask for one."
 label = "Instructions"
 description = "What the model is told before each question. Emptied, they go back to the default."
 keywords = ["system prompt", "spoilers", "hints", "tone", "language"]
@@ -94,13 +94,3 @@ default = ""
 label = "API key file"
 description = "Read in place of the API key."
 scope = "global"
-
-[[settings]]
-key = "test_signin"
-type = "bool"
-default = false
-label = "Test the sign-in with a request"
-description = "Grok, Copilot and Vibe cannot say whether you are signed in: the only way is a one-word request, which counts against a metered plan each time the checks run."
-keywords = ["doctor", "check", "quota"]
-scope = "global"
-advanced = true

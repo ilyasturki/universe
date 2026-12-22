@@ -50,7 +50,8 @@ out(type="result", is_error=False, result="")
 
 CODEX = """
 import json, os, sys
-says, log = os.environ.get("SAYS", ""), {}
+says, home = os.environ.get("SAYS", ""), os.environ["CODEX_HOME"]
+log = {"home": {n: os.path.realpath(os.path.join(home, n)) for n in os.listdir(home)}}
 def out(**e): print(json.dumps(e), flush=True)
 for line in sys.stdin:
     m = json.loads(line)
@@ -183,8 +184,18 @@ def test_claude_answers_as_it_writes_with_the_picture_and_the_pages_it_links(des
     assert [c["type"] for c in desk.sent()["content"]] == ["text"] and "WebSearch" not in desk.sent()["args"]
 
 
-def test_codex_answers_with_the_journals_account_and_none_of_the_users_tools(desk):
+def test_codex_answers_with_the_journals_account_and_nothing_else_of_the_users(desk):
+    theirs = desk.root / "codex"
+    desk.write("codex/AGENTS.md", "Call me Ishmael.")
+    desk.env["CODEX_HOME"] = str(theirs)
     desk.set("journal", provider="codex")
+    desk.ask("--no-picture")
+    thread = desk.sent()["thread/start"]
+    assert thread["isolatedDynamicTools"] is True and thread["config"]["web_search"] == "disabled", (
+        "a sign-in kept in the keyring leaves with no AGENTS.md either"
+    )
+
+    desk.write("codex/auth.json", {})
     events = desk.ask("--picture", str(desk.picture))
     assert events[0]["provider"] == "codex" and events[0]["model"] == "gpt-9-terra"
     assert events[-1] == {"event": "done", "text": "At the temple."} and events[-2]["sources"] == [PAGE]
@@ -192,8 +203,12 @@ def test_codex_answers_with_the_journals_account_and_none_of_the_users_tools(des
     thread = asked["thread/start"]
     assert thread["config"]["mcp_servers"] == {"mine": {"enabled": False}} and thread["config"]["web_search"] == "live"
     assert thread["ephemeral"] is True and thread["sandbox"] == "read-only"
+    assert asked["home"].pop("auth.json") == str(theirs / "auth.json") and not {"AGENTS.md", "config.toml"} & set(asked["home"])
+    shown = desk.ask("--dry-run", "--picture", str(desk.picture))[0]
+    assert (thread["baseInstructions"], thread["developerInstructions"]) == (shown["system"], "")
+    assert asked["turn/start"]["input"][1]["text"].splitlines()[1:] == shown["text"].splitlines()[1:]
     assert [c["type"] for c in asked["turn/start"]["input"]] == ["localImage", "text"] and asked["turn/start"]["effort"] == "low"
-    assert not list((desk.root / "state" / "ask" / "asking").iterdir()), "what was sent does not stay behind"
+    assert not list((desk.root / "run" / "universe" / "ask").iterdir()), "what was sent does not stay behind"
 
 
 @pytest.mark.parametrize(
@@ -209,8 +224,9 @@ def test_a_provider_that_refuses_says_which_way(desk, provider, says):
 
 def test_without_a_module_a_provider_or_its_program_the_question_goes_nowhere(desk):
     assert desk.ask("--no-picture")[-1]["kind"] == "setup", "the journal has no provider either"
-    desk.set(provider="grok")
-    assert desk.ask("--no-picture")[-1]["kind"] == "setup"
+    desk.set("journal", provider="grok")
+    desk.shim("grok", "open(__import__('os').environ['ASKED'], 'w')")
+    assert desk.ask("--no-picture")[-1]["kind"] == "setup", "one that cannot be kept to answering"
     assert desk.cli("module", "disable", "assistant").returncode == 0
     assert desk.ask("--no-picture")[-1]["kind"] == "off"
     assert not desk.asked.exists()
@@ -257,6 +273,10 @@ def test_a_dry_run_prints_what_would_be_sent_and_reaches_nobody(desk):
     said = desk.sent()["content"][1]["text"]
     assert said.splitlines()[1:] == prompt["text"].splitlines()[1:], "but for the time, what the dry run showed"
 
+    imported = {"game": "quest", "source": "import-lutris", "ended_at": "2026-01-01T00:00:00+01:00", "duration_s": 39360}
+    desk.write("data/games/quest/sessions.jsonl", json.dumps(imported) + "\n")
+    assert "Played 10 h 56." in desk.ask("--dry-run")[0]["text"].replace(", first", ".").replace(", last", ".")
+
 
 def test_a_follow_up_goes_with_what_was_said_before(desk):
     pack = {"question": "And then?", "game": {"title": "Quest"}, "history": [{"question": "Where am I?", "answer": "At the temple."}]}
@@ -281,7 +301,7 @@ def test_a_long_save_is_cut_and_the_answer_still_comes_without_one(desk):
 @pytest.fixture
 def endpoint():
     class Chat(BaseHTTPRequestHandler):
-        asked, blind = [], False
+        asked, blind, refuses = [], False, "Unsupported parameter: 'reasoning_effort'"
 
         def log_message(self, *_):
             pass
@@ -291,7 +311,7 @@ def endpoint():
             Chat.asked.append(body)
             pictured = len(body["messages"][1]["content"]) > 1
             if "reasoning_effort" in body or (pictured and Chat.blind):
-                what = "Unsupported parameter: 'reasoning_effort'" if "reasoning_effort" in body else "this model takes no image input"
+                what = Chat.refuses if "reasoning_effort" in body else "this model takes no image input"
                 self.send_response(400)
                 self.end_headers()
                 self.wfile.write(json.dumps({"error": {"message": what}}).encode())
@@ -324,17 +344,25 @@ def test_an_endpoint_without_images_answers_from_the_text_and_says_so(desk, endp
     desk.set(model="big-search")
     desk.ask("--no-picture")
     assert "web_search_options" in chat.asked[-1]
-    desk.set(provider="ollama", ollama_url=url)
-    assert desk.ask("--no-picture")[0]["provider"] == "ollama" and "web_search_options" not in chat.asked[-1]
+    chat.blind, chat.refuses = False, '"llama3.2-vision" does not support thinking'
+    desk.set(provider="ollama", ollama_url=url, model="llama3.2-vision")
+    events = desk.ask("--picture", str(desk.picture))
+    assert events[0]["provider"] == "ollama" and events[0]["sees"] is True and events[-1]["event"] == "done"
+    assert "web_search_options" not in chat.asked[-1] and "reasoning_effort" not in chat.asked[-1]
     desk.set(ollama_url="http://127.0.0.1:9/v1")
     assert desk.ask("--no-picture")[-1]["kind"] == "network"
 
 
-def test_a_cli_that_takes_no_picture_is_told_so(desk):
-    desk.shim("vibe", "import sys\nprint('Blind, ' + str('cannot be shown' in sys.argv[2]))")
-    desk.set(provider="vibe")
-    events = desk.ask("--picture", str(desk.picture))
-    assert events[0]["sees"] is False and "picture" not in events[0]["sent"] and events[-1]["text"] == "Blind, True"
+@pytest.mark.skipif(bool(os.environ.get("UNIVERSE_TEST_PACKAGER")), reason="the CLI is called off mid-way")
+def test_a_question_called_off_while_it_is_gathered_is_never_put(desk):
+    desk.set(provider="claude")
+    seeking = Path(f"{desk.asked}.child")
+    desk.shim("ludusavi", f"import time\nopen({str(seeking)!r}, 'w').write('1')\ntime.sleep(60)")
+    cli = subprocess.Popen([CLI, "ask", "quest", "Where?", "--json", "--no-picture"], env=desk.env, stdout=subprocess.PIPE, text=True)
+    until(lambda: seeking.exists() and seeking.read_text())
+    cli.send_signal(signal.SIGINT)
+    out, _ = cli.communicate(timeout=10)
+    assert [json.loads(line)["kind"] for line in out.splitlines()] == ["cancelled"] and cli.returncode == 130 and not desk.asked.exists()
 
 
 @pytest.mark.skipif(bool(os.environ.get("UNIVERSE_TEST_PACKAGER")), reason="the CLI is called off mid-way")

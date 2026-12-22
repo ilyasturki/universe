@@ -32,7 +32,8 @@ def about_game(game):
 
 
 def about_play(play):
-    line = f"Played {hours(play.get('total_s'))} over {play.get('sessions')} sessions"
+    count = int(play.get("sessions") or 0)
+    line = f"Played {hours(play.get('total_s'))}" + (f" over {count} session{'s' * (count > 1)}" if count else "")
     if play.get("first_played"):
         line += f", first on {day(play['first_played'])}, last on {day(play.get('last_played'))}"
     if play.get("session_started_at"):
@@ -84,7 +85,7 @@ def journal_memory(game_id):
     return memory if isinstance(memory, dict) else None
 
 
-def build(pack, picture, web_search, no_picture):
+def build(pack, picture, web_search):
     """The text sent, and which parts it holds. A part the pack lacks is left out."""
     parts = [
         ("game", pack.get("game"), about_game),
@@ -101,11 +102,10 @@ def build(pack, picture, web_search, no_picture):
         blocks.append(
             "The picture is the player's screen right now. Read where they are and what they face from it first: the notes above are older, and the player may have moved on since."
         )
-    elif no_picture:
-        blocks.append(no_picture)
     if web_search:
         blocks.append(
-            "Search the web only when you are not sure. Link a page in the sentence that rests on it, never in a list of sources at the end: the player sees that list already."
+            "Answer at once from what is above and what you know. Search the web only when that leaves you unable to answer: once, and from what the search gives, without opening its pages."
+            " Link a page in the sentence that rests on it, never in a list of sources at the end: the player sees that list already."
         )
     blocks.append(f"The player asks: {pack['question']}")
     return "\n\n".join(blocks), [name for name, _ in held] + (["picture"] if picture else [])

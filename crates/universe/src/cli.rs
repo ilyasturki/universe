@@ -3451,6 +3451,8 @@ async fn put_question(core: &Core, id: &str, ask: crate::ask::Ask, json: bool) -
         tokio::pin!(answered);
         loop {
             tokio::select! {
+                // The question first: a signal has nothing to call off before it is put.
+                biased;
                 last = &mut answered => break last?,
                 _ = int.recv() => {}
                 _ = term.recv() => {}

@@ -329,6 +329,9 @@ def http_failure(e, provider, body=None):
 def unsupported_field(message):
     """The optional payload field an endpoint says it does not know, so the next try can go without it."""
     low = (message or "").lower()
+    # Ollama's words for a model that does not reason.
+    if "does not support thinking" in low:
+        return "reasoning_effort"
     for field in OPTIONAL_FIELDS:
         if field in low:
             return field

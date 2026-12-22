@@ -106,17 +106,18 @@ for path in hooks:
     # the imports alone: several hooks act as soon as they are run
     try:
         compile(path.read_bytes(), str(path), "exec")
-        code = "\n".join(["import sys", "sys.path.insert(0, sys.argv[1])", *imports(ast.parse(path.read_bytes()))])
+        code = "\n".join(["import sys", "sys.path[:0] = sys.argv[1:]", *imports(ast.parse(path.read_bytes()))])
     except SyntaxError as e:
         failed.append(f"{path.relative_to(lib)}: {e}")
         continue
-    ran = subprocess.run([sys.executable, "-I", "-B", "-c", code, str(path.parent)], capture_output=True, text=True)
+    ran = subprocess.run([sys.executable, "-I", "-B", "-c", code, str(path.parent), str(lib / "modules/_lib")], capture_output=True, text=True)
     if ran.returncode:
         failed.append(f"{path.relative_to(lib)}: {ran.stderr.strip().splitlines()[-1]}")
 if failed:
     sys.exit("release-smoke: hooks that do not import:\n" + "\n".join(failed))
 print(f"{len(hooks)} Python hooks import")
 
+sys.path.insert(0, str(lib / "modules/_lib"))
 # the core writes nanoseconds, comet writes +0000
 for hook, parser in (("modules/journal/bin/_common.py", "parse_rfc3339"), ("sources/gog/bin/source", "parse_time")):
     sys.path.insert(0, str((lib / hook).parent))

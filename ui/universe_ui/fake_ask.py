@@ -66,10 +66,16 @@ SCRIPTS = {
     "error": lambda: [THINKING, (2.4, SHORT[:60]), (0.5, failure("failed", "the model stopped answering"))],
     "offline": lambda: [THINKING, (3.0, failure("network", "Codex could not be reached"))],
     "signed_out": lambda: [(0.6, failure("signed_out", "Codex is signed out: run `codex login` in a terminal"))],
+    "off": lambda: [(0.0, failure("off", "no module that answers questions is on"))],
+    "setup": lambda: [(0.1, failure("setup", "no API key: set assistant.api_key"))],
+    "timeout": lambda: [THINKING, (180.0, failure("timeout", "no answer within 180 s"))],
     "quota": lambda: [
         (0.9, failure("quota", "the limit of the Codex plan is reached", (datetime.now().astimezone() + timedelta(hours=2)).isoformat(timespec="seconds")))
     ],
 }
+
+
+NEVER_STARTED = ("off", "setup")
 
 
 class FakeAsk:
@@ -108,9 +114,9 @@ class FakeAsk:
         sent = ["game", "play", "memory", "journal", "achievements"] + (["history"] if self.history(session) else [])
         sees = script != "blind"
         steps = [(piece[0], piece[1]) for piece in SCRIPTS[script]()]
-        steps.insert(
-            0, (0.3, {"event": "start", "provider": "codex", "model": "gpt-6.1-terra", "sent": sent + ["picture"] * bool(picture and sees), "sees": sees})
-        )
+        if script not in NEVER_STARTED:
+            start = {"event": "start", "provider": "codex", "model": "gpt-6.1-terra", "sent": sent + ["picture"] * bool(picture and sees), "sees": sees}
+            steps.insert(0, (0.3, start))
         for delay, step in steps:
             pieces = [step] if isinstance(step, dict) else [{"event": "delta", "text": step[i : i + PIECE]} for i in range(0, len(step), PIECE)]
             for n, event in enumerate(pieces):

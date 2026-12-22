@@ -318,6 +318,8 @@ impl Nest {
             if now.is_some() && now != before {
                 std::thread::sleep(Duration::from_millis(30));
                 std::fs::copy(src, into)?;
+                // gamescope writes it where any user of the machine can read it.
+                let _ = std::fs::set_permissions(src, std::os::unix::fs::PermissionsExt::from_mode(0o600));
                 return Ok(Some(into.to_path_buf()));
             }
             if Instant::now() > deadline {

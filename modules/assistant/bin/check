@@ -4,12 +4,15 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.environ.get("UNIVERSE_LIB") or os.path.join(sys.path[0], "..", "..", "_lib"))
-from _options import load_settings, options, setting_bool
+import stream
+from _options import options
 from signin import report
 
 
 def main():
-    report(options().provider, setting_bool(load_settings(), "test_signin", False))
+    provider = options().provider
+    if provider in stream.ANSWER:
+        report(provider, False)
     return 0
 
 

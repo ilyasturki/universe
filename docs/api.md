@@ -1698,15 +1698,21 @@ Nothing is gathered, pictured or sent before a question is asked.
 |---|---|---|---|
 | `ask(id, &Ask, on_event)` | `ask(id, question, on_event, picture=None, dry_run=False)` | `universe ask <game> "question" [--picture <png>] [--no-picture] [--dry-run]` | asks, hands each event over as it comes and returns the last one; one question at a time, a new one calling off the one still running |
 | `ask_cancel()` | `ask_cancel()` | Ctrl-C, SIGTERM | calls it off: the hook's whole process group ends, `false` when none runs |
-| `ask_picture()` | `ask_picture()` | — | the running game as it is now, `<state>/ask/picture.png`, replaced at each call; `Unavailable` when nothing can take it |
+| `ask_picture()` | `ask_picture()` | — | the running game as it is now, a file of the user's alone (0600, in `$XDG_RUNTIME_DIR/universe/ask/`), replaced at each call, removed once the question it goes with is answered, else at the next start; `Unavailable` when nothing can take it |
 | `ask_history(id)` | `ask_history(id)` | `universe ask <game> --history` | the questions answered in the running play session, oldest first: `[{"question", "answer", "sources", "asked_at"}]` |
 | `ask_ready()` | `ask_ready()` | — | whether a module answers now: `{"on", "available", "module"}`; `module` is the one to turn on |
 
 `picture` is a path to send, `""` for none; left out, `ask` takes it itself when the game is the one
 running. A frontend that waits for the player's words takes it at the press with `ask_picture` and
 passes its path. It is the game alone: gamescope's base plane inside a gamescope, else the desktop's
-own grab of the focused window, so a frontend with no gamescope takes it before raising itself. It
+own grab of the focused window, so a frontend with no gamescope takes it before raising itself. A
+desktop that cannot name the game's window, or grab it alone, gives none rather than the whole screen. It
 never goes to the player's screenshots, and a picture that fails leaves the question to go without.
+
+Gathering says nothing: `start` comes once the provider answers, up to 3 s (the saves looked for the
+first time, a slow picture) and the provider's own start later. An `error` can come without any `start`
+before it (`off`, `setup`, a provider that refuses at once). A question ends within the module's
+`timeout_s`, 180 s for the assistant.
 
 The events, a JSON object each; the CLI prints the text as it comes, or one event per line with `--json`:
 
@@ -1716,7 +1722,7 @@ The events, a JSON object each; the CLI prints the text as it comes, or one even
 | `status` | `doing`, `detail` | `thinking`, `searching` (`detail` the query, when known) or `reading` (`detail` the address), until the next `status` or `delta` |
 | `delta` | `text` | the next piece of the answer, Markdown |
 | `sources` | `sources` | `[{"title", "url"}]`, the pages the answer rests on; once, before `done` |
-| `prompt` | `system`, `text`, `picture`, `provider`, `model`, `effort`, `web_search` | a dry run's: exactly what would be sent; the provider's own program adds its instructions, Codex with web search the player's global `AGENTS.md` too |
+| `prompt` | `system`, `text`, `picture`, `provider`, `model`, `effort`, `web_search` | a dry run's: exactly what would be sent. None of the player's own instructions, memories or tools for Codex or Claude go with it; those programs add their own lines (the date, the system, the model) |
 | `done` | `text` | the whole answer; always last |
 | `error` | `kind`, `message`, `retry_at` | always last; what came before it stands |
 
@@ -1741,7 +1747,8 @@ first question replaces it, and a question asked with no session running is neit
 earlier ones.
 
 **What the hook gets.** `ASK_FILE` names a JSON file, in a directory of the question's own (`ASK_DIR`,
-mode 0700) removed with the question:
+mode 0700, in `$XDG_RUNTIME_DIR/universe/ask/`) removed with the question, or at the next start when the
+process asking was killed:
 
 ```json
 {"question": "Where do I go now?", "dry_run": false, "picture": "/…/picture.png",
@@ -1753,7 +1760,7 @@ mode 0700) removed with the question:
  "history": [{"question", "answer"}]}
 ```
 
-A part with nothing to say is absent. `journal` holds the last three written entries, `achievements` the
+A part with nothing to say is absent, and so is `sessions` when some of the time was imported without them. `journal` holds the last three written entries, `achievements` the
 list as last read (a question fetches none), the ten last earned and the ten most common still locked;
 a hidden one has no description. `saves` are the save files that read as text (JSON, XML, INI or plain,
 UTF-8) where Universe finds the game's saves (see Saves), the last written first and one per file name,
