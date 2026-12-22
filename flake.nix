@@ -592,12 +592,14 @@
             --replace-fail 'Exec=universe-desktop' "Exec=$out/bin/universe-desktop"
         '';
         # The hooks and systemd's ExecStopPost call the CLI back; the games run the runtime tools off PATH.
+        # A desktop without GNOME installs no icon theme: every icon would draw as missing.
         postFixup = ''
           makeWrapper ${desktopUnwrapped}/bin/universe-desktop $out/bin/universe-desktop --inherit-argv0 "''${gappsWrapperArgs[@]}" \
             --set UNIVERSE_BIN ${universe}/bin/universe ${revArgs} \
             --set UNIVERSE_MODULES_PATH ${modulesDir} \
             --set UNIVERSE_SOURCES_PATH ${sourcesDir} \
-            --prefix PATH : ${runtimePath}
+            --prefix PATH : ${runtimePath} \
+            --suffix XDG_DATA_DIRS : ${pkgs.adwaita-icon-theme}/share
         '';
         meta = meta // {
           description = "Universe: gamepad-first game launcher for Linux, desktop app";

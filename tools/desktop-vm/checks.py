@@ -351,6 +351,10 @@ with check("universe-desktop-opens"):
     see("universe-desktop", "Universe Desktop draws its window", lambda s: changed(before, s) > 0.2, 90)
     time.sleep(5)
     shot("universe-desktop")
+    themed = sh(
+        'for d in $(tr "\\0" "\\n" < /proc/$(pgrep -o -x universe-deskto)/environ | grep ^XDG_DATA_DIRS= | cut -d= -f2 | tr : " "); do test -e $d/icons/Adwaita/index.theme && exit 0; done; exit 1'
+    )[0]
+    fail_unless(not themed, "Universe Desktop finds no Adwaita icon theme: its icons draw as missing")
 sh("pkill -f universe-desktop")
 
 sh("cp /tmp/*.log /tmp/shared/ 2>/dev/null")
