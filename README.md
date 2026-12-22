@@ -88,7 +88,7 @@ HOME pauses the game and opens over it. From there, take a screenshot, turn on M
 - Proton, Wine and 21 emulators, installed, updated and rolled back from the settings.
 - Modules, stores and themes made by others, installed from the settings as add-ons.
 - Hold B for the power menu: suspend, reboot or power off.
-- Runs on GNOME, KDE, Cinnamon, Sway, Hyprland, Niri, X11, or no desktop at all.
+- Runs on GNOME, KDE, COSMIC, Cinnamon, Sway, Hyprland, Niri, X11, or no desktop at all.
 - Universe Desktop, a GTK app for mouse and keyboard on the same library. GNOME's search finds your games.
 
 ## From a terminal
