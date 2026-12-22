@@ -84,6 +84,11 @@ def test_the_side_bar_of_settings_touches_the_screens_edge(deck):
     until(lambda: rail.mapToScene(QPointF(0, 0)).x() == 0, "the rail starts at the screen's left edge")
 
 
+def test_nothing_shows_through_the_footer(deck):
+    window, root = deck
+    assert descendant(root, "hintBar").property("color").alpha() == 255
+
+
 def test_a_held_direction_walks_the_row_the_grid_and_the_menu(deck):
     window, root = deck
     home = root.findChild(QQuickItem, "homePage")

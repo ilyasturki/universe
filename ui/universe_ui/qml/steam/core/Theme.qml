@@ -49,7 +49,7 @@ QtObject {
     readonly property color focusFill: "#3d4450"
     readonly property color button: "#3d4450"
     readonly property color pill: "#3d4047"
-    readonly property color footer: "#f00a0b0d"
+    readonly property color footer: "#0a0b0d"
     readonly property color drawer: "#f70e141b"
     readonly property color rowFocus: hc("#26ffffff", "#4dffffff")
     readonly property color rowFlash: "#40ffffff"
