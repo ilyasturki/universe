@@ -987,6 +987,8 @@ class FakeCore:
         if not isinstance(out.get("source"), dict):
             out["source"] = {"kind": str(out.get("source") or "")}
         out.setdefault("stats", {"hours": 0, "play_count": 0, "last_played": None})
+        sessions = self._data.get("sessions", {}).get(out["id"]) or []
+        out["stats"].setdefault("last_started", sessions[0].get("started_at") if sessions else None)
         out.setdefault("removed", False)
         out["media"] = self._effective_media(game)
         out.pop("overrides", None)
@@ -1611,6 +1613,7 @@ class FakeCore:
             stats["hours"] = float(stats.get("hours") or 0) + duration / 3600
             stats["play_count"] = int(stats.get("play_count") or 0) + 1
             stats["last_played"] = _now()
+            stats["last_started"] = (datetime.now().astimezone() - timedelta(seconds=duration)).replace(microsecond=0).isoformat()
             self._data.setdefault("sessions", {}).setdefault(current["id"], []).insert(
                 0,
                 {
