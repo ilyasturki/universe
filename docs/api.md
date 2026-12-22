@@ -2000,7 +2000,7 @@ where it had none), which detection reads inside it; inside a gamescope that han
 | `kde` | a KWin script loaded through `org.kde.KWin /Scripting`, which calls back with the list | plasmashell's `org.kde.osdService` (`mediaPlayerVolumeChanged`, `showText`) | `spectacle -b -n` | KWin's `hidecursor` effect (Plasma 6.1 and later), its `InactivityDuration` set to 5 s for the session |
 | `cinnamon` | EWMH, on an X11 session | `org.Cinnamon.ShowOSD` | the X server's root image | — |
 | `sway` | `swaymsg -t get_tree`, `[con_id=N] focus` | a notification | `grim`, the focused window's rectangle with `window` | `seat * hide_cursor 5000` |
-| `hyprland` | `hyprctl -j clients`, `dispatch hl.dsp.focus`, else `focuswindow` | a notification | `grim`, as Sway | `eval hl.config`, else `keyword`: `cursor:inactive_timeout 5` |
+| `hyprland` | `hyprctl -j clients`, `dispatch hl.dsp.focus`, else `focuswindow` | a notification; `hyprctl notify` where no daemon answers, or mako would draw under a full-screen window | `grim`, as Sway | `eval hl.config`, else `keyword`: `cursor:inactive_timeout 5` |
 | `niri` | `niri msg -j windows`, `action focus-window` | a notification | `grim` of the output | — (its config's `cursor { hide-after-inactive-ms }`) |
 | `x11` | EWMH: `_NET_CLIENT_LIST`, a `_NET_ACTIVE_WINDOW` request as a pager's (source 2, past focus-stealing prevention) | a notification | the X server's root image | — |
 | `none` | `Unavailable` | — | gpu-screen-recorder | — |

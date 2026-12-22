@@ -428,6 +428,7 @@ pub async fn show_osd(profile: Profile, icon: &str, label: &str, level: Option<f
         Profile::Gnome => gnome::show_osd(icon, label, level).await,
         Profile::Kde => kde::show_osd(icon, label, level).await,
         Profile::Cinnamon => cinnamon::show_osd(icon, label, level).await,
+        Profile::Hyprland => hyprland::show_osd(icon, label, level).await,
         Profile::None => Err(unsupported(profile, "OSD")),
         _ => notify::show_osd(icon, label, level).await,
     }
@@ -563,7 +564,7 @@ pub fn tools(profile: Profile) -> Vec<(&'static str, &'static str, &'static str)
 }
 
 pub fn osd_by_notification(profile: Profile) -> bool {
-    matches!(profile, Profile::Sway | Profile::Hyprland | Profile::Niri | Profile::X11)
+    matches!(profile, Profile::Sway | Profile::Niri | Profile::X11)
 }
 
 pub async fn name_owned(conn: &zbus::Connection, name: &str) -> bool {

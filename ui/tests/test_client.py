@@ -1,6 +1,7 @@
 import contextlib
 import json
 import os
+import subprocess
 import threading
 from pathlib import Path
 
@@ -420,3 +421,41 @@ def test_kwin_rereads_the_cursor_delay_before_hiding(user_systemd, tmp_path, mon
         until(lambda: core.current() is None, "the stop ends the session")
         called = [str(call[1]) for call in mock.GetCalls()]
     assert [name for name in called if name.endswith("Effect")] == ["loadEffect", "reconfigureEffect", "unloadEffect"]
+
+
+@pytest.mark.parametrize(("daemon", "full", "drawn_by"), [("mako", 2, "hyprland"), ("mako", 0, "daemon"), ("dunst", 2, "daemon"), ("", 0, "hyprland")])
+def test_hyprland_says_the_level_where_a_notification_would_not_show(daemon, full, drawn_by, tmp_path, monkeypatch):
+    import dbus
+    import dbusmock
+    from dbusmock import BusType, PrivateDBus, SpawnedMock
+
+    (tmp_path / "hyprctl").write_text(
+        f'#!/bin/sh\necho "$*" >> \'{tmp_path}/calls\'\ncase "$*" in *activewindow*) echo \'{{"fullscreen":{full}}}\' ;; *) echo ok ;; esac\n'
+    )
+    (tmp_path / "hyprctl").chmod(0o755)
+    (tmp_path / "config.toml").write_text('schema = 1\n[desktop]\nprofile = "hyprland"\n')
+    monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setenv("UNIVERSE_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path))
+    monkeypatch.delenv("DBUS_SESSION_BUS_ADDRESS", raising=False)
+    notified = []
+    with PrivateDBus(BusType.SESSION) as bus:
+        monkeypatch.setenv("DBUS_SESSION_BUS_ADDRESS", bus.address)
+
+        def osd():
+            subprocess.run([os.environ["UNIVERSE_BIN"], "osd", "audio-volume-high", "Line Out", "--level", "0.36"], check=True)
+
+        if daemon:
+            with SpawnedMock.spawn_for_name(
+                "org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications", BusType.SESSION
+            ) as mock:
+                methods = dbus.Interface(mock.obj, dbusmock.MOCK_IFACE)
+                methods.AddMethod("org.freedesktop.Notifications", "GetServerInformation", "", "ssss", f"ret = ('{daemon}', '', '', '')")
+                methods.AddMethod("org.freedesktop.Notifications", "Notify", "susssasa{sv}i", "u", "ret = 7")
+                osd()
+                notified = [call for call in methods.GetCalls() if str(call[1]) == "Notify"]
+        else:
+            osd()
+    said = (tmp_path / "calls").read_text() if (tmp_path / "calls").exists() else ""
+    assert bool(notified) is (drawn_by == "daemon")
+    assert ("notify -1 1500 0 fontsize:24 Line Out 36%" in said) is (drawn_by == "hyprland")

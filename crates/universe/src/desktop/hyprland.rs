@@ -75,6 +75,23 @@ pub async fn restore_cursor(seconds: f64) -> Result<(), String> {
     set_idle(seconds).await
 }
 
+/// Hyprland ships no notification daemon, and mako draws under a full-screen window by default: its own notice then says the level.
+pub async fn show_osd(icon: &str, label: &str, level: Option<f64>) -> Result<(), String> {
+    let window = hyprctl(&["-j", "activewindow"]).await.unwrap_or_default();
+    let window: Value = serde_json::from_str(&window).unwrap_or_default();
+    // `fullscreen` is a mode number since 0.42, a bool before.
+    let covered = window["fullscreen"].as_i64().is_some_and(|mode| mode > 0) || window["fullscreen"] == true;
+    if !(covered && super::notify::server().await == "mako") && super::notify::show_osd(icon, label, level).await.is_ok() {
+        return Ok(());
+    }
+    let text = match level {
+        Some(level) => format!("{label} {:.0}%", level.clamp(0.0, 1.0) * 100.0),
+        None => label.to_string(),
+    };
+    let _ = command(&["dismissnotify"]).await;
+    command(&["notify", "-1", "1500", "0", &format!("fontsize:24 {text}")]).await
+}
+
 /// `float` since the option became one, `int` before.
 pub fn option_seconds(json: &str) -> f64 {
     let v: Value = serde_json::from_str(json).unwrap_or_default();
