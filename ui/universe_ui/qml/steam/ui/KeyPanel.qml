@@ -255,6 +255,8 @@ Item {
 
                         Row {
                             anchors.centerIn: parent
+                            // Clear of the line under the mode in use.
+                            anchors.verticalCenterOffset: key.mode && Theme.textScale > 1 ? -Theme.dp(6 * panel.scale) : 0
                             spacing: Theme.dp(6)
 
                             Canvas {
@@ -307,7 +309,7 @@ Item {
                         Rectangle {
                             visible: key.latched && key.mode
                             anchors.bottom: parent.bottom
-                            anchors.bottomMargin: Theme.dp(10 * panel.scale)
+                            anchors.bottomMargin: Theme.dp(6 * panel.scale)
                             anchors.horizontalCenter: parent.horizontalCenter
                             width: Theme.dp(64 * panel.scale)
                             height: Theme.dp(3)
@@ -349,7 +351,7 @@ Item {
                 Label {
                     anchors.centerIn: parent
                     text: modelData.label
-                    font.pixelSize: Theme.sp((modelData.label.length > 1 ? 34 : 40) * panel.scale)
+                    font.pixelSize: Theme.dp((modelData.label.length > 1 ? 34 : 40) * panel.scale * Math.min(Theme.textScale, 1.2))
                 }
 
                 Badge {

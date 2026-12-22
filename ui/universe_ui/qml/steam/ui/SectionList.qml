@@ -19,7 +19,7 @@ FocusScope {
 
     // A row holds a label of two lines and a detail line at the largest text, so rows and group labels grow with the text size.
     readonly property real grown: Math.max(1, Theme.textScale)
-    readonly property real rowHeight: Theme.dp(68) * grown
+    readonly property real rowHeight: Theme.dp(78) * grown + (grown > 1 ? Theme.sp(Theme.fontBody) : 0)
     readonly property real labelHeight: Theme.dp(34) * grown
     readonly property real room: Theme.dp(Theme.ringRoom)
 
@@ -194,7 +194,7 @@ FocusScope {
                     x: mark.visible ? mark.x + mark.width + Theme.dp(18) : Theme.dp(34)
                     anchors.verticalCenter: parent.verticalCenter
                     width: (changedDot.visible ? changedDot.x - Theme.dp(12) : parent.width - Theme.dp(24)) - x
-                    spacing: Theme.dp(6)
+                    spacing: Theme.dp(2)
 
                     Label {
                         objectName: "sectionLabel"

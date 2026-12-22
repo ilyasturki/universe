@@ -410,368 +410,375 @@ FocusScope {
         }
     }
 
+    // The page scrolls under the hint bar, never into it.
     Item {
-        id: content
-
         width: parent.width
-        height: parent.height
-        // Each zone brings its own band to the middle of the screen.
-        y: -Theme.dp(page.zone === "row" ? 0 : page.zone === "tabs" ? 90 : 540) * Math.max(1, Theme.textScale)
+        height: parent.height - Theme.dp(Theme.hintBarHeight)
+        clip: true
 
-        Behavior on y {
-            NumberAnimation {
-                duration: Theme.durZone
-            }
-        }
+        Item {
+            id: content
 
-        Label {
-            x: Theme.dp(Theme.edgeMargin)
-            y: Theme.dp(76)
-            text: page.empty ? "Welcome" : "Recent Games"
-            font.pixelSize: Theme.sp(35)
-            font.weight: Font.Bold
-        }
-
-        ListView {
-            id: row
-            objectName: "homeRow"
-
-            y: page.rowY - Theme.dp(20)
             width: parent.width
-            height: page.wideHeight + Theme.dp(40)
-            orientation: ListView.Horizontal
-            model: shown
-            spacing: page.gap
-            leftMargin: page.rowX
-            rightMargin: page.rowX
-            interactive: false
-            keyNavigationEnabled: false
-            highlightFollowsCurrentItem: false
-            cacheBuffer: page.wideWidth * 8
-            clip: false
+            height: page.height
+            // Each zone brings its own band to the middle of the screen.
+            y: -Theme.dp(page.zone === "row" ? 0 : page.zone === "tabs" ? 90 : 540) * Math.max(1, Theme.textScale)
 
-            // The focused capsule settles just past the middle; the start and the end of the row hold it back.
-            function slideToCurrent() {
-                var centre = leftMargin + page.xOf(page.index) + page.widthOf(page.index) / 2;
-                var end = page.xOf(page.last) + page.widthOf(page.last);
-                var shift = Math.max(0, Math.min(centre - width * 0.523, end - width + rightMargin + leftMargin));
-                contentX = shift - leftMargin;
-            }
-            onWidthChanged: Qt.callLater(slideToCurrent)
-
-            Behavior on contentX {
-                id: rowEase
+            Behavior on y {
                 NumberAnimation {
-                    duration: Theme.durRowScroll
-                    easing.type: Easing.InOutSine
+                    duration: Theme.durZone
                 }
             }
 
-            delegate: Item {
-                id: cell
-
-                readonly property bool focused: page.activeFocus && page.zone === "row" && index === page.shownIndex
-                readonly property bool wide: index === 0
-                readonly property Item tileArt: art
-
-                width: page.widthOf(index)
-                height: row.height
-                z: focused ? 2 : 1
-
-                Tile {
-                    id: art
-                    y: Theme.dp(20) + (cell.wide ? 0 : page.wideHeight - height - Theme.dp(5))
-                    width: parent.width
-                    height: cell.wide ? page.wideHeight : page.capHeight
-                    wide: cell.wide
-                    game: modelData
-                    focused: cell.focused && !(page.shell && page.shell.launching)
-                    installing: modelData.installing
-                    progress: modelData.installing ? modelData.progress : -1
-                    scale: cell.focused ? (cell.wide ? Theme.capsuleGrowWide : Theme.capsuleGrow) : 1
-                    dimmed: !cell.focused
-
-                    Behavior on scale {
-                        NumberAnimation {
-                            duration: cell.focused ? Theme.durCardGrow : Theme.durCardShrink
-                            easing.type: Easing.BezierSpline
-                            easing.bezierCurve: Theme.curveOut
-                        }
-                    }
-
-                    Kit.Touch {
-                        current: cell.focused
-                        menu: !modelData.installing
-                        onPicked: page.point(index)
-                    }
-                }
+            Label {
+                x: Theme.dp(Theme.edgeMargin)
+                y: Math.min(Theme.dp(76), page.rowY - height - Theme.dp(16))
+                text: page.empty ? "Welcome" : "Recent Games"
+                font.pixelSize: Theme.sp(35)
+                font.weight: Font.Bold
             }
 
-            footer: Item {
-                width: (page.capWidth + page.gap) * page.discs.length
-                height: row.height
-                z: page.activeFocus && page.index >= page.allIndex ? 2 : 1
+            ListView {
+                id: row
+                objectName: "homeRow"
 
-                Repeater {
-                    model: page.discs
+                y: page.rowY - Theme.dp(20)
+                width: parent.width
+                height: page.wideHeight + Theme.dp(40)
+                orientation: ListView.Horizontal
+                model: shown
+                spacing: page.gap
+                leftMargin: page.rowX
+                rightMargin: page.rowX
+                interactive: false
+                keyNavigationEnabled: false
+                highlightFollowsCurrentItem: false
+                cacheBuffer: page.wideWidth * 8
+                clip: false
 
-                    Rectangle {
-                        id: end
+                // The focused capsule settles just past the middle; the start and the end of the row hold it back.
+                function slideToCurrent() {
+                    var centre = leftMargin + page.xOf(page.index) + page.widthOf(page.index) / 2;
+                    var end = page.xOf(page.last) + page.widthOf(page.last);
+                    var shift = Math.max(0, Math.min(centre - width * 0.523, end - width + rightMargin + leftMargin));
+                    contentX = shift - leftMargin;
+                }
+                onWidthChanged: Qt.callLater(slideToCurrent)
 
-                        readonly property bool focused: page.activeFocus && page.zone === "row" && page.index === page.allIndex + index
+                Behavior on contentX {
+                    id: rowEase
+                    NumberAnimation {
+                        duration: Theme.durRowScroll
+                        easing.type: Easing.InOutSine
+                    }
+                }
 
-                        x: page.gap + index * (page.capWidth + page.gap)
-                        y: Theme.dp(20) + page.wideHeight - height - Theme.dp(5)
-                        width: page.capWidth
-                        height: page.capHeight
-                        radius: Theme.dp(Theme.radiusTile)
-                        color: Theme.card
-                        scale: focused ? Theme.capsuleGrow : 1
+                delegate: Item {
+                    id: cell
+
+                    readonly property bool focused: page.activeFocus && page.zone === "row" && index === page.shownIndex
+                    readonly property bool wide: index === 0
+                    readonly property Item tileArt: art
+
+                    width: page.widthOf(index)
+                    height: row.height
+                    z: focused ? 2 : 1
+
+                    Tile {
+                        id: art
+                        y: Theme.dp(20) + (cell.wide ? 0 : page.wideHeight - height - Theme.dp(5))
+                        width: parent.width
+                        height: cell.wide ? page.wideHeight : page.capHeight
+                        wide: cell.wide
+                        game: modelData
+                        focused: cell.focused && !(page.shell && page.shell.launching)
+                        installing: modelData.installing
+                        progress: modelData.installing ? modelData.progress : -1
+                        scale: cell.focused ? (cell.wide ? Theme.capsuleGrowWide : Theme.capsuleGrow) : 1
+                        dimmed: !cell.focused
 
                         Behavior on scale {
-                            Ease {
+                            NumberAnimation {
+                                duration: cell.focused ? Theme.durCardGrow : Theme.durCardShrink
+                                easing.type: Easing.BezierSpline
+                                easing.bezierCurve: Theme.curveOut
+                            }
+                        }
+
+                        Kit.Touch {
+                            current: cell.focused
+                            menu: !modelData.installing
+                            onPicked: page.point(index)
+                        }
+                    }
+                }
+
+                footer: Item {
+                    width: (page.capWidth + page.gap) * page.discs.length
+                    height: row.height
+                    z: page.activeFocus && page.index >= page.allIndex ? 2 : 1
+
+                    Repeater {
+                        model: page.discs
+
+                        Rectangle {
+                            id: end
+
+                            readonly property bool focused: page.activeFocus && page.zone === "row" && page.index === page.allIndex + index
+
+                            x: page.gap + index * (page.capWidth + page.gap)
+                            y: Theme.dp(20) + page.wideHeight - height - Theme.dp(5)
+                            width: page.capWidth
+                            height: page.capHeight
+                            radius: Theme.dp(Theme.radiusTile)
+                            color: Theme.card
+                            scale: focused ? Theme.capsuleGrow : 1
+
+                            Behavior on scale {
+                                Ease {
+                                    duration: Theme.durQuick
+                                }
+                            }
+
+                            Icon {
+                                anchors.centerIn: parent
+                                width: Theme.dp(72)
+                                height: width
+                                kind: modelData
+                                tint: Theme.textSecondary
+                            }
+
+                            FocusOutline {
+                                target: end
+                                cornerRadius: end.radius
+                                shown: end.focused
+                            }
+
+                            Kit.Touch {
+                                current: end.focused
+                                onPicked: page.point(page.allIndex + index)
+                            }
+                        }
+                    }
+                }
+            }
+
+            Kit.Swipe {
+                flickable: row
+                horizontal: true
+                ease: rowEase
+            }
+
+            // The focused capsule's name under it, following the row as it slides.
+            Column {
+                id: caption
+
+                readonly property var game: worn.game
+                readonly property real wanted: page.xOf(page.shownIndex) - row.contentX
+                property real rise: 0
+
+                onGameChanged: arrive.restart()
+                transform: Translate {
+                    y: caption.rise
+                }
+
+                SequentialAnimation {
+                    id: arrive
+
+                    PropertyAction {
+                        target: caption
+                        property: "opacity"
+                        value: 0
+                    }
+                    PauseAnimation {
+                        duration: 140
+                    }
+                    ParallelAnimation {
+                        NumberAnimation {
+                            target: caption
+                            property: "opacity"
+                            to: 1
+                            duration: Theme.durLabel
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Theme.curve
+                        }
+                        NumberAnimation {
+                            target: caption
+                            property: "rise"
+                            from: Theme.dp(6)
+                            to: -Theme.dp(6)
+                            duration: Theme.durLabel
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Theme.curve
+                        }
+                    }
+                }
+
+                x: Math.max(Theme.dp(Theme.edgeMargin), Math.min(wanted + Theme.dp(6), page.width - width - Theme.dp(Theme.edgeMargin)))
+                y: page.rowY + page.wideHeight + Theme.dp(22 + 60 * Math.max(0, Theme.textScale - 1))
+                width: Math.max(titleLabel.width, meta.width)
+                visible: page.zone === "row"
+
+                Label {
+                    id: titleLabel
+                    objectName: "homeTitle"
+                    width: Math.min(implicitWidth, page.width - Theme.dp(Theme.edgeMargin) * 2)
+                    text: page.shownIndex === page.allIndex + 1 ? "Add a store" : page.shownIndex === page.allIndex ? (page.empty ? "Add a game" : "View Library") : caption.game ? caption.game.title : ""
+                    elide: Text.ElideRight
+                    font.pixelSize: Theme.sp(30)
+                    font.weight: Font.Bold
+                }
+
+                Row {
+                    id: meta
+                    spacing: Theme.dp(10)
+                    visible: caption.game !== null
+
+                    Icon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Theme.dp(14)
+                        height: width
+                        kind: "play"
+                        tint: Theme.okGreen
+                    }
+
+                    Label {
+                        anchors.verticalCenter: parent.verticalCenter
+                        readonly property var game: caption.game
+                        text: {
+                            if (!game)
+                                return "";
+                            if (game.installing)
+                                return game.progress >= 0 ? "Installing " + Math.round(game.progress * 100) + "%" : "Installing";
+                            if (game.id === page.playingId)
+                                return "Running";
+                            var time = Format.playTime(game.playTime);
+                            return time ? "Play time: " + time : "New";
+                        }
+                        color: Theme.textSecondary
+                        font.pixelSize: Theme.sp(Theme.fontTab)
+                        font.weight: Font.ExtraBold
+                        font.capitalization: Font.AllUppercase
+                        font.letterSpacing: Theme.dp(1)
+                    }
+                }
+            }
+
+            Label {
+                x: Theme.dp(Theme.edgeMargin)
+                y: page.rowY + page.wideHeight + Theme.dp(100)
+                width: page.width - x * 2
+                visible: page.empty && page.zone === "row"
+                wrapMode: Text.WordWrap
+                text: "Nothing in the library yet. Add a game file or a ROM folder, or sign in to a store."
+                color: Theme.textSecondary
+            }
+
+            Row {
+                id: pills
+
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: page.rowY + page.wideHeight + Theme.dp(120) * Math.max(1, Theme.textScale)
+                spacing: Theme.dp(8)
+                visible: !page.empty
+
+                Repeater {
+                    model: page.tabs
+
+                    Rectangle {
+                        id: pill
+
+                        readonly property bool open: index === page.tab
+                        readonly property bool focused: page.activeFocus && page.zone === "tabs" && open
+
+                        width: word.width + Theme.dp(62)
+                        height: Math.max(Theme.dp(48), word.height + Theme.dp(14))
+                        radius: height / 2
+                        color: focused ? Theme.text : open ? Theme.pill : "#00ffffff"
+
+                        Behavior on color {
+                            ColorAnimation {
                                 duration: Theme.durQuick
                             }
                         }
 
-                        Icon {
+                        Label {
+                            id: word
                             anchors.centerIn: parent
-                            width: Theme.dp(72)
-                            height: width
-                            kind: modelData
-                            tint: Theme.textSecondary
-                        }
-
-                        FocusOutline {
-                            target: end
-                            cornerRadius: end.radius
-                            shown: end.focused
+                            text: modelData
+                            color: pill.focused ? Theme.lightInk : pill.open ? Theme.text : Theme.textSecondary
+                            font.pixelSize: Theme.sp(Theme.fontTab)
+                            font.weight: Font.Bold
+                            font.capitalization: Font.AllUppercase
+                            font.letterSpacing: Theme.dp(1)
                         }
 
                         Kit.Touch {
-                            current: end.focused
-                            onPicked: page.point(page.allIndex + index)
+                            current: pill.open
+                            action: ""
+                            onPicked: {
+                                page.zone = "tabs";
+                                page.setTab(index - page.tab);
+                                page.forceActiveFocus();
+                            }
                         }
                     }
                 }
             }
-        }
 
-        Kit.Swipe {
-            flickable: row
-            horizontal: true
-            ease: rowEase
-        }
+            ListView {
+                id: cardRow
+                objectName: "homeCards"
 
-        // The focused capsule's name under it, following the row as it slides.
-        Column {
-            id: caption
+                y: pills.y + Theme.dp(72) * Math.max(1, Theme.textScale)
+                width: parent.width
+                height: Theme.dp(24) + Theme.dp(Theme.cardArtHeight) + Theme.sp(Theme.fontSmall) * 8
+                visible: !page.empty
+                orientation: ListView.Horizontal
+                model: page.cards
+                currentIndex: page.cardIndex
+                spacing: page.gap
+                leftMargin: Theme.dp(Theme.edgeMargin)
+                rightMargin: Theme.dp(Theme.edgeMargin)
+                interactive: false
+                keyNavigationEnabled: false
+                highlightFollowsCurrentItem: false
+                highlightRangeMode: ListView.NoHighlightRange
+                clip: false
 
-            readonly property var game: worn.game
-            readonly property real wanted: page.xOf(page.shownIndex) - row.contentX
-            property real rise: 0
-
-            onGameChanged: arrive.restart()
-            transform: Translate {
-                y: caption.rise
-            }
-
-            SequentialAnimation {
-                id: arrive
-
-                PropertyAction {
-                    target: caption
-                    property: "opacity"
-                    value: 0
+                onCurrentIndexChanged: slide()
+                function slide() {
+                    var pitch = Theme.dp(Theme.cardWidth) + spacing;
+                    var shift = Math.max(0, Math.min(currentIndex * pitch - pitch, count * pitch - spacing - width + leftMargin + rightMargin));
+                    contentX = shift - leftMargin;
                 }
-                PauseAnimation {
-                    duration: 140
+
+                Behavior on contentX {
+                    Ease {}
                 }
-                ParallelAnimation {
-                    NumberAnimation {
-                        target: caption
-                        property: "opacity"
-                        to: 1
-                        duration: Theme.durLabel
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: Theme.curve
-                    }
-                    NumberAnimation {
-                        target: caption
-                        property: "rise"
-                        from: Theme.dp(6)
-                        to: -Theme.dp(6)
-                        duration: Theme.durLabel
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: Theme.curve
+
+                delegate: Card {
+                    entry: modelData
+                    focused: page.activeFocus && page.zone === "cards" && index === page.cardIndex
+                    onPicked: {
+                        page.zone = "cards";
+                        page.cardIndex = index;
+                        page.forceActiveFocus();
+                        page.openCard();
                     }
                 }
             }
-
-            x: Math.max(Theme.dp(Theme.edgeMargin), Math.min(wanted + Theme.dp(6), page.width - width - Theme.dp(Theme.edgeMargin)))
-            y: page.rowY + page.wideHeight + Theme.dp(14)
-            width: Math.max(titleLabel.width, meta.width)
-            visible: page.zone === "row"
 
             Label {
-                id: titleLabel
-                objectName: "homeTitle"
-                width: Math.min(implicitWidth, page.width - Theme.dp(Theme.edgeMargin) * 2)
-                text: page.shownIndex === page.allIndex + 1 ? "Add a store" : page.shownIndex === page.allIndex ? (page.empty ? "Add a game" : "View Library") : caption.game ? caption.game.title : ""
-                elide: Text.ElideRight
-                font.pixelSize: Theme.sp(30)
-                font.weight: Font.Bold
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: cardRow.y + Theme.dp(60)
+                width: Math.min(implicitWidth, parent.width - Theme.dp(200))
+                visible: !page.empty && page.cards.length === 0
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+                text: page.emptyText[page.tab]
+                color: Theme.textMuted
             }
-
-            Row {
-                id: meta
-                spacing: Theme.dp(10)
-                visible: caption.game !== null
-
-                Icon {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: Theme.dp(14)
-                    height: width
-                    kind: "play"
-                    tint: Theme.okGreen
-                }
-
-                Label {
-                    anchors.verticalCenter: parent.verticalCenter
-                    readonly property var game: caption.game
-                    text: {
-                        if (!game)
-                            return "";
-                        if (game.installing)
-                            return game.progress >= 0 ? "Installing " + Math.round(game.progress * 100) + "%" : "Installing";
-                        if (game.id === page.playingId)
-                            return "Running";
-                        var time = Format.playTime(game.playTime);
-                        return time ? "Play time: " + time : "New";
-                    }
-                    color: Theme.textSecondary
-                    font.pixelSize: Theme.sp(Theme.fontTab)
-                    font.weight: Font.ExtraBold
-                    font.capitalization: Font.AllUppercase
-                    font.letterSpacing: Theme.dp(1)
-                }
-            }
-        }
-
-        Label {
-            x: Theme.dp(Theme.edgeMargin)
-            y: page.rowY + page.wideHeight + Theme.dp(100)
-            width: page.width - x * 2
-            visible: page.empty && page.zone === "row"
-            wrapMode: Text.WordWrap
-            text: "Nothing in the library yet. Add a game file or a ROM folder, or sign in to a store."
-            color: Theme.textSecondary
-        }
-
-        Row {
-            id: pills
-
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: page.rowY + page.wideHeight + Theme.dp(120) * Math.max(1, Theme.textScale)
-            spacing: Theme.dp(8)
-            visible: !page.empty
-
-            Repeater {
-                model: page.tabs
-
-                Rectangle {
-                    id: pill
-
-                    readonly property bool open: index === page.tab
-                    readonly property bool focused: page.activeFocus && page.zone === "tabs" && open
-
-                    width: word.width + Theme.dp(62)
-                    height: Math.max(Theme.dp(48), word.height + Theme.dp(14))
-                    radius: height / 2
-                    color: focused ? Theme.text : open ? Theme.pill : "#00ffffff"
-
-                    Behavior on color {
-                        ColorAnimation {
-                            duration: Theme.durQuick
-                        }
-                    }
-
-                    Label {
-                        id: word
-                        anchors.centerIn: parent
-                        text: modelData
-                        color: pill.focused ? Theme.lightInk : pill.open ? Theme.text : Theme.textSecondary
-                        font.pixelSize: Theme.sp(Theme.fontTab)
-                        font.weight: Font.Bold
-                        font.capitalization: Font.AllUppercase
-                        font.letterSpacing: Theme.dp(1)
-                    }
-
-                    Kit.Touch {
-                        current: pill.open
-                        action: ""
-                        onPicked: {
-                            page.zone = "tabs";
-                            page.setTab(index - page.tab);
-                            page.forceActiveFocus();
-                        }
-                    }
-                }
-            }
-        }
-
-        ListView {
-            id: cardRow
-            objectName: "homeCards"
-
-            y: pills.y + Theme.dp(72) * Math.max(1, Theme.textScale)
-            width: parent.width
-            height: Theme.dp(24) + Theme.dp(Theme.cardArtHeight) + Theme.sp(Theme.fontSmall) * 8
-            visible: !page.empty
-            orientation: ListView.Horizontal
-            model: page.cards
-            currentIndex: page.cardIndex
-            spacing: page.gap
-            leftMargin: Theme.dp(Theme.edgeMargin)
-            rightMargin: Theme.dp(Theme.edgeMargin)
-            interactive: false
-            keyNavigationEnabled: false
-            highlightFollowsCurrentItem: false
-            highlightRangeMode: ListView.NoHighlightRange
-            clip: false
-
-            onCurrentIndexChanged: slide()
-            function slide() {
-                var pitch = Theme.dp(Theme.cardWidth) + spacing;
-                var shift = Math.max(0, Math.min(currentIndex * pitch - pitch, count * pitch - spacing - width + leftMargin + rightMargin));
-                contentX = shift - leftMargin;
-            }
-
-            Behavior on contentX {
-                Ease {}
-            }
-
-            delegate: Card {
-                entry: modelData
-                focused: page.activeFocus && page.zone === "cards" && index === page.cardIndex
-                onPicked: {
-                    page.zone = "cards";
-                    page.cardIndex = index;
-                    page.forceActiveFocus();
-                    page.openCard();
-                }
-            }
-        }
-
-        Label {
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: cardRow.y + Theme.dp(60)
-            width: Math.min(implicitWidth, parent.width - Theme.dp(200))
-            visible: !page.empty && page.cards.length === 0
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.WordWrap
-            text: page.emptyText[page.tab]
-            color: Theme.textMuted
         }
     }
 }

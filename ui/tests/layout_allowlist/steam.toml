@@ -1,0 +1,9 @@
+[[allow]]
+kind = "shrunk"
+item = 'Label "/'
+reason = "a file path has no other way to show whole in a value column than shrinking"
+
+[[allow]]
+kind = "elided"
+item = 'Label "/'
+reason = "a file path stays on one line, cut in its middle"

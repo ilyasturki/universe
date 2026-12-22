@@ -307,12 +307,8 @@ FocusScope {
                 }
             }
 
-            Label {
+            Heading {
                 text: "Most Played"
-                color: Theme.textSecondary
-                font.pixelSize: Theme.sp(Theme.fontSmall)
-                topPadding: Theme.dp(18)
-                bottomPadding: Theme.dp(6)
             }
 
             Label {
@@ -336,12 +332,8 @@ FocusScope {
                 }
             }
 
-            Label {
+            Heading {
                 text: "Recently Played"
-                color: Theme.textSecondary
-                font.pixelSize: Theme.sp(Theme.fontSmall)
-                topPadding: Theme.dp(18)
-                bottomPadding: Theme.dp(6)
             }
 
             Repeater {
@@ -364,6 +356,21 @@ FocusScope {
     Kit.Swipe {
         flickable: list
         ease: listEase
+    }
+
+    component Heading: Item {
+        property alias text: word.text
+
+        width: parent ? parent.width : 0
+        height: word.height + Theme.dp(24)
+
+        Label {
+            id: word
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: Theme.dp(6)
+            color: Theme.textSecondary
+            font.pixelSize: Theme.sp(Theme.fontSmall)
+        }
     }
 
     component GameRow: Rectangle {
