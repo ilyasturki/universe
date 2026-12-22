@@ -93,11 +93,20 @@ FocusScope {
         }) : [];
     }
 
+    TabSlide {
+        id: tabSlide
+        tab: page.tab
+        onShownChanged: {
+            page.cardIndex = 0;
+            info.contentY = 0;
+        }
+    }
+
     readonly property var cards: {
-        if (!game || tab === 2)
+        if (!game || tabSlide.shown === 2)
             return [];
         var out = [];
-        if (tab === 0) {
+        if (tabSlide.shown === 0) {
             api.screens.news.rows.filter(function (r) {
                 return r.gameId === game.id && r.state === "written";
             }).slice(0, 8).forEach(function (r) {
@@ -207,8 +216,6 @@ FocusScope {
         }
         Sound.play("tab");
         tab = next;
-        cardIndex = 0;
-        info.contentY = 0;
     }
 
     function move(dx, dy) {
@@ -606,7 +613,11 @@ FocusScope {
             y: pills.y + pills.height + Theme.dp(20)
             width: parent.width
             height: parent.height - y - Theme.dp(Theme.hintBarHeight)
-            visible: page.tab !== 2
+            visible: tabSlide.shown !== 2
+            opacity: tabSlide.fade
+            transform: Translate {
+                x: tabSlide.shift * width
+            }
             orientation: ListView.Horizontal
             model: page.cards
             spacing: Theme.dp(Theme.tileGap)
@@ -646,7 +657,11 @@ FocusScope {
             y: feed.y
             width: parent.width - x * 2
             height: feed.height
-            visible: page.tab === 2
+            visible: tabSlide.shown === 2
+            opacity: tabSlide.fade
+            transform: Translate {
+                x: tabSlide.shift * width
+            }
             contentHeight: facts.height
             interactive: false
             clip: true

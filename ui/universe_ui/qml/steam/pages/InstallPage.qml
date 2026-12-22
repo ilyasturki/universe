@@ -559,6 +559,11 @@ FocusScope {
         job: page.sources.job
     }
 
+    TabSlide {
+        id: tabSlide
+        tab: page.tab
+    }
+
     // Store
     FocusScope {
         id: grid
@@ -568,7 +573,11 @@ FocusScope {
         width: page.gridW
         height: parent.height - y - Theme.dp(Theme.hintBarHeight) - Theme.dp(10)
         focus: page.zone === "main" && page.tab === 0
-        visible: page.tab === 0
+        visible: page.tab === 0 || tabSlide.shown === 0
+        opacity: tabSlide.shown === 0 ? tabSlide.fade : 0
+        transform: Translate {
+            x: tabSlide.shift * page.width
+        }
 
         Keys.onLeftPressed: page.move(-1, 0)
         Keys.onRightPressed: page.move(1, 0)
@@ -807,7 +816,11 @@ FocusScope {
         width: page.gridW
         height: parent.height - y - Theme.dp(Theme.hintBarHeight) - Theme.dp(10)
         focus: page.zone === "main" && page.tab === 1
-        visible: page.tab === 1
+        visible: page.tab === 1 || tabSlide.shown === 1
+        opacity: tabSlide.shown === 1 ? tabSlide.fade : 0
+        transform: Translate {
+            x: tabSlide.shift * page.width
+        }
 
         Keys.onUpPressed: page.stepLine(-1)
         Keys.onDownPressed: page.stepLine(1)

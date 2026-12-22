@@ -187,11 +187,20 @@ FocusScope {
         }
     }
 
+    TabSlide {
+        id: tabSlide
+        tab: page.tab
+    }
+
     Label {
         anchors.right: parent.right
         anchors.rightMargin: page.margin
         y: tabs.y + tabs.height - height
-        visible: page.tab === 0 && page.sortMode !== 0
+        visible: tabSlide.shown === 0 && page.sortMode !== 0
+        opacity: tabSlide.fade
+        transform: Translate {
+            x: tabSlide.shift * page.width
+        }
         text: page.sortNames[page.sortMode]
         color: Theme.textSecondary
         font.pixelSize: Theme.sp(Theme.fontTiny)
@@ -205,7 +214,11 @@ FocusScope {
         width: implicitWidth
         room: parent.width - page.margin * 2
         height: parent.height - y - Theme.dp(Theme.hintBarHeight)
-        visible: page.tab === 0
+        visible: page.tab === 0 || tabSlide.shown === 0
+        opacity: tabSlide.shown === 0 ? tabSlide.fade : 0
+        transform: Translate {
+            x: tabSlide.shift * page.width
+        }
         games: sorted
         addTile: page.query === ""
         escapesLeft: false
@@ -219,12 +232,17 @@ FocusScope {
 
     SoftwareGrid {
         id: groupGrid
+        objectName: "groupGrid"
         x: (parent.width - width) / 2
         y: page.gridY
         width: implicitWidth
         room: parent.width - page.margin * 2
         height: parent.height - y - Theme.dp(Theme.hintBarHeight)
-        visible: page.tab === 1
+        visible: page.tab === 1 || tabSlide.shown === 1
+        opacity: tabSlide.shown === 1 ? tabSlide.fade : 0
+        transform: Translate {
+            x: tabSlide.shift * page.width
+        }
         games: page.groupList
         groups: true
         escapesLeft: false

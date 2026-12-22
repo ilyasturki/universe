@@ -1,10 +1,10 @@
 """The Steam look's transitions, held frame by frame."""
 
 import pytest
-from looks import Look, items, settle
-from PySide6.QtCore import QRectF, Qt
+from looks import FocusTrace, Look, items, settle
+from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtQuick import QQuickItem
-from uitest import until
+from uitest import descendant, until
 
 
 @pytest.fixture
@@ -88,3 +88,83 @@ def test_one_header_stays_still_from_home_to_a_page_and_back(deck):
     frames = trace.stop()
     assert len(frames) > 10
     assert [f for f in frames if f != before] == []
+
+
+def drawn(views):
+    """Each of `views` that is on screen: its name, how opaque, how far across, and what it lists."""
+    found = []
+    for view in views:
+        opacity = painted(view)
+        if opacity > 0.01:
+            model = view.property("model")
+            listed = tuple(card["title"] for card in model.toVariant()) if hasattr(model, "toVariant") else ()
+            found.append((view.objectName(), round(opacity, 3), round(view.mapToScene(QPointF(0, 0)).x(), 1), listed))
+    return found
+
+
+def tab_change(deck, views, key, way):
+    """Presses `key` and holds every frame to the console's change: the old content leaves away from the tab picked, then
+    the new one comes in from its side, one of the two on screen at a time."""
+    window = deck.window
+    [before] = drawn(views)
+    rest = before[2]
+    trace = Frames(window, lambda: drawn(views))
+    deck.press(key)
+
+    def arrived():
+        now = trace.seen[-1] if trace.seen else []
+        return any(len(f) == 1 and (f[0][2] - rest) * way > 0 for f in trace.seen) and len(now) == 1 and now[0][1:3] == (1.0, rest)
+
+    until(arrived, "the new tab has slid in")
+    frames = trace.stop()
+    assert all(len(f) <= 1 for f in frames), "both tabs drawn at once"
+    moving = [f[0] for f in frames if f and f[0][2] != rest]
+    leaving = [f for f in moving if (f[2] - rest) * way < 0]
+    coming = [f for f in moving if (f[2] - rest) * way > 0]
+    assert leaving and coming and moving == leaving + coming
+    assert all(f[0] == before[0] and f[3] == before[3] and f[1] < 1 for f in leaving), "what leaves is the old tab"
+    assert [abs(f[2] - rest) for f in coming] == sorted((abs(f[2] - rest) for f in coming), reverse=True)
+
+
+def test_a_tab_of_the_library_slides_in_from_its_side(deck):
+    deck.root.menuPick("library")
+    page = deck.page("allSoftwarePage")
+    at_rest(page)
+    views = [descendant(page, "grid"), descendant(page, "groupGrid")]
+    settle(deck.window)
+    focus = FocusTrace(deck.window)
+
+    tab_change(deck, views, Qt.Key.Key_E, 1)
+    tab_change(deck, views, Qt.Key.Key_Q, -1)
+
+    assert focus.stop().foreign("grid", "groupGrid") == []
+
+
+@pytest.mark.parametrize("where", ["home", "game"])
+def test_the_tabs_of_home_and_of_a_game_slide_and_keep_up_with_fast_presses(deck, where):
+    if where == "home":
+        page = deck.home()
+        deck.press(Qt.Key.Key_Down)
+        view = descendant(page, "homeCards")
+    else:
+        deck.press(Qt.Key.Key_Return)
+        page = deck.page("gamePage")
+        at_rest(page)
+        deck.press(Qt.Key.Key_Down)
+        view = descendant(page, "gameCards")
+    settle(deck.window)
+    focus = FocusTrace(deck.window)
+
+    tab_change(deck, [view], Qt.Key.Key_E, 1)
+    tab_change(deck, [view], Qt.Key.Key_Q, -1)
+    for _ in range(3):
+        deck.send(Qt.Key.Key_E)
+    last = 3 if where == "home" else 2
+    until(lambda: page.property("tab") == last, "the presses all count")
+    settle(deck.window)
+    deck.send(Qt.Key.Key_Q)
+    settle(deck.window)
+
+    assert page.property("tab") == last - 1
+    assert painted(view) == 1.0 and view.property("x") == 0
+    assert focus.stop().foreign(page.objectName()) == []

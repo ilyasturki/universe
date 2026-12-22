@@ -199,6 +199,7 @@ QtObject {
     readonly property int durZone: 200
     readonly property int durPageOut: 200
     readonly property int durPageIn: 600
+    readonly property int durTabOut: 80
     readonly property int durDropIn: 500
     readonly property int durToggle: 200
     readonly property int durToast: 300

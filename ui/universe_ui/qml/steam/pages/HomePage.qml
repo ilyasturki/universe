@@ -192,7 +192,6 @@ FocusScope {
         }
         Sound.play("tab");
         tab = next;
-        cardIndex = 0;
     }
 
     function gameArt(ident) {
@@ -214,8 +213,14 @@ FocusScope {
         return out.slice(0, limit);
     }
 
+    TabSlide {
+        id: tabSlide
+        tab: page.tab
+        onShownChanged: page.cardIndex = 0
+    }
+
     readonly property var cards: {
-        if (tab === 0) {
+        if (tabSlide.shown === 0) {
             var news = api.screens.changelog.pending.map(function (r) {
                 return {
                     label: "Universe Update",
@@ -243,7 +248,7 @@ FocusScope {
                 };
             }));
         }
-        if (tab === 1) {
+        if (tabSlide.shown === 1) {
             var version = api.screens.thumbs.version;
             return api.screens.shots.rows.slice(0, 12).map(function (r) {
                 return {
@@ -259,7 +264,7 @@ FocusScope {
                 };
             });
         }
-        if (tab === 2)
+        if (tabSlide.shown === 2)
             return gamesBy(function (g) {
                 return g.achievementsTotal > 0;
             }, function (a, b) {
@@ -844,6 +849,10 @@ FocusScope {
                 width: parent.width
                 height: Theme.dp(24) + Theme.dp(Theme.cardArtHeight) + Theme.sp(Theme.fontSmall) * 8
                 visible: !page.empty
+                opacity: tabSlide.fade
+                transform: Translate {
+                    x: tabSlide.shift * width
+                }
                 orientation: ListView.Horizontal
                 model: page.cards
                 currentIndex: page.cardIndex
@@ -886,7 +895,11 @@ FocusScope {
                 visible: !page.empty && page.cards.length === 0
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
-                text: page.emptyText[page.tab]
+                text: page.emptyText[tabSlide.shown]
+                opacity: tabSlide.fade
+                transform: Translate {
+                    x: tabSlide.shift * parent.width
+                }
                 color: Theme.textMuted
             }
         }

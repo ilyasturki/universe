@@ -21,9 +21,11 @@ FocusScope {
     // Any day of the period shown, "" for today's.
     property string anchor: ""
     property var recap: ({})
+    // What is drawn: a new period's waits for the old one to leave.
+    property var shownRecap: ({})
     property int index: 0
 
-    readonly property var games: recap.games || []
+    readonly property var games: shownRecap.games || []
     readonly property var recent: {
         var out = [];
         for (var i = 0; i < api.allGames.count; i++) {
@@ -96,16 +98,17 @@ FocusScope {
         return "Played for a little while";
     }
 
-    function reload() {
+    function reload(held) {
         recap = api.universe.stats(period, anchor) || {};
+        if (!held)
+            shownRecap = recap;
         index = Math.max(0, Math.min(index, rows.length - 1));
     }
 
     function setPeriod(i) {
         period = Stats.PERIODS[i];
         index = 0;
-        list.contentY = 0;
-        reload();
+        reload(true);
     }
 
     function stepPeriod(d) {
@@ -139,6 +142,15 @@ FocusScope {
     }
 
     Component.onCompleted: reload()
+
+    TabSlide {
+        id: tabSlide
+        tab: Stats.PERIODS.indexOf(page.period)
+        onShownChanged: {
+            list.contentY = 0;
+            page.shownRecap = page.recap;
+        }
+    }
 
     Connections {
         target: api.universe
@@ -185,7 +197,7 @@ FocusScope {
 
         Label {
             width: parent.width
-            text: page.hours(page.recap.total_s) + " played" + (page.recap.games_played ? " in " + Stats.count(page.recap.games_played, "game", "games") + " over " + Stats.count(page.recap.days_played || 0, "day", "days") + ", " + Stats.count(page.recap.sessions || 0, "session", "sessions") : "")
+            text: page.hours(page.shownRecap.total_s) + " played" + (page.shownRecap.games_played ? " in " + Stats.count(page.shownRecap.games_played, "game", "games") + " over " + Stats.count(page.shownRecap.days_played || 0, "day", "days") + ", " + Stats.count(page.shownRecap.sessions || 0, "session", "sessions") : "")
             color: Theme.textSecondary
             wrapMode: Text.WordWrap
             font.pixelSize: Theme.sp(Theme.fontSmall)
@@ -216,6 +228,10 @@ FocusScope {
         anchors.bottomMargin: Theme.dp(Theme.hintBarHeight)
         x: header.x
         width: header.width
+        opacity: tabSlide.fade
+        transform: Translate {
+            x: tabSlide.shift * page.width
+        }
         clip: true
         interactive: false
         contentHeight: body.height + Theme.dp(12)
@@ -249,15 +265,15 @@ FocusScope {
                     objectName: "userPeriod"
                     x: Theme.dp(18)
                     y: Theme.dp(16)
-                    text: Stats.title(page.recap)
+                    text: Stats.title(page.shownRecap)
                     font.weight: Font.Bold
                 }
 
                 Item {
                     id: chart
 
-                    readonly property var buckets: page.recap.buckets || []
-                    readonly property real peak: Math.max(1, Stats.peak(page.recap))
+                    readonly property var buckets: page.shownRecap.buckets || []
+                    readonly property real peak: Math.max(1, Stats.peak(page.shownRecap))
                     readonly property real gap: buckets.length > 14 ? Theme.dp(4) : Theme.dp(16)
                     readonly property real slot: (width - gap * Math.max(0, buckets.length - 1)) / Math.max(1, buckets.length)
                     readonly property real labelHeight: Theme.sp(Theme.fontTiny) + Theme.dp(14)
@@ -281,7 +297,7 @@ FocusScope {
                         model: chart.buckets
 
                         Item {
-                            readonly property string phase: Stats.when(page.recap, modelData.start)
+                            readonly property string phase: Stats.when(page.shownRecap, modelData.start)
 
                             x: index * (chart.slot + chart.gap)
                             width: chart.slot
@@ -298,7 +314,7 @@ FocusScope {
                             Label {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 anchors.bottom: parent.bottom
-                                text: Stats.barLabel(page.recap, modelData.start, index)
+                                text: Stats.barLabel(page.shownRecap, modelData.start, index)
                                 color: parent.phase === "now" ? Theme.accent : parent.phase === "future" ? Theme.textDisabled : Theme.textSecondary
                                 font.pixelSize: Theme.sp(Theme.fontTiny)
                             }
