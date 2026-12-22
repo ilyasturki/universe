@@ -1,4 +1,5 @@
 import QtQuick
+import "Typed.js" as Typed
 
 // The assistant over a game: a bubble at the bottom that turns into a panel at the side, one card moving from the one to the other.
 // The look's AskSkin gives its colours, type, sounds and keyboard; `api.ask` everything said.
@@ -174,10 +175,13 @@ FocusScope {
         if (!root.active)
             return;
         event.accepted = true;
-        if (root.byKeyboard && event.key === Qt.Key_Backspace && root.draft !== "")
+        var typed = root.byKeyboard ? Typed.by(event, api.keys.mode, "") : "";
+        if (typed === "held")
+            return;
+        if (typed === "back" && root.draft !== "")
             root.draft = root.draft.slice(0, -1);
-        else if (root.byKeyboard && event.text !== "" && event.text >= " " && event.text !== "\x7f" && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier)) && !(root.draft === "" && event.text === " "))
-            root.draft += root.busy ? "" : event.text;
+        else if (typed === "put" && !(root.draft === "" && Typed.text === " "))
+            root.draft += root.busy ? "" : Typed.text;
         else if (event.key === Qt.Key_Up || api.keys.isPageUp(event))
             root.scroll(-1);
         else if (event.key === Qt.Key_Down || api.keys.isPageDown(event))

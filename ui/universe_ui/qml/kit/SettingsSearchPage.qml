@@ -168,7 +168,7 @@ FocusScope {
         event.accepted = typed !== "";
         if (typed === "put" || typed === "back") {
             shell.play("type");
-            search.query = typed === "put" ? search.query + event.text : search.query.slice(0, -1);
+            search.query = typed === "put" ? search.query + Typed.text : search.query.slice(0, -1);
         } else if (typed === "done")
             toRows();
         else if (typed === "cancel") {

@@ -1,6 +1,7 @@
 import pytest
 from looks import LOOKS, activate, invoke, items, read
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import QCoreApplication, QPoint, Qt
+from PySide6.QtGui import QKeyEvent
 from PySide6.QtTest import QTest
 from uitest import pump, until
 from universe_ui.api import GLYPH_ACTIONS, KEYS
@@ -176,3 +177,44 @@ def test_each_key_the_universe_looks_search_shows_does_what_it_says(look):
     assert overlay.property("typing") is False, "Enter goes to the hits"
     look.press(Qt.Key.Key_Escape)
     assert look.root.property("searchOpen") is False
+
+
+ACCENTED = [
+    ((Qt.Key.Key_Dead_Circumflex, "e"), "ê"),
+    ((Qt.Key.Key_Dead_Diaeresis, Qt.Key.Key_Shift, "I"), "Ï"),
+    ((Qt.Key.Key_Dead_Circumflex, " "), "^"),
+    ((Qt.Key.Key_Dead_Circumflex, "x"), "^x"),
+    ((Qt.Key.Key_Dead_Diaeresis, Qt.Key.Key_Dead_Diaeresis), "¨"),
+    ((Qt.Key.Key_Dead_Circumflex, Qt.Key.Key_Backspace, "o"), "o"),
+]
+
+
+def type_accents(look, read_text):
+    for keys, wanted in ACCENTED:
+        before = read_text()
+        for key in keys:
+            if isinstance(key, str):
+                QTest.keyClick(look.window, key)
+            else:
+                QCoreApplication.sendEvent(look.window, QKeyEvent(QKeyEvent.Type.KeyPress, key, Qt.KeyboardModifier.NoModifier))
+        assert read_text() == before + wanted
+
+
+@pytest.mark.parametrize("look", LOOKS, indirect=True)
+def test_an_accent_typed_before_its_letter_joins_it(look, api, fake):
+    if look.name == "reprise":
+        look.root.openSearch()
+        type_accents(look, lambda: look.find("searchOverlay").property("query"))
+        look.press(Qt.Key.Key_Escape)
+    else:
+        look.open("pages/SettingsSearchPage.qml")
+        api.screens.search.query = ""
+        type_accents(look, lambda: api.screens.search.query)
+    fake.core.enable_module("assistant", True)
+    page = look.open("pages/FormPage.qml", {"module": "assistant"})
+    form = api.screens.module
+    until(lambda: any(r["key"] == "system_prompt" for r in form.rows))
+    activate(page, form.rows, key="system_prompt")
+    sheet = look.find("textSheet")
+    until(lambda: sheet.property("open") is True)
+    type_accents(look, lambda: sheet.property("text"))

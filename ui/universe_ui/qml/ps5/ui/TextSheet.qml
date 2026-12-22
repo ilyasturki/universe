@@ -168,7 +168,7 @@ Modal {
         var typed = Typed.by(event, api.keys.mode, panel.numeric ? "0123456789-." : "");
         if (typed === "put" || (typed === "back" && text !== "")) {
             Sound.play("type");
-            typed === "put" ? put(event.text) : backspace();
+            typed === "put" ? put(Typed.text) : backspace();
             return;
         }
         if (typed === "done")

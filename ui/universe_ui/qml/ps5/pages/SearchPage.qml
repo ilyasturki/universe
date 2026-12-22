@@ -203,7 +203,7 @@ FocusScope {
                 toResults();
             else if (typed === "put" || typed === "back") {
                 Sound.play("type");
-                query = typed === "put" ? query + event.text : query.slice(0, -1);
+                query = typed === "put" ? query + Typed.text : query.slice(0, -1);
             }
             return;
         }
