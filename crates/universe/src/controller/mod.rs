@@ -82,6 +82,8 @@ pub struct ControllerConfig {
     pub layout: BTreeMap<String, String>,
     /// pad key (`light::key_of`) → its lightbar as `light::Light::stored` writes it
     pub light: BTreeMap<String, String>,
+    /// family → the button held to ask about the game, `none` for no button; absent, its first spare one, else HOME
+    pub ask: BTreeMap<String, String>,
     /// absent: the seeded workflow; `macros = []` is none at all
     pub macros: Option<Vec<Macro>>,
 }
@@ -97,6 +99,7 @@ impl Default for ControllerConfig {
             axes: BTreeMap::new(),
             layout: BTreeMap::new(),
             light: BTreeMap::new(),
+            ask: BTreeMap::new(),
             macros: None,
         }
     }
@@ -113,6 +116,39 @@ pub fn layout_value(key: &str, value: &str) -> crate::Result<()> {
     }
     if !value.is_empty() && !LAYOUTS.contains(&value) {
         return Err(crate::Error::Invalid(format!("{key}: positional or xbox, not '{value}'")));
+    }
+    Ok(())
+}
+
+/// Not a preset: its button is `[controller.ask]`'s, not a macro's.
+pub const ASK: &str = "ask";
+const NO_ASK: &str = "none";
+/// The buttons no game reads, by family, the first the pad has and nothing repeats or holds on.
+const SPARE: [(&str, &[&str]); 7] = [
+    ("steam-deck", &["quick"]),
+    ("dualsense-edge", &["fn_left"]),
+    ("xbox-elite", &["paddle_p3"]),
+    ("xbox", &["share"]),
+    ("switch-pro", &["capture"]),
+    ("switch2-pro", &["c", "capture"]),
+    ("8bitdo-pro-3", &["paddle_l4"]),
+];
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AskButton {
+    pub slot: String,
+    /// `press` on a button with nothing else on it, `hold` on one that does something at a press
+    pub trigger: &'static str,
+    /// picked by the player, not by default
+    pub chosen: bool,
+}
+
+/// `controller.ask.<family>`: a button of the family, `none`, or empty to go back to the default.
+pub fn ask_value(key: &str, value: &str) -> crate::Result<()> {
+    let family = key.strip_prefix("controller.ask.").unwrap_or("");
+    let Some(f) = family_by_id(family) else { return Err(crate::Error::Invalid(format!("{key}: unknown family '{family}'"))) };
+    if !value.is_empty() && value != NO_ASK && !f.slots().any(|s| s.id == value) {
+        return Err(crate::Error::Invalid(format!("{key}: {} has no button '{value}'", f.name)));
     }
     Ok(())
 }
@@ -145,6 +181,24 @@ impl ControllerConfig {
             }
         }
         out
+    }
+
+    /// `bound`: whether the pad at hand has the button.
+    pub fn ask_button(&self, family: &Family, bound: impl Fn(&str) -> bool) -> Option<AskButton> {
+        let on = |slot: &str| engine::Binding::of(&self.macros_for(family.id, slot));
+        if let Some(slot) = self.ask.get(family.id).filter(|s| !s.is_empty()) {
+            let extra = family.slots().find(|s| s.id == slot)?.extra;
+            let trigger = if extra && on(slot).press.is_none() { "press" } else { "hold" };
+            return Some(AskButton { slot: slot.clone(), trigger, chosen: true });
+        }
+        let spare = SPARE.iter().find(|(id, _)| *id == family.id).map(|(_, slots)| *slots).unwrap_or_default();
+        let free = |slot: &&&str| {
+            let b = on(slot);
+            bound(slot) && b.hold.is_none() && !b.press.is_some_and(|m| preset(&m.action).is_some_and(|p| p.repeats))
+        };
+        let slot = spare.iter().find(free).copied().or_else(|| bound(HOME_SLOT).then_some(HOME_SLOT))?;
+        let trigger = if slot != HOME_SLOT && on(slot).press.is_none() { "press" } else { "hold" };
+        Some(AskButton { slot: slot.into(), trigger, chosen: false })
     }
 
     /// A learned list replaces the seeds, so a seed taken away stays away.
@@ -542,6 +596,7 @@ pub fn state_json(config: &ControllerConfig) -> serde_json::Value {
         "volume_step": config.volume_step,
         "home_summons": config.home_summons,
         "layout": config.layout,
+        "ask": config.ask,
         "light_palette": light::PALETTE.iter().map(|(id, label, rgb)| serde_json::json!({"id": id, "label": label, "color": light::Light { color: *rgb, percent: 100 }.hex()})).collect::<Vec<_>>(),
         "light_brightness": light::BRIGHTNESS,
         "families": families,
@@ -713,6 +768,35 @@ mod tests {
         assert_eq!(detect_family(0x045e, 0x028e, "Xbox Wireless Controller", &[0x130, 708]).id, "xbox-elite", "xpadneo before 0.10: TRIGGER_HAPPY5-8");
         assert_eq!(detect_family(0x054c, 0x0e5f, "DualSense Edge Wireless Controller", &[]).id, "dualsense-edge", "an unknown product, by its name");
         assert_eq!(detect_family(0x1234, 0x0001, "Some Pad", &[]).id, "generic");
+    }
+
+    #[test]
+    fn the_ask_button_is_one_no_game_reads() {
+        let mut cfg = ControllerConfig::default();
+        let on = |cfg: &ControllerConfig, family: &str, missing: &str| {
+            cfg.ask_button(family_by_id(family).unwrap(), |s| s != missing).map(|b| (b.slot, b.trigger, b.chosen))
+        };
+        let auto = |slot: &str, trigger| Some((slot.to_string(), trigger, false));
+        assert_eq!(on(&cfg, "switch2-pro", ""), auto("c", "press"));
+        assert_eq!(on(&cfg, "8bitdo-pro-3", ""), auto("paddle_l4", "press"));
+        assert_eq!(on(&cfg, "xbox", ""), auto("share", "hold"), "its press still takes the screenshot");
+        assert_eq!(on(&cfg, "xbox", "share"), auto("guide", "hold"), "an Xbox One pad has no Share");
+        assert_eq!(on(&cfg, "dualsense", ""), auto("guide", "hold"));
+        for (family, slots) in SPARE {
+            let family = family_by_id(family).unwrap();
+            assert!(slots.iter().all(|s| family.slots().any(|x| x.id == *s && x.extra)), "{}", family.id);
+        }
+
+        let mut macros = seeded_macros();
+        macros.push(Macro { trigger: "hold".into(), ..Macro::seeded("xbox", "share", "stop") });
+        cfg.macros = Some(macros);
+        assert_eq!(on(&cfg, "xbox", ""), auto("guide", "hold"), "a hold already taken stays");
+
+        cfg.ask = [("xbox".into(), "select".into()), ("dualsense".into(), "none".into())].into();
+        assert_eq!(on(&cfg, "xbox", ""), Some(("select".into(), "hold", true)));
+        assert_eq!(on(&cfg, "dualsense", ""), None);
+        assert!(ask_value("controller.ask.xbox", "none").is_ok() && ask_value("controller.ask.xbox", "").is_ok());
+        assert!(ask_value("controller.ask.xbox", "capture").is_err() && ask_value("controller.ask.nope", "").is_err());
     }
 
     #[test]

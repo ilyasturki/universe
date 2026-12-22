@@ -2134,6 +2134,14 @@ game's HUD flipped for this session alone, no setting written (see MangoHud) —
 outcome as a `hud` event, which the launcher toasts: "MangoHud shown · <title>", "MangoHud hidden ·
 <title>", "MangoHud: no game running".
 
+The button held to ask the assistant (see Assistant) is no macro. `[controller.ask]` names it per
+family: a slot, `none`, or nothing for the default: the first of the family's buttons no game
+reads that the pad has and that nothing holds or repeats on (`quick` on a Steam Deck, `fn_left` on a
+DualSense Edge, `paddle_p3` on an Elite, `share` on an Xbox pad, `capture` on a Switch Pro
+Controller, `c` then `capture` on a Switch 2 one, `paddle_l4` on an 8BitDo Pro 3), else HOME. One
+with nothing on its press asks as it goes down, any other once held for `hold_ms`, its press macro
+kept for a tap. The default asks only while the assistant is on.
+
 Families: `steam-deck` (grip_l4, grip_l5, grip_r4, grip_r5, quick, pad_left, pad_right: hid-steam's
 `BTN_GRIPL`, `BTN_GRIPL2`, `BTN_GRIPR`, `BTN_GRIPR2`, `BTN_BASE`, `BTN_THUMB`, `BTN_THUMB2`; its
 analog triggers on `ABS_HAT2Y` and `ABS_HAT2X`), `dualsense-edge` (fn_left, fn_right, paddle_left, paddle_right), `dualsense`,
@@ -2183,10 +2191,10 @@ Battery Service BlueZ reads (`org.bluez.Battery1`, an Xbox pad in BLE mode: no c
 `charging` false) — else null; `rumble` whether the node takes `FF_RUMBLE`; `light` null unless hid-playstation gives the pad a lightbar (a DualSense's `rgb:indicator`, a DualShock 4's `red` `green` `blue` `global`), else `{writable, saved, can_save, color, brightness}`: `color` is `rrggbb` and `brightness` a percent, the saved ones when `[controller.light]` holds the pad's address, else what the pad reports; `writable` false when the udev rule that opens the LED files to the logged-in user is missing), `gone {id}`, `button {id, slot, code, pressed}`,
 `battery {id, percent, charging}` (on change, and when BlueZ's service turns up after the pad),
 `unknown {id, code}` (a key no slot owns), `macro {id, slot, trigger, action, keys, command}`,
-`hud {shown, title}` (after a `mangohud` fire: `shown` null when no game runs), `learned {family, slot, code, from}` or `learned {family, axis, code}`, `learn_timeout`, `waiting` / `busy` (the lock), `error
+`ask {id, slot, down}` (the asking button held, then let go), `hud {shown, title}` (after a `mangohud` fire: `shown` null when no game runs), `learned {family, slot, code, from}` or `learned {family, axis, code}`, `learn_timeout`, `waiting` / `busy` (the lock), `error
 {message}`, and while `axes` is on, `axis {id, axis, value}` (`lx ly rx ry` as -1..1, `lt rt` as
 0..1, a hundredth's resolution, on change); in — `{"cmd":"suspend", "dock"?}` (report, do not fire; with `dock` true the presets marked docked — volume, mute, MangoHud — still do),
-`resume`, `axes {on}` (stream the sticks and triggers: the page's test mode), `reload` (config
+`resume`, `ask {shown}` (an answer is on screen: until told otherwise a tap of the asking button is reported too), `axes {on}` (stream the sticks and triggers: the page's test mode), `reload` (config
 changed), `learn {id, slot}` or `learn {id, axis}` (a role `lx ly rx ry lt rt`, taken from the axis
 held past 40 % for 150 ms, the furthest thrown when several: `ABS_Z`, or `ABS_Z-` when it went the other way; `except`, a list of
 axis names, keeps those from answering — the walk names the stick it has already placed), `cancel`, `rumble {id, ms?}` (a buzz of `ms`, 180 by default, at most 2000), `light {id, color?, brightness?}` (the lightbar set to a palette name or `#rrggbb` at a percent, 100 by default, kept under the pad's address and put on again at every connect; no `color` forgets the choice; answered by the pad's `device` line, or `error`), `run {action, keys, command}` (fire an action as a
@@ -2406,6 +2414,8 @@ home_summons = true                  # HOME pressed in another app brings Univer
 # aa-bb-cc-00-11-22 = "ff0080/60"
 # [controller.layout]                # where A sits in Nintendo games, per model: "positional" (right) or "xbox" (bottom); absent: its print
 # 8bitdo-pro-3 = "xbox"
+# [controller.ask]                   # the button held to ask the assistant, per model: a slot or "none"; absent: one no game reads, else HOME
+# dualsense = "select"
 # [[controller.macros]]              # {family, button, trigger, action} (`universe controller bind`); absent: the seeded workflow, `macros = []` none at all
 ```
 

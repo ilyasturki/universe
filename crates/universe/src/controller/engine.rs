@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use super::{preset, Macro};
+use super::{preset, Macro, ASK};
 
 pub const REPEAT_DELAY_MS: u64 = 400;
 pub const REPEAT_INTERVAL_MS: u64 = 100;
@@ -15,6 +15,15 @@ impl Binding {
     pub fn of(macros: &[Macro]) -> Binding {
         Binding { press: macros.iter().find(|m| m.trigger == "press").cloned(), hold: macros.iter().find(|m| m.trigger == "hold").cloned() }
     }
+    /// The binding with asking on it: held past a tap where the slot does something else, at once where it does not.
+    pub fn asking(mut self, trigger: &str) -> Binding {
+        let ask = Some(Macro { trigger: trigger.into(), action: ASK.into(), ..Macro::default() });
+        if trigger == "hold" {
+            self.hold = ask;
+            return self;
+        }
+        Binding { press: ask, hold: None }
+    }
     pub fn is_empty(&self) -> bool {
         self.press.is_none() && self.hold.is_none()
     }
@@ -26,6 +35,11 @@ pub struct Fire {
     pub slot: String,
     pub trigger: &'static str,
     pub action: Macro,
+}
+
+fn asked(h: &Held) -> Option<&Macro> {
+    let fired = if h.binding.hold.is_some() { h.binding.hold.as_ref().filter(|_| h.hold_fired) } else { h.binding.press.as_ref() };
+    fired.filter(|m| m.action == ASK)
 }
 
 fn fire(key: &(String, String), trigger: &'static str, action: &Macro) -> Fire {
@@ -73,6 +87,9 @@ impl Engine {
         let key = (device.to_string(), slot.to_string());
         let Some(h) = self.held.remove(&key) else { return vec![] };
         let mut out = vec![];
+        if let Some(m) = asked(&h) {
+            out.push(fire(&key, "release", m));
+        }
         if let (Some(m), true) = (&h.binding.press, h.binding.hold.is_some() && !h.hold_fired && now.saturating_sub(h.since) < self.hold_ms) {
             out.push(fire(&key, "press", m));
         }
@@ -113,8 +130,9 @@ impl Engine {
         self.held.retain(|(d, _), _| d != device);
     }
 
+    /// A question still being spoken outlives it: its release is owed.
     pub fn clear(&mut self) {
-        self.held.clear();
+        self.held.retain(|_, h| asked(h).is_some());
     }
 }
 
@@ -176,6 +194,21 @@ mod tests {
         assert!(e.release("d", "b", 100).is_empty());
         e.press("d", "b", Binding::of(&[m("hold", "stop")]), 200);
         assert_eq!(actions(&e.tick(800)), vec![("hold", "stop".to_string())]);
+    }
+
+    #[test]
+    fn asking_fires_down_and_up_and_outlives_a_clear() {
+        let mut e = Engine::new(600);
+        let shared = Binding::of(&[m("press", "screenshot")]).asking("hold");
+        assert!(e.press("d", "b", shared.clone(), 0).is_empty());
+        assert_eq!(actions(&e.release("d", "b", 200)), vec![("press", "screenshot".to_string())], "a tap keeps its own action");
+        e.press("d", "b", shared, 1000);
+        assert_eq!(actions(&e.tick(1600)), vec![("hold", "ask".to_string())]);
+        e.clear();
+        assert_eq!(actions(&e.release("d", "b", 4000)), vec![("release", "ask".to_string())]);
+
+        assert_eq!(actions(&e.press("d", "b", Binding::default().asking("press"), 5000)), vec![("press", "ask".to_string())]);
+        assert_eq!(actions(&e.release("d", "b", 5100)), vec![("release", "ask".to_string())]);
     }
 
     #[test]

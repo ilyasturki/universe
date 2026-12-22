@@ -1940,6 +1940,9 @@ impl Core {
         if key == "controller.volume_step" {
             crate::controller::volume_step_value(value)?;
         }
+        if key.starts_with("controller.ask.") {
+            crate::controller::ask_value(key, value)?;
+        }
         if key.starts_with("controller.layout.") {
             crate::controller::layout_value(key, value)?;
         }

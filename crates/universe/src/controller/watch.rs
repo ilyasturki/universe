@@ -183,6 +183,7 @@ struct Pad {
     bindings: BTreeMap<String, Binding>,
     /// `[controller.layout]` for its family, empty when its print decides
     layout: String,
+    ask: Option<super::AskButton>,
     axis_down: BTreeSet<(u16, bool)>,
     thrown: BTreeSet<u16>,
     axis_last: BTreeMap<&'static str, i32>,
@@ -315,6 +316,7 @@ impl Pad {
         self.roles = axis_roles(cfg, self.family, &self.axes);
         self.by_source = self.slots.iter().filter_map(|(s, src)| src.map(|src| (src, s.clone()))).collect();
         self.bindings = self.slots.keys().map(|s| (s.clone(), Binding::of(&cfg.macros_for(self.family.id, s)))).collect();
+        self.ask = cfg.ask_button(self.family, |s| self.slots.get(s).is_some_and(|src| src.is_some()));
         self.saved_light = self.light_key.as_ref().and_then(|k| cfg.light.get(k)).and_then(|t| Light::parse_stored(t));
         self.layout = cfg.layout.get(self.family.id).filter(|l| super::LAYOUTS.contains(&l.as_str())).cloned().unwrap_or_default();
     }
@@ -397,6 +399,7 @@ impl Pad {
             "battery": self.battery.map(|(percent, charging)| serde_json::json!({"percent": percent, "charging": charging})),
             "rumble": self.rumble,
             "light": self.light_json(),
+            "ask": self.ask.as_ref().map(|a| serde_json::json!({"slot": a.slot, "trigger": a.trigger, "chosen": a.chosen})),
         })
     }
 
@@ -511,6 +514,7 @@ fn pad_of(id: String, path: PathBuf, bus: String, c: Caps, cfg: &ControllerConfi
         by_source: BTreeMap::new(),
         bindings: BTreeMap::new(),
         layout: String::new(),
+        ask: None,
         axis_down: BTreeSet::new(),
         thrown: BTreeSet::new(),
         axis_last: BTreeMap::new(),
@@ -827,6 +831,10 @@ struct Watcher {
     suspended: bool,
     // Under the dock: the docked presets still fire.
     docked: bool,
+    /// The assistant is on: its button asks. One the player picked asks either way.
+    ask_on: bool,
+    /// An answer is on screen: a tap of the button is the launcher's too.
+    ask_shown: bool,
     axes: bool,
     learning: Option<(String, Learn, Instant)>,
     started: Instant,
@@ -964,6 +972,7 @@ impl Watcher {
             tracing::warn!("reload: {e}");
         }
         self.cfg = self.core.config.read().await.controller.clone();
+        self.ask_on = self.core.ask_ready().await.on;
         self.config_mtime = config_mtime();
         self.engine.hold_ms = self.cfg.hold_ms;
         for pad in self.pads.values_mut() {
@@ -1040,9 +1049,12 @@ impl Watcher {
                 return false;
             }
             let mut binding = pad.bindings.get(&slot).cloned().unwrap_or_default();
+            if let Some(ask) = pad.ask.as_ref().filter(|a| a.slot == slot && (self.ask_on || a.chosen) && (self.docked || !self.suspended)) {
+                binding = binding.asking(if self.ask_shown { "press" } else { ask.trigger });
+            }
             // Suspended, a slot keeps its docked macros under the dock and nothing elsewhere; a release always reaches the engine, so nothing stays held.
             if self.suspended {
-                let keep = |m: &super::Macro| self.docked && super::preset(&m.action).is_some_and(|p| p.docked);
+                let keep = |m: &super::Macro| self.docked && (m.action == super::ASK || super::preset(&m.action).is_some_and(|p| p.docked));
                 binding.press = binding.press.filter(keep);
                 binding.hold = binding.hold.filter(keep);
             }
@@ -1097,6 +1109,10 @@ impl Watcher {
     fn fire(&mut self, f: Fire) {
         let (id, slot, m) = (f.device, f.slot, f.action);
         if matches!(m.action.as_str(), "volume_up" | "volume_down" | "mute" | "mangohud" | "screenshot") && self.core.under_steam() {
+            return;
+        }
+        if m.action == super::ASK {
+            self.out.emit(serde_json::json!({"event": "ask", "id": id, "slot": slot, "down": f.trigger != "release"}));
             return;
         }
         self.out.emit(
@@ -1194,6 +1210,7 @@ impl Watcher {
                 self.engine.clear();
             }
             "resume" => self.suspended = false,
+            "ask" => self.ask_shown = v["shown"].as_bool().unwrap_or(false),
             "axes" => {
                 self.axes = v["on"].as_bool().unwrap_or(false);
                 for p in self.pads.values_mut() {
@@ -1321,6 +1338,7 @@ pub async fn watch(core: Arc<Core>, opts: WatchOptions) -> crate::Result<()> {
         return Ok(());
     };
     let cfg = core.config.read().await.controller.clone();
+    let ask_on = core.ask_ready().await.on;
     let (tx, mut rx) = mpsc::channel::<DevEvent>(256);
     let mut w = Watcher {
         volume: spawn_volume(core.clone(), out),
@@ -1335,6 +1353,8 @@ pub async fn watch(core: Arc<Core>, opts: WatchOptions) -> crate::Result<()> {
         typist: Arc::new(Mutex::new(Typist { dev: None })),
         suspended: false,
         docked: false,
+        ask_on,
+        ask_shown: false,
         axes: false,
         learning: None,
         started: Instant::now(),

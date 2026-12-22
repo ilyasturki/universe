@@ -135,6 +135,7 @@ CONFIG = {
         "hold_ms": 600,
         "home_summons": True,
         "volume_step": 2,
+        "ask": {},
         "axes": {},
         "buttons": {},
         "layout": {},
@@ -3217,7 +3218,8 @@ class FakeCore:
             **state,
             "light_palette": [{"id": i, "label": label, "color": color} for i, label, color in LIGHT_PALETTE],
             "light_brightness": [25, 60, 100],
-            **{k: copy.deepcopy(config.get(k, {})) if k == "layout" else config[k] for k in ("enabled", "hold_ms", "home_summons", "volume_step", "layout")},
+            **{k: copy.deepcopy(config.get(k, {})) for k in ("layout", "ask")},
+            **{k: config[k] for k in ("enabled", "hold_ms", "home_summons", "volume_step")},
         }
 
     def controller_pads(self):
