@@ -35,7 +35,7 @@ function search(shell, form, query) {
 }
 
 function addKey(shell, form) {
-    shell.prompt({ title: "SteamGridDB key", value: "" }, function(key) {
+    shell.prompt({ title: "SteamGridDB key", value: "", secret: true }, function(key) {
         if (key !== null && key !== "")
             form.addKey(key);
     });

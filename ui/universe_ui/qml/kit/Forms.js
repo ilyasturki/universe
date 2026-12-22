@@ -101,7 +101,7 @@ function edit(shell, row, apply, all, place, closed) {
                 (toAll ? all.apply : apply)(choices[i]);
                 return;
             }
-            shell.prompt({ title: row.label, value: row.value, numeric: row.type === "int", max: row.type === "int" ? 64 : 4000 }, function(v) {
+            shell.prompt({ title: row.label, value: row.value, numeric: row.type === "int", secret: row.secret === true, max: row.type === "int" ? 64 : 4000 }, function(v) {
                 if (v !== null && toAll)
                     all.apply(v);
                 else
@@ -111,7 +111,7 @@ function edit(shell, row, apply, all, place, closed) {
     } else if (row.type === "path")
         shell.browse({ title: row.label, path: row.value, files: /(_path|_file|file|exe)$/.test(String(row.key || "")) }, settle);
     else
-        shell.prompt({ title: row.label, value: row.value, numeric: row.type === "int", max: row.type === "int" ? 64 : 4000 }, settle);
+        shell.prompt({ title: row.label, value: row.value, numeric: row.type === "int", secret: row.secret === true, max: row.type === "int" ? 64 : 4000 }, settle);
 }
 
 // The first row after `index` that is not a heading, else the first row folded under an Advanced heading above:

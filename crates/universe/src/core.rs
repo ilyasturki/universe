@@ -2085,6 +2085,17 @@ impl Core {
         }
     }
 
+    /// Whether a config key (`keys.sgdb`, `modules.<id>.<key>`, `sources.<id>.<key>`) holds a secret.
+    pub async fn is_secret(&self, key: &str) -> bool {
+        let named = |settings: &[modules::Setting], key: &str| settings.iter().any(|s| s.key == key && s.kind == "secret");
+        match key.splitn(3, '.').collect::<Vec<_>>()[..] {
+            ["keys", "sgdb"] => true,
+            ["modules", id, key] => self.modules.read().await.iter().any(|m| m.id() == id && named(&m.manifest.settings, key)),
+            ["sources", id, key] => self.sources.read().await.iter().any(|m| m.id() == id && named(&m.manifest.settings, key)),
+            _ => false,
+        }
+    }
+
     pub async fn settings(&self) -> serde_json::Value {
         self.config.read().await.to_json()
     }

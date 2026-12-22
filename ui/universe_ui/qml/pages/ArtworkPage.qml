@@ -203,7 +203,7 @@ FocusScope {
 
     function askKey() {
         page.typing = "key";
-        keyboard.show("SteamGridDB key", "", "text");
+        keyboard.show("SteamGridDB key", "", "secret");
     }
 
     function backToDefault() {

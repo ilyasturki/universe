@@ -2276,7 +2276,7 @@ pub async fn run(cli: Cli) -> anyhow::Result<()> {
                 for p in &pairs {
                     let (k, v) = p.split_once('=').ok_or_else(|| Stop::Usage(format!("expected key=value, got {p}")))?;
                     core.set_module_setting(&id, &gid, k, v).await?;
-                    set.insert(k.to_string(), v.into());
+                    set.insert(k.to_string(), told(&core, &format!("modules.{id}.{k}"), v).await.into());
                 }
                 let at = if gid.is_empty() { String::new() } else { format!(" ({gid})") };
                 let lines: Vec<String> = set.iter().map(|(k, v)| format!("{id}.{k} = {}{at}", v.as_str().unwrap_or_default())).collect();
@@ -2332,7 +2332,7 @@ pub async fn run(cli: Cli) -> anyhow::Result<()> {
                 for p in &pairs {
                     let (k, v) = p.split_once('=').ok_or_else(|| Stop::Usage(format!("expected key=value, got {p}")))?;
                     core.set_source_setting(&id, &gid, k, v).await?;
-                    set.insert(k.to_string(), v.into());
+                    set.insert(k.to_string(), told(&core, &format!("sources.{id}.{k}"), v).await.into());
                 }
                 let at = if gid.is_empty() { String::new() } else { format!(" ({gid})") };
                 let lines: Vec<String> = set.iter().map(|(k, v)| format!("{id}.{k} = {}{at}", v.as_str().unwrap_or_default())).collect();
@@ -2564,6 +2564,7 @@ pub async fn run(cli: Cli) -> anyhow::Result<()> {
             }
             ConfigCmd::Set { key, value } => {
                 core.set_setting(&key, &value).await?;
+                let value = told(&core, &key, &value).await;
                 done(json, format!("{key} = {value}"), serde_json::json!({"key": key, "value": value}))?;
             }
         },
@@ -2911,6 +2912,11 @@ impl Drop for NoEcho {
             }
         }
     }
+}
+
+/// A value just set, as the answer repeats it.
+async fn told(core: &Core, key: &str, value: &str) -> String {
+    if !value.is_empty() && core.is_secret(key).await { "(secret)".into() } else { value.into() }
 }
 
 /// A secret read from the terminal without echo, else a line of stdin.

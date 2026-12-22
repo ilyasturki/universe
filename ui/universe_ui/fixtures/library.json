@@ -433,7 +433,7 @@
         {"key": "language", "type": "enum", "default": "fr", "label": "Entry language", "description": "Auto writes in the game's on-screen language.", "keywords": ["locale", "french", "english"], "choice_labels": {"auto": "Auto", "fr": "French", "en": "English", "es": "Spanish", "de": "German", "it": "Italian", "pt": "Portuguese", "ja": "Japanese"}, "scope": "game", "choices": ["fr", "en"], "advanced": false},
         {"key": "provider", "type": "enum", "default": "", "label": "Writing model", "description": "The provider that writes the entries.", "keywords": ["openai", "codex", "claude", "model", "ai"], "choice_labels": {"codex": "Codex", "openai": "OpenAI-compatible API", "stub": "Stub (no model)"}, "scope": "global", "choices": ["codex", "openai", "stub"], "required": true, "advanced": false},
         {"key": "base_url", "type": "string", "default": "https://api.openai.com/v1", "label": "API endpoint", "description": "For the OpenAI-compatible API.", "scope": "global", "advanced": false},
-        {"key": "api_key", "type": "string", "default": "", "label": "API key", "description": "For the OpenAI-compatible API.", "scope": "global", "advanced": false},
+        {"key": "api_key", "type": "secret", "default": "", "label": "API key", "description": "For the OpenAI-compatible API.", "scope": "global", "advanced": false},
         {"key": "ollama_url", "type": "string", "default": "http://localhost:11434/v1", "label": "Ollama address", "description": "Where Ollama listens. It needs no key.", "scope": "global", "advanced": true},
         {"key": "test_signin", "type": "bool", "default": false, "label": "Test the sign-in with a request", "description": "Grok, Copilot and Vibe cannot say whether you are signed in: the only way is a one-word request.", "scope": "global", "advanced": true},
         {
@@ -678,7 +678,7 @@
         },
         {
           "key": "api_key",
-          "type": "string",
+          "type": "secret",
           "default": "",
           "label": "API key",
           "description": "For the OpenAI-compatible API. A local endpoint needs none.",

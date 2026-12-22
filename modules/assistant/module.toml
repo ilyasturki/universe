@@ -81,7 +81,7 @@ advanced = true
 
 [[settings]]
 key = "api_key"
-type = "string"
+type = "secret"
 default = ""
 label = "API key"
 description = "For the OpenAI-compatible API. A local endpoint needs none."

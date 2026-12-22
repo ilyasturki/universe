@@ -54,7 +54,7 @@ FocusScope {
             else
                 sheetsOf().sheet.show(row.label, row.value, "path");
         } else {
-            sheetsOf().sheet.show(row.label, row.value, row.type === "int" ? "number" : "text");
+            sheetsOf().sheet.show(row.label, row.value, row.type === "int" ? "number" : row.secret ? "secret" : "text");
         }
     }
 
@@ -130,7 +130,7 @@ FocusScope {
         if (action === "custom") {
             Sound.panel();
             editor.customAll = all === true;
-            editor.sheetsOf().sheet.show(row.label, row.value, row.type === "int" ? "number" : "text");
+            editor.sheetsOf().sheet.show(row.label, row.value, row.type === "int" ? "number" : row.secret ? "secret" : "text");
             return;
         }
         Sound.sort();

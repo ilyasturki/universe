@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -254,9 +255,22 @@ def test_with_nothing_chosen_the_one_program_signed_in_answers_and_keeps_answeri
 
 
 def test_doctor_says_whether_the_provider_is_signed_in(desk):
-    desk.set(provider="codex")
-    checks = json.loads(desk.cli("doctor", "--json").stdout)
+    desk.set(provider="codex", api_key="sk-kept-to-itself")
+    told = desk.cli("doctor", "--json")
+    checks = json.loads(told.stdout)
     assert any("codex-signin" in c["check"] for c in checks), checks
+    assert "sk-kept" not in told.stdout + told.stderr
+
+
+def test_what_a_shipped_module_or_source_keeps_secret_is_typed_so(desk):
+    shipped = [e for listed in ("module", "source") for e in json.loads(desk.cli(listed, "ls", "--json").stdout)]
+    keys = {(e["id"], f["key"]): f["type"] for e in shipped for f in e["settings"] if re.search(r"(key|token|password|secret)$", f["key"])}
+    assert keys and set(keys.values()) == {"secret"}, keys
+    for told in ([], ["--json"]):
+        for args in (["module", "set", "assistant", "api_key=sk-kept"], ["config", "set", "keys.sgdb", "sk-kept"]):
+            done = desk.cli(*args, *told)
+            assert done.returncode == 0 and "sk-kept" not in done.stdout + done.stderr, args
+    assert json.loads(desk.cli("module", "settings", "assistant").stdout)["api_key"] == "sk-kept"
 
 
 def test_a_dry_run_prints_what_would_be_sent_and_reaches_nobody(desk):
@@ -277,9 +291,12 @@ def test_a_dry_run_prints_what_would_be_sent_and_reaches_nobody(desk):
     desk.write("saves/progress.json", {"level": 14})
     desk.write("saves/video.json", {"vsync": True})
     (desk.saves / "slot.dat").write_bytes(b"\0\1\2")
-    desk.set(provider="claude")
+    desk.set(provider="claude", api_key="sk-kept-to-itself")
 
+    shown = desk.cli("ask", "quest", "Where am I?", "--dry-run")
+    assert shown.returncode == 0 and "sk-kept" not in shown.stdout + shown.stderr
     events = desk.ask("--dry-run", "--picture", str(desk.picture))
+    assert "sk-kept" not in json.dumps(events)
     assert [e["event"] for e in events] == ["prompt", "done"] and not desk.asked.exists()
     prompt = events[0]
     for told in ("Quest", "2 h 00", "The cave", "Reached the cave.", "Left the castle.", "Castle", "First step", "Secret", '"level": 14', "Where am I?"):
