@@ -31,7 +31,7 @@ FocusScope {
     property int carriedFrom: -1
     readonly property bool carrying: carriedFrom >= 0
     readonly property bool inFolder: folderShown >= 0
-    readonly property bool moving: folderChange.running || exchange.running
+    readonly property bool moving: folderChange.running || toPlaza.running || toGrid.running
     readonly property var folderEntry: inFolder ? slots[folderShown] || null : null
 
     readonly property var session: api.universe.currentSession
@@ -271,7 +271,9 @@ FocusScope {
 
     // An empty library has no plaza: the menu, with its way to add a game, shows until a game is back.
     function rest() {
-        exchange.stop();
+        toPlaza.stop();
+        toGrid.stop();
+        plaza.people = 1;
         screen = empty ? "grid" : view;
         if (screen === "plaza")
             gatherPlaza();
@@ -360,7 +362,10 @@ FocusScope {
             gatherPlaza();
         view = view === "grid" ? "plaza" : "grid";
         api.memory.set("wiiu.view", view);
-        exchange.restart();
+        if (view === "plaza")
+            toPlaza.restart();
+        else
+            toGrid.restart();
     }
 
     // Back on the grid, the cursor goes to the game the plaza had in front, when it shows on the grid itself.
@@ -697,72 +702,96 @@ FocusScope {
     property real plazaGone: 1
 
     SequentialAnimation {
-        id: exchange
+        id: toPlaza
 
         ParallelAnimation {
-            // To the plaza the dock leaves first.
             NumberAnimation {
                 target: page
                 property: "dockGone"
                 to: 1
-                duration: page.view === "plaza" ? 120 : 0
+                duration: 120
                 easing.type: Easing.InQuad
             }
-            NumberAnimation {
-                target: page
-                property: "menuGone"
-                to: 1
-                duration: page.view === "plaza" ? 170 : 0
-                easing.type: Easing.InQuad
-            }
-            NumberAnimation {
-                target: page
-                property: "plazaGone"
-                to: 1
-                duration: page.view === "plaza" ? 0 : 100
-                easing.type: Easing.InQuad
+            SequentialAnimation {
+                PauseAnimation {
+                    duration: 40
+                }
+                NumberAnimation {
+                    target: page
+                    property: "menuGone"
+                    to: 1
+                    duration: 150
+                    easing.type: Easing.InQuad
+                }
             }
         }
         ScriptAction {
             script: {
-                page.screen = page.view;
-                if (page.view === "grid")
-                    page.followPlaza();
+                page.screen = "plaza";
+                plaza.people = 1;
+            }
+        }
+        // The first plaza frame costs about as long again: together the console's 130 ms.
+        PauseAnimation {
+            duration: 60
+        }
+        NumberAnimation {
+            target: page
+            property: "plazaGone"
+            to: 0
+            duration: 330
+            easing.type: Easing.OutSine
+        }
+    }
+
+    SequentialAnimation {
+        id: toGrid
+
+        NumberAnimation {
+            target: plaza
+            property: "people"
+            to: 0
+            duration: 33
+        }
+        NumberAnimation {
+            target: page
+            property: "plazaGone"
+            to: 1
+            duration: 100
+            easing.type: Easing.InQuad
+        }
+        ScriptAction {
+            script: {
+                page.screen = "grid";
+                page.followPlaza();
             }
         }
         PauseAnimation {
-            duration: 130
+            duration: 100
         }
         ParallelAnimation {
             NumberAnimation {
                 target: page
-                property: "plazaGone"
-                to: page.view === "plaza" ? 0 : 1
-                duration: page.view === "plaza" ? 330 : 0
-                easing.type: Easing.OutCubic
-            }
-            NumberAnimation {
-                target: page
                 property: "menuGone"
-                to: page.view === "plaza" ? 1 : 0
-                duration: page.view === "plaza" ? 0 : 170
+                to: 0
+                duration: 133
                 easing.type: Easing.OutQuad
             }
             SequentialAnimation {
                 PauseAnimation {
-                    duration: page.view === "plaza" ? 0 : 60
+                    duration: 60
                 }
                 NumberAnimation {
                     target: page
                     property: "dockGone"
-                    to: page.view === "plaza" ? 1 : 0
-                    duration: page.view === "plaza" ? 0 : 130
+                    to: 0
+                    duration: 130
                     easing.type: Easing.OutQuad
                 }
             }
         }
         PauseAnimation {
-            duration: page.view === "plaza" ? 0 : 130
+            duration: 130
         }
     }
 
@@ -772,8 +801,22 @@ FocusScope {
         objectName: "plaza"
         width: parent.width
         height: parent.height
-        y: page.plazaGone * height
+        // The lean shortens it: without the second term nothing shows for the first third of the rise.
+        readonly property real lean: Theme.software ? 0 : page.plazaGone * 50
+        y: height * (page.plazaGone - 1 + Math.cos(lean * Math.PI / 180))
         visible: page.plazaGone < 1
+        opacity: Math.min(1, (1 - page.plazaGone) * 6)
+        // The camera tilts: the floor comes up leaning away.
+        transform: Rotation {
+            origin.x: plaza.width / 2
+            origin.y: plaza.height
+            axis {
+                x: 1
+                y: 0
+                z: 0
+            }
+            angle: plaza.lean
+        }
         games: page.plazaGames
         active: page.inPlaza && page.activeFocus && !page.moving && !(page.shell && page.shell.launching)
         running: visible && page.visible && !Theme.covered && page.playingId === "" && !(page.shell && page.shell.launching)

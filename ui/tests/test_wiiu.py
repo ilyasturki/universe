@@ -34,10 +34,33 @@ def kept(api):
 def test_x_exchanges_the_grid_for_the_plaza_and_the_choice_is_remembered(api, looks):
     look = looks()
     home = look.home()
+    plaza, grid = look.find("plaza"), look.find("homeGrid")
+    steps, rebuilt = [], []
+
+    def sample():
+        steps.append((home.property("menuGone"), home.property("plazaGone"), plaza.property("people")))
+
+    for signal in (home.menuGoneChanged, home.plazaGoneChanged, plaza.peopleChanged):
+        signal.connect(sample)
     look.send(Qt.Key.Key_I)
     assert home.property("screen") == "grid" and home.property("menuGone") < 1, "the menu is still dropping out"
     until(lambda: home.property("view") == "plaza" and not home.property("moving"))
     assert home.property("screen") == "plaza"
+    assert all(menu == 1 for menu, floor, _ in steps if floor < 1), "the menu is gone before the floor rises"
+    assert any(0 < floor < 1 for _, floor, _ in steps), "it rises over several frames"
+
+    steps.clear()
+    grid.reachChanged.connect(lambda: rebuilt.append(grid.property("reach")))
+    look.press(Qt.Key.Key_I)
+    until(lambda: not home.property("moving"))
+    assert all(people == 0 for _, floor, people in steps if floor > 0), "the crowd goes before the floor does"
+    assert any(0 < floor < 1 for _, floor, _ in steps), "the floor leaves over several frames"
+    assert all(floor == 1 for menu, floor, _ in steps if menu < 1) and any(0 < menu < 1 for menu, _, _ in steps), "then the grid rises"
+    assert not rebuilt, "coming back to the same page builds no page again, which stalls the rise"
+
+    look.press(Qt.Key.Key_I)
+    until(lambda: home.property("screen") == "plaza" and not home.property("moving"))
+    assert plaza.property("people") == 1
     said, other = (look.find(name) for name in ("focusedSpeech", "otherSpeech"))
 
     def apart():
@@ -52,7 +75,6 @@ def test_x_exchanges_the_grid_for_the_plaza_and_the_choice_is_remembered(api, lo
         ]
         return not any(boxes[1].intersects(box) for box in tiles + [boxes[0]] * said.property("visible"))
 
-    plaza = look.find("plaza")
     for _ in range(4):
         look.send(Qt.Key.Key_Right)
         for turn in range(8):

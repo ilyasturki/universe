@@ -68,8 +68,10 @@ Item {
         jumping = true;
         turn.stop();
         land.stop();
-        reach = 0;
-        widen.restart();
+        if (Math.abs(Math.floor(to / perPage) - page) > reach) {
+            reach = 0;
+            widen.restart();
+        }
         index = to;
         slide = page * pitchPage;
         settled = true;

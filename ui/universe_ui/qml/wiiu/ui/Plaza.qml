@@ -14,6 +14,8 @@ Item {
     property bool active: true
     // False stops every motion: covered by a page, or a game running.
     property bool running: true
+    // The crowd goes before the floor does.
+    property real people: 1
 
     signal launched(var game, var from)
     signal pointed(int index)
@@ -336,6 +338,7 @@ Item {
                 id: one
 
                 required property int index
+                opacity: plaza.people
                 readonly property var person: plaza.crowds[folk.index][index]
                 // Read on every tick: the walk changes the plain object in place.
                 readonly property int beat: Math.floor(plaza.clock * 1000)
@@ -363,6 +366,7 @@ Item {
             id: stroller
 
             required property int index
+            opacity: plaza.people
             readonly property var person: plaza.strollers[index]
             readonly property int beat: Math.floor(plaza.clock * 1000)
             readonly property var from: plaza.place(Math.min(person.from, plaza.count - 1))
