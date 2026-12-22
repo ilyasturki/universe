@@ -264,6 +264,10 @@ FocusScope {
             key: "details",
             icon: "disk",
             title: "Information"
+        }, {
+            key: "ask",
+            icon: "ask",
+            title: "Ask About the Game"
         });
         if (journal)
             out.push({
@@ -525,6 +529,9 @@ FocusScope {
         case "home":
             Sound.play("home");
             api.home.toLauncher();
+            break;
+        case "ask":
+            api.ask.openPanel();
             break;
         case "details":
         case "journal":

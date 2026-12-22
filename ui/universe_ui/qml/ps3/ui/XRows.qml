@@ -45,6 +45,7 @@ XColumn {
             value: r.type === "bool" ? (r.value ? "On" : "Off") : r.type === "radio" ? "" : String(r.display !== undefined ? r.display : ""),
             icon: r.type === "radio" ? (r.value === true ? "check" : "") : file ? "" : r.icon || rows.mark,
             picture: file ? r.icon : r.swatchImage || "",
+            meter: r.meter === true,
             logo: file,
             dim: r.disabled === true,
             faded: r.dim === true

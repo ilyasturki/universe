@@ -100,6 +100,7 @@ THEMES = [
         "name": "PS3",
         "entry": "ps3/theme.qml",
         "overlay": "ps3/ui/InGameXmb.qml",
+        "ask": "ps3/ui/AskSkin.qml",
         "osd": "ps3/ui/VolumeBar.qml",
         "unlock_card": "ps3/ui/TrophyBanner.qml",
         "unlock_top": True,

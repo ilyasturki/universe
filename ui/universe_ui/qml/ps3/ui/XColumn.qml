@@ -365,6 +365,18 @@ FocusScope {
                 font.pixelSize: Theme.sp(Theme.fontRow)
             }
 
+            Loader {
+                active: row.entry !== null && row.entry.meter === true
+                x: column.valueRight - width - row.x
+                y: -height / 2
+                sourceComponent: Kit.AskWave {
+                    ink: Theme.text
+                    tall: Theme.dp(40)
+                    level: api.screens.module.level
+                    hearing: true
+                }
+            }
+
             Item {
                 readonly property var game: row.entry && row.entry.game ? row.entry.game : null
 

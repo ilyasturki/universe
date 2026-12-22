@@ -3,7 +3,7 @@ import time
 from itertools import pairwise
 
 import pytest
-from looks import LOOKS, Look, activate, read, settle
+from looks import LOOKS, Look, activate, invoke, read, settle
 from PySide6.QtCore import QObject, QPoint, QPointF, QRectF, Qt
 from PySide6.QtGui import QFontMetricsF, QTextDocumentFragment
 from PySide6.QtTest import QTest
@@ -621,19 +621,23 @@ def test_the_dock_offers_it_over_the_game(played):
     opened = record(played.api.home.changed)
     played.api.home.openDock()
     until(lambda: played.api.home.open and opened)
-    panel = next(p for name in ("dock", "quickSettings", "controlCenter") if (p := played.window.findChild(QObject, name)))
+    panel = next(p for name in ("dock", "quickSettings", "controlCenter", "inGameXmb") if (p := played.window.findChild(QObject, name)))
     until(lambda: panel.property("open") is True)
     pump(300)
-    # Steam offers it in the menu over the game, which only keys walk.
-    offered = "entries" if played.name == "steam" else {"dock": "buttons", "quickSettings": "rows", "controlCenter": "icons"}[panel.objectName()]
-    ids = [r["id"] for r in read(panel, offered)]
-    if offered == "entries":
-        for _ in range(ids.index("ask")):
+    # Steam offers it in the menu over the game, which only keys walk; PS3 in its cross.
+    if panel.objectName() == "inGameXmb":
+        invoke(panel, "goTo", "game")
+        invoke(panel, "focusColumn")
+        panel.setProperty("cursor", [e["key"] for e in read(panel, "entries")["game"]].index("ask"))
+    elif played.name == "steam":
+        for _ in range([r["id"] for r in read(panel, "entries")].index("ask")):
             played.key("Down")
     else:
-        if panel.objectName() == "controlCenter":
+        bar = panel.objectName() == "controlCenter"
+        ids = [r["id"] for r in read(panel, {"dock": "buttons", "quickSettings": "rows", "controlCenter": "icons"}[panel.objectName()])]
+        if bar:
             panel.setProperty("zone", "bar")
-        panel.setProperty("icon" if panel.objectName() == "controlCenter" else "index", ids.index("ask"))
+        panel.setProperty("icon" if bar else "index", ids.index("ask"))
     played.shot("menu")
     played.key("Accept")
     until(lambda: played.ask.active and not played.api.home.open)
