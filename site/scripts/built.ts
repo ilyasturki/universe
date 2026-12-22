@@ -74,6 +74,18 @@ const anchors = (markdown: string) =>
             .replace(/ /g, '-'),
     );
 
+/** Starlight marks the current page in the menu alone: a page of the guide with no mark is one the menu doesn't hold. */
+export function checkMenu(dir: URL) {
+    const out = fileURLToPath(dir);
+    const lost = html(out)
+        .filter((f) => f.startsWith('docs/'))
+        .filter((f) => {
+            const content = readFileSync(join(out, f), 'utf8');
+            return !isRedirect(content) && !content.includes('aria-current="page"');
+        });
+    if (lost.length) throw new Error(`Pages the menu in astro.config.ts doesn't hold:\n${lost.join('\n')}`);
+}
+
 export function checkShareImage(dir: URL, site: string) {
     const out = fileURLToPath(dir);
     const image = new URL(shareImage.path, site).href;

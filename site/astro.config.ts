@@ -3,7 +3,7 @@ import starlight from '@astrojs/starlight';
 import type { AstroIntegration } from 'astro';
 import { defineConfig } from 'astro/config';
 import starlightLinksValidator from 'starlight-links-validator';
-import { checkBuiltLinks, checkRepoLinks, checkShareImage, writeCname } from './scripts/built';
+import { checkBuiltLinks, checkMenu, checkRepoLinks, checkShareImage, writeCname } from './scripts/built';
 import { generate, generatedFrom } from './scripts/generate';
 import { redirects } from './scripts/redirects';
 import { checkSettings } from './scripts/settings';
@@ -26,6 +26,7 @@ const universe: AstroIntegration = {
         },
         'astro:build:done': ({ dir }) => {
             checkBuiltLinks(dir);
+            checkMenu(dir);
             checkRepoLinks(dir, site, repo);
             checkShareImage(dir, site);
             writeCname(dir, site);
