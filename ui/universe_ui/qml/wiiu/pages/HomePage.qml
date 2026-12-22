@@ -937,6 +937,7 @@ FocusScope {
         height: parent.height
         entries: page.entries
         carried: page.carried
+        held: user.visible ? Qt.point(user.x + user.width + Theme.dp(12), user.y + user.height) : Qt.point(0, 0)
         active: !page.inPlaza && page.zone === "grid" && page.activeFocus && !page.moving && !folderChange.running && !(page.shell && page.shell.launching)
         playingId: page.playingId
         opacity: page.gridFade
@@ -1014,6 +1015,7 @@ FocusScope {
     Item {
         id: user
 
+        objectName: "userButton"
         x: grid.originX + Theme.dp(57)
         y: Theme.dp(54) - page.away * Theme.dp(260) + page.menuGone * page.height
         width: Theme.dp(165)

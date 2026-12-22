@@ -10,13 +10,14 @@ Item {
     property point tip: Qt.point(0, 0)
     property bool below: true
     property real bounds: 1920
+    property real margin: Theme.dp(24)
 
     readonly property real point: Theme.dp(40)
     readonly property real plateWidth: Math.min(Theme.dp(900), Math.ceil(label.implicitWidth) + Theme.dp(74))
     readonly property real plateHeight: Math.max(Theme.dp(150), label.height + Theme.dp(48))
     readonly property real tail: Math.round(tip.x - x)
 
-    x: Math.round(Math.max(Theme.dp(24), Math.min(tip.x - plateWidth / 2, bounds - plateWidth - Theme.dp(24))))
+    x: Math.round(Math.max(margin, Math.min(tip.x - plateWidth / 2, bounds - plateWidth - Theme.dp(24))))
     y: Math.round(below ? tip.y : tip.y - point - plateHeight)
     width: plateWidth
     height: plateHeight + point

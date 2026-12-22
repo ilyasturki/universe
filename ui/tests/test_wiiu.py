@@ -342,8 +342,10 @@ def landed_art(grid):
     return out
 
 
-def test_the_icon_under_the_cursor_is_named_from_the_start_and_its_art_makes_room_for_the_word(looks):
-    look = looks()
+def test_the_icon_under_the_cursor_is_named_from_the_start_and_its_art_makes_room_for_the_word(fake, request):
+    for game in fake.core._data["games"]:
+        game["title"] = "Xenoblade Chronicles X: Definitive Edition"
+    look = request.getfixturevalue("looks")()
     look.home()
     grid = look.find("homeGrid")
     tile = until(lambda: (t := grid.property("currentTile")) is not None and t.property("lift") == 1 and t)
@@ -352,6 +354,11 @@ def test_the_icon_under_the_cursor_is_named_from_the_start_and_its_art_makes_roo
     assert art.bottom() < start.center().y() - start.height() / 4, "the word stands on the plate, under the picture"
     [name] = descendants(grid, "nameBubble")
     assert name.isVisible() and until(lambda: name.opacity() == 1, "with no move made")
+    look.press(Qt.Key.Key_Down)
+    button = look.find("userButton")
+    until(lambda: grid.property("index") == 5 and name.opacity() == 1)
+    plate, corner = (item.mapRectToScene(QRectF(0, 0, item.width(), item.height())) for item in (name, button))
+    assert not plate.intersects(corner), "the name is not read through the user button"
 
 
 def test_a_click_on_the_page_arrow_turns_the_page(api, looks):

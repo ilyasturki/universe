@@ -22,6 +22,8 @@ Item {
     property Item currentTile: null
     // The icon picked up, drawn over the cursor.
     property var carried: null
+    // The corner of a button drawn over the grid, which a name stands clear of.
+    property point held: Qt.point(0, 0)
     property string playingId: ""
     property bool jumping: false
     property color tint: "transparent"
@@ -240,6 +242,7 @@ Item {
         text: grid.active && grid.settled && (grid.carried || grid.current) ? (grid.carried || grid.current).title : ""
         below: grid.row === 0
         bounds: grid.width
+        margin: !below && y < grid.held.y ? grid.held.x : Theme.dp(24)
         tip: Qt.point(grid.centreX, grid.centreY + (below ? 1 : -1) * Theme.dp(131))
     }
 
