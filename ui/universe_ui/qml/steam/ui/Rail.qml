@@ -13,7 +13,7 @@ FocusScope {
     signal escapedRight
     signal pointed
 
-    width: Theme.dp(110)
+    width: Theme.dp(190)
     z: 2
 
     function step(d) {
@@ -48,48 +48,46 @@ FocusScope {
     }
 
     Column {
-        spacing: Theme.dp(30)
+        spacing: Theme.dp(12)
 
         Repeater {
             model: rail.items
 
-            Item {
+            Rectangle {
+                id: chip
+
                 readonly property bool focused: rail.activeFocus && index === rail.index
+                readonly property color ink: focused ? Theme.lightInk : Theme.text
 
-                width: Theme.dp(80)
-                height: Theme.dp(80)
-
-                FocusPill {
-                    anchors.fill: parent
-                    radius: width / 2
-                    focused: parent.focused
-                }
+                width: rail.width
+                height: Math.max(Theme.dp(52), name.height + Theme.dp(20))
+                radius: Theme.dp(Theme.radiusRow)
+                color: focused ? Theme.text : Theme.card
 
                 Glyph {
-                    anchors.centerIn: parent
-                    width: Theme.dp(44)
+                    id: mark
+                    x: Theme.dp(16)
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Theme.dp(26)
                     height: width
                     kind: modelData.icon
-                    tint: Theme.text
+                    tint: chip.ink
                 }
 
-                Rectangle {
-                    anchors.left: parent.right
+                Label {
+                    id: name
+                    anchors.left: mark.right
                     anchors.leftMargin: Theme.dp(12)
+                    anchors.right: parent.right
+                    anchors.rightMargin: Theme.dp(10)
                     anchors.verticalCenter: parent.verticalCenter
-                    width: name.width + Theme.dp(32)
-                    height: name.height + Theme.dp(16)
-                    radius: height / 2
-                    color: Theme.bubble
-                    visible: parent.focused && modelData.label !== undefined
-
-                    Label {
-                        id: name
-
-                        anchors.centerIn: parent
-                        text: modelData.label || ""
-                        color: Theme.accent
-                    }
+                    text: modelData.label || ""
+                    color: chip.ink
+                    wrapMode: Text.WordWrap
+                    maximumLineCount: 2
+                    elide: Text.ElideRight
+                    font.pixelSize: Theme.sp(Theme.fontSmall)
+                    font.weight: Font.DemiBold
                 }
 
                 Kit.Touch {

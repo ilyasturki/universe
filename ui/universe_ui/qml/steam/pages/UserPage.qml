@@ -263,7 +263,7 @@ FocusScope {
                                 },
                                 {
                                     value: String(page.recap.games_played || 0),
-                                    label: "Software"
+                                    label: "Games"
                                 },
                                 {
                                     value: String(page.recap.days_played || 0),
@@ -357,7 +357,7 @@ FocusScope {
 
             Label {
                 visible: page.games.length === 0
-                text: "No software played in this period."
+                text: "No game played in this period."
                 color: Theme.textMuted
             }
 

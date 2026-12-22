@@ -80,13 +80,14 @@ FocusScope {
 
     Rail {
         id: rail
-        x: Theme.dp(102)
+        x: Theme.dp(38)
         y: Theme.dp(170)
         height: parent.height - y - Theme.dp(Theme.hintBarHeight)
         items: [
             {
                 id: "sort",
-                icon: "sort"
+                icon: "sort",
+                label: "Sort"
             }
         ]
         focus: page.zone === "rail"

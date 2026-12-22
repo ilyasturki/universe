@@ -73,7 +73,7 @@ FocusScope {
         height: parent.height - y - Theme.dp(Theme.hintBarHeight) - Theme.dp(20)
         focus: true
         model: page.entries
-        emptyText: "Not played yet. Every session and what the software wrote will be listed here."
+        emptyText: "Not played yet. Every session and what the game wrote will be listed here."
 
         onActivated: function (index, row) {
             page.activate(index, row);

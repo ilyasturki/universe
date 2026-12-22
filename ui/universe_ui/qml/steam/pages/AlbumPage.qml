@@ -223,7 +223,7 @@ FocusScope {
 
     Rail {
         id: rail
-        x: Theme.dp(102)
+        x: Theme.dp(38)
         y: Theme.dp(185)
         height: parent.height - y - Theme.dp(Theme.hintBarHeight)
         focus: page.zone === "rail" && !page.viewing

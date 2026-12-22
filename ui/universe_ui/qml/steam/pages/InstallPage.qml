@@ -79,13 +79,14 @@ FocusScope {
         return out;
     }
 
-    readonly property int columns: 5
+    readonly property int columns: 6
     readonly property real gridX: Theme.dp(300)
     readonly property real gridW: parent ? parent.width - gridX - Theme.dp(Theme.edgeMargin) - Theme.dp(40) : 0
     readonly property real gap: Theme.dp(24)
     readonly property real cellW: (gridW - gap * (columns - 1)) / columns
+    readonly property real artH: Math.round(cellW * 1.5)
     // Under the tile, two lines of title and two of status.
-    readonly property real cellH: cellW + Theme.dp(Theme.ringRoom + 128)
+    readonly property real cellH: artH + Theme.dp(Theme.ringRoom + 128)
     readonly property real headingH: Theme.dp(80) * Math.max(1, Theme.textScale)
     readonly property real lineH: Theme.dp(123)
     readonly property real room: Theme.dp(Theme.ringRoom)
@@ -244,7 +245,7 @@ FocusScope {
         if (g.installed && !g.game_id)
             items.push({ label: "Add to Library", act: "adopt" }, { label: "Delete Files…", act: "trash" });
         if (inLibrary)
-            items.push({ label: "Start", act: "start" }, { label: "Software Information", act: "info" }, { label: "Game Settings", act: "settings" });
+            items.push({ label: "Start", act: "start" }, { label: "Game Info", act: "info" }, { label: "Game Settings", act: "settings" });
         if (g.installed && g.game_id && !api.universe.isPlaying(g.game_id))
             items.push({ label: "Uninstall…", act: "uninstall" });
         if (g.installed && g.game_id)
@@ -263,7 +264,7 @@ FocusScope {
                 shell.launch(api.allGames.byId(gameId));
             } else if (a === "info") {
                 Sound.play("ok");
-                shell.push("pages/SoftwareInfoPage.qml", { gameId: gameId });
+                shell.push("pages/GamePage.qml", { gameId: gameId, tab: "info" });
             } else if (a === "settings") {
                 Sound.play("ok");
                 shell.push("pages/GameSettingsPage.qml", { gameId: gameId });
@@ -360,7 +361,7 @@ FocusScope {
     Rail {
         id: rail
 
-        x: Theme.dp(120)
+        x: Theme.dp(38)
         y: page.contentY + Theme.dp(20)
         height: parent.height - y - Theme.dp(Theme.hintBarHeight)
         focus: page.zone === "rail"
@@ -505,7 +506,7 @@ FocusScope {
                     Tile {
                         id: art
                         width: page.cellW
-                        height: page.cellW
+                        height: page.artH
                         game: cell.libraryGame
                         focused: cell.focused
                         cornerRadius: Theme.dp(6)

@@ -9,8 +9,8 @@ Kit.GameSettingsPage {
     list: list
     rows: rows
     ownDetails: ({
-            favorite: "Kept in the Favourites group of All Software.",
-            tags: "Comma-separated; each tag is a group in All Software."
+            favorite: "Kept in the Favourites collection of your library.",
+            tags: "Comma-separated; each tag is a collection in your library."
         })
 
     function moreHints() {

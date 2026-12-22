@@ -74,9 +74,9 @@ Kit.Shell {
 
     function closeQuestion(title) {
         return {
-            message: "Close the software?",
+            message: "Exit the game?",
             detail: "Unsaved progress in " + title + " will be lost.",
-            close: "Close"
+            close: "Exit"
         };
     }
 
@@ -310,7 +310,7 @@ Kit.Shell {
     }
 
     readonly property var gamePages: ({
-            info: "pages/SoftwareInfoPage.qml",
+            info: "pages/GamePage.qml",
             achievements: "pages/AchievementsPage.qml",
             settings: "pages/GameSettingsPage.qml",
             recordings: "pages/AlbumPage.qml",
@@ -331,7 +331,8 @@ Kit.Shell {
         } else if (gamePages[act]) {
             Sound.play("ok");
             push(gamePages[act], {
-                gameId: game.id
+                gameId: game.id,
+                tab: act
             });
         } else if (act === "update") {
             Sound.play("ok");

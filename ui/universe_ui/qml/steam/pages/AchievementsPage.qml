@@ -273,6 +273,6 @@ FocusScope {
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.WordWrap
         color: Theme.textSecondary
-        text: page.store.loading ? "Checking with the store…" : page.store.error !== "" ? page.store.error : "This software lists no achievements."
+        text: page.store.loading ? "Checking with the store…" : page.store.error !== "" ? page.store.error : "This game lists no achievements."
     }
 }

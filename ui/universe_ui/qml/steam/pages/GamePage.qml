@@ -53,6 +53,11 @@ FocusScope {
 
     focus: true
 
+    onArgsChanged: if (args && args.tab === "info") {
+        tab = 2;
+        zone = "content";
+    }
+
     onGameChanged: {
         if (game) {
             api.screens.achievements.prime(game.id, game.source, game.achievementsTotal);
