@@ -340,6 +340,20 @@ class Look:
     def launch(self, game_id):
         invoke(self.root, "launch", self.api.allGames.byId(game_id), None)
 
+    # A home tile and a status bar button a lock covers.
+    LOCK_TARGETS = ("Mini Metro", "Power")
+    # The page A on the home's game leaves under the launch, the one a call-off comes back to.
+    LAUNCHED_FROM = "homePage"
+
+    def play(self):
+        """A on the home's game, through to the launch."""
+        self.press(Qt.Key.Key_Return)
+
+    def play_another(self):
+        """A second launch asked from there: the next game on the home."""
+        self.press(Qt.Key.Key_Right)
+        self.press(Qt.Key.Key_Return)
+
     def game(self, game_id):
         """A game page's argument for `game_id`."""
         return {"gameId": game_id}

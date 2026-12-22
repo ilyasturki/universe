@@ -323,7 +323,7 @@ def test_a_tap_or_a_click_anywhere_off_the_keypad_reaches_nothing_under_the_lock
     before = state()
     w, h = look.window.width(), look.window.height()
     points = [(w * (i + 0.5) / 8, h * (j + 0.5) / 6) for i in range(8) for j in range(6)]
-    assert not any(on_key(*p) for p in targets), "the tile and the power button lie off the keypad"
+    assert not any(on_key(*p) for p in targets), "the tile and the button lie off the keypad"
     for x, y in targets + [p for p in points if not on_key(*p)]:
         gamepad.touch(look.window, [(x, y)])
         for button in (Qt.MouseButton.LeftButton, Qt.MouseButton.RightButton):

@@ -769,13 +769,21 @@ def test_a_retry_from_an_article_opened_after_news_closed_shows_the_entry_being_
     assert "A" not in [h["glyph"] for h in read(article, "hints")], "a second A would ask again while the first runs"
 
 
-@stacked
-def test_removing_an_unwritten_session_s_recording_keeps_the_session_and_says_why_it_has_nothing_to_write(look, fake):
+# Before the look: a home that shows the journal reads it as it starts.
+@pytest.fixture
+def unwritten(fake):
+    """A session with a recording and no entry: (game, session)."""
     game, session = "the-technomancer", "20260909-213045"
     fake.core._data["journal"][game] = [e for e in fake.core._data["journal"][game] if e["session"] != session]
     for shot in fake.core.screenshots(game):
         if shot["session"] == session:
             os.unlink(shot["path"])
+    return game, session
+
+
+@stacked
+def test_removing_an_unwritten_session_s_recording_keeps_the_session_and_says_why_it_has_nothing_to_write(unwritten, look, fake):
+    game, session = unwritten
     errors = []
     fake.error.connect(lambda kind, message: errors.append(kind))
     page = look.open("pages/NewsPage.qml")

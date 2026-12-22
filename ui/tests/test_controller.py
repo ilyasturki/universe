@@ -524,11 +524,11 @@ def test_a_new_controller_waits_until_what_covers_home_closes(look, api, fake, m
     if cover == "launch":
         made, real = threading.Event(), fake.core.launch
         monkeypatch.setattr(fake.core, "launch", lambda *args: (made.wait(5), real(*args))[1])
-        look.press(Qt.Key.Key_Return)
+        look.play()
         until(lambda: look.root.property("launching") is True, "A launches the game")
         covering = lambda: look.root.property("launching") is True
     elif cover == "game":
-        look.press(Qt.Key.Key_Return)
+        look.play()
         until(lambda: playing() and look.root.property("launching") is False, "A launches the game, and it comes up")
         covering = playing
     elif cover == "game menu":

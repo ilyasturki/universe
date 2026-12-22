@@ -563,7 +563,7 @@ def test_quit_from_the_dock_over_a_launch_not_made_takes_its_poster_down(look, a
     called_off = record(fake.launchCalledOff)
     api.home.attachOverlay(Overlay())
     look.home()
-    look.press(Qt.Key.Key_Return)
+    look.play()
     until(lambda: look.root.property("launching") is True and making.entered.is_set(), "the poster holds, the core preparing")
     api.home.openDock()
     api.home.stop()
@@ -578,7 +578,7 @@ def test_b_on_the_poster_calls_off_a_launch_not_made_and_lets_a_made_one_load(lo
     mapped = held(fake.core, "wait_session_window")
     ended, failed, called_off = record(fake.sessionEnded), record(fake.launchFailed), record(fake.launchCalledOff)
     look.home()
-    look.press(Qt.Key.Key_Return)
+    look.play()
     until(lambda: look.root.property("launching") is True and making.entered.is_set(), "A launches: the poster holds, the core preparing")
     if made:
         making.set()
@@ -586,10 +586,10 @@ def test_b_on_the_poster_calls_off_a_launch_not_made_and_lets_a_made_one_load(lo
     trace = FocusTrace(look.window)
     look.press(Qt.Key.Key_Escape)
     until(lambda: look.root.property("launching") is False, "B leaves the poster")
-    until(lambda: "homePage" in focus_names(look.window), "back on Home")
+    until(lambda: look.LAUNCHED_FROM in focus_names(look.window), "back where A was pressed")
     settle(look.window)
     frames = [focus for focus, _ in trace.stop().frames]
-    assert all(frames) and "homePage" in frames[-1], "the focus is never lost on the way home"
+    assert all(frames) and look.LAUNCHED_FROM in frames[-1], "the focus is never lost on the way back"
     if made:
         mapped.set()
         until(lambda: ended or api.home.shown == "game", "the game's window comes up")
@@ -597,8 +597,7 @@ def test_b_on_the_poster_calls_off_a_launch_not_made_and_lets_a_made_one_load(lo
         api.universe.stop(api.universe.currentSession["session_id"])
         until(lambda: ended)
         return
-    look.press(Qt.Key.Key_Right)
-    look.press(Qt.Key.Key_Return)
+    look.play_another()
     settle(look.window)
     assert look.root.property("launching") is False, "nothing else starts while the called-off launch is still on its way"
     making.set()
@@ -606,7 +605,7 @@ def test_b_on_the_poster_calls_off_a_launch_not_made_and_lets_a_made_one_load(lo
     settle(look.window)
     assert ended == [] and failed == [], "no session to end, no failure to show"
     assert api.universe.currentSession is None and api.home.shown == "launcher" and not api.home.quitting
-    assert "homePage" in focus_names(look.window)
+    assert look.LAUNCHED_FROM in focus_names(look.window)
 
 
 def test_b_before_the_universe_poster_has_asked_for_the_launch_asks_for_none(api, fake):

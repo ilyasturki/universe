@@ -1,3 +1,6 @@
+from PySide6.QtCore import Qt
+from uitest import until
+
 from . import Look, invoke, read
 from .switch2 import Adapter as Switch2
 
@@ -12,6 +15,16 @@ class Adapter(Switch2):
     PANEL_CURSOR = "index"
     START_ON_HOME_OPENS_A_MENU = True
     EMPTY_HOME_ADDS = True
+    LAUNCHED_FROM = "gamePage"
+    LOCK_TARGETS = ("Mini Metro", "Search")
+
+    def play(self):
+        self.press(Qt.Key.Key_Return)
+        until(lambda: self.page("gamePage").property("activeFocus"), "A on a capsule opens the game's page, on Play")
+        self.press(Qt.Key.Key_Return)
+
+    def play_another(self):
+        self.press(Qt.Key.Key_Return)
 
     open_game_menu = Look.open_game_menu
     game_actions = Look.game_actions
