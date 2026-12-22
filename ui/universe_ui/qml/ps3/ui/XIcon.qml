@@ -63,6 +63,9 @@ Item {
             function onKindChanged() {
                 requestPaint();
             }
+            function onFlatChanged() {
+                requestPaint();
+            }
             function onTintChanged() {
                 requestPaint();
             }
