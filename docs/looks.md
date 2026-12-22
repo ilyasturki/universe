@@ -15,7 +15,7 @@ A look is one row in `THEMES` (`ui/universe_ui/themes.py`) and one folder, `ui/u
 | `detail` | one line under the name in Settings |
 | `unlocked` | the heading of an achievement |
 | `schemes` | `["dark"]`, `["light"]`, or both: both give the colour modes in Settings, the tests and the takes |
-| `owner`, `trademark` | who owns the console's name: the setup's line under the pictures is made from them |
+| `owner`, `trademark` | who owns the console's name: the trademark line of Settings › About is made from them |
 
 The id also goes into `BUILTIN_THEMES` (`crates/universe/src/extensions.rs`), so that no installed theme takes it; `test_core_contract.py` fails until it does.
 
