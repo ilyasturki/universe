@@ -38,6 +38,7 @@ The player's guide is at [universe.ilyasturki.com/docs](https://universe.ilyastu
 | `stats` | Play time over a week (the default), a month, a year or all time: the totals, the time of each day (week, month) or month (year, all), the games ranked by time; with a game, that game's time and its records across all time. A day runs from 06:00 to 06:00, a session past 06:00 counts on both days; hidden and removed games count; hours with no date (Lutris's) count in --all alone |
 | `logs` | What a session's processes wrote: the unit's journal, the launched command line first |
 | `journal` | Journal entries of a game |
+| `ask` | Ask the assistant about a game: the answer prints as it is written; --dry-run prints what would be sent |
 | `recordings` | Recordings of a game |
 | `media` | Artwork of a game (`all` refreshes every game) |
 | `module` | Modules and their settings |
