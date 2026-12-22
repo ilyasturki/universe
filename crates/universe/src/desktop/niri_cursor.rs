@@ -43,6 +43,12 @@ pub async fn restore_cursor(socket: &str, config: &str, overlay: &str) -> Result
     }
 }
 
+/// Whether a window rule of the user's keeps windows out of full screen.
+pub fn forbids_full_screen() -> bool {
+    let socket = std::env::var("NIRI_SOCKET").unwrap_or_default();
+    config_of(&socket).and_then(|config| read_config(&config)).is_ok_and(|found| found.windowed_rule)
+}
+
 /// Whether this niri takes a config file at runtime.
 pub fn loads_configs() -> bool {
     let asked = std::process::Command::new("niri").args(["msg", "action", "load-config-file", "--help"]).output();
@@ -104,6 +110,7 @@ fn overlay_text(config: &Path, bare_border: bool) -> String {
 struct Found {
     hides: bool,
     bare_border: bool,
+    windowed_rule: bool,
 }
 
 fn read_config(path: &Path) -> Result<Found, String> {
@@ -119,6 +126,7 @@ fn scan(path: &Path, text: &str, depth: usize, found: &mut Found) {
         let child = |name: &str| node.children.iter().find(|c| c.name == name);
         match node.name.as_str() {
             "cursor" => found.hides |= child("hide-after-inactive-ms").is_some(),
+            "window-rule" => found.windowed_rule |= child("open-fullscreen").is_some_and(|c| c.args == ["false"]),
             "layout" if depth == 0 => found.bare_border |= child("border").is_some_and(|b| !b.children.iter().any(|c| c.name == "on" || c.name == "off")),
             "include" if depth < INCLUDE_LIMIT => {
                 let Some(named) = node.args.first() else { continue };

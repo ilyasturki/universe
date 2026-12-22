@@ -93,13 +93,15 @@ pub async fn list_windows() -> Result<Vec<Toplevel>, String> {
     .await
 }
 
-/// The top-level windows of a server whose window manager keeps no client list.
-pub async fn root_windows(display: String) -> Result<Vec<Toplevel>, String> {
+/// The top-level windows of a server whose window manager keeps no client list, each with whether it asks for full screen.
+pub async fn root_windows(display: String) -> Result<Vec<(Toplevel, bool)>, String> {
     blocking(move || {
         let d = Display::named(Some(&display))?;
         let hidden = d.atom("_NET_WM_STATE_HIDDEN")?;
+        let fullscreen = d.atom("_NET_WM_STATE_FULLSCREEN")?;
         let children = d.conn.query_tree(d.root).map_err(xerr)?.reply().map_err(xerr)?.children;
-        Ok(children.into_iter().filter_map(|w| d.toplevel(w, None, hidden).ok()).collect())
+        let asks = |w| d.words(w, "_NET_WM_STATE", AtomEnum::ATOM).is_ok_and(|s| s.contains(&fullscreen));
+        Ok(children.into_iter().filter_map(|w| Some((d.toplevel(w, None, hidden).ok()?, asks(w)))).collect())
     })
     .await
 }

@@ -1,6 +1,10 @@
-use serde_json::Value;
+use std::collections::{HashMap, HashSet};
+use std::process::Stdio;
 
-use super::{run, x11, Toplevel};
+use serde_json::Value;
+use tokio::io::{AsyncBufReadExt, BufReader};
+
+use super::{niri_cursor, run, x11, Toplevel};
 
 pub async fn list_windows() -> Result<Vec<Toplevel>, String> {
     let mut windows = parse_windows(&run("niri", &["msg".into(), "-j".into(), "windows".into()]).await?)?;
@@ -8,25 +12,83 @@ pub async fn list_windows() -> Result<Vec<Toplevel>, String> {
     Ok(windows)
 }
 
-/// niri gives an X11 window the pid of xwayland-satellite, the client it sees: the game's is on the X window.
-async fn name_x11_owners(windows: &mut [Toplevel]) {
-    let bridged = |w: &Toplevel| {
-        std::fs::read(format!("/proc/{}/cmdline", w.pid))
-            .is_ok_and(|c| c.split(|b| *b == 0).next().is_some_and(|argv0| String::from_utf8_lossy(argv0).contains("xwayland-satel")))
-    };
-    if !windows.iter().any(bridged) {
-        return;
+/// xwayland-satellite drops a full-screen request made before niri has the window. Each new X11 window of the game is put full
+/// screen, once, when it says it asked, or when it is a tile and the game's own `setting` does.
+pub async fn fill_screen(cgroup: &str, setting: bool) -> Result<(), String> {
+    if niri_cursor::forbids_full_screen() {
+        return Ok(());
     }
-    let Some(display) = super::env("DISPLAY") else { return };
-    let x_windows = match x11::root_windows(display).await {
-        Ok(w) => w,
-        Err(e) => return tracing::warn!("niri's X11 windows: {e}"),
-    };
-    for window in windows.iter_mut().filter(|w| bridged(w)) {
-        if let Some(x) = x_windows.iter().find(|x| x.pid > 0 && x.title == window.title && x.wm_class == window.wm_class) {
-            window.pid = x.pid;
+    let mut events = tokio::process::Command::new("niri")
+        .args(["msg", "-j", "event-stream"])
+        .stdout(Stdio::piped())
+        .kill_on_drop(true)
+        .spawn()
+        .map_err(|e| format!("niri: {e}"))?;
+    let mut lines = BufReader::new(events.stdout.take().ok_or("niri: no event stream")?).lines();
+    let mut seen = HashSet::new();
+    while let Some(line) = lines.next_line().await.map_err(|e| format!("niri msg event-stream: {e}"))? {
+        let event: Value = serde_json::from_str(&line).unwrap_or_default();
+        let listed = event["WindowsChanged"]["windows"].as_array().into_iter().flatten();
+        if listed.chain([&event["WindowOpenedOrChanged"]["window"]]).filter_map(|w| w["id"].as_u64()).all(|id| seen.contains(&id.to_string())) {
+            continue;
+        }
+        let json = run("niri", &["msg".into(), "-j".into(), "windows".into()]).await?;
+        let mut windows = parse_windows(&json)?;
+        let asked = name_x11_owners(&mut windows).await;
+        let floating: Vec<Value> = serde_json::from_str(&json).unwrap_or_default();
+        for (w, raw) in windows.iter().zip(&floating) {
+            // Until the X server names its owner, an X11 window is still to be judged.
+            if seen.contains(&w.id) || bridged(w) {
+                continue;
+            }
+            seen.insert(w.id.clone());
+            let Some(&asks) = asked.get(&w.id) else { continue };
+            // niri floats a window of a fixed size, so one that asked may be floating.
+            if !(asks || setting && raw["is_floating"] != true) || !super::pid_in_cgroup(w.pid, cgroup) {
+                continue;
+            }
+            // The action toggles: a window already as large as a screen is left alone.
+            let outputs: Value = serde_json::from_str(&run("niri", &["msg".into(), "-j".into(), "outputs".into()]).await?).unwrap_or_default();
+            let covers = outputs
+                .as_object()
+                .into_iter()
+                .flat_map(|o| o.values())
+                .any(|o| (o["logical"]["width"].as_i64(), o["logical"]["height"].as_i64()) == (Some(w.width), Some(w.height)));
+            if !covers {
+                run("niri", &["msg".into(), "action".into(), "fullscreen-window".into(), "--id".into(), w.id.clone()]).await?;
+            }
         }
     }
+    Ok(())
+}
+
+fn bridged(w: &Toplevel) -> bool {
+    std::fs::read(format!("/proc/{}/cmdline", w.pid))
+        .is_ok_and(|c| c.split(|b| *b == 0).next().is_some_and(|argv0| String::from_utf8_lossy(argv0).contains("xwayland-satel")))
+}
+
+/// niri gives an X11 window the pid of xwayland-satellite, the client it sees: the game's is on the X window. By niri id, each
+/// window so named says whether it asks for full screen.
+async fn name_x11_owners(windows: &mut [Toplevel]) -> HashMap<String, bool> {
+    let mut named = HashMap::new();
+    if !windows.iter().any(bridged) {
+        return named;
+    }
+    let Some(display) = super::env("DISPLAY") else { return named };
+    let x_windows = match x11::root_windows(display).await {
+        Ok(w) => w,
+        Err(e) => {
+            tracing::warn!("niri's X11 windows: {e}");
+            return named;
+        }
+    };
+    for window in windows.iter_mut().filter(|w| bridged(w)) {
+        if let Some((x, asks)) = x_windows.iter().find(|(x, _)| x.pid > 0 && x.title == window.title && x.wm_class == window.wm_class) {
+            window.pid = x.pid;
+            named.insert(window.id.clone(), *asks);
+        }
+    }
+    named
 }
 
 /// Before 25.05 a window carries no `layout`: its size is unknown, not zero.
@@ -72,8 +134,13 @@ pub async fn activate_window(id: &str) -> Result<bool, String> {
 #[cfg(test)]
 mod tests {
     use std::io::BufRead;
+    use std::os::unix::fs::PermissionsExt;
     use std::os::unix::process::CommandExt;
-    use std::process::Stdio;
+    use std::process::{Command, Stdio};
+
+    use x11rb::connection::Connection;
+    use x11rb::protocol::xproto::{AtomEnum, ConnectionExt, CreateWindowAux, PropMode, WindowClass};
+    use x11rb::wrapper::ConnectionExt as _;
 
     use super::*;
 
@@ -92,48 +159,101 @@ mod tests {
         assert!(parse_output("null").is_err());
     }
 
-    #[tokio::test]
-    async fn an_x11_games_window_carries_its_pid_not_the_bridges() {
-        use std::os::unix::fs::PermissionsExt;
-        use x11rb::connection::Connection;
-        use x11rb::protocol::xproto::{AtomEnum, ConnectionExt, CreateWindowAux, PropMode, WindowClass};
-        use x11rb::wrapper::ConnectionExt as _;
+    /// An X server, xwayland-satellite's stand-in and a niri that lists `windows` (title, app id, floating) as the bridge's.
+    struct Bridged {
+        env: crate::paths::TestEnv,
+        children: Vec<std::process::Child>,
+        /// X destroys a client's windows with its connection.
+        _x: x11rb::rust_connection::RustConnection,
+    }
 
-        let env = crate::paths::test_env();
-        let mut server =
-            match std::process::Command::new("Xvfb").args(["-displayfd", "1", "-nolisten", "tcp"]).stdout(Stdio::piped()).stderr(Stdio::null()).spawn() {
+    impl Bridged {
+        /// Each X window is owned by this test's own process; `asks` sets the state a game writes before the window is mapped.
+        fn start(windows: &[(&str, bool, bool)]) -> Option<Bridged> {
+            let env = crate::paths::test_env();
+            let mut server = match Command::new("Xvfb").args(["-displayfd", "1", "-nolisten", "tcp"]).stdout(Stdio::piped()).stderr(Stdio::null()).spawn() {
                 Ok(server) => server,
-                Err(e) => return crate::testbus::server_missing(&format!("Xvfb is not on PATH (the xvfb package): {e}")).unwrap_or(()),
+                Err(e) => return crate::testbus::server_missing(&format!("Xvfb is not on PATH (the xvfb package): {e}")),
             };
-        let mut number = String::new();
-        std::io::BufReader::new(server.stdout.take().unwrap()).read_line(&mut number).unwrap();
-        let display = format!(":{}", number.trim());
+            let mut number = String::new();
+            std::io::BufReader::new(server.stdout.take().unwrap()).read_line(&mut number).unwrap();
+            let display = format!(":{}", number.trim());
+            // It stands in for niri too: the socket names its pid, and its environment the config.
+            let mut bridge = Command::new("sh");
+            bridge.arg0("xwayland-satellite").arg("-s").env("NIRI_CONFIG", env.path().join("config.kdl")).stdin(Stdio::piped());
+            let bridge = bridge.spawn().unwrap();
+            while !std::fs::read(format!("/proc/{}/cmdline", bridge.id())).unwrap().starts_with(b"xwayland") {
+                std::thread::yield_now();
+            }
 
-        let (x, screen) = x11rb::connect(Some(&display)).unwrap();
-        let window = x.generate_id().unwrap();
-        x.create_window(0, window, x.setup().roots[screen].root, 0, 0, 64, 64, 0, WindowClass::INPUT_OUTPUT, 0, &CreateWindowAux::new()).unwrap();
-        x.change_property8(PropMode::REPLACE, window, AtomEnum::WM_NAME, AtomEnum::STRING, b"Legacy").unwrap();
-        x.change_property8(PropMode::REPLACE, window, AtomEnum::WM_CLASS, AtomEnum::STRING, b"legacy\0Legacy\0").unwrap();
-        let wm_pid = x.intern_atom(false, b"_NET_WM_PID").unwrap().reply().unwrap().atom;
-        x.change_property32(PropMode::REPLACE, window, wm_pid, AtomEnum::CARDINAL, &[4242]).unwrap();
-        x.sync().unwrap();
+            let (x, screen) = x11rb::connect(Some(&display)).unwrap();
+            let atom = |name: &str| x.intern_atom(false, name.as_bytes()).unwrap().reply().unwrap().atom;
+            let mut listed = Vec::new();
+            for (i, (title, floating, asks)) in windows.iter().enumerate() {
+                let window = x.generate_id().unwrap();
+                let root = x.setup().roots[screen].root;
+                x.create_window(0, window, root, 0, 0, 64, 64, 0, WindowClass::INPUT_OUTPUT, 0, &CreateWindowAux::new()).unwrap();
+                x.change_property8(PropMode::REPLACE, window, AtomEnum::WM_NAME, AtomEnum::STRING, title.as_bytes()).unwrap();
+                x.change_property8(PropMode::REPLACE, window, AtomEnum::WM_CLASS, AtomEnum::STRING, format!("x\0{title}\0").as_bytes()).unwrap();
+                x.change_property32(PropMode::REPLACE, window, atom("_NET_WM_PID"), AtomEnum::CARDINAL, &[std::process::id()]).unwrap();
+                if *asks {
+                    x.change_property32(PropMode::REPLACE, window, atom("_NET_WM_STATE"), AtomEnum::ATOM, &[atom("_NET_WM_STATE_FULLSCREEN")]).unwrap();
+                }
+                listed.push(serde_json::json!({"id": i + 1, "title": title, "app_id": title, "pid": bridge.id(), "is_floating": floating,
+                    "layout": {"window_size": [950, 1050]}}));
+            }
+            x.sync().unwrap();
 
-        let mut bridge = std::process::Command::new("sh").arg0("xwayland-satellite").args(["-c", "read _"]).stdin(Stdio::piped()).spawn().unwrap();
-        while !std::fs::read(format!("/proc/{}/cmdline", bridge.id())).unwrap().starts_with(b"xwayland") {
-            std::thread::yield_now();
+            // The stream opens on every window, then tells one of them changed.
+            std::fs::write(env.path().join("windows"), serde_json::Value::from(listed.clone()).to_string()).unwrap();
+            let events = format!(
+                "{}\n{}\n",
+                serde_json::json!({"WindowsChanged": {"windows": listed}}),
+                serde_json::json!({"WindowOpenedOrChanged": {"window": listed[0]}})
+            );
+            std::fs::write(env.path().join("events"), events).unwrap();
+            let dir = env.path().display();
+            let niri = env.path().join("niri");
+            let script = format!(
+                "#!/bin/sh\ncase \"$*\" in\n*event-stream) cat {dir}/events ;;\n*outputs) echo '{{\"DP-1\":{{\"logical\":{{\"width\":1920,\"height\":1080}}}}}}' ;;\n*windows) cat {dir}/windows ;;\n*) echo \"$*\" >> {dir}/told ;;\nesac\n"
+            );
+            std::fs::write(&niri, script).unwrap();
+            std::fs::set_permissions(&niri, std::fs::Permissions::from_mode(0o755)).unwrap();
+            std::env::set_var("PATH", format!("{}:{}", env.path().display(), std::env::var("PATH").unwrap()));
+            std::env::set_var("DISPLAY", &display);
+            std::env::set_var("NIRI_SOCKET", env.path().join(format!("niri.wayland-1.{}.sock", bridge.id())));
+            Some(Bridged { env, children: vec![bridge, server], _x: x })
         }
-        let niri = env.path().join("niri");
-        let answer = format!(r#"[{{"id":1,"title":"Legacy","app_id":"Legacy","pid":{},"is_focused":true}}]"#, bridge.id());
-        std::fs::write(&niri, format!("#!/bin/sh\necho '{answer}'\n")).unwrap();
-        std::fs::set_permissions(&niri, std::fs::Permissions::from_mode(0o755)).unwrap();
-        std::env::set_var("PATH", format!("{}:{}", env.path().display(), std::env::var("PATH").unwrap()));
-        std::env::set_var("DISPLAY", &display);
 
-        let windows = crate::desktop::list_windows(crate::desktop::Profile::Niri).await;
-        for child in [&mut bridge, &mut server] {
-            child.kill().unwrap();
-            child.wait().unwrap();
+        /// The window ids niri was told to put full screen.
+        async fn fill(&self, setting: bool) -> Vec<String> {
+            let _ = std::fs::remove_file(self.env.path().join("told"));
+            let cgroup = std::fs::read_to_string("/proc/self/cgroup").unwrap();
+            fill_screen(cgroup.trim().rsplit(':').next().unwrap(), setting).await.unwrap();
+            let told = std::fs::read_to_string(self.env.path().join("told")).unwrap_or_default();
+            told.lines().map(|l| l.strip_prefix("msg action fullscreen-window --id ").unwrap().to_string()).collect()
         }
-        assert_eq!(windows.unwrap()[0].pid, 4242);
+    }
+
+    impl Drop for Bridged {
+        fn drop(&mut self) {
+            for child in &mut self.children {
+                let _ = child.kill();
+                let _ = child.wait();
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn an_x11_games_window_left_in_a_tile_is_put_full_screen_once() {
+        let windows = [("Asked", false, true), ("Launcher", false, false), ("Dialog", true, false), ("Fixed", true, true)];
+        let Some(niri) = Bridged::start(&windows) else { return };
+        let windows = crate::desktop::list_windows(crate::desktop::Profile::Niri).await.unwrap();
+        assert!(windows.iter().all(|w| w.pid == i64::from(std::process::id())), "the game's pid, not the bridge's: {windows:?}");
+        assert_eq!(niri.fill(false).await, ["1", "4"], "those that asked, floating or not, once however often they change");
+        assert_eq!(niri.fill(true).await, ["1", "2", "4"], "the game's own setting asks for its tiles too");
+
+        std::fs::write(niri.env.path().join("config.kdl"), "window-rule { open-fullscreen false; }\n").unwrap();
+        assert!(niri.fill(true).await.is_empty(), "the user's rule stands");
     }
 }

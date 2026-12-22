@@ -485,6 +485,11 @@ pub async fn screenshot(profile: Profile, path: &std::path::Path, screen: &str, 
     Ok(())
 }
 
+/// niri alone: see `niri::fill_screen`.
+pub async fn fill_screen(cgroup: &str, setting: bool) -> Result<(), String> {
+    niri::fill_screen(cgroup, setting).await
+}
+
 /// Whether `screenshot` of the focused window `w` holds nothing else.
 pub async fn grabs_alone(profile: Profile, w: &Toplevel) -> bool {
     match profile {

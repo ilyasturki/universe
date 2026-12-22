@@ -664,6 +664,12 @@ impl Core {
                 tracing::warn!("keep awake: {e}");
             }
         }
+        if !plan.gamescope && current.gamescope_pid == 0 && self.desktop().await == crate::desktop::Profile::Niri {
+            let setting = r.effective.options.get("fullscreen").and_then(serde_json::Value::as_bool) == Some(true);
+            if let Err(e) = self.spawn_fill_screen(&session_id, &unit, setting).await {
+                tracing::warn!("full screen: {e}");
+            }
+        }
         Ok(session_id)
     }
 
@@ -996,6 +1002,22 @@ impl Core {
         crate::controller::watch::watch(self, crate::controller::watch::WatchOptions { json: false, wait: true }).await
     }
 
+    /// niri's missed full-screen requests are made good for as long as the game runs.
+    async fn spawn_fill_screen(&self, session_id: &str, game_unit: &str, setting: bool) -> Result<()> {
+        let mut env = passthrough_env();
+        env.extend(std::env::var("NIRI_SOCKET").map(|socket| ("NIRI_SOCKET".to_string(), socket)));
+        let spec = UnitSpec {
+            name: format!("universe-fill-{session_id}"),
+            description: "Universe full screen".into(),
+            program: paths::self_exe().to_string_lossy().to_string(),
+            args: ["fill-screen", game_unit].into_iter().chain(setting.then_some("--setting")).map(String::from).collect(),
+            env,
+            bind_to: Some(game_unit.into()),
+            ..Default::default()
+        };
+        self.host.units.start(&spec).await
+    }
+
     /// The desktop's idle inhibitor for the session: a unit of its own, since the inhibit stands only as long as the connection holding it.
     async fn spawn_keep_awake(&self, session_id: &str, game_unit: &str, title: &str) -> Result<()> {
         let spec = UnitSpec {
@@ -1273,6 +1295,23 @@ pub(crate) mod tests {
     pub(crate) async fn open() -> (Core, Arc<Memory>) {
         let (host, memory) = Host::memory();
         (Core::open_with(crate::config::Config::load().unwrap(), host).await.unwrap(), memory)
+    }
+
+    #[tokio::test]
+    async fn niri_full_screen_requests_are_watched_for_a_game_outside_gamescope() {
+        let sb = sandbox();
+        let config = sb._env.path().join("config/config.toml");
+        let text = std::fs::read_to_string(&config).unwrap() + "[desktop]\nprofile = \"niri\"\n";
+        std::fs::write(config, text).unwrap();
+        let mut game = Game::load(&crate::paths::game_dir("sample").join("game.toml")).unwrap();
+        game.launch.runner = "eden".into();
+        game.save().unwrap();
+        let (core, memory) = open().await;
+        let sid = core.launch("sample", "", "").await.unwrap();
+        let unit = format!("universe-game-sample-{sid}.service");
+        let fill = memory.spec(&format!("universe-fill-{sid}")).expect("the watcher");
+        assert_eq!(fill.args, ["fill-screen", &unit, "--setting"], "the game's own setting says full screen");
+        assert_eq!(fill.bind_to.as_deref(), Some(unit.as_str()), "it stops with the game");
     }
 
     fn on_cosmic() -> (Sandbox, crate::testbus::cosmic::Compositor) {

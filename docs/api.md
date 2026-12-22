@@ -2037,6 +2037,17 @@ command line and environment, never written) and adds `cursor { hide-after-inact
 the stop loads the user's file again. A `hide-after-inactive-ms` of the user's own, in that file or
 one it includes, is left alone. A niri older than 26.04 has no such action.
 
+niri opens some X11 games as a tile: xwayland-satellite drops a full-screen request made before
+niri has the window. For a game outside gamescope, `universe fill-screen <unit>`, started by the
+launch as `universe-fill-<session>` (`BindsTo=` the game), follows niri's event stream and judges
+each X11 window of the game's unit once, when it appears. It runs `fullscreen-window` on one smaller
+than every screen when its `_NET_WM_STATE` holds `_NET_WM_STATE_FULLSCREEN` (Wine's way of asking;
+niri floats a window of a fixed size, so floating ones too), or when it is tiled and the game's
+`fullscreen` runner option is on (`--setting`: a request sent after mapping leaves no trace; `linux`
+and `proton` games have no such option). A Wayland window, one the player later takes out of full
+screen, and every window while a `window-rule` of the user's says `open-fullscreen false` are left
+alone.
+
 Cinnamon has no ScreenCast portal, so no window is recorded alone: `session-window --restore`, the
 capture module's question, is refused and the recording takes the screen. `doctor` says it under
 `window-recording`.

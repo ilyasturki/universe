@@ -487,6 +487,14 @@ pub enum Cmd {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true, required = true)]
         cmd: Vec<String>,
     },
+    /// Put niri's missed full-screen requests of the game in <unit> into effect until stopped: the unit a launch binds to it
+    #[command(name = "fill-screen", hide = true)]
+    FillScreen {
+        unit: String,
+        /// The game's own setting says full screen
+        #[arg(long)]
+        setting: bool,
+    },
     /// Hold the desktop's idle inhibitor until stopped: the unit a launch binds to the game (desktop.keep_awake)
     #[command(name = "keep-awake", hide = true)]
     KeepAwake {
@@ -1371,6 +1379,7 @@ pub async fn run(cli: Cli) -> anyhow::Result<()> {
         }
         Cmd::Splash { image, cmd } => std::process::exit(crate::splash::run(image.as_deref(), cmd)),
         Cmd::KeepAwake { reason } => return keep_awake(reason).await,
+        Cmd::FillScreen { unit, setting } => return fill_screen(unit, *setting).await,
         Cmd::NestShot { path, overlays } => return nest_shot(path, *overlays),
         Cmd::DesktopShot { path, screen, window, cursor } => {
             if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
@@ -2637,6 +2646,7 @@ pub async fn run(cli: Cli) -> anyhow::Result<()> {
         | Cmd::LaunchKeys
         | Cmd::RenderNode
         | Cmd::KeepAwake { .. }
+        | Cmd::FillScreen { .. }
         | Cmd::NestShot { .. }
         | Cmd::DesktopShot { .. }
         | Cmd::Network { .. }
@@ -3508,6 +3518,12 @@ async fn put_question(core: &Core, id: &str, ask: crate::ask::Ask, json: bool) -
         std::process::exit(if kind == "cancelled" { 130 } else { 1 });
     }
     Ok(())
+}
+
+async fn fill_screen(unit: &str, setting: bool) -> anyhow::Result<()> {
+    let host = crate::host::Host::live(&crate::config::Config::load().unwrap_or_default());
+    let cgroup = host.units.cgroup(unit).await.ok_or_else(|| anyhow::anyhow!("{unit} is not running"))?;
+    crate::desktop::fill_screen(&cgroup, setting).await.map_err(|e| anyhow::anyhow!("{e}"))
 }
 
 async fn keep_awake(reason: &str) -> anyhow::Result<()> {
