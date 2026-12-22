@@ -63,7 +63,7 @@ Drawer {
     Flickable {
         id: scroller
 
-        y: Theme.dp(24)
+        y: Math.max(Theme.dp(24), (parent.height - Theme.dp(Theme.hintBarHeight) - list.height) / 2)
         width: parent.width
         height: parent.height - y - Theme.dp(Theme.hintBarHeight)
         contentHeight: list.height
@@ -144,33 +144,52 @@ Drawer {
                         }
 
                         Rectangle {
-                            width: Theme.dp(5)
+                            width: Theme.dp(7)
                             height: parent.height
+                            radius: Theme.dp(3)
                             color: Theme.accent
                             visible: line.focused
                         }
 
-                        Icon {
-                            x: Theme.dp(28)
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: Theme.dp(30)
-                            height: width
-                            kind: line.modelData.icon
-                            tint: line.focused ? Theme.text : Theme.textSecondary
-                        }
+                        Item {
+                            id: content
 
-                        Label {
-                            id: name
-                            x: Theme.dp(78)
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width - x - Theme.dp(20)
-                            text: line.modelData.label
-                            wrapMode: Text.WordWrap
-                            maximumLineCount: 2
-                            elide: Text.ElideRight
-                            color: line.focused ? Theme.text : Theme.textSecondary
-                            font.pixelSize: Theme.sp(Theme.fontBody)
-                            font.weight: Font.Bold
+                            property real grown: line.focused ? 1.1 : 1
+
+                            anchors.fill: parent
+                            transform: Scale {
+                                origin.x: content.width * 0.12
+                                origin.y: content.height / 2
+                                xScale: content.grown
+                                yScale: content.grown
+                            }
+
+                            Behavior on grown {
+                                Ease {}
+                            }
+
+                            Icon {
+                                x: Theme.dp(28)
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: Theme.dp(30)
+                                height: width
+                                kind: line.modelData.icon
+                                tint: line.focused ? Theme.text : Theme.textSecondary
+                            }
+
+                            Label {
+                                id: name
+                                x: Theme.dp(78)
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: parent.width - x - Theme.dp(48)
+                                text: line.modelData.label
+                                wrapMode: Text.WordWrap
+                                maximumLineCount: 2
+                                elide: Text.ElideRight
+                                color: line.focused ? Theme.text : Theme.textSecondary
+                                font.pixelSize: Theme.sp(Theme.fontBody)
+                                font.weight: Font.Bold
+                            }
                         }
 
                         Kit.Touch {

@@ -499,10 +499,22 @@ Kit.Shell {
         color: Theme.ground
     }
 
+    property real drawerShade: drawer !== "" ? 1 : 0
+
+    Behavior on drawerShade {
+        Ease {
+            duration: Theme.durDrawer
+        }
+    }
+
     Item {
         id: homeLayer
 
         anchors.fill: parent
+        layer.enabled: !Theme.software && root.drawerShade > 0
+        layer.effect: Blurred {
+            amount: root.drawerShade
+        }
         opacity: root.onHome || root.depth === 1 && root.topOverlay ? 1.0 : 0.0
         visible: opacity > 0.01
 
@@ -564,6 +576,10 @@ Kit.Shell {
             readonly property bool shown: isTop || index === root.depth - 2 && root.topOverlay
 
             anchors.fill: parent
+            layer.enabled: !Theme.software && root.drawerShade > 0
+            layer.effect: Blurred {
+                amount: root.drawerShade
+            }
             source: model.source
             opacity: 0.0
             visible: opacity > 0.01
@@ -698,14 +714,8 @@ Kit.Shell {
         anchors.fill: parent
         z: 9
         color: Theme.scrim
-        opacity: root.drawer !== "" ? 1 : 0
+        opacity: root.drawerShade
         visible: opacity > 0.001
-
-        Behavior on opacity {
-            Ease {
-                duration: Theme.durDrawer
-            }
-        }
 
         TapHandler {
             enabled: root.drawer !== ""
@@ -717,7 +727,8 @@ Kit.Shell {
     MainMenu {
         id: mainMenu
         z: 9
-        height: parent.height
+        y: Theme.dp(Theme.topBarHeight)
+        height: parent.height - y
         open: root.drawer === "menu"
         entries: root.menuEntries
         onPicked: function (act) {
@@ -731,7 +742,8 @@ Kit.Shell {
         id: quick
         z: 9
         anchors.right: parent.right
-        height: parent.height
+        y: Theme.dp(Theme.topBarHeight)
+        height: parent.height - y
         open: root.drawer === "quick"
         gameRows: root.sessionRunning
         onSideways: root.openDrawer("menu")
@@ -750,7 +762,9 @@ Kit.Shell {
         anchors.left: parent.left
         anchors.right: parent.right
         passive: true
-        visible: !root.onHome && root.topPage !== null && root.topPage.bare !== true && root.topPage.ownHeader !== true
+        // Above the shade while a side menu is open: the header stays lit.
+        z: root.drawerShade > 0 ? 9.5 : 0
+        visible: root.onHome ? root.drawerShade > 0 : root.topPage !== null && root.topPage.bare !== true && root.topPage.ownHeader !== true
         onActivated: function (id) {
             root.statusAction(id);
         }
