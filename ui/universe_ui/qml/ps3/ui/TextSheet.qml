@@ -177,9 +177,17 @@ Modal {
         property string name: ""
         property string value: ""
         property bool active: true
+        // A text past its line is read over its last lines, up from the caret.
+        readonly property bool long: !sheet.pair && ruler.advanceWidth(value) > width - Theme.dp(60)
 
         width: parent ? parent.width : 0
-        height: (name !== "" ? Theme.dp(32) : 0) + Theme.dp(64)
+        height: box.y + box.height
+
+        FontMetrics {
+            id: ruler
+            font.family: shown.font.family
+            font.pixelSize: Theme.sp(Theme.fontTitle)
+        }
 
         Label {
             visible: field.name !== ""
@@ -189,22 +197,29 @@ Modal {
         }
 
         Rectangle {
-            anchors.bottom: parent.bottom
+            id: box
+
+            y: field.name !== "" ? Theme.dp(32) : 0
             width: parent.width
-            height: Theme.dp(64)
+            height: field.long ? shown.height + Theme.dp(24) : Theme.dp(64)
             color: Theme.well
             border.width: Theme.dp(2)
             border.color: field.active ? Theme.text : Theme.hairline
 
             Label {
                 id: shown
+                objectName: "fieldValue"
                 x: Theme.dp(20)
                 anchors.verticalCenter: parent.verticalCenter
-                width: Math.min(implicitWidth, parent.width - Theme.dp(60))
-                text: field.value
+                width: field.long ? parent.width - Theme.dp(40) : Math.min(implicitWidth, parent.width - Theme.dp(60))
+                height: field.long ? Math.min(implicitHeight, Math.ceil(implicitHeight / Math.max(1, lineCount) * 4)) : implicitHeight
+                text: field.long ? field.value + (caret.on ? "▏" : " ") : field.value
                 color: field.active ? Theme.text : Theme.textSecondary
-                elide: Text.ElideLeft
-                font.pixelSize: Theme.sp(Theme.fontTitle)
+                wrapMode: field.long ? Text.Wrap : Text.NoWrap
+                elide: field.long ? Text.ElideNone : Text.ElideLeft
+                verticalAlignment: Text.AlignBottom
+                clip: field.long
+                font.pixelSize: Theme.sp(field.long ? Theme.fontSmall : Theme.fontTitle)
             }
 
             Rectangle {
@@ -213,7 +228,7 @@ Modal {
                 width: Theme.dp(2)
                 height: Theme.dp(36)
                 color: Theme.text
-                visible: caret.on && field.active
+                visible: caret.on && field.active && !field.long
             }
         }
     }

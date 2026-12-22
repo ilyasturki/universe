@@ -202,6 +202,7 @@ def test_a_direction_held_walks_the_cross_and_its_columns_at_the_consoles_pace(a
         look.close()
 
 
+@pytest.mark.slow
 def test_accept_on_every_row_of_the_cross_opens_it(api):
     look = Look(api, "ps3")
     try:
@@ -272,3 +273,14 @@ def test_the_photo_column_follows_the_captures(api, fake, ps3):
     shutil.copy(taken["path"], os.path.join(os.path.dirname(taken["path"]), "20991231-235959.png"))
     media.load()
     until(lambda: column() != before and column() == newest())
+
+
+def test_a_long_text_is_edited_over_several_lines(api):
+    look = Look(api, "ps3")
+    try:
+        until(look.shown_home)
+        invoke(look.root, "prompt", {"title": "Prompt", "value": "word " * 80, "max": 4000}, None)
+        field = until(lambda: next((f for f in descendants(look.window.contentItem(), "fieldValue") if f.isVisible()), None))
+        until(lambda: field.property("lineCount") > 1)
+    finally:
+        look.close()
