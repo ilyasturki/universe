@@ -7,3 +7,9 @@ reason = "a file path has no other way to show whole in a value column than shri
 kind = "elided"
 item = 'Label "/'
 reason = "a file path stays on one line, cut in its middle"
+
+[[allow]]
+kind = "elided"
+screen = "addons:list"
+item = "rowSecondary"
+reason = "an add-on's author and line stop at the row's width; its page has the whole text"

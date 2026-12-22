@@ -453,12 +453,13 @@ FocusScope {
                         color: row.ink
                         elide: Text.ElideRight
                         wrapMode: Text.WordWrap
-                        maximumLineCount: 2
+                        maximumLineCount: row.hasSecondary ? 1 : 2
                         lineHeight: 1.2
                     }
 
                     Label {
                         id: secondary
+                        objectName: "rowSecondary"
                         x: label.x
                         anchors.top: label.bottom
                         anchors.topMargin: Theme.dp(4)
@@ -467,9 +468,10 @@ FocusScope {
                         text: row.entry.secondary || ""
                         color: row.disabled || row.entry.dim === true ? Theme.textDisabled : Theme.textSecondary
                         readonly property bool isPath: /^[\/~]/.test(text)
+                        readonly property bool wraps: !isPath && Theme.textScale > 1 && row.entry.addon === undefined
                         elide: isPath ? Text.ElideMiddle : Text.ElideRight
-                        wrapMode: isPath || Theme.textScale <= 1 ? Text.NoWrap : Text.WordWrap
-                        maximumLineCount: Theme.textScale > 1 ? 2 : 1
+                        wrapMode: wraps ? Text.WordWrap : Text.NoWrap
+                        maximumLineCount: wraps ? 2 : 1
                         font.pixelSize: Theme.sp(Theme.fontSmall)
                     }
 
