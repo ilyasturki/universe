@@ -31,7 +31,6 @@ FocusScope {
 
     onGameChanged: {
         if (game) {
-            api.screens.achievements.prime(game.id, game.source, game.achievementsTotal);
             api.universe.checkVersions(game.id);
         }
     }

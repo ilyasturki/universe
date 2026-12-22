@@ -106,6 +106,16 @@ FocusScope {
     readonly property Item topPage: pages.count > 0 && pages.itemAt(pages.count - 1) ? pages.itemAt(pages.count - 1).item : null
     readonly property bool settingUp: topPage !== null && topPage.objectName === "onboardingPage"
     readonly property bool topOverlay: topPage !== null && topPage.overlay === true
+    // A game added by hand lists no achievements until asked: the one in front is, once the cursor rests on it.
+    readonly property var frontGame: (onHome ? homePage.currentGame : topPage && topPage.game) || null
+    onFrontGameChanged: primeRest.restart()
+
+    Timer {
+        id: primeRest
+        interval: 300
+        onTriggered: if (root.frontGame)
+            api.screens.achievements.prime(root.frontGame.id, root.frontGame.source, root.frontGame.achievementsTotal)
+    }
 
     // The first page of a start, once the startup animation lifts.
     function start() {
