@@ -435,6 +435,48 @@ def test_an_ear_that_fails_says_so(played, why):
 
 
 @in_each_look
+def test_a_chosen_microphone_unplugged_is_not_said_to_be_no_microphone(played):
+    said = []
+    for inputs in ([], played.fake.core.ear.inputs):
+        played.fake.core.ear.inputs = inputs
+        played.fake.core.set_setting("voice.input", "alsa_input.gone")
+        played.pad.ask(True)
+        until(lambda: played.ask.error == "no_microphone")
+        said.append(played.ask.message)
+        played.pad.ask(False)
+        played.ask.dismiss()
+        pump(ask.TAP_MS + 150)
+    assert said[0] != said[1]
+
+
+@in_each_look
+def test_what_the_system_lacks_is_named_and_nothing_is_offered_to_download(played):
+    ear = played.fake.core.ear
+    ear.ready, ear.missing = False, "To ask by voice, install libgomp1."
+    played.fake.core.enable_module("assistant", False)
+    played.pad.ask(True)
+    played.reaches("error")
+    played.pad.ask(False)
+    pump(ask.TAP_MS)
+    played.tap()
+    until(lambda: played.ask.error == "missing")
+    assert (played.ask.message, played.ask.offer, played.ask.installing) == (ear.missing, "type", False)
+    played.ask.dismiss()
+    pump(ask.TAP_MS + 150)
+    played.pad.ask(True)
+    until(lambda: played.ask.error == "missing", "a press says it again, the model there or not")
+    played.pad.ask(False)
+    assert played.ask.message == ear.missing and played.asked == []
+
+    played.api.home.toLauncher()
+    until(lambda: played.api.home.shown == "launcher")
+    played.shown.open("pages/FormPage.qml", {"module": "assistant", "key": "voice.input"})
+    form = played.api.screens.module
+    until(lambda: any(r["detail"] == ear.missing for r in form.rows))
+    assert not {"ask_voice", "ask_test"} & {r["key"] for r in form.rows}
+
+
+@in_each_look
 def test_a_pad_with_no_button_that_asks_answers_the_card_with_home(played):
     played.say("offline")
     played.reaches("error")

@@ -36,6 +36,7 @@ OFFERS = {
     "no_microphone": "type",
     "microphone_lost": "type",
     "microphone": "type",
+    "missing": "type",
     "silence": "type",
 }
 ERRORS = {
@@ -54,7 +55,10 @@ ERRORS = {
     "microphone_lost": "The microphone was unplugged.",
     "silence": "Nothing was heard.",
     "microphone": "The microphone did not record.",
+    "missing": "Voice questions cannot run on this system yet.",
 }
+# The chosen one can be gone while others are there.
+NOT_CONNECTED = "The chosen microphone is not connected."
 PROVIDERS = {"codex": "Codex", "claude": "Claude", "openai": "The provider", "ollama": "Ollama"}
 LINKS = r"(?:\[[^\]]*\]\([^)\s]*\)[,;]?[ \t]*)+"
 # A page cited in brackets or after a sentence, whole or still coming in.
@@ -108,6 +112,7 @@ class Ask(QObject):
         self._sees = True
         self._provider = ""
         self._error = ""
+        self._said = ""
         self._retry_at = ""
         self._picture = None
         # What the core readies from the press on, its picture the next question's.
@@ -410,7 +415,7 @@ class Ask(QObject):
             if why == "cancelled":
                 self.dismiss()
             else:
-                self._fail("microphone" if why == "failed" else why)
+                self._fail("microphone" if why == "failed" else why, str(event.get("message") or "") if why == "missing" else "")
 
     # ---- The question ----
 
@@ -546,7 +551,12 @@ class Ask(QObject):
         self._life.start(ms)
         self.changed.emit()
 
-    def _fail(self, why):
+    def _fail(self, why, said=""):
+        if why == "no_model" and (missing := self._client.listenReady().get("missing")):
+            why, said = "missing", missing
+        elif why == "no_microphone" and self._client.listenInputs():
+            said = NOT_CONNECTED
+        self._said = said
         self._unprepare()
         self._reveal.stop()
         self._wait.stop()
@@ -724,7 +734,8 @@ class Ask(QObject):
     def _message(self):
         if self._phase != "error" or not self._error:
             return ""
-        said = ERRORS[self._error].format(provider=PROVIDERS.get(self._provider, "The assistant"))
+        said = self._said if self._said and self._error in ("missing", "no_microphone") else ERRORS[self._error]
+        said = said.format(provider=PROVIDERS.get(self._provider, "The assistant"))
         return said
 
     def _note(self):

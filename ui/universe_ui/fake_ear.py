@@ -15,6 +15,8 @@ class FakeEar:
         self.lost = False
         # The voice model's download is cut halfway.
         self.cut = False
+        # The sentence naming what the system lacks.
+        self.missing = ""
         self.inputs = [
             {"id": "alsa_input.usb-headset", "label": "USB Headset", "current": True},
             {"id": "alsa_input.pci-0000_00_1f.3.analog-stereo", "label": "Built-in Audio", "current": False},
@@ -44,6 +46,8 @@ class FakeEar:
         def error(kind, message):
             return {"event": "error", "kind": kind, "message": message}
 
+        if self.missing:
+            return error("missing", self.missing)
         if not self.ready:
             return error("no_model", "the voice model is not downloaded yet")
         mic = next((i for i in self.inputs if (i["id"] == wanted if wanted else i["current"])), None)
@@ -84,9 +88,11 @@ class FakeEar:
         return inputs
 
     def readiness(self):
-        return {"ready": self.ready, "size": 0 if self.ready else SIZE}
+        return {"ready": self.ready and not self.missing, "size": 0 if self.ready else SIZE, "missing": self.missing}
 
     def install(self, progress=None):
+        if self.missing:
+            raise RuntimeError(self.missing)
         if self.ready:
             return
         for step in range(1, 5):

@@ -52,7 +52,9 @@ class AssistantRows(QObject):
         if button:
             _add(rows, groups, "Asking", button, caps=True)
         _add(rows, groups, "Asking", self._microphone_row(name), caps=True)
-        if ready.get("ready"):
+        if ready.get("missing"):
+            _add(rows, groups, "Asking", self._missing_row(name, str(ready["missing"])), caps=True)
+        elif ready.get("ready"):
             _add(rows, groups, "Asking", self._test_row(name), caps=True)
         else:
             _add(rows, groups, "Asking", self._voice_row(name, int(ready.get("size") or 0)), caps=True)
@@ -89,6 +91,11 @@ class AssistantRows(QObject):
     def _test_row(self, name):
         row = _row(name, TEST, "Test the microphone", "action", "", detail="Say something: what it heard is written here.")
         row.update(display="" if self._hearing else self._said, action="Stop" if self._hearing else "Test", icon="play", meter=self._hearing, verb=True)
+        return row
+
+    def _missing_row(self, name, sentence):
+        row = _row(name, "", "Voice questions", "info", "", detail=sentence)
+        row.update(display="Not available", wraps=True)
         return row
 
     def _voice_row(self, name, size):
@@ -150,7 +157,12 @@ class AssistantRows(QObject):
         elif kind in ("done", "error"):
             self._ends.stop()
             self._hearing = False
-            self._said = str(event.get("text") or "").strip() if kind == "done" else UNHEARD.get(str(event.get("kind")), "The microphone did not record")
+            why = str(event.get("kind"))
+            self._said = str(event.get("text") or "").strip() if kind == "done" else UNHEARD.get(why, "The microphone did not record")
+            if why == "missing":
+                self._said = str(event.get("message") or "")
+            elif why == "no_microphone" and self._inputs:
+                self._said = "The chosen microphone is not connected"
             self.changed.emit()
 
     def _on_progress(self, job, done, total, _message):

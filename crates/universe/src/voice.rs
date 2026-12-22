@@ -131,10 +131,7 @@ impl Lack {
     }
 
     pub(crate) fn sentence(&self) -> String {
-        match distro::detect() {
-            Family::NixOs | Family::Other => format!("Voice questions need {}: install what ships them.", self.names()),
-            _ => format!("Voice questions need more on this system: {}.", self.fix()),
-        }
+        format!("To ask by voice, {}.", self.fix())
     }
 }
 
@@ -295,7 +292,7 @@ fn engine_failure(said: &str) -> Fail {
     }
     match NEEDS.iter().find(|n| n.library && line.contains(&format!("{}: cannot open", n.name))) {
         Some(need) => Fail(Failure::Missing, Lack(vec![need]).sentence()),
-        None => failed(format!("the speech engine cannot run here, it needs glibc 2.34 or newer: {line}")),
+        None => failed(format!("the speech engine cannot run here: {line}")),
     }
 }
 
