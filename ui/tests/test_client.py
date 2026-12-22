@@ -388,9 +388,9 @@ def test_a_launch_speaks_the_words_either_hyprland_takes(words, user_systemd, tm
     session = core.launch(core.add_game({"runner": "linux", "exe": str(game), "title": "Sleeper"}), "")
     core.focus_pid(4242)
     core.stop(session)
-    until(lambda: core.current() is None, "the stop ends the session")
-    said = (tmp_path / "calls").read_text().splitlines()
-    assert [line for line in said if line in taken] == taken
+    said = lambda: [line for line in (tmp_path / "calls").read_text().splitlines() if line in taken]
+    until(lambda: taken[-1] in said(), "the session's end puts the cursor back")
+    assert said() == taken
 
 
 def test_kwin_rereads_the_cursor_delay_before_hiding(user_systemd, tmp_path, monkeypatch):
@@ -425,9 +425,9 @@ def test_kwin_rereads_the_cursor_delay_before_hiding(user_systemd, tmp_path, mon
         core = universe_core.Core()
         session = core.launch(core.add_game({"runner": "linux", "exe": str(game), "title": "Sleeper"}), "")
         core.stop(session)
-        until(lambda: core.current() is None, "the stop ends the session")
-        called = [str(call[1]) for call in mock.GetCalls()]
-    assert [name for name in called if name.endswith("Effect")] == ["loadEffect", "reconfigureEffect", "unloadEffect"]
+        effects = lambda: [str(call[1]) for call in mock.GetCalls() if str(call[1]).endswith("Effect")]
+        until(lambda: "unloadEffect" in effects(), "the session's end puts the cursor back")
+        assert effects() == ["loadEffect", "reconfigureEffect", "unloadEffect"]
 
 
 @pytest.mark.parametrize(("daemon", "full", "drawn_by"), [("mako", 2, "hyprland"), ("mako", 0, "daemon"), ("dunst", 2, "daemon"), ("", 0, "hyprland")])
