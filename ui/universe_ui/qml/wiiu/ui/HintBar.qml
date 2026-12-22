@@ -12,6 +12,8 @@ Item {
     property color muted: Theme.textDisabled
     property color glyphFill: Theme.glyphFill
     property color glyphInk: Theme.glyphInk
+    property color plate: "white"
+    property color plateEdge: Theme.hairline
 
     implicitHeight: Theme.dp(Theme.hintBarHeight)
 
@@ -66,9 +68,9 @@ Item {
                 width: parent.width + radius
                 height: parent.height + radius
                 radius: parent.height * 0.45
-                color: "white"
+                color: bar.plate
                 border.width: Theme.dp(2)
-                border.color: Theme.hairline
+                border.color: bar.plateEdge
             }
 
             Chip {
@@ -93,9 +95,9 @@ Item {
                 width: pill.width + Theme.dp(48)
                 height: Theme.dp(62)
                 radius: height / 2
-                color: Qt.rgba(1, 1, 1, 0.92)
+                color: Qt.alpha(bar.plate, bar.plate.a * 0.92)
                 border.width: Theme.dp(2)
-                border.color: Theme.hairline
+                border.color: bar.plateEdge
 
                 Chip {
                     id: pill

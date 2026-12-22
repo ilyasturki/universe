@@ -1268,7 +1268,7 @@ FocusScope {
         visible: page.zone === "list"
         sections: page.sections
         preview: page.content.map(function (r) {
-            return r.label || "";
+            return r.heading ? "" : r.label || "";
         }).filter(function (t) {
             return t !== "";
         }).slice(0, 3)

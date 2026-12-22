@@ -454,6 +454,8 @@ FocusScope {
             muted: Theme.onArtDim
             glyphFill: Theme.onArt
             glyphInk: Theme.onArtGlyphInk
+            plate: Qt.rgba(1, 1, 1, 0.16)
+            plateEdge: Qt.rgba(1, 1, 1, 0.3)
         }
     }
 
