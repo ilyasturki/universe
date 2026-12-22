@@ -8,6 +8,7 @@ Kit.FormPage {
 
     list: view.list
     rows: view.rows
+    readonly property bool acts: zone !== "rows" || view.rows.acts
 
     function toList() {
         view.back();

@@ -9,6 +9,7 @@ Kit.AddGamePage {
 
     rows: rows
 
+    readonly property bool acts: rows.acts
     readonly property var hints: [
         {
             glyph: "B",
@@ -16,7 +17,7 @@ Kit.AddGamePage {
         },
         {
             glyph: "A",
-            label: !currentRow || currentRow.heading ? "Enter" : currentRow.action || "Select"
+            label: currentRow && currentRow.action || "Select"
         }
     ]
 

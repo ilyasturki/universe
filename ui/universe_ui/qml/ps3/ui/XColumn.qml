@@ -293,10 +293,11 @@ FocusScope {
                 height: title.height
                 y: -height / 2
                 visible: column.titles && opacity > 0.01
-                opacity: column.wording * (1 - 0.55 * column.grown * row.weight) * (row.heading ? 0.9 : Math.max(row.weight, column.restTitles || !row.framed ? (row.faded ? 0.28 : 0.45) : 0))
+                opacity: column.wording * (1 - 0.55 * column.grown * row.weight) * (row.heading ? 0.9 : Math.max(row.weight, column.restTitles || !row.framed ? (row.faded ? Theme.restingFaded : Theme.resting) : 0))
 
                 Label {
                     id: title
+                    objectName: "rowTitle"
 
                     width: parent.width
                     text: row.entry === null ? "" : row.entry.title || ""
@@ -356,6 +357,7 @@ FocusScope {
 
             Label {
                 id: valueText
+                objectName: "rowValue"
 
                 visible: column.titles && text !== "" && !row.heading
                 x: column.valueRight - width - row.x
@@ -364,7 +366,7 @@ FocusScope {
                 wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                 maximumLineCount: 2
                 y: -height / 2
-                opacity: column.wording * (0.45 + 0.55 * row.weight)
+                opacity: column.wording * (Theme.resting + (1 - Theme.resting) * row.weight)
                 text: row.entry === null ? "" : row.entry.value || ""
                 font.pixelSize: Theme.sp(Theme.fontRow)
             }

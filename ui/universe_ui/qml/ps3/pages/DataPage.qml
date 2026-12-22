@@ -10,6 +10,7 @@ Kit.DataPage {
 
     rows: list
     asksOn: 0
+    readonly property bool acts: list.acts
     readonly property var hints: [
         {
             glyph: "B",

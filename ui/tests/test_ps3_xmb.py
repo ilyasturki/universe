@@ -8,6 +8,7 @@ import looks.ps3 as ps3_look
 import pytest
 from looks import Look, invoke, read, settle
 from PySide6.QtCore import QObject, QPointF, Qt
+from PySide6.QtQml import QQmlEngine, QQmlExpression
 from PySide6.QtTest import QTest
 from test_stats import played_today
 from uitest import descendants, pump, until
@@ -425,4 +426,185 @@ def test_the_waves_settings_change_it_live_and_a_running_game_stops_it(api, fake
     finally:
         api.home.stop()
         until(lambda: api.universe.currentSession is None)
+        look.close()
+
+
+def in_look(item, script):
+    expression = QQmlExpression(QQmlEngine.contextForObject(item), item, script)
+    value = expression.evaluate()
+    assert not expression.hasError(), expression.error().toString()
+    return value[0] if isinstance(value, tuple) else value
+
+
+def seen_through(item):
+    alpha = 1.0
+    while item is not None:
+        alpha *= item.opacity()
+        item = item.parentItem()
+    return alpha
+
+
+def linear(channel):
+    return channel / 12.92 if channel <= 0.04045 else ((channel + 0.055) / 1.055) ** 2.4
+
+
+def light(rgb):
+    return sum(w * linear(c) for w, c in zip((0.2126, 0.7152, 0.0722), rgb, strict=True))
+
+
+def least_contrast(text, backdrop):
+    """The text's own colour against the brightest point of the wave under it."""
+    at, ink, alpha = text.mapToScene(QPointF(0, 0)), text.property("color"), seen_through(text)
+    alpha *= ink.alphaF()
+    points = [
+        backdrop.pixelColor(int(at.x() + x), int(at.y() + y))
+        for x in range(0, int(text.property("contentWidth")), 6)
+        for y in range(0, int(text.height()), 4)
+        if 0 <= at.y() + y < backdrop.height()
+    ]
+    worst = 99.0
+    for point in points:
+        under = (point.redF(), point.greenF(), point.blueF())
+        over = [alpha * i + (1 - alpha) * u for i, u in zip((ink.redF(), ink.greenF(), ink.blueF()), under, strict=True)]
+        a, b = sorted((light(over), light(under)), reverse=True)
+        worst = min(worst, (a + 0.05) / (b + 0.05))
+    return worst
+
+
+@pytest.mark.slow
+def test_titles_at_rest_read_on_the_wave_of_every_month_at_noon(api):
+    look = Look(api, "ps3")
+    try:
+        page = look.home()
+        titles = [
+            t
+            for t in descendants(page, "rowTitle")
+            if t.isVisible() and t.property("text") and 0 <= t.mapToScene(QPointF(0, 0)).y() < look.window.height() and seen_through(t) > 0.2
+        ]
+        assert len(titles) >= 2
+        for contrast, floor in ((False, 3), (True, 4.5)):
+            api.theme.highContrast = contrast
+            for month in range(1, 13):
+                in_look(look.root, f'Theme.setWave("waveColour", "ps3Colour", {month})')
+                pump(60)
+                page.setVisible(False)
+                settle(look.window)
+                backdrop = look.window.grabWindow()
+                page.setVisible(True)
+                found = {t.property("text"): round(least_contrast(t, backdrop), 2) for t in titles}
+                assert min(found.values()) >= floor, (contrast, month, found)
+    finally:
+        look.close()
+
+
+def accept_hint(look):
+    return next((h["label"] for h in read(look.root, "hints") if h["glyph"] == "A"), None)
+
+
+@pytest.mark.slow
+def test_a_row_that_does_nothing_offers_no_accept(api):
+    look = Look(api, "ps3")
+    try:
+        look.open("pages/StoragePage.qml")
+        page = look.page("storagePage")
+        rows = until(lambda: page.findChild(QObject, "settingsRows"))
+        until(lambda: len(read(rows, "model")) > 3)
+        kinds = {}
+        for at, row in enumerate(read(rows, "model")):
+            if not row.get("heading"):
+                rows.setProperty("index", at)
+                kinds[row["key"].split(":")[0]] = accept_hint(look)
+        assert kinds["root"] is None
+        assert kinds["game"] is not None
+        assert kinds["trash"] == api.screens.storage.question("trash:x")["confirm"]
+
+        page = look.settings("doctor")
+        rows = page.findChild(QObject, "settingsRows")
+        until(lambda: any(r.get("type") == "info" for r in read(rows, "model")))
+        look.press(Qt.Key.Key_Right)
+        for at, row in enumerate(read(rows, "model")):
+            if not row.get("heading"):
+                rows.setProperty("index", at)
+                assert (accept_hint(look) is None) == (row["type"] == "info"), row
+    finally:
+        look.close()
+
+
+def test_the_options_panel_says_when_rows_lie_out_of_sight(api):
+    look = Look(api, "ps3")
+    try:
+        page = look.library()
+        until(lambda: in_look(page, "column.current ? column.current.key : ''"), "no game under the cursor")
+        look.press(Qt.Key.Key_F)
+        menu = look.menu()
+        until(lambda: menu.property("open") is True)
+        above, below = (until(lambda name=name: next(iter(descendants(menu, name)), None)) for name in ("moreAbove", "moreBelow"))
+        until(lambda: below.isVisible() and not above.isVisible(), "no sign of the rows under the fold")
+        menu.setProperty("index", len(read(menu, "items")) - 1)
+        until(lambda: above.isVisible() and not below.isVisible(), "the last row leaves nothing below")
+        look.press(Qt.Key.Key_Escape)
+        until(lambda: menu.property("open") is False)
+
+        invoke(look.root, "menu", "Options", [{"label": "One", "act": "one"}], None)
+        until(lambda: menu.property("open") is True)
+        assert not above.isVisible() and not below.isVisible()
+    finally:
+        look.close()
+
+
+def test_the_wave_colours_are_picked_by_eye(api):
+    look = Look(api, "ps3")
+    try:
+        page = look.settings("themes")
+        colour = next(r for part in read(page, "parts") for r in part["rows"] if r.get("key") == "ps3Colour")
+        invoke(page, "pickWave", colour["wave"])
+        menu = look.menu()
+        until(lambda: menu.property("open") is True)
+        swatches = until(lambda: [s for s in descendants(menu, "menuSwatch") if s.isVisible()], "no colour is shown")
+        shown = [s.property("color").name() for s in swatches]
+        assert len(shown) == len(set(shown)) == len(read(menu, "items"))
+    finally:
+        look.close()
+
+
+def test_a_long_word_on_a_settings_group_never_runs_into_its_name(api):
+    look = Look(api, "ps3", width=1280, height=720)
+    try:
+        page = look.settings("runners")
+        parts = page.findChild(QObject, "partList")
+        until(lambda: len(read(parts, "entries")) > 2)
+        settle(look.window)
+        values = [v for v in descendants(parts, "rowValue") if v.isVisible()]
+        assert all(v.property("lineCount") == 1 for v in values), [v.property("text") for v in values]
+        whole = [(e["value"], e["desc"]) for e in read(parts, "entries")]
+        assert [v or d for v, d in whole] == [p.get("detail") or "" for p in read(page, "parts")], "the words are kept"
+    finally:
+        look.close()
+
+
+def test_the_pin_pad_is_drawn_in_the_looks_own_hand(api):
+    look = Look(api, "ps3")
+    try:
+        api.lock.ask("Set a PIN", "set")
+        lock = look.find("lockScreen")
+        title = until(lambda: next((t for t in descendants(lock, "lockTitle") if t.isVisible()), None))
+        assert title.property("font").family() == in_look(look.root, "Theme.family")
+        assert len([k for k in descendants(lock, "lockKey") if k.isVisible()]) == 12
+    finally:
+        look.close()
+
+
+def test_return_is_said_to_launch_only_what_it_would(api):
+    look = Look(api, "ps3")
+    try:
+        page = look.home()
+        game = page.property("currentGame").property("id")
+        until(lambda: look.root.property("returnLaunches") == game)
+        look.press(Qt.Key.Key_F)
+        until(lambda: look.root.property("returnLaunches") is None, "a menu is up")
+        look.press(Qt.Key.Key_Escape)
+        until(lambda: look.root.property("returnLaunches") == game)
+        look.press(Qt.Key.Key_Up)
+        until(lambda: look.root.property("returnLaunches") == "", "a folder launches nothing")
+    finally:
         look.close()

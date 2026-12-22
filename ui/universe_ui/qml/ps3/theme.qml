@@ -101,7 +101,10 @@ Kit.Shell {
         value: root.width / 1920
     }
 
-    readonly property var hints: dialog.open ? dialog.hints : sheet.open ? sheet.hints : popup.open ? popup.hints : folder.open ? folder.hints : launching ? [] : !onHome && topPage ? topPage.hints : home.hints
+    readonly property var returnLaunches: modal || !onHome || sessionRunning ? null : home.currentGame ? String(home.currentGame.id) : ""
+
+    // `acts`: false on a page whose row does nothing, which then offers no A.
+    readonly property var hints: dialog.open ? dialog.hints : sheet.open ? sheet.hints : popup.open ? popup.hints : folder.open ? folder.hints : launching ? [] : !onHome && topPage ? topPage.acts === false ? topPage.hints.filter(h => h.glyph !== "A") : topPage.hints : home.hints
 
     function powerItems() {
         var session = api.universe.currentSession;

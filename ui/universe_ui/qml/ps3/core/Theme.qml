@@ -3,6 +3,7 @@ import QtQuick
 import "../../core" as Base
 import "../../core/Format.js" as Format
 import "../../ui/PadNames.js" as Names
+import "../ui/Months.js" as Months
 
 QtObject {
     id: t
@@ -57,10 +58,23 @@ QtObject {
         flick.contentY = Math.max(low, Math.min(target, flick.originY + flick.contentHeight - height + flick.bottomMargin));
     }
 
+    // How pale the wave's backdrop is: 0 at night, 1 on January at noon.
+    readonly property real glare: {
+        t.clock;
+        return Math.min(1, Months.glare(waveColour, waveDayNight, new Date()) * (1 - 0.15 * waveBrightness));
+    }
+    readonly property color waveToday: {
+        t.clock;
+        var c = Months.backdrop(0, waveDayNight, new Date())[1];
+        return Qt.rgba(c[0], c[1], c[2], 1);
+    }
+    readonly property real resting: hc(0.45 + 0.43 * glare, 0.92)
+    readonly property real restingFaded: hc(0.28 + 0.4 * glare, 0.8)
+
     readonly property color ground: "#1b1830"
     readonly property color text: "#ffffff"
-    readonly property color textSecondary: hc(Qt.rgba(1, 1, 1, 0.78), "#f4f4f8")
-    readonly property color textMuted: hc(Qt.rgba(1, 1, 1, 0.55), "#dcdde4")
+    readonly property color textSecondary: hc(Qt.rgba(1, 1, 1, 0.78 + 0.17 * glare), "#f4f4f8")
+    readonly property color textMuted: hc(Qt.rgba(1, 1, 1, 0.55 + 0.3 * glare), "#dcdde4")
     readonly property color textDisabled: hc(Qt.rgba(1, 1, 1, 0.35), "#b0b2bd")
     readonly property color accent: hc("#8fc6ff", "#b6dcff")
     readonly property color danger: hc("#ff9a8f", "#ffb7ae")

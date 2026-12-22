@@ -3,7 +3,7 @@ import "../core"
 import "../sound"
 import "../../kit" as Kit
 
-// Items: { label, detail, glyph, icon, check, toggle, danger, gap }.
+// Items: { label, detail, glyph, icon, check, toggle, danger, gap, swatch }.
 Modal {
     id: menu
 
@@ -110,7 +110,7 @@ Modal {
 
         Label {
             x: Theme.dp(44)
-            y: Theme.dp(150)
+            y: Theme.dp(72)
             width: parent.width - x - Theme.dp(30)
             visible: menu.title !== ""
             text: menu.title
@@ -121,9 +121,9 @@ Modal {
         ListView {
             id: list
 
-            y: Theme.dp(210)
+            y: Theme.dp(140)
             width: parent.width
-            height: parent.height - y - Theme.dp(120)
+            height: parent.height - y - Theme.dp(menu.alt === "" ? 80 : 130)
             model: menu.items
             currentIndex: menu.index
             interactive: false
@@ -212,7 +212,7 @@ Modal {
 
                         x: Theme.dp(80)
                         anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width - x - Theme.dp(30)
+                        width: parent.width - x - Theme.dp(row.modelData.swatch ? 100 : 30)
                         spacing: Theme.dp(4)
 
                         Label {
@@ -236,10 +236,62 @@ Modal {
                         }
                     }
 
+                    Rectangle {
+                        objectName: "menuSwatch"
+                        anchors.right: parent.right
+                        anchors.rightMargin: Theme.dp(44)
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Theme.dp(48)
+                        height: Theme.dp(28)
+                        visible: !!row.modelData.swatch
+                        color: row.modelData.swatch || "transparent"
+                        border.width: Math.max(1, Theme.dp(1.5))
+                        border.color: Theme.hairline
+                    }
+
                     Kit.Touch {
                         direct: true
                         onPicked: row.take()
                     }
+                }
+            }
+        }
+
+        Repeater {
+            model: [true, false]
+
+            Item {
+                required property bool modelData
+
+                objectName: modelData ? "moreAbove" : "moreBelow"
+                y: modelData ? list.y : list.y + list.height - height
+                width: parent.width
+                height: Theme.dp(56)
+                visible: modelData ? list.contentY > list.originY + 1 : list.contentY + list.height < list.originY + list.contentHeight - 1
+
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.leftMargin: Theme.dp(2)
+                    rotation: parent.modelData ? 180 : 0
+                    gradient: Gradient {
+                        GradientStop {
+                            position: 0
+                            color: Theme.alpha(Theme.panel, 0)
+                        }
+                        GradientStop {
+                            position: 0.8
+                            color: Theme.alpha(Theme.panel, 1)
+                        }
+                    }
+                }
+
+                XIcon {
+                    x: (parent.width - width) / 2
+                    y: parent.modelData ? -Theme.dp(6) : parent.height - height + Theme.dp(6)
+                    width: Theme.dp(22)
+                    height: width
+                    rotation: parent.modelData ? 90 : -90
+                    kind: "caret"
                 }
             }
         }

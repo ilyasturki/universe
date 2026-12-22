@@ -14,6 +14,11 @@ XColumn {
     readonly property var currentRow: index >= 0 && index < model.length ? model[index] : null
     property string mark: "wrench"
 
+    readonly property bool acts: does(currentRow)
+    function does(row) {
+        return !!row && !row.heading && row.type !== "info" && row.type !== "static" && !row.disabled;
+    }
+
     signal activatedRow(int index, var row)
 
     anchorX: Theme.dp(565)
@@ -110,7 +115,7 @@ XColumn {
 
     onActivated: (i, entry) => {
         var r = model[i];
-        if (!r || r.heading || r.type === "info" || r.type === "static" || r.disabled) {
+        if (!does(r)) {
             Sound.play("edge");
             return;
         }

@@ -36,7 +36,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         color: "black"
-        opacity: 0.15 * Theme.waveBrightness
+        opacity: 1 - (1 - 0.15 * Theme.waveBrightness) * Theme.hc(1, 0.5)
     }
 
     Component {

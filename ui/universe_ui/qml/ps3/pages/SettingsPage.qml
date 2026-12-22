@@ -9,6 +9,7 @@ import "../../kit/Details.js" as Details
 import "../../kit/Forms.js" as Forms
 import "../../kit/Radio.js" as Radio
 import "Sections.js" as Sections
+import "../ui/Months.js" as Months
 import "../ui/WaveSettings.js" as WaveSettings
 
 FocusScope {
@@ -145,6 +146,12 @@ FocusScope {
         })
     readonly property var loaded: ({})
 
+    readonly property bool acts: {
+        if (level === "root" || zone !== "rows")
+            return true;
+        var row = rows.currentRow;
+        return rows.acts && !(row.type === "radio" && row.value === true) && !(row.action === "theme" && row.dim);
+    }
     readonly property var hints: {
         if (level === "root")
             return [];
@@ -180,7 +187,7 @@ FocusScope {
             glyph: "B",
             label: "Back"
         });
-        var label = zone !== "rows" ? "OK" : !row || row.heading || row.type === "info" || row.type === "static" || row.disabled ? "OK" : row.type === "bool" ? "Toggle" : row.type === "radio" ? "Select" : row.type === "action" ? (sectionId === "doctor" && row.component ? "Install" : sectionId === "runners" && !row.runner ? "Options" : listForm !== null ? "Open" : "Select") : "Change";
+        var label = zone !== "rows" ? "OK" : !acts ? "" : row.type === "bool" ? "Toggle" : row.type === "radio" ? "Select" : row.type === "action" ? (sectionId === "doctor" && row.component ? "Install" : sectionId === "runners" && !row.runner ? "Options" : listForm !== null ? "Open" : "Select") : "Change";
         out.push({
             glyph: "A",
             label: label
@@ -846,7 +853,8 @@ FocusScope {
             items: c.labels.map(function (label, i) {
                 return {
                     label: label,
-                    check: i === was
+                    check: i === was,
+                    swatch: c.key !== "ps3Colour" ? undefined : i === 0 ? Theme.waveToday : Months.swatches[i]
                 };
             }),
             preview: function (i) {
@@ -1195,7 +1203,8 @@ FocusScope {
         list.entries: page.parts.map(function (p) {
             return {
                 title: p.label,
-                value: p.detail || "",
+                value: p.detail.length > 24 ? "" : p.detail,
+                desc: p.detail.length > 24 ? p.detail : "",
                 icon: "wrench"
             };
         })

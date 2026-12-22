@@ -23,6 +23,7 @@ Kit.ControllersPage {
         }
     ] : []
 
+    readonly property bool acts: rows.acts
     readonly property bool full: testing || walking
 
     function deviceLine(d) {

@@ -9,6 +9,7 @@ Kit.GameSettingsPage {
 
     list: view.list
     rows: view.rows
+    readonly property bool acts: zone !== "rows" || view.rows.acts
     ownDetails: ({
             favorite: "Kept in the Favorites group of the Game column.",
             tags: "Comma-separated; each tag is a group in the Game column."

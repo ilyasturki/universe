@@ -270,17 +270,18 @@ FocusScope {
             glyph: "B",
             label: "Back"
         });
-        var label = "Enter";
+        var label = "";
         if (cardOpen && cardActions.length > 0)
             label = cardActions[Math.min(cardIndex, cardActions.length - 1)].label;
         else if (!cardOpen && line)
             label = line.all ? "Update Everything" : line.update !== undefined ? "Update" : "Open";
         else if (!cardOpen && current)
             label = "Open";
-        out.push({
-            glyph: "A",
-            label: label
-        });
+        if (label !== "")
+            out.push({
+                glyph: "A",
+                label: label
+            });
         return out;
     }
 

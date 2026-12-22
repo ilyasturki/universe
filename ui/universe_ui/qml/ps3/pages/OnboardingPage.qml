@@ -29,7 +29,7 @@ FocusScope {
     readonly property bool picking: form.stepId === "look"
     readonly property var hints: {
         var row = rows.currentRow;
-        var label = nav.activeFocus ? (nav.index === 1 ? nextLabel : backLabel) : picking ? "Use this look" : form.loading ? "" : !row || row.heading || row.type === "info" || row.type === "static" ? "OK" : row.type === "bool" ? "Toggle" : row.type === "action" ? row.action || "Select" : "Change";
+        var label = nav.activeFocus ? (nav.index === 1 ? nextLabel : backLabel) : picking ? "Use this look" : form.loading ? "" : !rows.acts ? "" : row.type === "bool" ? "Toggle" : row.type === "action" ? row.action || "Select" : "Change";
         return Hints.setup(api.keys.mode === "pad", nav.activeFocus, nav.index === 1, label, backLabel, nextLabel, "BXA");
     }
 

@@ -14,6 +14,9 @@ FocusScope {
     focus: true
 
     readonly property var store: api.screens.storage
+    readonly property var picked: list.acts ? list.currentRow : null
+    readonly property var asks: picked ? store.question(picked.key) : null
+    readonly property bool acts: picked !== null && (asks !== null || !!picked.gameId || picked.key === "retry")
     readonly property var hints: [
         {
             glyph: "B",
@@ -21,7 +24,7 @@ FocusScope {
         },
         {
             glyph: "A",
-            label: "OK"
+            label: asks ? asks.confirm : "OK"
         }
     ]
 

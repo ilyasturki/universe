@@ -44,17 +44,23 @@ function mixed(a, b, t) {
     });
 }
 
+var PALEST = 0.46;
+
+function light(rgb) {
+    return 0.3 * rgb[0] + 0.6 * rgb[1] + 0.1 * rgb[2];
+}
+
 // The console draws its textures darker and greyer than they are; fitted on its footage at noon.
 function toned(rgb) {
-    var lum = 0.3 * rgb[0] + 0.6 * rgb[1] + 0.1 * rgb[2];
+    var lum = light(rgb);
     var out = rgb.map(function (v) {
         return 0.41 * v + 0.16 * lum + 0.044;
     });
     // White text stays readable on the pale months.
-    var after = 0.3 * out[0] + 0.6 * out[1] + 0.1 * out[2];
-    if (after > 0.46)
+    var after = light(out);
+    if (after > PALEST)
         out = out.map(function (v) {
-            return v * 0.46 / after;
+            return v * PALEST / after;
         });
     return out;
 }
@@ -93,4 +99,9 @@ function backdrop(colour, mode, now) {
             return v + (n[c] - v) * Math.pow(dark, fall[i] * [1, 0.85, 1.35][c]);
         });
     });
+}
+
+// The brightest of the backdrop's points against the palest it gets.
+function glare(colour, mode, now) {
+    return Math.max.apply(null, backdrop(colour, mode, now).map(light)) / PALEST;
 }

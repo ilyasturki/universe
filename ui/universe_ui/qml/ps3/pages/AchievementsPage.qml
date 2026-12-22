@@ -568,7 +568,7 @@ FocusScope {
                 y: list.yAt(at - list.pos) - height / 2
                 visible: trophy !== null && trophy.grade !== "" && y < page.height
                 grade: trophy ? trophy.grade : ""
-                opacity: (0.45 + 0.55 * weight) * (1 - 0.55 * list.grown * weight)
+                opacity: (Theme.resting + (1 - Theme.resting) * weight) * (1 - 0.55 * list.grown * weight)
             }
         }
     }

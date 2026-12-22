@@ -45,7 +45,7 @@ Item {
                 width: parent.side
                 height: parent.side
                 kind: parent.modelData.icon
-                opacity: (0.55 + 0.45 * parent.weight) * (1 - 0.78 * row.drill)
+                opacity: (Theme.hc(0.55, 0.8) + Theme.hc(0.45, 0.2) * parent.weight) * (1 - 0.78 * row.drill)
                 glow: parent.weight * 0.35
             }
 
