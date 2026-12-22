@@ -94,7 +94,12 @@ class AssistantRows(QObject):
     def _voice_row(self, name, size):
         megabytes = f"{round(size / 1024 / 1024)} MB"
         row = _row(name, VOICE, "Voice model", "action", "", detail="Asking by voice needs it. It runs on this machine.")
-        row.update(display=f"{self._share}%" if self._job else "It did not download" if self._broke else megabytes, action="Try again" if self._broke else "Download", icon="download", verb=True)
+        row.update(
+            display=f"{self._share}%" if self._job else "It did not download" if self._broke else megabytes,
+            action="Try again" if self._broke else "Download",
+            icon="download",
+            verb=True,
+        )
         return row
 
     def press(self, row):

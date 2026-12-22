@@ -2916,7 +2916,11 @@ impl Drop for NoEcho {
 
 /// A value just set, as the answer repeats it.
 async fn told(core: &Core, key: &str, value: &str) -> String {
-    if !value.is_empty() && core.is_secret(key).await { "(secret)".into() } else { value.into() }
+    if !value.is_empty() && core.is_secret(key).await {
+        "(secret)".into()
+    } else {
+        value.into()
+    }
 }
 
 /// A secret read from the terminal without echo, else a line of stdin.

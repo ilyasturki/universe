@@ -93,11 +93,11 @@ FocusScope {
     }
 
     onTakenChanged: if (!taken)
-        keep();
+        keep()
     onModeChanged: if (mode !== "panel")
-        kept = 0;
+        kept = 0
     onStillChanged: if (still && ask.mode === "")
-        kept = 0;
+        kept = 0
 
     function keep() {
         if (mode === "panel" && grow > 0)
