@@ -3,7 +3,7 @@ import time
 from itertools import pairwise
 
 import pytest
-from looks import LOOKS, Look, activate, invoke, read, settle
+from looks import LOOKS, Look, activate, invoke, items, read, settle
 from PySide6.QtCore import QObject, QPoint, QPointF, QRectF, Qt
 from PySide6.QtGui import QFontMetricsF, QTextDocumentFragment
 from PySide6.QtTest import QTest
@@ -686,6 +686,9 @@ def test_the_settings_page_picks_the_button_and_tests_the_microphone(played):
     pump(500)
     if where:
         editor.grabWindow().save(os.path.join(where, f"{played.name}-prompt.png"))
+    tail = default[-24:]
+    shown = [i for i in items(editor.contentItem()) if i.isVisible() and tail in str(i.property("text") or "") and i.property("lineCount")]
+    assert any(i.property("lineCount") > 1 for i in shown), "a prompt past one line is wrapped"
     editor.requestActivate()
     until(editor.isActive)
     for action in ("Accept", "Filters" if played.name == "reprise" else "Menu"):

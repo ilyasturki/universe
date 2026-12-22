@@ -193,6 +193,13 @@ Modal {
         // The lines of the field grow with the text, so a big value keeps clear of its rule.
         readonly property real g: Math.max(1, Theme.textScale)
         height: Theme.dp(280) * g
+        readonly property bool long: !sheet.pair && ruler.advanceWidth(valueText.text) > valueText.width
+
+        FontMetrics {
+            id: ruler
+            font.family: valueText.font.family
+            font.pixelSize: Theme.sp(48) * 0.7
+        }
 
         Label {
             y: Theme.dp(10)
@@ -218,6 +225,7 @@ Modal {
             x: Theme.dp(8)
             y: sheet.pair ? Theme.dp(90) * field.g : Theme.dp(185) * field.g
             width: parent.width - Theme.dp(140)
+            visible: !field.long
             text: sheet.pair ? (sheet.typing === 0 ? sheet.text : sheet.values[0]) : sheet.masked
             color: !sheet.pair || sheet.typing === 0 ? sheet.ink : sheet.inkIdle
             elide: Text.ElideLeft
@@ -227,13 +235,28 @@ Modal {
             font.letterSpacing: Theme.dp(1)
         }
 
+        // A text past its line is read over the last lines of it, up from the rule.
+        Label {
+            anchors.left: valueText.left
+            anchors.right: parent.right
+            y: valueText.y + Theme.dp(60) * field.g - height
+            height: Math.min(implicitHeight, Math.ceil(implicitHeight / Math.max(1, lineCount) * 4))
+            visible: field.long
+            text: visible ? valueText.text + (caret.on ? "▏" : " ") : ""
+            color: sheet.ink
+            wrapMode: Text.Wrap
+            verticalAlignment: Text.AlignBottom
+            clip: true
+            font.pixelSize: Theme.sp(Theme.fontSmall)
+        }
+
         Rectangle {
             x: valueText.x + Math.min(valueText.implicitWidth, valueText.width)
             y: valueText.y + Theme.dp(4)
             width: Theme.dp(4)
             height: Theme.dp(54) * field.g
             color: Theme.ringDeep
-            visible: caret.on && (!sheet.pair || sheet.typing === 0)
+            visible: caret.on && !field.long && (!sheet.pair || sheet.typing === 0)
         }
 
         Rectangle {
