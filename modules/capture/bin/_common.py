@@ -284,7 +284,15 @@ def game_frozen(unit):
 DRM_DIR = "/sys/class/drm"
 
 # The env a transient unit gets from the hook: systemd-run starts from the manager's environment, not the caller's.
-UNIT_ENV_PREFIXES = ("PATH", "HOME", "XDG_", "DBUS_", "UNIVERSE_", "MODULE_", "SESSION_", "GAME_") + (
+UNIT_ENV_PREFIXES = (
+    "PATH",
+    "HOME",
+    "XDG_",
+    "DBUS_",
+    "UNIVERSE_",
+    "MODULE_",
+    "SESSION_",
+    "GAME_",
     "DISPLAY",
     "WAYLAND_DISPLAY",
     "SWAYSOCK",

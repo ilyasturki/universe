@@ -14,7 +14,7 @@ def test_a_site_page_at_a_redirected_address_fails_the_build(tmp_path):
 
     def check():
         code = f"import {{ checkRedirects }} from '{SCRIPTS}/redirects.ts'; checkRedirects(new URL('file://{tmp_path}/'))"
-        return subprocess.run([bun, "-e", code], capture_output=True, text=True)
+        return subprocess.run([bun, "-e", code], check=False, capture_output=True, text=True)
 
     assert check().returncode == 0
     page = tmp_path / "docs" / "using" / "stats.mdx"
