@@ -5,6 +5,8 @@ Item {
 
     property real unit: 1
     readonly property bool silent: api.home.muted || api.home.volumePercent === 0
+    readonly property var look: api.theme.card
+    readonly property color ink: look.ink || "#ffffff"
 
     Rectangle {
         id: osd
@@ -16,7 +18,9 @@ Item {
         width: 380 * root.unit
         height: 72 * root.unit
         radius: height / 2
-        color: "#e0141418"
+        color: root.look.fill || "#e0141418"
+        border.width: root.look.edge ? 1 : 0
+        border.color: root.look.edge || "transparent"
         opacity: api.home.osd && !api.home.open ? 1 : 0
 
         Behavior on opacity {
@@ -35,6 +39,7 @@ Item {
             width: 30 * root.unit
             height: width
             kind: root.silent ? "mute" : "volume-up"
+            tint: root.ink
         }
 
         Text {
@@ -45,7 +50,8 @@ Item {
             anchors.top: parent.top
             anchors.topMargin: 15 * root.unit
             text: api.home.volumeOutput
-            color: "#ffffff"
+            color: root.ink
+            font.family: root.look.family || Qt.application.font.family
             elide: Text.ElideRight
             fontSizeMode: Text.HorizontalFit
             minimumPixelSize: 9 * root.unit
@@ -61,7 +67,8 @@ Item {
             anchors.top: parent.top
             anchors.topMargin: 15 * root.unit
             text: api.home.volumePercent + "%"
-            color: "#b8ffffff"
+            color: Qt.alpha(root.ink, 0.72)
+            font.family: root.look.family || Qt.application.font.family
             opacity: api.home.muted ? 0.45 : 1
             font.pixelSize: 16 * root.unit
         }
@@ -75,7 +82,7 @@ Item {
             anchors.bottomMargin: 18 * root.unit
             height: 6 * root.unit
             radius: height / 2
-            color: "#40ffffff"
+            color: Qt.alpha(root.ink, 0.25)
 
             Rectangle {
                 objectName: "osdFill"
@@ -83,7 +90,7 @@ Item {
                 width: parent.width * Math.min(api.home.volumePercent, 100) / 100
                 height: parent.height
                 radius: parent.radius
-                color: "#ffffff"
+                color: root.ink
                 opacity: api.home.muted ? 0.4 : 1
 
                 Behavior on width {

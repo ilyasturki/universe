@@ -44,6 +44,8 @@ Window {
 
         readonly property real s: overlay.height > 0 ? overlay.height / 1080 : 1
 
+        readonly property var look: api.theme.card
+
         anchors.top: parent.top
         anchors.topMargin: 36 * s
         anchors.right: parent.right
@@ -64,9 +66,9 @@ Window {
                 width: 560 * unlocks.s
                 height: 104 * unlocks.s
                 radius: 20 * unlocks.s
-                color: "#1b1d24"
+                color: unlocks.look.fill || "#1b1d24"
                 border.width: 1
-                border.color: Qt.rgba(1, 1, 1, 0.16)
+                border.color: unlocks.look.edge || Qt.rgba(1, 1, 1, 0.16)
                 opacity: 0
 
                 Component.onCompleted: life.start()
@@ -107,6 +109,8 @@ Window {
                     width: 68 * unlocks.s
                     height: width
                     icon: model.icon
+                    color: Qt.alpha(unlocks.look.ink || "white", 0.1)
+                    tint: unlocks.look.ink || Theme.text
                 }
 
                 Column {
@@ -119,8 +123,8 @@ Window {
 
                     Text {
                         text: api.theme.unlocked + (model.rarityText !== "" ? "  ·  " + model.rarityText : "")
-                        color: Qt.rgba(0.949, 0.953, 0.961, 0.6)
-                        font.family: Theme.sans
+                        color: unlocks.look.muted || Qt.rgba(0.949, 0.953, 0.961, 0.6)
+                        font.family: unlocks.look.family || Theme.sans
                         font.weight: Font.DemiBold
                         font.letterSpacing: 1.5 * unlocks.s
                         font.pixelSize: 15 * unlocks.s
@@ -129,8 +133,8 @@ Window {
                     Text {
                         width: parent.width
                         text: model.name
-                        color: "#f2f3f5"
-                        font.family: Theme.sans
+                        color: unlocks.look.ink || "#f2f3f5"
+                        font.family: unlocks.look.family || Theme.sans
                         font.weight: Font.DemiBold
                         font.pixelSize: 26 * unlocks.s
                         elide: Text.ElideRight
@@ -142,8 +146,8 @@ Window {
                         width: parent.width
                         visible: text !== ""
                         text: model.description
-                        color: Qt.rgba(0.949, 0.953, 0.961, 0.66)
-                        font.family: Theme.sans
+                        color: unlocks.look.muted || Qt.rgba(0.949, 0.953, 0.961, 0.66)
+                        font.family: unlocks.look.family || Theme.sans
                         font.pixelSize: 18 * unlocks.s
                         elide: Text.ElideRight
                         fontSizeMode: Text.HorizontalFit
@@ -159,16 +163,16 @@ Window {
             width: moreText.implicitWidth + 44 * unlocks.s
             height: 48 * unlocks.s
             radius: height / 2
-            color: "#1b1d24"
+            color: unlocks.look.fill || "#1b1d24"
             border.width: 1
-            border.color: Qt.rgba(1, 1, 1, 0.16)
+            border.color: unlocks.look.edge || Qt.rgba(1, 1, 1, 0.16)
 
             Text {
                 id: moreText
                 anchors.centerIn: parent
                 text: "+" + api.home.bannersWaiting + " more unlocked"
-                color: Qt.rgba(0.949, 0.953, 0.961, 0.8)
-                font.family: Theme.sans
+                color: unlocks.look.ink || Qt.rgba(0.949, 0.953, 0.961, 0.8)
+                font.family: unlocks.look.family || Theme.sans
                 font.weight: Font.DemiBold
                 font.pixelSize: 18 * unlocks.s
             }

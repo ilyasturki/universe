@@ -75,6 +75,7 @@ THEMES = [
         "schemes": ["light"],
         "owner": "Nintendo",
         "trademark": "Wii U is a trademark of Nintendo",
+        "card": {"fill": "#fafcfc", "edge": "#c3cccb", "ink": "#4a4a4a", "muted": "#6c706e", "family": "M PLUS 1p"},
     },
 ]
 DEFAULT = "reprise"
@@ -381,6 +382,8 @@ class ThemeSelector(QObject):
     accent = Property(str, lambda self: self._tone("accent"), notify=schemeChanged)
     # The heading of the overlay's card for an achievement unlocked mid-game, in the look's own words.
     unlocked = Property(str, lambda self: self._current["unlocked"], notify=changed)
+    # Colours and font of the cards drawn over a game; empty keeps each card's own dark ones.
+    card = Property("QVariantMap", lambda self: self._current.get("card") or {}, notify=changed)
     # Which of the system, light and dark schemes the look draws in; empty for a look that has one scheme only.
     colorMode = Property(str, _color_mode, _set_color_mode, notify=schemeChanged)
     colorModes = Property(list, _modes, notify=changed)
