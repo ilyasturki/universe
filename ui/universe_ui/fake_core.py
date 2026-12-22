@@ -1721,6 +1721,10 @@ class FakeCore:
     def under_steam(self):
         return self.nested() and os.environ.get("UNIVERSE_FAKE_STEAM") == "1"
 
+    # `UNIVERSE_FAKE_DESKTOP=cosmic` plays COSMIC.
+    def desktop_draws_volume(self):
+        return os.environ.get("UNIVERSE_FAKE_DESKTOP") == "cosmic"
+
     # `UNIVERSE_FAKE_SESSION=1` plays the Universe session.
     def session(self):
         return os.environ.get("UNIVERSE_FAKE_SESSION") == "1"

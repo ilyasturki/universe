@@ -374,6 +374,9 @@ impl Core {
     fn under_steam(&self) -> bool {
         self.core.under_steam()
     }
+    fn desktop_draws_volume(&self, py: Python<'_>) -> PyResult<bool> {
+        Ok(self.run_infallible(py, |c| c.desktop_draws_volume()))
+    }
     fn session(&self) -> bool {
         universe::nest::session()
     }

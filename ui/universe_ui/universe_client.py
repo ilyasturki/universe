@@ -481,6 +481,7 @@ class CoreClient(QObject):
         self._call_async(lambda: self._core.freeze(on), on_reply)
 
     nested = property(lambda self: bool(self._core.nested()))
+    desktopDrawsVolume = property(lambda self: bool(self._core.desktop_draws_volume()))
     # Inside Steam's gamescope (Game Mode), where Steam owns power, sound, screenshots and the HUD.
     underSteam = property(lambda self: bool(self._core.under_steam()))
     # The display manager's Universe session: the launcher alone on the screen, where quitting logs out.

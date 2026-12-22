@@ -670,7 +670,7 @@ class Home(QObject):
     # A pad's volume macro: the open dock prints the level in its own row, else the overlay shows it for a moment.
     def _volume_reported(self, level):
         self._land_volume(level)
-        if not self._client.nested or self._open or self._closing:
+        if not self._client.nested or self._open or self._closing or self._client.desktopDrawsVolume:
             return
         self._overlay_state(self._ask_active, OPAQUE)
         self._osd_timer.start()

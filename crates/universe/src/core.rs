@@ -92,6 +92,10 @@ fn real(p: &Path) -> PathBuf {
     p.canonicalize().unwrap_or_else(|_| p.to_path_buf())
 }
 
+fn windows_before_launch() -> Vec<String> {
+    crate::session::read_marker().map(|m| m.windows).unwrap_or_default()
+}
+
 fn scan_dirs(settings: &serde_json::Map<String, serde_json::Value>) -> Vec<PathBuf> {
     let listed = settings.get("scan_dirs").and_then(|v| v.as_str()).unwrap_or("");
     listed.split(',').map(str::trim).filter(|d| !d.is_empty()).map(paths::expand).collect()
@@ -885,7 +889,15 @@ impl Core {
     /// The running game's window, as the desktop sees it: `None` before it maps; `Unavailable` where no window list is reachable.
     pub async fn session_window(&self) -> Result<Option<crate::desktop::Toplevel>> {
         let Some(c) = self.current().await else { return Err(Error::NotFound("no session running".into())) };
-        let windows = crate::desktop::list_windows(self.desktop().await).await.map_err(Error::Unavailable)?;
+        let profile = self.desktop().await;
+        let windows = crate::desktop::list_windows(profile).await.map_err(Error::Unavailable)?;
+        if profile == crate::desktop::Profile::Cosmic {
+            let before = windows_before_launch();
+            return Ok(match c.gamescope_pid {
+                0 => crate::desktop::game_window(&windows, &before),
+                _ => crate::desktop::launcher_window(&windows, &before, true),
+            });
+        }
         if c.gamescope_pid != 0 {
             return Ok(crate::desktop::pick_window(&windows, |pid| pid == i64::from(c.gamescope_pid)));
         }
@@ -963,12 +975,46 @@ impl Core {
     async fn activate_largest(&self, pids: &[i64]) -> Result<()> {
         let profile = self.desktop().await;
         let windows = crate::desktop::list_windows(profile).await.map_err(Error::Unavailable)?;
-        let w = windows.iter().filter(|w| pids.contains(&w.pid) && !w.hidden).max_by_key(|w| w.width * w.height).ok_or_else(|| {
+        let w = match profile {
+            crate::desktop::Profile::Cosmic => self.cosmic_window(&windows, pids),
+            _ => windows.iter().filter(|w| pids.contains(&w.pid) && !w.hidden).max_by_key(|w| w.width * w.height).cloned(),
+        };
+        let w = w.ok_or_else(|| {
             let pids: Vec<String> = pids.iter().map(i64::to_string).collect();
             Error::NotFound(format!("no window of pid {}", pids.join(" or ")))
         })?;
         crate::desktop::activate_window(profile, &w.id).await.map_err(Error::Unavailable)?;
         Ok(())
+    }
+
+    /// The window `pids` name where the desktop gives none: this launcher's, else Universe Desktop's when it launched the game.
+    fn cosmic_window(&self, windows: &[crate::desktop::Toplevel], pids: &[i64]) -> Option<crate::desktop::Toplevel> {
+        let before = windows_before_launch();
+        if pids.contains(&i64::from(std::process::id())) {
+            return crate::desktop::launcher_window(windows, &before, self.nest().is_some_and(|n| !n.steam));
+        }
+        let app = crate::session::read_marker().is_some_and(|m| m.current.app_pid != 0 && pids.contains(&i64::from(m.current.app_pid)));
+        let desktop = windows.iter().find(|w| app && w.wm_class.as_deref() == Some(crate::desktop::DESKTOP_APP));
+        desktop.cloned().or_else(|| app.then(|| crate::desktop::launcher_window(windows, &before, false)).flatten())
+    }
+
+    /// The focused window is the launcher's by its app id, the game's by not having been there before its launch.
+    async fn cosmic_focus(&self) -> Result<crate::desktop::HostFocus> {
+        let windows = crate::desktop::list_windows(crate::desktop::Profile::Cosmic).await.map_err(Error::Unavailable)?;
+        let Some(focused) = windows.iter().find(|w| w.focused) else { return Ok(crate::desktop::HostFocus::default()) };
+        let before = windows_before_launch();
+        let current = self.current().await;
+        let nested = current.as_ref().is_some_and(|c| c.gamescope_pid != 0) || self.nest().is_some_and(|n| !n.steam);
+        let launcher = crate::desktop::launcher_window(&windows, &before, nested).is_some_and(|w| w.id == focused.id);
+        let session = match current {
+            None => false,
+            Some(c) if c.gamescope_pid != 0 => launcher,
+            Some(_) => {
+                !before.contains(&focused.id)
+                    && ![crate::desktop::LAUNCHER_APP, crate::desktop::DESKTOP_APP].contains(&focused.wm_class.as_deref().unwrap_or_default())
+            }
+        };
+        Ok(crate::desktop::HostFocus { launcher, session })
     }
 
     /// This process and, unless it is Steam's, the gamescope it runs in: the toplevel the desktop shows for the launcher.
@@ -980,13 +1026,22 @@ impl Core {
         }
     }
 
+    /// Whether the desktop puts its own volume bar over any window: a bar of the launcher's would be a second one.
+    pub async fn desktop_draws_volume(&self) -> bool {
+        self.desktop().await == crate::desktop::Profile::Cosmic
+    }
+
     /// Whether the desktop has the launcher's window focused, or its running game's; `Unavailable` where the profile cannot tell.
     /// On a screen of its own and under Steam's Game Mode there is nothing else to focus: the launcher always is.
     pub async fn host_focus(&self) -> Result<crate::desktop::HostFocus> {
         if self.under_steam() || crate::nest::own() == Some(crate::nest::Own::Drm) {
             return Ok(crate::desktop::HostFocus { launcher: true, session: false });
         }
-        let pid = crate::desktop::focused_pid(self.desktop().await).await.map_err(Error::Unavailable)?;
+        let profile = self.desktop().await;
+        if profile == crate::desktop::Profile::Cosmic {
+            return self.cosmic_focus().await;
+        }
+        let pid = crate::desktop::focused_pid(profile).await.map_err(Error::Unavailable)?;
         let launcher = self.launcher_pids();
         let current = if pid > 0 && !launcher.contains(&pid) { self.current().await } else { None };
         let gamescope = current.as_ref().map_or(0, |c| i64::from(c.gamescope_pid));

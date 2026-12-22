@@ -57,6 +57,9 @@ pub struct Marker {
     /// Its unit not started yet: while its launcher holds the starting lock, no one else closes it.
     #[serde(default)]
     pub starting: bool,
+    /// The desktop's windows as the launch found them, where only those can tell the game's: COSMIC gives no pid.
+    #[serde(default)]
+    pub windows: Vec<String>,
 }
 
 /// What HOME changed in the running game alone, seeded from its settings at launch: the next launch starts from them again.
@@ -621,8 +624,9 @@ impl Core {
             launcher_pid: if gamescope_pid != 0 { std::process::id() } else { 0 },
             app_pid: std::process::id(),
         };
+        let windows = self.windows_before_launch().await;
         let starting = hold_starting()?;
-        write_marker(&Marker { current: current.clone(), hook_env: base.vars.clone(), starting: true, ..Marker::default() })?;
+        write_marker(&Marker { current: current.clone(), hook_env: base.vars.clone(), starting: true, windows, ..Marker::default() })?;
         let prepared = self.prepare(&r, &cfg, &base, &current, splash, off).await;
         // Out of the list first: a call-off after it is told it came too late, one before it is seen here.
         let off = preparing.leave();
@@ -660,6 +664,14 @@ impl Core {
             }
         }
         Ok(session_id)
+    }
+
+    async fn windows_before_launch(&self) -> Vec<String> {
+        if self.desktop().await != crate::desktop::Profile::Cosmic {
+            return vec![];
+        }
+        let windows = crate::desktop::list_windows(crate::desktop::Profile::Cosmic).await;
+        windows.inspect_err(|e| tracing::warn!("window list: {e}")).unwrap_or_default().into_iter().map(|w| w.id).collect()
     }
 
     /// Each noted on the marker before it starts, so a launch that goes no further undoes it; the first refusal or call-off ends them.
@@ -1259,6 +1271,64 @@ pub(crate) mod tests {
     pub(crate) async fn open() -> (Core, Arc<Memory>) {
         let (host, memory) = Host::memory();
         (Core::open_with(crate::config::Config::load().unwrap(), host).await.unwrap(), memory)
+    }
+
+    fn on_cosmic() -> (Sandbox, crate::testbus::cosmic::Compositor) {
+        let sandbox = sandbox();
+        let dir = sandbox._env.path();
+        let config = dir.join("config/config.toml");
+        let text = std::fs::read_to_string(&config).unwrap() + "[desktop]\nprofile = \"cosmic\"\n";
+        std::fs::write(config, text).unwrap();
+        std::env::set_var("WAYLAND_DISPLAY", dir.join("cosmic-0"));
+        let compositor = crate::testbus::cosmic::Compositor::serve(&dir.join("cosmic-0"));
+        (sandbox, compositor)
+    }
+
+    #[tokio::test]
+    async fn cosmic_finds_the_games_window_by_what_appeared_since_its_launch() {
+        use crate::testbus::cosmic::Window;
+        let (_sandbox, compositor) = on_cosmic();
+        compositor.open(Window::new("launcher", "universe-ui", (1920, 1080)));
+        compositor.open(Window::new("steam", "steam", (1600, 900)));
+        let (core, _) = open().await;
+        core.launch("sample", "", "").await.unwrap();
+        let game = async || core.session_window().await.unwrap().map(|w| w.id);
+        assert_eq!(game().await, None, "nothing new yet: neither the launcher nor an app already open is the game");
+
+        compositor.open(Window::new("setup", "sample.exe", (400, 300)));
+        assert_eq!(game().await.as_deref(), Some("setup"), "the game's own launcher comes first");
+        compositor.open(Window::new("friends", "steam", (1700, 1000)));
+        compositor.open(Window::new("game", "sample.exe", (1280, 720)));
+        assert_eq!(game().await.as_deref(), Some("game"), "the larger of its two windows, over a new window of an app that was open");
+
+        compositor.focus("launcher");
+        let focus = async || core.host_focus().await.unwrap();
+        assert_eq!(focus().await, crate::desktop::HostFocus { launcher: true, session: false });
+        core.focus_session().await.unwrap();
+        assert_eq!(compositor.focused().as_deref(), Some("game"));
+        assert_eq!(focus().await, crate::desktop::HostFocus { launcher: false, session: true });
+        compositor.focus("steam");
+        assert_eq!(focus().await, crate::desktop::HostFocus::default(), "an app of its own is neither");
+        core.focus_pid(std::process::id()).await.unwrap();
+        assert_eq!(compositor.focused().as_deref(), Some("launcher"));
+    }
+
+    #[tokio::test]
+    async fn cosmic_tells_the_launchers_gamescope_from_the_games_own() {
+        use crate::testbus::cosmic::Window;
+        let (_sandbox, compositor) = on_cosmic();
+        compositor.open(Window::new("nest", "gamescope", (1920, 1080)));
+        let (core, _) = open().await;
+        core.launch("sample", "", "").await.unwrap();
+        compositor.open(Window::new("own", "gamescope", (1920, 1080)));
+        let game = async || core.session_window().await.unwrap().map(|w| w.id);
+        assert_eq!(game().await.as_deref(), Some("own"), "a game with its own gamescope");
+
+        update_marker(&read_marker().unwrap().current.session_id, |m| m.current.gamescope_pid = 4242).unwrap();
+        compositor.close("own");
+        assert_eq!(game().await.as_deref(), Some("nest"), "a game inside the launcher's gamescope is seen in its window");
+        compositor.focus("nest");
+        assert_eq!(core.host_focus().await.unwrap(), crate::desktop::HostFocus { launcher: true, session: true });
     }
 
     fn undo_steps(m: &Marker) -> Vec<&'static str> {

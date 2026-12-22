@@ -292,7 +292,7 @@ const CONFIG_KEYS: &[ConfigKey] = &[
     config_key("API keys", "keys.sgdb_file", "path", "SteamGridDB key file", "A file holding the key, read when the key above is empty."),
     config_key("API keys", "keys.prefer_sgdb", "bool", "Prefer SteamGridDB art", "With a key, SteamGridDB's art fills a slot before the stores' and GamesDB's."),
     ConfigKey {
-        choices: &["auto", "gnome", "kde", "cinnamon", "sway", "hyprland", "niri", "x11", "none"],
+        choices: &["auto", "gnome", "kde", "cinnamon", "cosmic", "sway", "hyprland", "niri", "x11", "none"],
         ..config_key(
             "Desktop",
             "desktop.profile",

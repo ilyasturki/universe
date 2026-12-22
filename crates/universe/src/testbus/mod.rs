@@ -1,4 +1,5 @@
 pub mod bluez;
+pub mod cosmic;
 pub mod logind;
 pub mod nm;
 pub mod systemd;

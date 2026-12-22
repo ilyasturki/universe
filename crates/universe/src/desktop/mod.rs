@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use crate::config::Config;
 
 mod cinnamon;
+mod cosmic;
 pub mod gnome;
 mod hyprland;
 mod kde;
@@ -13,6 +14,7 @@ pub mod notify;
 mod sway;
 mod x11;
 
+pub(crate) use cosmic::{config_file as cosmic_config, game_window, launcher_window, DESKTOP_APP, LAUNCHER_APP};
 pub use gnome::UNIVERSE_EXTENSION;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -20,6 +22,7 @@ pub enum Profile {
     Gnome,
     Kde,
     Cinnamon,
+    Cosmic,
     Sway,
     Hyprland,
     Niri,
@@ -28,7 +31,7 @@ pub enum Profile {
 }
 
 /// `desktop.profile`'s values: `auto` detects.
-pub const PROFILES: [&str; 9] = ["auto", "gnome", "kde", "cinnamon", "sway", "hyprland", "niri", "x11", "none"];
+pub const PROFILES: [&str; 10] = ["auto", "gnome", "kde", "cinnamon", "cosmic", "sway", "hyprland", "niri", "x11", "none"];
 
 impl Profile {
     pub fn name(self) -> &'static str {
@@ -36,6 +39,7 @@ impl Profile {
             Profile::Gnome => "GNOME",
             Profile::Kde => "KDE Plasma",
             Profile::Cinnamon => "Cinnamon",
+            Profile::Cosmic => "COSMIC",
             Profile::Sway => "Sway",
             Profile::Hyprland => "Hyprland",
             Profile::Niri => "niri",
@@ -50,6 +54,7 @@ pub fn detect(config: &Config) -> Profile {
         "gnome" => Profile::Gnome,
         "kde" => Profile::Kde,
         "cinnamon" => Profile::Cinnamon,
+        "cosmic" => Profile::Cosmic,
         "sway" => Profile::Sway,
         "hyprland" => Profile::Hyprland,
         "niri" => Profile::Niri,
@@ -101,6 +106,9 @@ fn from_env(var: &impl Fn(&str) -> Option<String>) -> Profile {
     }
     if desktops.contains("cinnamon") {
         return Profile::Cinnamon;
+    }
+    if desktops.contains("cosmic") {
+        return Profile::Cosmic;
     }
     if x11_session(var) {
         return Profile::X11;
@@ -394,6 +402,7 @@ pub async fn list_windows(profile: Profile) -> Result<Vec<Toplevel>, String> {
     match profile {
         Profile::Gnome => gnome::list_windows().await,
         Profile::Kde => kde::list_windows().await,
+        Profile::Cosmic => cosmic::list_windows().await,
         Profile::Sway => sway::list_windows().await,
         Profile::Hyprland => hyprland::list_windows().await,
         Profile::Niri => niri::list_windows().await,
@@ -406,6 +415,7 @@ pub async fn activate_window(profile: Profile, id: &str) -> Result<bool, String>
     match profile {
         Profile::Gnome => gnome::activate_window(id).await,
         Profile::Kde => kde::activate_window(id).await,
+        Profile::Cosmic => cosmic::activate_window(id).await,
         Profile::Sway => sway::activate_window(id).await,
         Profile::Hyprland => hyprland::activate_window(id).await,
         Profile::Niri => niri::activate_window(id).await,
@@ -429,6 +439,8 @@ pub async fn show_osd(profile: Profile, icon: &str, label: &str, level: Option<f
         Profile::Kde => kde::show_osd(icon, label, level).await,
         Profile::Cinnamon => cinnamon::show_osd(icon, label, level).await,
         Profile::Hyprland => hyprland::show_osd(icon, label, level).await,
+        // cosmic-osd draws the level itself as the sink's volume moves: a bar of ours would be a second one.
+        Profile::Cosmic if level.is_some() => Ok(()),
         Profile::None => Err(unsupported(profile, "OSD")),
         _ => notify::show_osd(icon, label, level).await,
     }
@@ -441,6 +453,7 @@ pub async fn screenshot(profile: Profile, path: &std::path::Path, screen: &str, 
     match profile {
         Profile::Gnome => gnome::screenshot(path, window, cursor).await?,
         Profile::Kde => kde::screenshot(path, window, cursor).await?,
+        Profile::Cosmic => cosmic::screenshot(path, screen, window, cursor).await?,
         Profile::Sway | Profile::Hyprland | Profile::Niri => {
             let region = if window { focused_region(profile).await } else { None };
             grim(path, screen, region, cursor).await?;
@@ -573,7 +586,7 @@ pub fn tools(profile: Profile) -> Vec<(&'static str, &'static str, &'static str)
 }
 
 pub fn osd_by_notification(profile: Profile) -> bool {
-    matches!(profile, Profile::Sway | Profile::Niri | Profile::X11)
+    matches!(profile, Profile::Cosmic | Profile::Sway | Profile::Niri | Profile::X11)
 }
 
 pub async fn name_owned(conn: &zbus::Connection, name: &str) -> bool {
@@ -593,6 +606,9 @@ pub fn cursor_route(profile: Profile) -> Result<&'static str, &'static str> {
         Profile::Kde => Ok("KWin's hidecursor effect (Plasma 6.1 and later)"),
         Profile::Hyprland => Ok("cursor:inactive_timeout"),
         Profile::Sway => Ok("seat * hide_cursor"),
+        // Its own setting: writing it would outlive a crash, so Universe leaves it alone.
+        Profile::Cosmic if cosmic::hides_cursor() => Ok("COSMIC's own, over a full-screen window"),
+        Profile::Cosmic => Err("COSMIC's settings keep the pointer shown over a full-screen window"),
         Profile::Niri => Err("niri hides the cursor from its own config only: cursor { hide-after-inactive-ms 5000; }"),
         Profile::Cinnamon | Profile::X11 => Err("no cursor hiding on this desktop: unclutter does it for any X11 session"),
         Profile::None => Err("no desktop profile"),
@@ -636,7 +652,8 @@ mod tests {
         assert_eq!(from_env(&env(&[("XDG_CURRENT_DESKTOP", "XFCE"), ("XDG_SESSION_TYPE", "x11")])), Profile::X11);
         assert_eq!(from_env(&env(&[("DISPLAY", ":0")])), Profile::X11, "an X server and no Wayland one");
         assert_eq!(from_env(&env(&[("DISPLAY", ":2"), ("GAMESCOPE_WAYLAND_DISPLAY", "gamescope-0")])), Profile::None, "gamescope's own Xwayland");
-        assert_eq!(from_env(&env(&[("XDG_CURRENT_DESKTOP", "COSMIC"), ("WAYLAND_DISPLAY", "wayland-1"), ("DISPLAY", ":1")])), Profile::None);
+        assert_eq!(from_env(&env(&[("XDG_CURRENT_DESKTOP", "COSMIC"), ("WAYLAND_DISPLAY", "wayland-1"), ("DISPLAY", ":1")])), Profile::Cosmic);
+        assert_eq!(from_env(&env(&[("XDG_CURRENT_DESKTOP", "XFCE"), ("WAYLAND_DISPLAY", "wayland-1"), ("DISPLAY", ":1")])), Profile::None);
     }
 
     #[test]

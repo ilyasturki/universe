@@ -73,6 +73,9 @@ fn from_desktop() -> Option<Layout> {
     if desktop.contains("kde") {
         return from_kde();
     }
+    if desktop.contains("cosmic") {
+        return xkb_config(&crate::desktop::cosmic_config("xkb_config")?);
+    }
     None
 }
 
@@ -170,6 +173,15 @@ fn hyprland_option(json: &str) -> Option<String> {
     v.get("str").and_then(|s| s.as_str()).map(|s| s.to_string())
 }
 
+/// cosmic-comp's `xkb_config`, RON: `(rules: "", model: "", layout: "fr,us", variant: ",", …)`.
+fn xkb_config(text: &str) -> Option<Layout> {
+    let field = |name: &str| {
+        let after = text.split(['(', '\n']).flat_map(|l| l.split(", ")).find_map(|part| part.trim().strip_prefix(name)?.strip_prefix(':'))?;
+        Some(after.split('"').nth(1)?.to_string())
+    };
+    Layout::from_lists(&field("layout")?, &field("variant").unwrap_or_default())
+}
+
 /// KDE's cascade: the user's kxkbrc, then each system one; what System Settings never wrote comes from the latter.
 fn from_kde() -> Option<Layout> {
     let user = std::env::var_os("XDG_CONFIG_HOME").map(std::path::PathBuf::from).or_else(|| std::env::var_os("HOME").map(|h| Path::new(&h).join(".config")));
@@ -233,10 +245,15 @@ mod tests {
     }
 
     #[test]
-    fn hyprland_kde_and_localectl_are_read() {
+    fn hyprland_kde_cosmic_and_localectl_are_read() {
         assert_eq!(hyprland_option(r#"{"option": "input:kb_layout", "str": "fr,us", "set": true}"#).as_deref(), Some("fr,us"));
         assert_eq!(kxkbrc("[Layout]\nLayoutList=ch,us\nVariantList=fr,\nUse=true\n"), Some(Layout::new("ch", "fr")));
         assert_eq!(kxkbrc("[Layout]\nUse=false\n"), None);
+        let cosmic =
+            "(\n    rules: \"\",\n    model: \"pc105\",\n    layout: \"ch,us\",\n    variant: \"fr,\",\n    options: Some(\"terminate:ctrl_alt_bksp\"),\n)";
+        assert_eq!(xkb_config(cosmic), Some(Layout::new("ch", "fr")));
+        assert_eq!(xkb_config(r#"(rules: "", model: "", layout: "fr", variant: "", options: None)"#), Some(Layout::new("fr", "")));
+        assert_eq!(xkb_config(r#"(layout: "")"#), None, "unset: the session's own layout");
         assert_eq!(
             localectl("   System Locale: LANG=en_US.UTF-8\n       VC Keymap: fr-latin9\n      X11 Layout: fr\n     X11 Variant: bepo\n"),
             Some(Layout::new("fr", "bepo"))

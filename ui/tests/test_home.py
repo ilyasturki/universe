@@ -166,6 +166,9 @@ def test_a_volume_macro_shows_its_level_on_the_overlay_for_a_moment(api, fake, m
     api.screens.controller._on_event({"event": "volume", "percent": 45, "muted": False, "output": "Speakers"})
     assert not home.osd and states == [] and home.volumePercent == 45, "the open dock prints the level itself"
     home.closeDock()
+    monkeypatch.setenv("UNIVERSE_FAKE_DESKTOP", "cosmic")
+    api.screens.controller._on_event({"event": "volume", "percent": 48, "muted": False, "output": "Speakers"})
+    assert not home.osd and states == [] and home.volumePercent == 48, "COSMIC draws its own bar: a second one would show"
     monkeypatch.delenv("GAMESCOPE_WAYLAND_DISPLAY")
     api.screens.controller._on_event({"event": "volume", "percent": 50, "muted": True, "output": "Speakers"})
     assert not home.osd and states == [], "on the desktop the shell shows it"
