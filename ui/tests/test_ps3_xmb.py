@@ -3,7 +3,7 @@ import shutil
 
 import layout_screens
 import pytest
-from looks import Look, current_row, invoke, read, settle
+from looks import Look, invoke, read, settle
 from PySide6.QtCore import QObject, QPointF, Qt
 from PySide6.QtTest import QTest
 from uitest import descendants, pump, until
