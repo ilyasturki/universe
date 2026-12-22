@@ -294,6 +294,9 @@ fi
 if ! "$venv/bin/python" -c 'import ctypes; ctypes.CDLL("libSDL3.so.0")' 2>/dev/null; then
     say "note: SDL3 is not installed; the UI reads no gamepad until it is (the keyboard still works)"
 fi
+if ! command -v pw-record >/dev/null || ! command -v pw-dump >/dev/null || ! "$venv/bin/python" -c 'import ctypes; ctypes.CDLL("libgomp.so.1")' 2>/dev/null; then
+    say "note: voice questions need pw-record, pw-dump and libgomp (Debian, Ubuntu: pipewire-bin libgomp1; Fedora: pipewire-utils libgomp; Arch: pipewire-audio libgomp)"
+fi
 
 remove_installed
 rm -rf "${lib:?}/bin" "$lib/modules" "$lib/sources" "$lib/system"

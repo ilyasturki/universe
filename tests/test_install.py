@@ -38,7 +38,11 @@ def test_install_stops_on_a_host_without_a_library_the_ui_loads(tmp_path):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.touch()
     # pip has nothing to fetch; the rest is a real Python seeing the stand-in wheels
-    script(prefix / "lib/universe/venv/bin/python", f'[ "$1" != -m ] || exit 0\nPYTHONPATH="{site}" exec "{sys.executable}" "$@"')
+    nolib = tmp_path / "nolib"
+    script(
+        prefix / "lib/universe/venv/bin/python",
+        f'[ "$1" != -m ] || exit 0\ncase "$2" in *libgomp*) [ ! -e "{nolib}" ] || exit 1 ;; esac\nPYTHONPATH="{site}" exec "{sys.executable}" "$@"',
+    )
     # `lacking` holds the host's missing libraries, one "file library" a line
     script(
         shims / "ldd",
@@ -64,9 +68,11 @@ done""",
     assert not (prefix / "bin/universe-ui").exists()
 
     lacking.write_text(unused)
+    nolib.touch()
     run = install()
 
     assert run.returncode == 0, run.stderr
+    assert all(name in run.stdout + run.stderr for name in ("pw-record", "pipewire-bin libgomp1", "pipewire-utils", "pipewire-audio"))
     assert (prefix / "bin/universe-ui").exists()
 
 

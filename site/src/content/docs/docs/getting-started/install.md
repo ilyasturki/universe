@@ -33,6 +33,7 @@ curl -fsSL https://github.com/ilyasturki/universe/releases/latest/download/insta
 
 - Installs in `~/.local`. It asks for your password once.
 - Needs Python 3.11 to 3.15 and SDL3. Ubuntu 24.04 and older lack SDL3.
+- Voice questions also need `pw-record`, `pw-dump` and `libgomp`.
 - If a library is missing, the installer names the package. Install it and run again.
 - On a Steam Deck, [set a password first](/docs/getting-started/steam-deck/#installing-on-steamos).
 - From a git checkout, run `./install.sh` (needs cargo).
