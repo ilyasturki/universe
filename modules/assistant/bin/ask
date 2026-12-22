@@ -8,7 +8,7 @@ sys.path.insert(0, os.environ.get("UNIVERSE_LIB") or os.path.join(sys.path[0], "
 import accounts
 import pictures
 import stream
-from _options import load_settings, options, setting_str
+from _options import load_settings, look_again, options, setting_str
 from _pack import build
 
 
@@ -52,9 +52,7 @@ def dry_run(opts, system, folder):
 def main():
     opts = options()
     if not opts.provider:
-        return fail("setup", "no provider: pick one in the assistant's settings, or in the play journal's")
-    if opts.provider not in stream.READY:
-        return fail("setup", f"{opts.provider} cannot answer here: pick Codex, Claude, an API or Ollama in the assistant's settings")
+        return fail("no_provider", "no provider: pick one in the assistant's settings")
     folder = os.environ["ASK_DIR"]
     system = setting_str(load_settings(), "system_prompt")
     if os.environ.get("ASK_DRY_RUN"):
@@ -69,6 +67,7 @@ def main():
     except accounts.QuotaExceeded as e:
         return fail("quota", e, e.until.astimezone().isoformat(timespec="seconds"))
     except accounts.SignedOut as e:
+        look_again()
         return fail("signed_out", e)
     except accounts.Unreachable as e:
         return fail("network", e)

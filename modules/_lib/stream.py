@@ -333,10 +333,16 @@ def codex_model(server, model):
     return next((n for ending in CODEX_FAST for n in names if n.endswith(ending)), "")
 
 
+def codex_signin_home():
+    """Codex's home when its sign-in is a file there; "" when a keyring keeps it."""
+    theirs = os.environ.get("CODEX_HOME") or os.path.expanduser("~/.codex")
+    return theirs if os.path.isfile(os.path.join(theirs, "auth.json")) else ""
+
+
 def codex_home(work_dir):
     """A home holding a link to the sign-in alone: Codex sends its home's AGENTS.md with every question, whatever its settings say."""
-    theirs = os.environ.get("CODEX_HOME") or os.path.expanduser("~/.codex")
-    if not os.path.isfile(os.path.join(theirs, "auth.json")):
+    theirs = codex_signin_home()
+    if not theirs:
         return ""
     ours = os.path.join(work_dir, "codex")
     os.makedirs(ours, mode=0o700, exist_ok=True)
@@ -396,7 +402,7 @@ def codex_ready(opts, system, work_dir):
         client = {"name": "universe-assistant", "title": "Universe", "version": "1"}
         server.call("initialize", {"clientInfo": client, "capabilities": {"experimentalApi": True}})
         server.send("initialized", {}, notify=True)
-        thread = codex_thread(server, opts, system, work_dir, opts.web_search and bool(home))
+        thread = codex_thread(server, opts, system, work_dir, opts.web_search)
         yield lambda text, picture, on: ask_codex(server, stderr, thread, opts, text, picture, on)
 
 
@@ -527,7 +533,9 @@ def ask_endpoint(opts, system, text, picture, on):
 
 
 def searches(provider, model):
-    """Chat Completions only searches with a model made for it (gpt-5-search-api), and Ollama's never does."""
+    """Chat Completions only searches with a model made for it (gpt-5-search-api), Ollama's never does, and Codex only from a home of ours."""
+    if provider == "codex":
+        return bool(codex_signin_home())
     return provider != "ollama" and (provider != "openai" or "search" in model)
 
 

@@ -1734,7 +1734,8 @@ Every question ends with exactly one `done` or `error`. An error's `kind`:
 | `kind` | |
 |---|---|
 | `off` | no module that answers is on |
-| `setup` | the module has no provider, model or key to answer with, or its program is missing |
+| `no_provider` | none is chosen, and not exactly one of Codex and Claude is signed in here to stand in |
+| `setup` | the provider chosen lacks a model, a key or its program |
 | `signed_out` | the provider asks to sign in |
 | `quota` | its limit is reached; `retry_at` (RFC 3339) when it says until when, else empty |
 | `network` | it cannot be reached |

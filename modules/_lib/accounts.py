@@ -227,6 +227,19 @@ def cli_limit_reset(output):
     return parse_limit_reset(output) or datetime.now() + timedelta(hours=LIMIT_FALLBACK_HOURS)
 
 
+def signed_in_here(provider):
+    """Whether its program says it holds a sign-in, without asking the account: enough to choose it, about 0.1 s."""
+    if provider != "codex":
+        return cli_signed_in(CLIS[provider])[0] is True
+    try:
+        return (
+            subprocess.run(["codex", "login", "status"], capture_output=True, timeout=APP_SERVER_TIMEOUT_S, stdin=subprocess.DEVNULL, check=False).returncode
+            == 0
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
 def cli_signed_in(cli, timeout_s=APP_SERVER_TIMEOUT_S, probe=False):
     """(signed in, detail), None when the CLI has no check or cannot say. The probe costs a request: only with `probe`, which the user asks for."""
     if not cli.signin and not (probe and cli.probe):

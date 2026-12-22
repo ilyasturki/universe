@@ -22,6 +22,9 @@ pytestmark = pytest.mark.skipif(not os.path.isfile(CLI), reason="UNIVERSE_BIN na
 
 CLAUDE = """
 import json, os, sys, time
+if sys.argv[1] == "auth":
+    print(json.dumps({"loggedIn": "claude" in os.environ.get("SIGNED_IN", "")}))
+    sys.exit()
 asked = json.loads(sys.stdin.readline())
 json.dump({"args": sys.argv[1:], "content": asked["message"]["content"]}, open(os.environ["ASKED"], "w"))
 says = os.environ.get("SAYS", "")
@@ -50,6 +53,7 @@ out(type="result", is_error=False, result="")
 
 CODEX = """
 import json, os, sys
+if sys.argv[1] == "login": sys.exit("codex" not in os.environ.get("SIGNED_IN", ""))
 says, home = os.environ.get("SAYS", ""), os.environ["CODEX_HOME"]
 log = {"home": {n: os.path.realpath(os.path.join(home, n)) for n in os.listdir(home)}}
 def out(**e): print(json.dumps(e), flush=True)
@@ -190,6 +194,7 @@ def test_codex_answers_with_the_journals_account_and_nothing_else_of_the_users(d
     desk.write("codex/AGENTS.md", "Call me Ishmael.")
     desk.set("journal", provider="codex")
     desk.ask("--no-picture")
+    assert desk.ask("--dry-run")[0]["web_search"] is False
     thread = desk.sent()["thread/start"]
     assert thread["isolatedDynamicTools"] is True and thread["config"]["web_search"] == "disabled", (
         "a sign-in kept in the keyring leaves with no AGENTS.md either"
@@ -223,13 +228,27 @@ def test_a_provider_that_refuses_says_which_way(desk, provider, says):
 
 
 def test_without_a_module_a_provider_or_its_program_the_question_goes_nowhere(desk):
-    assert desk.ask("--no-picture")[-1]["kind"] == "setup", "the journal has no provider either"
+    assert desk.ask("--no-picture")[-1]["kind"] == "no_provider", "the journal has no provider either"
     desk.set("journal", provider="grok")
     desk.shim("grok", "open(__import__('os').environ['ASKED'], 'w')")
-    assert desk.ask("--no-picture")[-1]["kind"] == "setup", "one that cannot be kept to answering"
+    assert desk.ask("--no-picture")[-1]["kind"] == "no_provider", "one that cannot be kept to answering"
+    desk.env["SIGNED_IN"] = "codex claude"
+    assert desk.ask("--no-picture")[-1]["kind"] == "no_provider", "the player's to choose"
     assert desk.cli("module", "disable", "assistant").returncode == 0
     assert desk.ask("--no-picture")[-1]["kind"] == "off"
     assert not desk.asked.exists()
+
+
+def test_with_nothing_chosen_the_one_program_signed_in_answers_and_keeps_answering(desk):
+    desk.env["SIGNED_IN"] = "claude"
+    assert desk.ask("--no-picture")[0]["provider"] == "claude"
+    desk.env["SIGNED_IN"] = "codex claude"
+    assert desk.ask("--no-picture")[0]["provider"] == "claude", "a second sign-in changes nothing"
+    assert desk.ask("--no-picture", says="signed_out")[-1]["kind"] == "signed_out"
+    desk.env["SIGNED_IN"] = "codex"
+    assert desk.ask("--no-picture")[0]["provider"] == "codex"
+    desk.set(provider="claude")
+    assert desk.ask("--no-picture")[0]["provider"] == "claude", "a choice always wins"
 
 
 def test_doctor_says_whether_the_provider_is_signed_in(desk):

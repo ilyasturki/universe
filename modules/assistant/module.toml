@@ -14,7 +14,7 @@ key = "provider"
 type = "enum"
 default = "journal"
 label = "Answering model"
-description = "The provider that answers. The journal's is the one Play journal writes with, when it is one of these: the other programs cannot be held to answering alone."
+description = "The provider that answers. The journal's is the one Play journal writes with. When that one cannot answer here, Codex or Claude does if it is the only one signed in on this computer."
 keywords = ["openai", "codex", "claude", "ollama", "model", "ai", "chat"]
 choice_labels = { journal = "Same as the journal", codex = "Codex", claude = "Claude", openai = "OpenAI-compatible API", ollama = "Ollama (on this computer)" }
 scope = "global"
