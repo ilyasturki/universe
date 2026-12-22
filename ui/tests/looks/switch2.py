@@ -25,9 +25,6 @@ class Adapter(Look):
     ABSENT = {"settings:performance": OWN_CONTROLS}
     SPARED = {"touching"}
 
-    def launch(self, game_id):
-        invoke(self.root, "launch", self.api.allGames.byId(game_id), None)
-
     def acts(self, menu):
         return read(menu, "acts")
 

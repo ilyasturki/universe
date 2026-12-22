@@ -56,7 +56,7 @@ page, **Start/Guide** (one key, F1) goes HOME. A page with an inner level (a gri
 player, a feed that opens an article) accepts B itself while inside, and accepts Start when it
 means "+ Options".
 
-The shell is theme.qml's functions; B answers `dialogAsk` with 0, `pick` with −1, `prompt` and
+The shell is the functions of `kit/Shell.qml` and theme.qml; B answers `dialogAsk` with 0, `pick` with −1, `prompt` and
 `browse` with `null`.
 
 `hints` glyphs are the Xbox names (`A B X Y LB RB LT RT Start Select dpad`); `dim: true` keeps a

@@ -4,11 +4,95 @@ import "core"
 import "sound"
 import "ui"
 import "pages"
+import "../kit" as Kit
 
-FocusScope {
+Kit.Shell {
     id: root
 
-    focus: true
+    homePage: home
+    pages: pages
+    dialog: dialog
+    sheet: sheet
+    folder: folder
+    chooser: picker
+    splash: launchScreen
+    focusTarget: !onHome ? topPage : homeFocus === "bar" ? bottomBar : homeFocus === "user" ? topBar : home
+
+    function play(sound) {
+        Sound.play(sound);
+    }
+
+    function choose(title, items, done) {
+        pick({
+            title: title,
+            choices: choices(items),
+            acts: items.map(function (i) {
+                return i.act;
+            })
+        }, done);
+    }
+    function rechoose(items) {
+        picker.refresh(choices(items));
+    }
+    function choices(items) {
+        return items.map(function (i) {
+            return i.detail ? i.label + " · " + i.detail : i.label;
+        });
+    }
+
+    function powerItems() {
+        var can = api.system.actions;
+        return [
+            {
+                label: api.system.session ? "Log Out" : "Quit Universe",
+                act: api.system.session ? "logout" : "quit"
+            },
+            {
+                label: "Lock",
+                act: "lock"
+            },
+            {
+                label: "Sleep Mode",
+                act: "suspend"
+            },
+            {
+                label: "Restart",
+                act: "reboot"
+            },
+            {
+                label: "Turn Off",
+                act: "power_off"
+            }
+        ].filter(function (i) {
+            return i.act === "quit" || i.act === "logout" || (i.act === "lock" ? api.lock.available : can.indexOf(i.act) >= 0);
+        });
+    }
+    function choosePower(items, done) {
+        choose("Power Options", items, done);
+    }
+
+    function closeQuestion(title) {
+        return {
+            message: "Close the software?",
+            detail: "Unsaved progress in " + title + " will be lost.",
+            close: "Close"
+        };
+    }
+
+    function resetHome() {
+        homeFocus = "home";
+    }
+    function homeBack() {
+        if (homeFocus === "home")
+            return false;
+        Sound.play("back");
+        homeFocus = "home";
+        home.forceActiveFocus();
+        return true;
+    }
+    function playPop() {
+        Sound.play(depth === 1 ? "home" : "back");
+    }
 
     Component.onCompleted: {
         Sound.preload();
@@ -16,19 +100,6 @@ FocusScope {
             blank();
         else
             start();
-    }
-
-    function start() {
-        if (api.theme.takeLanding() === "themes")
-            push("pages/SettingsPage.qml", {
-                section: "themes"
-            });
-        else if (api.screens.onboarding.needed)
-            push("pages/OnboardingPage.qml", {});
-        else if (api.screens.changelog.pending.length > 0)
-            push("pages/ChangelogPage.qml", {
-                fresh: true
-            });
     }
 
     // Under the startup animation: the ground alone, then the row slides in and the bars settle as it opens, all at once after a skip.
@@ -84,37 +155,9 @@ FocusScope {
         value: root.height / 1080
     }
 
-    Binding {
-        target: Base.Theme
-        property: "software"
-        value: root.GraphicsInfo.api === GraphicsInfo.Software
-    }
-
-    Binding {
-        target: Base.Theme
-        property: "covered"
-        value: api.home.underGame || !api.focus.active
-    }
-
-    Binding {
-        target: api.screens.controller
-        property: "walkOffersPaused"
-        value: root.settingUp || root.modal
-    }
-
-    // args travel as JSON: a library reload can delete a Game under a page, so pages carry ids.
-    readonly property ListModel stack: ListModel {}
-    readonly property int depth: stack.count
-    readonly property bool onHome: depth === 0
     property string homeFocus: "home"
-    property bool launching: false
     // The id of the game A on the HOME row would launch, "" for none, as tools/docs-media's Expect: asks.
     readonly property var returnLaunches: modal || !onHome || homeFocus !== "home" || sessionRunning ? null : home.currentGame ? String(home.currentGame.id) : ""
-    readonly property bool modal: dialog.open || sheet.open || picker.open || folder.open || launching
-    readonly property var session: api.universe.currentSession
-    readonly property bool sessionRunning: session !== null && session !== undefined && session.session_id !== undefined
-    property var pendingLaunch: null
-    property bool quitAfterStop: false
 
     readonly property var barItems: [
         {
@@ -167,40 +210,7 @@ FocusScope {
         }
     ]
 
-    readonly property Item topPage: pages.count > 0 && pages.itemAt(pages.count - 1) ? pages.itemAt(pages.count - 1).item : null
-    readonly property bool settingUp: topPage !== null && topPage.objectName === "onboardingPage"
-    readonly property bool topOverlay: topPage !== null && topPage.overlay === true
     readonly property var hints: dialog.open ? dialog.hints : sheet.open ? sheet.hints : picker.open ? picker.hints : folder.open ? folder.hints : !onHome && topPage ? topPage.hints : homeFocus === "bar" ? bottomBar.hints : homeFocus === "user" ? topBar.hints : home.hints
-
-    function push(source, args) {
-        stack.append({
-            source: source,
-            argsJson: JSON.stringify(args || {})
-        });
-        Qt.callLater(focusTop);
-    }
-
-    function pop() {
-        if (depth === 0)
-            return;
-        stack.remove(depth - 1);
-        Qt.callLater(focusTop);
-    }
-
-    function goHome() {
-        if (depth === 0 || settingUp)
-            return;
-        Sound.play("home");
-        stack.clear();
-        homeFocus = "home";
-        Qt.callLater(focusTop);
-    }
-
-    function focusTop() {
-        var target = onHome ? (homeFocus === "bar" ? bottomBar : homeFocus === "user" ? topBar : home) : topPage;
-        if (!modal && target)
-            target.forceActiveFocus();
-    }
 
     function openBar(item) {
         if (item.id === "power")
@@ -209,133 +219,8 @@ FocusScope {
             push(item.source, {});
     }
 
-    function powerItems() {
-        var can = api.system.actions;
-        return [
-            {
-                label: api.system.session ? "Log Out" : "Quit Universe",
-                act: api.system.session ? "logout" : "quit"
-            },
-            {
-                label: "Lock",
-                act: "lock"
-            },
-            {
-                label: "Sleep Mode",
-                act: "suspend"
-            },
-            {
-                label: "Restart",
-                act: "reboot"
-            },
-            {
-                label: "Turn Off",
-                act: "power_off"
-            }
-        ].filter(function (i) {
-            return i.act === "quit" || i.act === "logout" || (i.act === "lock" ? api.lock.available : can.indexOf(i.act) >= 0);
-        });
-    }
-
-    function askPower() {
-        var session = api.universe.currentSession;
-        var items = powerItems();
-        pick({
-            title: "Power Options",
-            choices: items.map(function (i) {
-                return i.label;
-            })
-        }, function (i) {
-            var act = i >= 0 ? items[i].act : "";
-            if ((act === "quit" || act === "logout") && root.sessionRunning)
-                dialogAsk({
-                    message: act === "logout" ? "Log out?" : "Quit Universe?",
-                    detail: root.session.title + " will be closed. Unsaved progress will be lost.",
-                    buttons: ["Cancel", act === "logout" ? "Log Out" : "Quit"],
-                    danger: 1,
-                    index: 0
-                }, function (k) {
-                    if (k !== 1)
-                        return;
-                    // The game's unit outlives the launcher: Quit stops it first, Log Out ends the whole session.
-                    if (act === "quit" && root.sessionRunning) {
-                        root.quitAfterStop = true;
-                        root.stopSession();
-                    } else
-                        Qt.quit();
-                });
-            else if (act === "quit" || act === "logout")
-                Qt.quit();
-            else if (act === "lock")
-                api.lock.lock();
-            else if (act === "suspend")
-                api.system.run("suspend");
-            else if (act === "reboot" || act === "power_off")
-                confirmPower(act, session);
-            else
-                api.keys.dropHold();
-        });
-    }
-
-    function confirmPower(act, session) {
-        var restart = act === "reboot";
-        dialogAsk({
-            message: restart ? "Restart the system?" : "Turn off the system?",
-            detail: session ? session.title + " will be closed. Unsaved progress will be lost." : "",
-            buttons: ["Cancel", restart ? "Restart" : "Turn Off"],
-            danger: 1,
-            index: 0
-        }, function (i) {
-            if (i !== 1)
-                return;
-            Base.Notices.show(restart ? "Restarting…" : "Turning off…", "power");
-            api.system.run(act);
-        });
-    }
-
-    function after(done) {
-        return function (v, all) {
-            if (done)
-                done(v, all);
-            focusTop();
-        };
-    }
-
-    function dialogAsk(spec, done) {
-        dialog.show(spec, after(done));
-    }
-    function prompt(spec, done) {
-        sheet.show(spec, after(done));
-    }
-    // `done(first, second)`, or `done(null)` when cancelled.
-    function promptPair(spec, done) {
-        sheet.showPair(spec, after(function (v) {
-            done(v === null ? null : v[0], v === null ? "" : v[1]);
-        }));
-    }
     function pick(spec, done) {
         picker.show(spec, after(done));
-    }
-
-    function searchOn(game) {
-        var sites = api.screens.links.sites(game.id);
-        pick({
-            title: "Search on",
-            choices: sites.map(function (site) {
-                return site.label;
-            }),
-            acts: sites.map(function (site) {
-                return "search:" + site.id;
-            })
-        }, function (i) {
-            if (i < 0)
-                return;
-            if (api.screens.links.open(sites[i].url) === "none")
-                push("pages/LinkPage.qml", {
-                    gameId: game.id,
-                    site: sites[i]
-                });
-        });
     }
 
     function joinNetwork(n) {
@@ -380,245 +265,6 @@ FocusScope {
             if (i === 1)
                 api.screens.network.forget(ssid);
         });
-    }
-
-    property var pairing: null
-    // A question that came while another dialog or the keyboard was up: shown once that closes, so neither loses its answer.
-    property bool pairingWaits: false
-
-    function askPairing(request) {
-        var bt = api.screens.bluetooth;
-        if (pairing !== null && pairing.id === request.id) {
-            pairing = request;
-            if (request.kind === "display")
-                dialog.detail = request.detail;
-            return;
-        }
-        if (pairing === null && (dialog.open || sheet.open)) {
-            pairingWaits = true;
-            return;
-        }
-        pairingWaits = false;
-        pairing = request;
-        var answered = function () {
-            var mine = root.pairing !== null && root.pairing.id === request.id;
-            if (mine)
-                root.pairing = null;
-            return mine;
-        };
-        if (request.kind === "passkey" || request.kind === "pin") {
-            prompt({
-                title: request.title,
-                value: "",
-                numeric: request.kind === "passkey",
-                max: request.kind === "passkey" ? 6 : 16
-            }, function (v) {
-                if (!answered())
-                    return;
-                if (v === null || v === "")
-                    bt.answer(false);
-                else
-                    bt.answerText(v);
-            });
-            return;
-        }
-        var display = request.kind === "display";
-        dialogAsk({
-            message: request.title,
-            detail: request.detail,
-            buttons: display ? ["Cancel"] : ["Cancel", "Pair"]
-        }, function (i) {
-            if (answered())
-                bt.answer(!display && i === 1);
-        });
-    }
-
-    function resumePairing() {
-        if (!pairingWaits || dialog.open || sheet.open)
-            return;
-        pairingWaits = false;
-        var request = api.screens.bluetooth.request;
-        if (request)
-            askPairing(request);
-    }
-
-    function browse(spec, done) {
-        folder.show(spec, after(done));
-    }
-
-    function menu(title, items, done) {
-        pick({
-            title: title,
-            choices: items.map(function (i) {
-                return i.label;
-            }),
-            acts: items.map(function (i) {
-                return i.act;
-            })
-        }, function (i) {
-            if (i >= 0)
-                done(items[i].act);
-        });
-    }
-
-    function componentOptions(ident, title) {
-        var items = api.screens.components.actions(ident);
-        if (items.length === 0) {
-            Sound.play("edge");
-            return;
-        }
-        Sound.play("ok");
-        componentMenu(ident, items, title);
-    }
-    function componentMenu(ident, items, title) {
-        menu(title, items.map(function (i) {
-            return {
-                label: i.label,
-                act: i.action
-            };
-        }), function (action) {
-            root.componentAction(ident, action);
-        });
-    }
-    // The kind whose add-ons the picker lists while it is open, "" otherwise, and the items it shows.
-    property string addonsShown: ""
-    property var addonsItems: []
-    function addonsChoices(kind) {
-        addonsItems = api.screens.addons.items(kind);
-        return addonsItems.map(function (i) {
-            return i.detail ? i.label + " · " + i.detail : i.label;
-        });
-    }
-    function addonsMenu(kind) {
-        var addons = api.screens.addons;
-        Sound.play("ok");
-        addonsShown = kind;
-        pick({
-            title: "Add-ons",
-            choices: addonsChoices(kind)
-        }, function (i) {
-            var ident = i >= 0 ? root.addonsItems[i].action : "";
-            root.addonsShown = "";
-            if (ident === "")
-                return;
-            var actions = addons.actions(ident);
-            if (actions.length === 0)
-                Sound.play("edge");
-            else if (actions.length === 1)
-                root.addonAction(ident, actions[0].action);
-            else
-                menu("", actions.map(function (i) {
-                    return {
-                        label: i.label,
-                        act: i.action
-                    };
-                }), function (action) {
-                    root.addonAction(ident, action);
-                });
-        });
-    }
-    function addonAction(ident, action) {
-        var addons = api.screens.addons;
-        var ask = addons.confirm(ident, action);
-        if (!ask) {
-            Sound.play("edge");
-            return;
-        }
-        dialogAsk({
-            message: ask.message,
-            detail: ask.detail,
-            buttons: [ask.no, ask.yes],
-            danger: ask.danger === true ? 1 : -1
-        }, function (i) {
-            if (i === 1)
-                Sound.play(addons.act(ident, action) ? "ok" : "edge");
-        });
-    }
-
-    function componentAction(ident, action) {
-        var components = api.screens.components;
-        if (action === "versions") {
-            componentMenu(ident, components.versionActions(ident), "Another version");
-            return;
-        }
-        var ask = components.confirm(ident, action);
-        if (!ask) {
-            Sound.play(components.act(ident, action) ? "ok" : "edge");
-            return;
-        }
-        dialogAsk({
-            message: ask.message,
-            detail: ask.detail,
-            buttons: [ask.no, ask.yes],
-            danger: action === "rollback" || action === "uninstall" || action.indexOf("remove:") === 0 ? 1 : -1
-        }, function (i) {
-            if (i === 1)
-                Sound.play(components.act(ident, action) ? "ok" : "edge");
-        });
-    }
-
-    function launch(game, from) {
-        if (!game || launchScreen.running || api.home.pending)
-            return;
-        if (sessionRunning) {
-            if (game.id === session.id) {
-                resume();
-                return;
-            }
-            var running = session.title;
-            dialogAsk({
-                message: "Close " + running + " and start " + game.title + "?",
-                detail: "Unsaved progress in " + running + " will be lost.",
-                buttons: ["Cancel", "Close and start"],
-                danger: 1
-            }, function (i) {
-                if (i !== 1)
-                    return;
-                root.pendingLaunch = game;
-                root.stopSession();
-            });
-            return;
-        }
-        Sound.play("launch");
-        launching = true;
-        launchScreen.begin(game, from);
-    }
-
-    function resume() {
-        if (!sessionRunning) {
-            Sound.play("edge");
-            return;
-        }
-        Sound.play("ok");
-        api.home.toGame();
-    }
-
-    function closeSoftware(game) {
-        if (!sessionRunning) {
-            Sound.play("edge");
-            return;
-        }
-        dialogAsk({
-            message: "Close the software?",
-            detail: "Unsaved progress in " + session.title + " will be lost.",
-            buttons: ["Cancel", "Close"],
-            danger: 1
-        }, function (i) {
-            if (i === 1)
-                root.stopSession();
-        });
-    }
-
-    // The unit gets a SIGTERM, a second one after ~3 s: the notice covers the wait.
-    function stopSession() {
-        if (!sessionRunning)
-            return;
-        Base.Notices.show("Closing " + session.title + "…", "stop");
-        api.home.stop();
-    }
-
-    function showToast(text) {
-        Base.Notices.show(text);
     }
 
     Rectangle {
@@ -753,7 +399,7 @@ FocusScope {
                 target: pageLoader.item
                 ignoreUnknownSignals: true
                 function onCloseRequested() {
-                    Sound.play(root.depth === 1 ? "home" : "back");
+                    root.playPop();
                     root.pop();
                 }
             }
@@ -859,118 +505,10 @@ FocusScope {
         id: launchScreen
         anchors.fill: parent
         z: 12
-        onFinished: {
-            root.launching = false;
-            root.focusTop();
-        }
-        onFailed: function (game, message) {
-            Base.Notices.fail("Could not start" + (game ? " " + game.title : "") + (message ? ": " + message : ""));
-        }
     }
 
     Toast {
         z: 13
-    }
-
-    Connections {
-        target: api.universe
-        function onError(kind, message) {
-            Base.Notices.fail(message);
-            root.pendingLaunch = null;
-            root.quitAfterStop = false;
-        }
-        function onNotice(message) {
-            Base.Notices.show(message);
-        }
-        function onSessionEnded(sessionId, id, duration, end) {
-            var game = api.allGames.byId(id);
-            var minutes = Math.max(1, Math.round(duration / 60)) + " min";
-            if (game && (end === "crashed" || end === "killed"))
-                Base.Notices.fail(game.title + (end === "crashed" ? " crashed after " : " was killed after ") + minutes + ". See its Play Log.", "stop");
-            else if (game)
-                Base.Notices.show(game.title + " · " + minutes, "stop");
-            if (root.quitAfterStop) {
-                Qt.quit();
-                return;
-            }
-            if (root.pendingLaunch)
-                root.launch(root.pendingLaunch);
-            root.pendingLaunch = null;
-        }
-    }
-
-    Connections {
-        target: api.screens.pendingJournals
-        function onAppeared(session, title) {
-            Base.Notices.show("Journal: writing " + title + "…", "journal:" + session);
-        }
-        function onResolved(session, id, state, text) {
-            if (state === "failed")
-                Base.Notices.fail("Journal failed: " + text, "journal:" + session);
-            else
-                Base.Notices.show((state === "deferred" ? "Journal put off: " : "Journal: ") + text, "journal:" + session);
-        }
-    }
-
-    Connections {
-        target: api.screens.addons
-        function onMessage(text) {
-            Base.Notices.show(text);
-        }
-        function onListingChanged() {
-            if (root.addonsShown !== "" && picker.open)
-                picker.refresh(root.addonsChoices(root.addonsShown));
-        }
-    }
-
-    Connections {
-        target: api.screens.components
-        function onInstallProposed(gameId, component, name, version) {
-            var ask = api.screens.components.question(component);
-            var game = api.allGames.byId(gameId);
-            root.dialogAsk({
-                message: gameId ? "Install " + name + " " + version + " to play" + (game ? " " + game.title : "") + "?" : ask.message,
-                detail: ask ? ask.detail : "",
-                buttons: ["Not now", gameId ? "Install and play" : "Install"]
-            }, function (i) {
-                if (i === 1)
-                    api.screens.components.installFor(gameId, component);
-            });
-        }
-        function onReadyToLaunch(gameId) {
-            var game = api.allGames.byId(gameId);
-            if (game)
-                root.launch(game);
-        }
-        function onMessage(text) {
-            Base.Notices.show(text);
-        }
-    }
-
-    Connections {
-        target: api.screens.controller
-        function onMacroNotice(text) {
-            Base.Notices.show(text);
-        }
-        // A pad of a family never set up: the walk through its buttons, offered once.
-        function onWalkOffered(family, name) {
-            dialogAsk({
-                message: "Set up the buttons of " + name + "?",
-                detail: "Universe already knows this controller. Pressing each button in turn makes sure every one is where it should be. You can also do it later, from Controllers.",
-                buttons: ["Not now", "Set up"]
-            }, function (i) {
-                if (i !== 1) {
-                    api.screens.controller.declineWalk(family);
-                    return;
-                }
-                if (root.topPage && root.topPage.startWalk)
-                    root.topPage.startWalk();
-                else
-                    root.push("pages/ControllersPage.qml", {
-                        walk: true
-                    });
-            });
-        }
     }
 
     Connections {
@@ -1016,37 +554,7 @@ FocusScope {
     }
 
     Connections {
-        target: dialog
-        function onOpenChanged() {
-            Qt.callLater(root.resumePairing);
-        }
-    }
-
-    Connections {
-        target: sheet
-        function onOpenChanged() {
-            Qt.callLater(root.resumePairing);
-        }
-    }
-
-    Connections {
         target: api.screens.bluetooth
-        function onRequestChanged() {
-            var request = api.screens.bluetooth.request;
-            if (request) {
-                root.askPairing(request);
-                return;
-            }
-            root.pairingWaits = false;
-            var was = root.pairing;
-            if (was === null)
-                return;
-            root.pairing = null;
-            if ((was.kind === "passkey" || was.kind === "pin") && sheet.open)
-                sheet.finish(null);
-            else if (dialog.open)
-                dialog.finish(-1);
-        }
         function onDone(action, address) {
             if (action !== "pair")
                 return;
@@ -1054,34 +562,6 @@ FocusScope {
                 return p.address === address;
             });
             Base.Notices.show("Paired " + (d ? d.name : address));
-        }
-        // A no from the user, or BlueZ withdrawing its question, needs no notice.
-        function onFailed(action, address, reason, message) {
-            if (reason !== "canceled" && reason !== "rejected")
-                Base.Notices.fail(action === "pair" ? "Could not pair: " + message : message);
-        }
-    }
-
-    // B held: the way out from anywhere, the bar's own Power Options.
-    Connections {
-        target: api.keys
-        function onCancelHeld() {
-            if (!root.modal)
-                askPower();
-        }
-    }
-
-    Connections {
-        target: api.system
-        function onFailed(action, message) {
-            Base.Notices.fail("Could not " + ({
-                    suspend: "enter Sleep Mode",
-                    reboot: "restart",
-                    power_off: "turn off"
-                })[action] + ": " + message, "power");
-        }
-        function onControlFailed(id, message) {
-            Base.Notices.fail(message, "bolt");
         }
     }
 
@@ -1103,40 +583,6 @@ FocusScope {
             } else if (!root.modal) {
                 root.resume();
             }
-        }
-    }
-
-    Keys.onPressed: function (event) {
-        if (root.modal) {
-            event.accepted = true;
-            if (root.launching && launchScreen.waiting && !event.isAutoRepeat && api.keys.isCancel(event)) {
-                if (launchScreen.launchedSession === "") {
-                    Base.Notices.show("Closing " + launchScreen.game.title + "…", "stop");
-                    api.home.stop();
-                }
-                launchScreen.done();
-            }
-            return;
-        }
-        if (event.isAutoRepeat)
-            return;
-        if (api.keys.isCancel(event)) {
-            event.accepted = true;
-            if (!root.onHome) {
-                Sound.play(root.depth === 1 ? "home" : "back");
-                root.pop();
-            } else if (root.homeFocus === "bar" || root.homeFocus === "user") {
-                Sound.play("back");
-                root.homeFocus = "home";
-                home.forceActiveFocus();
-            } else {
-                Sound.play("edge");
-            }
-            return;
-        }
-        if (api.keys.isMenu(event)) {
-            event.accepted = true;
-            root.goHome();
         }
     }
 }

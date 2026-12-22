@@ -69,7 +69,7 @@ Pages take a `Game` by id (`api.allGames.byId(args.gameId)`). Keys reach the pag
 does not accept falls to `theme.qml`: **B** pops the page, **Start** (F1) goes home. A page with an
 inner level accepts B itself while inside, and accepts Start when it means Options.
 
-The shell is `theme.qml`'s functions: `push`, `pop`, `goHome`, `openGame(id)` (home, the game's
+The shell is the functions of `kit/Shell.qml` and `theme.qml`: `push`, `pop`, `goHome`, `openGame(id)` (home, the game's
 tile focused, its hero open; a game off the row joins it first), `launch`, `resume`,
 `closeSoftware`, `stopSession`, `showToast`, `askPower`; the questions `dialogAsk` (B answers 0),
 `pick` ({title, choices, icons, index, at}: −1), `showMenu` ({title, items, index, at, width}: −1;

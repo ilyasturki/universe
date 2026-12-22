@@ -94,7 +94,7 @@ def test_start_opens_every_action_the_focused_game_s_first_and_play_only_once(lo
 
 
 def test_the_card_menu_s_resume_goes_back_to_the_running_game(api, look):
-    invoke(look.root, "launch", api.allGames.byId("mini-metro"))
+    look.launch("mini-metro")
     until(lambda: api.home.shown == "game")
     api.home.toLauncher()
     until(lambda: api.home.shown == "launcher")

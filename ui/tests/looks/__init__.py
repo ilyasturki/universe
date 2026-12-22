@@ -336,7 +336,7 @@ class Look:
         return self.shown_home()
 
     def launch(self, game_id):
-        invoke(self.root, "launch", self.api.allGames.byId(game_id))
+        invoke(self.root, "launch", self.api.allGames.byId(game_id), None)
 
     def game(self, game_id):
         """A game page's argument for `game_id`."""
