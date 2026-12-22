@@ -10,6 +10,7 @@ FocusScope {
     // A launch the core has not made a session of yet stands in: its id and title alone.
     readonly property var session: api.universe.currentSession || api.home.pending
     readonly property bool open: api.home.open
+    readonly property bool shown: open && !quick.hidden
     readonly property bool loading: api.home.loading
     // "menu" or "quick"
     property string side: "menu"
@@ -164,7 +165,7 @@ FocusScope {
         objectName: "quickSettingsBand"
 
         anchors.fill: parent
-        opacity: qs.open && !quick.hidden ? 1.0 : 0.0
+        opacity: qs.shown ? 1.0 : 0.0
         visible: opacity > 0.001
 
         // A click on the game behind, or a right click anywhere, closes it.
@@ -195,7 +196,7 @@ FocusScope {
         MainMenu {
             id: menu
 
-            open: qs.open && !quick.hidden && qs.side === "menu"
+            open: qs.shown && qs.side === "menu"
             entries: qs.entries
             game: qs.session ? api.allGames.byId(qs.session.id) : null
             title: qs.session && qs.session.title ? qs.session.title : ""
@@ -210,7 +211,7 @@ FocusScope {
             id: quick
 
             anchors.right: parent.right
-            open: qs.open && !quick.hidden && qs.side === "quick"
+            open: qs.shown && qs.side === "quick"
             gameRows: !qs.loading
             overGame: true
             alone: api.home.overlayOnly
