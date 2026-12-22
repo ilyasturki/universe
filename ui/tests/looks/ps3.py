@@ -15,7 +15,7 @@ class Adapter(Look):
     PAUSE_GROUP = "settings"
     PANEL_CURSOR = "cursor"
     # Below these the wave's crests cross the screen.
-    BESIDE_THE_CARD = [(0, 100, 150, 340), (1130, 100, 1280, 340)]
+    BESIDE_THE_CARD = [(0, 100, 150, 325), (1130, 100, 1280, 325)]
     STRENGTHENED = ["textSecondary", "textDisabled", "hairline"]
     ABSENT = {"settings:performance": OWN_CONTROLS, "settings:controllers": OWN_PAGE, "settings:storage": OWN_PAGE}
     # Light, DemiBold and Bold are the shared lock screen's, pad art's and look picker's.
