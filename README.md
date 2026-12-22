@@ -117,6 +117,7 @@ For development:
 - [`docs/api.md`](docs/api.md): the core, the CLI, config, modules and sources
 - [`docs/frontends.md`](docs/frontends.md): how the UI is built, and how to write another frontend
 - [`docs/extensions.md`](docs/extensions.md): modules, sources and themes that do not ship with Universe, and how to install them
+- [`docs/looks.md`](docs/looks.md): how a look built into Universe is made: its files, the shared kit, its checks
 - [`CHANGELOG.md`](CHANGELOG.md): what each release changed, also under Settings › About in both apps
 
 ## License
