@@ -132,6 +132,17 @@ class CoreClient(QObject):
     def core(self):
         return self._core
 
+    @property
+    def closed(self):
+        return self._closed
+
+    def _post(self, fn):
+        if self._closed:
+            return
+        # The app may quit, and take this object, while a thread works.
+        with contextlib.suppress(RuntimeError):
+            self._deliver.emit(fn)
+
     def shutdown(self):
         self._closed = True
         close = getattr(self._core, "shutdown", None)
@@ -182,23 +193,23 @@ class CoreClient(QObject):
                 value = self._call(work)
             except UniverseError as e:
                 err = e
-                self._deliver.emit(lambda: on_error(err))
+                self._post(lambda: on_error(err))
                 return
             except Exception as e:
                 log.exception("a core call failed")
                 err = UniverseError("Io", str(e) or type(e).__name__)
-                self._deliver.emit(lambda: on_error(err))
+                self._post(lambda: on_error(err))
                 return
             if on_reply is not None:
                 reply = on_reply
-                self._deliver.emit(lambda: reply(value))
+                self._post(lambda: reply(value))
 
         threading.Thread(target=run, daemon=True, name="core-call").start()
 
     def runAsync(self, work, on_done):
         def run():
             result = work()
-            self._deliver.emit(lambda: on_done(result))
+            self._post(lambda: on_done(result))
 
         threading.Thread(target=run, daemon=True, name="runAsync").start()
 
@@ -321,7 +332,7 @@ class CoreClient(QObject):
         def failed(e):
             tell({"event": "error", "kind": "failed", "message": e.message or e.kind})
 
-        self._call_async(lambda: self._core.listen(lambda event: self._deliver.emit(lambda: tell(event)), game), on_error=failed)
+        self._call_async(lambda: self._core.listen(lambda event: self._post(lambda: tell(event)), game), on_error=failed)
 
     @Slot(result=bool)
     def stopListening(self):
@@ -336,7 +347,7 @@ class CoreClient(QObject):
     # Draws what `setNotice` says as one desktop notification until it says None; `on_action(id)`, `closed` once the player puts it away.
     def followNotice(self, on_action):
         def tell(action):
-            self._deliver.emit(lambda: on_action(action))
+            self._post(lambda: on_action(action))
 
         self._call_async(lambda: self._core.follow_notice(tell), on_error=lambda e: log.info("the answer's notification: %s", e.message))
 
@@ -610,7 +621,7 @@ class CoreClient(QObject):
     # `grabbed` runs on the GUI thread once the pixels are held, before the path comes back.
     @Slot(result=str)
     def screenshot(self, grabbed=None):
-        return self._guarded("", self._core.screenshot, None if grabbed is None else lambda: self._deliver.emit(grabbed))
+        return self._guarded("", self._core.screenshot, None if grabbed is None else lambda: self._post(grabbed))
 
     # Without `picture` the core takes it; "" sends none.
     @Slot(str, str)
@@ -627,7 +638,7 @@ class CoreClient(QObject):
             tell({"event": "error", "kind": "failed", "message": e.message or e.kind, "retry_at": ""})
 
         def put():
-            return self._core.ask(ident, question, lambda event: self._deliver.emit(lambda: tell(event)), picture, number=asked)
+            return self._core.ask(ident, question, lambda event: self._post(lambda: tell(event)), picture, number=asked)
 
         self._call_async(put, on_error=failed)
 
@@ -1241,7 +1252,7 @@ class CoreClient(QObject):
         }
 
         def progress(done, total, message):
-            self._deliver.emit(lambda: self._job_progress(job, done, total, message))
+            self._post(lambda: self._job_progress(job, done, total, message))
 
         def run():
             result = None
@@ -1252,7 +1263,7 @@ class CoreClient(QObject):
                 message, ok = e.message, False
             except Exception as e:  # noqa: BLE001
                 message, ok = str(e), False
-            self._deliver.emit(lambda: self._job_finished(job, ok, message, result))
+            self._post(lambda: self._job_finished(job, ok, message, result))
 
         threading.Thread(target=run, daemon=True, name=job).start()
         return job

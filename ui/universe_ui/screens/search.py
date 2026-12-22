@@ -294,6 +294,7 @@ class SettingsSearch(QObject):
         super().__init__(parent)
         self._client = client
         self._screen_mode = screen_mode
+        self._mode: dict = {}
         self._themes = themes
         self._controller = controller
         self._sections = []
@@ -317,6 +318,8 @@ class SettingsSearch(QObject):
         self._loading = True
         # The pad's rows are read here, on the UI thread; the index is built off it.
         controller_rows = [dict(r) for r in self._controller.rows] if self._controller is not None else []
+        # The window's screen too: the window can be gone before the index is built.
+        self._mode = self._screen_mode()
         self._client.runAsync(lambda: self._build(controller_rows), self._built)
 
     def _built(self, built):
@@ -361,12 +364,12 @@ class SettingsSearch(QObject):
             entries.append(entry)
 
     def _index_launch(self, entries):
-        rows, groups, _ = build_launch(self._client, self._screen_mode)
+        rows, groups, _ = build_launch(self._client, lambda: self._mode)
         self._index_rows(entries, rows, groups, ["Game defaults"], {"page": "launch", "id": "", "module": ""})
 
     def _index_runners(self, entries):
         for runner in self._client.runners():
-            info, rows, groups = build_runner(self._client, runner["id"], self._screen_mode)
+            info, rows, groups = build_runner(self._client, runner["id"], lambda: self._mode)
             if not info:
                 continue
             entries.append(
@@ -514,11 +517,13 @@ class SettingsSearch(QObject):
         keyed = {}
         games = []
         for game in self._client.list():
+            if self._client.closed:
+                break
             if game.get("removed_at") or game.get("hidden"):
                 continue
             game_id = str(game.get("id") or "")
             try:
-                rows, groups, title = build_game(self._client, game_id, self._screen_mode)
+                rows, groups, title = build_game(self._client, game_id, lambda: self._mode)
             except Exception:  # one broken game does not empty the index
                 log.exception("settings index: %s", game_id)
                 continue

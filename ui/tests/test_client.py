@@ -1,5 +1,6 @@
 import contextlib
 import json
+import logging
 import os
 import subprocess
 import threading
@@ -260,6 +261,45 @@ def test_a_failing_job_reports_its_end(fake):
     job = fake.install("gog", "1")
     assert until(lambda: finished) == [(job, False, "offline")]
     assert fake.jobResult(job) is None, "a failure has no result"
+
+
+def test_a_quit_leaves_no_working_thread_complaining(app, xdg, fixture_art, rendered_looks, tmp_path, monkeypatch, caplog):
+    import shiboken6
+    from PySide6.QtQuick import QQuickWindow
+
+    from universe_ui.api import Api
+    from universe_ui.fake_core import FIXTURE, FakeCore
+    from universe_ui.screens import search
+    from universe_ui.universe_client import CoreClient
+
+    api = Api(CoreClient(FakeCore(FIXTURE, tmp_path / "core")), memory_path=str(tmp_path / "memory.json"))
+    window = QQuickWindow()
+    api.attachWindow(window)
+    reading, quit = threading.Event(), threading.Event()
+    build_game = search.build_game
+
+    def slow_game(*args):
+        reading.set()
+        quit.wait(5)
+        return build_game(*args)
+
+    raised = []
+    monkeypatch.setattr(search, "build_game", slow_game)
+    monkeypatch.setattr(threading, "excepthook", raised.append)
+    before = set(threading.enumerate())
+    client = api._client
+    api.screens.search.load()
+    client._job("install", "gog:1", lambda progress: quit.wait(5))
+    assert reading.wait(5)
+    working = set(threading.enumerate()) - before
+    shiboken6.delete(window)
+    api.shutdown()
+    shiboken6.delete(client)
+    quit.set()
+    for thread in working:
+        thread.join(5)
+    assert [str(r.exc_value) for r in raised] == []
+    assert [r.getMessage() for r in caplog.records if r.levelno >= logging.ERROR] == []
 
 
 def test_the_client_writes_and_watches_through_the_real_core(app):
