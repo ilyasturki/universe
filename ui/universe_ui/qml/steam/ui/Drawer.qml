@@ -9,8 +9,19 @@ FocusScope {
     property bool fromRight: false
     default property alias content: panel.data
 
+    // Animated apart from x, so a resize moves a closed drawer at once instead of sliding it past the edge.
+    property real slide: open ? 1 : 0
+
     height: parent ? parent.height : 0
-    visible: open || panel.x !== panel.away
+    visible: slide > 0
+
+    Behavior on slide {
+        NumberAnimation {
+            duration: Theme.durDrawer
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.curveOut
+        }
+    }
 
     TapHandler {
         gesturePolicy: TapHandler.ReleaseWithinBounds
@@ -19,19 +30,9 @@ FocusScope {
     Rectangle {
         id: panel
 
-        readonly property real away: drawer.fromRight ? drawer.width : -drawer.width
-
         width: parent.width
         height: parent.height
         color: Theme.drawer
-        x: drawer.open ? 0 : away
-
-        Behavior on x {
-            NumberAnimation {
-                duration: Theme.durDrawer
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Theme.curveOut
-            }
-        }
+        x: (drawer.fromRight ? drawer.width : -drawer.width) * (1 - drawer.slide)
     }
 }

@@ -18,6 +18,7 @@ FocusScope {
     property var shell: null
     property var args: ({})
     readonly property bool overlay: true
+    readonly property bool ownHeader: true
     focus: true
 
     readonly property var form: api.screens.onboarding

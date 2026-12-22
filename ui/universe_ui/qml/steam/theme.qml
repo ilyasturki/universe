@@ -97,7 +97,12 @@ Kit.Shell {
     // "menu" from the left or "quick" from the right, over whatever page is up.
     property string drawer: ""
 
+    // The first run has no menu behind it.
+    readonly property bool setupUp: topPage !== null && topPage.objectName === "onboardingPage"
+
     function openDrawer(side) {
+        if (setupUp)
+            return;
         if (side === "quick" && drawer === "")
             quick.reset();
         else if (side === "menu" && drawer === "")
@@ -563,7 +568,7 @@ Kit.Shell {
             opacity: 0.0
             visible: opacity > 0.01
             focus: isTop
-            onShownChanged: if (shown)
+            onShownChanged: if (shown && !(item && item.overlay === true))
                 grow.restart()
 
             SequentialAnimation {
@@ -610,6 +615,11 @@ Kit.Shell {
             })
 
             onLoaded: {
+                // An overlay is a modal: it fades in place, without the page's push.
+                if (item.overlay === true) {
+                    grow.stop();
+                    scale = 1;
+                }
                 item.shell = root;
                 if ("args" in item)
                     item.args = JSON.parse(model.argsJson);
@@ -754,6 +764,7 @@ Kit.Shell {
         anchors.right: parent.right
         z: 11.5
         hints: root.hints
+        menuLabel: root.setupUp ? "" : "Menu"
         onMenuTapped: root.drawer !== "" ? root.closeDrawer() : root.openDrawer("menu")
         hairline: !root.onHome && !sheet.open && !(root.topPage && root.topPage.bare === true)
         visible: !root.launching && !(root.topPage && root.topPage.bare === true && !dialog.open && !sheet.open)

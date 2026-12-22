@@ -19,6 +19,7 @@ Item {
             home: ["M12 3l10 9h-3v9h-5v-6h-4v6H5v-9H2z", ""],
             grid: ["M3 3h8v8H3z M13 3h8v8h-8z M3 13h8v8H3z M13 13h8v8h-8z", ""],
             tag: ["M3 3h9l9 9-9 9-9-9z M8 6a2 2 0 1 0 0 4a2 2 0 1 0 0-4z", ""],
+            plus: ["M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z", ""],
             media: ["M2 4h20v16H2z M5 17h14l-5-7-4 5-2-2.5z M7.5 7a2 2 0 1 0 0 4a2 2 0 1 0 0-4z", ""],
             download: ["", "M12 3v11 M7 10l5 5 5-5 M4 20h16"],
             journal: ["M4 3h13l3 3v15H4z M7 8v2h10V8z M7 12v2h10v-2z M7 16v2h6v-2z", ""],

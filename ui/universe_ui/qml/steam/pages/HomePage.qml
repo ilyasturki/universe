@@ -21,7 +21,7 @@ FocusScope {
     property int direction: 1
     readonly property bool onAll: index === allIndex
     readonly property bool onStore: index === allIndex + 1
-    readonly property var discs: ["grid", "tag"]
+    readonly property var discs: [empty ? "plus" : "grid", "tag"]
     readonly property int last: allIndex + discs.length - 1
     readonly property var currentGame: anchor.game
     readonly property var session: api.universe.currentSession
@@ -432,7 +432,7 @@ FocusScope {
 
             Label {
                 x: Theme.dp(Theme.edgeMargin)
-                y: Math.min(Theme.dp(76), page.rowY - height - Theme.dp(16))
+                y: Math.min(Theme.dp(76), page.rowY - height - Theme.dp(26))
                 text: page.empty ? "Welcome" : "Recent Games"
                 font.pixelSize: Theme.sp(35)
                 font.weight: Font.Bold
@@ -533,6 +533,14 @@ FocusScope {
                             radius: Theme.dp(Theme.radiusTile)
                             color: Theme.card
                             scale: focused ? Theme.capsuleGrow : 1
+                            Accessible.role: Accessible.Button
+                            Accessible.name: modelData === "tag" ? "Add a store" : page.empty ? "Add a game" : "View Library"
+                            Accessible.focusable: true
+                            Accessible.focused: focused
+                            Accessible.onPressAction: {
+                                page.point(page.allIndex + index);
+                                page.activate();
+                            }
 
                             Behavior on scale {
                                 Ease {
