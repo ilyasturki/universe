@@ -59,22 +59,55 @@ Item {
         id: back
 
         Item {
+            id: tab
+
+            // The console's way back is its arrow alone; another word (Cancel) is spelt out.
+            readonly property bool arrow: modelData.label === "Back"
+
             anchors.bottom: parent.bottom
-            width: chip.width + Theme.dp(120)
+            width: arrow ? Theme.dp(236) : chip.width + Theme.dp(120)
             height: parent.height - Theme.dp(6)
+
+            Accessible.role: Accessible.StaticText
+            Accessible.name: modelData.label
 
             Rectangle {
                 x: -radius
                 width: parent.width + radius
                 height: parent.height + radius
-                radius: parent.height * 0.45
+                radius: parent.height * 0.95
                 color: bar.plate
                 border.width: Theme.dp(2)
                 border.color: bar.plateEdge
             }
 
+            Image {
+                visible: tab.arrow
+                x: Theme.dp(34)
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.verticalCenterOffset: Theme.dp(6)
+                width: Theme.dp(72)
+                height: width
+                source: Qt.resolvedUrl("../assets/icons/back.svg")
+                sourceSize: Qt.size(144, 144)
+                mipmap: true
+            }
+
+            HintGlyph {
+                visible: tab.arrow
+                x: Theme.dp(128)
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.verticalCenterOffset: Theme.dp(10)
+                glyph: modelData.glyph
+                unit: Theme.dp(38)
+                dim: modelData.dim === true
+                fill: bar.glyphFill
+                ink: bar.glyphInk
+            }
+
             Chip {
                 id: chip
+                visible: !tab.arrow
                 x: Theme.dp(44)
                 anchors.verticalCenter: parent.verticalCenter
                 hint: modelData

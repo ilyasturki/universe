@@ -1,5 +1,6 @@
 import QtQuick
 import "../core"
+import "Shade.js" as Shade
 
 // The ground of every screen; the HOME menu's has faint pad shapes lying about.
 Rectangle {
@@ -22,7 +23,7 @@ Rectangle {
     Canvas {
         anchors.fill: parent
         visible: ground.shapes
-        opacity: 0.55
+        opacity: 0.6
 
         onWidthChanged: requestPaint()
         onHeightChanged: requestPaint()
@@ -30,11 +31,17 @@ Rectangle {
             var c = getContext("2d");
             var u = Theme.dp(1);
             c.reset();
-            c.fillStyle = c.strokeStyle = "white";
-            c.lineWidth = 30 * u;
-            function pill(w, h, r) {
-                c.beginPath();
+            function box(w, h, r) {
                 c.roundedRect(-w * u / 2, -h * u / 2, w * u, h * u, r * u, r * u);
+            }
+            // Lit from above: a soft shadow, the white face, a shaded lip.
+            function emboss(path) {
+                Shade.cast(c, path, "rgba(40, 70, 70, 0.022)", 26 * u, 3 * u, 14 * u);
+                path();
+                var face = c.createLinearGradient(0, -70 * u, 0, 70 * u);
+                face.addColorStop(0, "white");
+                face.addColorStop(1, "#dde5e5");
+                c.fillStyle = face;
                 c.fill();
             }
             // Placed on a 1920 by 1080 field: a cross, a ring or a pill, turned.
@@ -42,16 +49,22 @@ Rectangle {
                 c.save();
                 c.translate(s[0] * width / 1920, s[1] * height / 1080);
                 c.rotate(s[3] * Math.PI / 180);
-                if (s[2] === 0) {
-                    pill(128, 44, 8);
-                    pill(44, 128, 8);
-                } else if (s[2] === 1) {
+                emboss(function () {
                     c.beginPath();
-                    c.arc(0, 0, 37 * u, 0, 2 * Math.PI);
-                    c.stroke();
-                } else {
-                    pill(180, 92, 40);
-                }
+                    if (s[2] === 0) {
+                        var a = 22 * u, b = 64 * u;
+                        [[-a, -b], [a, -b], [a, -a], [b, -a], [b, a], [a, a], [a, b], [-a, b], [-a, a], [-b, a], [-b, -a], [-a, -a]].forEach(function (p, i) {
+                            i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]);
+                        });
+                    } else if (s[2] === 1) {
+                        c.arc(0, 0, 52 * u, 0, 2 * Math.PI, false);
+                        c.moveTo(22 * u, 0);
+                        c.arc(0, 0, 22 * u, 0, 2 * Math.PI, true);
+                    } else {
+                        box(180, 92, 40);
+                    }
+                    c.closePath();
+                });
                 c.restore();
             });
         }

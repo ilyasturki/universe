@@ -43,8 +43,9 @@ Modal {
         bodyView.contentY = next;
     }
 
-    card.width: Theme.dp(1072)
-    card.height: Math.min(dialog.height - Theme.dp(120), Math.max(Theme.dp(420), body.height + Theme.dp(154) + buttonRow.height))
+    pillow: true
+    card.width: Theme.dp(1440)
+    card.height: Math.min(dialog.height - Theme.dp(120), Math.max(Theme.dp(720), body.height + Theme.dp(200) + buttonRow.height))
 
     Keys.onPressed: function (event) {
         event.accepted = true;
@@ -73,8 +74,8 @@ Modal {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.bottom: buttonRow.top
-        anchors.leftMargin: Theme.dp(160)
-        anchors.rightMargin: Theme.dp(120)
+        anchors.leftMargin: Theme.dp(140)
+        anchors.rightMargin: Theme.dp(140)
         anchors.topMargin: Theme.dp(60)
         anchors.bottomMargin: Theme.dp(30)
         contentWidth: width
@@ -97,6 +98,8 @@ Modal {
             Label {
                 width: parent.width
                 text: dialog.message
+                horizontalAlignment: Text.AlignHCenter
+                font.pixelSize: Theme.sp(52)
                 wrapMode: Text.WordWrap
                 lineHeight: 1.25
             }
@@ -105,6 +108,7 @@ Modal {
                 width: parent.width
                 visible: dialog.detail !== ""
                 text: dialog.detail
+                horizontalAlignment: Text.AlignHCenter
                 color: Theme.textSecondary
                 font.pixelSize: Theme.sp(Theme.fontSmall)
                 wrapMode: Text.WordWrap
@@ -131,9 +135,9 @@ Modal {
 
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: Theme.dp(34)
-        height: Theme.dp(104)
-        spacing: Theme.dp(36)
+        anchors.bottomMargin: Theme.dp(64)
+        height: Theme.dp(148)
+        spacing: Theme.dp(64)
 
         Repeater {
             model: dialog.buttons
@@ -144,15 +148,13 @@ Modal {
                 readonly property bool focused: index === dialog.index
                 readonly property bool danger: index === dialog.dangerIndex
 
-                width: Math.min(Theme.dp(440), (dialog.card.width - Theme.dp(80) - (dialog.buttons.length - 1) * buttonRow.spacing) / dialog.buttons.length)
+                width: Math.min(Theme.dp(580), (dialog.card.width - Theme.dp(180) - (dialog.buttons.length - 1) * buttonRow.spacing) / dialog.buttons.length)
                 height: buttonRow.height
 
-                Rectangle {
+                Raised {
                     anchors.fill: parent
-                    radius: height / 2
-                    color: button.danger ? Theme.danger : "white"
-                    border.width: Theme.dp(2)
-                    border.color: Theme.hairline
+                    face: button.danger ? Theme.danger : "white"
+                    foot: button.danger ? "#b92f21" : "#e2e6e5"
                 }
 
                 Label {

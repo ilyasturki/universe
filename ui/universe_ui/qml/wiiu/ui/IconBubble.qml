@@ -78,7 +78,7 @@ Item {
             }
             Shade.cast(c, outline, "rgba(30, 55, 55, 0.024)", Theme.dp(28), 0, Theme.dp(7));
             outline();
-            c.fillStyle = "rgba(249, 251, 251, 0.96)";
+            c.fillStyle = "rgba(249, 251, 251, 0.88)";
             c.fill();
         }
     }

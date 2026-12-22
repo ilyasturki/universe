@@ -7,6 +7,10 @@ Item {
     id: tile
 
     property var game: null
+    // The colour of the folder the icon stands in, clear on the menu: it tints the glass and the empty slots.
+    property color tint: "transparent"
+    readonly property bool tinted: tint.a > 0
+    readonly property color slot: tinted ? Qt.tint(Theme.slot, Qt.alpha(tint, 0.22)) : Theme.slot
     // False when the cursor leaves with the page: the icon then settles at once.
     property bool linger: true
     property bool focused: false
@@ -70,34 +74,53 @@ Item {
         width: Math.round(tile.body)
         height: width
 
-        Rectangle {
-            y: Theme.dp(5)
-            width: parent.width
-            height: parent.height
-            radius: Theme.dp(34)
-            color: Qt.rgba(0.2, 0.3, 0.3, tile.empty ? 0 : 0.1)
+        Repeater {
+            model: tile.empty ? 0 : 3
+
+            Rectangle {
+                required property int index
+                x: -Theme.dp(index * 2)
+                y: Theme.dp(6 + index * 2)
+                width: parent.width - 2 * x
+                height: parent.height
+                radius: Theme.dp(34 + index * 2)
+                color: Qt.rgba(0.16, 0.24, 0.24, 0.08)
+            }
         }
 
         Rectangle {
             anchors.fill: parent
             radius: Theme.dp(32)
-            color: tile.empty ? Theme.slot : Theme.glass
+            color: tile.empty ? tile.slot : "white"
             border.width: Theme.dp(2)
-            border.color: Theme.glassEdge
+            border.color: tile.tinted ? Qt.tint(Theme.glassEdge, Qt.alpha(tile.tint, 0.5)) : Theme.glassEdge
+            gradient: tile.empty ? null : bevel
+
+            Gradient {
+                id: bevel
+                GradientStop {
+                    position: 0
+                    color: "#ffffff"
+                }
+                GradientStop {
+                    position: 1
+                    color: tile.tinted ? Qt.tint("#cdd5d5", Qt.alpha(tile.tint, 0.4)) : "#cdd5d5"
+                }
+            }
 
             // Filled, not stroked: the layout check reads a stroke around nothing as a focus frame.
             Rectangle {
                 anchors.fill: parent
-                anchors.margins: Theme.dp(3)
-                radius: Theme.dp(29)
-                color: "white"
+                anchors.margins: Theme.dp(tile.empty ? 3 : 9)
+                radius: Theme.dp(tile.empty ? 29 : 24)
+                color: tile.empty ? "white" : tile.tinted ? Qt.tint("#d5dcdc", Qt.alpha(tile.tint, 0.3)) : "#d5dcdc"
                 opacity: tile.empty ? 0.6 : 1
 
                 Rectangle {
                     anchors.fill: parent
                     anchors.margins: Theme.dp(3)
-                    radius: Theme.dp(26)
-                    color: tile.empty ? Theme.slot : "#f8fafa"
+                    radius: Theme.dp(tile.empty ? 26 : 21)
+                    color: tile.empty ? tile.slot : "#f8fafa"
                 }
             }
         }

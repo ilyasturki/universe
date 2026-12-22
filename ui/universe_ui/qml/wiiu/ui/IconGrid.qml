@@ -24,6 +24,7 @@ Item {
     property var carried: null
     property string playingId: ""
     property bool jumping: false
+    property color tint: "transparent"
     property real slide: 0
     property double stepped: 0
 
@@ -151,6 +152,7 @@ Item {
                     readonly property real clear: Math.min(sheet.x + x, grid.width - sheet.x - x - width) / Theme.dp(1)
                     opacity: 0.45 + 0.55 * Math.max(0, Math.min(1, clear / 100))
                     linger: grid.settled
+                    tint: grid.tint
 
                     Kit.Touch {
                         menu: true
@@ -221,7 +223,7 @@ Item {
                     width: Math.min(Theme.dp(on ? 39 : 20), parent.width - Theme.dp(4))
                     height: Theme.dp(on ? 30 : 17)
                     radius: Theme.dp(on ? 8 : 4)
-                    color: on ? Theme.dot : Theme.dotIdle
+                    color: on ? (grid.tint.a > 0 ? grid.tint : Theme.dot) : Theme.dotIdle
 
                     Behavior on width {
                         NumberAnimation {

@@ -669,11 +669,10 @@ FocusScope {
             page.pickUp()
     }
 
-    // The console's exchange: the menu drops out of the screen, a white wash, the plaza rises; and back.
+    // The console's exchange: one screen drops out, the bare ground holds, the other rises; the cursor comes last.
     property real menuGone: 0
     property real dockGone: 0
     property real plazaGone: 1
-    property real wash: 0
 
     SequentialAnimation {
         id: exchange
@@ -702,12 +701,6 @@ FocusScope {
                 easing.type: Easing.InQuad
             }
         }
-        NumberAnimation {
-            target: page
-            property: "wash"
-            to: 1
-            duration: page.view === "plaza" ? 70 : 80
-        }
         ScriptAction {
             script: {
                 page.screen = page.view;
@@ -716,15 +709,9 @@ FocusScope {
             }
         }
         PauseAnimation {
-            duration: page.view === "plaza" ? 60 : 70
+            duration: 130
         }
         ParallelAnimation {
-            NumberAnimation {
-                target: page
-                property: "wash"
-                to: 0
-                duration: 100
-            }
             NumberAnimation {
                 target: page
                 property: "plazaGone"
@@ -736,7 +723,7 @@ FocusScope {
                 target: page
                 property: "menuGone"
                 to: page.view === "plaza" ? 1 : 0
-                duration: page.view === "plaza" ? 0 : 140
+                duration: page.view === "plaza" ? 0 : 170
                 easing.type: Easing.OutQuad
             }
             SequentialAnimation {
@@ -751,6 +738,9 @@ FocusScope {
                     easing.type: Easing.OutQuad
                 }
             }
+        }
+        PauseAnimation {
+            duration: page.view === "plaza" ? 0 : 130
         }
     }
 
@@ -788,7 +778,15 @@ FocusScope {
     property real gridDrop: 0
     property real gridFade: 1
 
-    onOpenFolderChanged: folderChange.restart()
+    onOpenFolderChanged: {
+        if (openFolder >= 0 && !inFolder) {
+            swell.color = folderColors[slots[openFolder].color % folderColors.length];
+            swell.x = grid.centreX - swell.width / 2;
+            swell.y = grid.centreY - swell.height / 2;
+            swelling.restart();
+        }
+        folderChange.restart();
+    }
 
     SequentialAnimation {
         id: folderChange
@@ -825,30 +823,45 @@ FocusScope {
                 target: page
                 property: "away"
                 to: 0
-                duration: 160
+                duration: 200
                 easing.type: Easing.OutQuad
             }
             NumberAnimation {
                 target: page
                 property: "gridDrop"
                 to: 0
-                duration: 160
+                duration: 200
                 easing.type: Easing.OutQuad
             }
             NumberAnimation {
                 target: page
                 property: "gridFade"
                 to: 1
-                duration: 160
+                duration: 200
             }
         }
     }
 
+    readonly property color folderTint: folderEntry ? folderColors[folderEntry.color % folderColors.length] : "transparent"
+
     Rectangle {
         anchors.fill: parent
         visible: page.inFolder
-        color: page.folderEntry ? page.folderColors[page.folderEntry.color % page.folderColors.length] : "transparent"
-        opacity: 0.28 * page.gridFade
+        opacity: page.gridFade
+        gradient: Gradient {
+            GradientStop {
+                position: 0
+                color: Qt.alpha(page.folderTint, page.folderTint.a * 0.14)
+            }
+            GradientStop {
+                position: 0.45
+                color: Qt.alpha(page.folderTint, page.folderTint.a * 0.26)
+            }
+            GradientStop {
+                position: 1
+                color: Qt.alpha(page.folderTint, page.folderTint.a * 0.4)
+            }
+        }
     }
 
     IconGrid {
@@ -863,8 +876,9 @@ FocusScope {
         playingId: page.playingId
         opacity: page.gridFade
         visible: page.menuGone < 1
+        tint: page.folderTint
         transform: Translate {
-            y: page.gridDrop * Theme.dp(90) + page.menuGone * page.height
+            y: page.gridDrop * Theme.dp(330) + page.menuGone * page.height
         }
 
         onMoved: Sound.play(carried ? "tick" : "tick-tile")
@@ -892,6 +906,43 @@ FocusScope {
             page.zone = "grid";
             page.forceActiveFocus();
             grid.go(slot);
+        }
+    }
+
+    Rectangle {
+        id: swell
+
+        width: Theme.dp(220)
+        height: width
+        radius: Theme.dp(34)
+        visible: opacity > 0
+        opacity: 0
+
+        SequentialAnimation {
+            id: swelling
+
+            PropertyAction {
+                target: swell
+                property: "opacity"
+                value: 0.75
+            }
+            ParallelAnimation {
+                NumberAnimation {
+                    target: swell
+                    property: "scale"
+                    from: 1.1
+                    to: 1.55
+                    duration: 230
+                    easing.type: Easing.OutQuad
+                }
+                NumberAnimation {
+                    target: swell
+                    property: "opacity"
+                    to: 0
+                    duration: 230
+                    easing.type: Easing.InQuad
+                }
+            }
         }
     }
 
@@ -946,6 +997,7 @@ FocusScope {
         y: Theme.dp(62) - height / 2
         height: clockLabel.height
         spacing: Theme.dp(26)
+        visible: !page.inFolder
 
         Base.JournalMark {
             anchors.verticalCenter: parent.verticalCenter
@@ -1026,19 +1078,12 @@ FocusScope {
             appear()
     }
 
-    Rectangle {
-        anchors.fill: parent
-        color: "white"
-        opacity: page.wash
-        visible: opacity > 0
-    }
-
     // The round button that exchanges the two screens, mostly off the corner.
     Rectangle {
         id: swapButton
 
         x: parent.width - Theme.dp(1920 - 1690)
-        y: parent.height - Theme.dp(1080 - 892)
+        y: parent.height - Theme.dp(1080 - 892) + page.away * Theme.dp(260)
         width: Theme.dp(256)
         height: width
         radius: width / 2
@@ -1081,24 +1126,55 @@ FocusScope {
         }
     }
 
-    // The folder's name, and the way back.
-    Rectangle {
+    // The folder's name, and its settings.
+    Item {
         anchors.horizontalCenter: parent.horizontalCenter
-        y: Theme.dp(918) + page.away * Theme.dp(200)
-        width: Math.max(Theme.dp(620), folderName.implicitWidth + Theme.dp(100))
+        y: Theme.dp(898) + page.away * Theme.dp(200)
+        width: Theme.dp(970)
         height: Theme.dp(86)
-        radius: height / 2
         visible: page.inFolder && !page.carrying
-        color: Theme.glass
 
-        Text {
-            id: folderName
-            anchors.centerIn: parent
-            text: page.folderEntry ? page.folderEntry.folder : ""
-            color: Theme.text
-            font.family: Theme.sans
-            font.weight: Font.Medium
-            font.pixelSize: Theme.sp(44)
+        Rectangle {
+            anchors.fill: parent
+            radius: Theme.dp(30)
+            color: Qt.rgba(1, 1, 1, 0.7)
+            border.width: Theme.dp(2)
+            border.color: Theme.hairline
+
+            Text {
+                anchors.centerIn: parent
+                width: Math.min(implicitWidth, parent.width - Theme.dp(60))
+                elide: Text.ElideRight
+                text: page.folderEntry ? page.folderEntry.folder : ""
+                color: Theme.text
+                font.family: Theme.sans
+                font.weight: Font.Medium
+                font.pixelSize: Theme.sp(48)
+            }
+        }
+
+        Raised {
+            id: folderSettings
+
+            x: parent.width + Theme.dp(56)
+            width: Theme.dp(90)
+            height: width
+
+            Accessible.role: Accessible.Button
+            Accessible.name: "Folder Settings"
+            Accessible.onPressAction: page.folderMenu(page.folderShown)
+
+            Image {
+                anchors.fill: parent
+                anchors.margins: Theme.dp(20)
+                source: Qt.resolvedUrl("../assets/icons/wrench.svg")
+                sourceSize: Qt.size(96, 96)
+                mipmap: true
+            }
+
+            TapHandler {
+                onTapped: page.folderMenu(page.folderShown)
+            }
         }
     }
 }

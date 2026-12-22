@@ -16,6 +16,8 @@ Modal {
     // The row (a rect in the picker's space) the values open beside, as a popover; null: a centred card
     property var anchor: null
     readonly property bool anchored: anchor !== null
+    // No value to show chosen: the choices are actions, each a raised button as in the console's dialogs.
+    readonly property bool actions: !anchored && current < 0
     readonly property bool hasIcons: icons.some(function (i) {
         return i !== undefined && i !== "";
     })
@@ -38,11 +40,11 @@ Modal {
             label: alt !== "" ? "This game" : "OK"
         }
     ])
-    readonly property real rowHeight: anchored ? Theme.dp(94) : Theme.dp(100)
+    readonly property real rowHeight: anchored ? Theme.dp(94) : actions ? Theme.dp(132) : Theme.dp(100)
     readonly property real inset: anchored ? Theme.dp(18) : Theme.dp(40)
     readonly property real pad: Theme.dp(22)
     readonly property real room: Theme.dp(Theme.ringRoom)
-    readonly property int shownRows: Math.min(7, Math.max(1, choices.length))
+    readonly property int shownRows: Math.min(actions ? 5 : 7, Math.max(1, choices.length))
 
     function show(spec, done) {
         if (!spec.choices || spec.choices.length === 0) {
@@ -70,15 +72,16 @@ Modal {
         choices = list;
     }
 
-    scrimColor: anchored ? "transparent" : Theme.scrim
+    pillow: !anchored
+    scrimColor: anchored ? "transparent" : Qt.rgba(0, 0, 0, 0.66)
     card.anchors.centerIn: anchored ? undefined : picker
     card.x: anchored ? anchor.x + anchor.width + Theme.dp(14) - card.width : 0
     card.y: anchored ? Math.max(Theme.dp(Theme.headerHeight), Math.min(anchor.y - Theme.dp(12), picker.height - Theme.dp(Theme.hintBarHeight) - card.height - Theme.dp(12))) : 0
     // Over the row's right half, or wider for a choice that would not fit there.
-    card.width: anchored ? Math.min(anchor.width + Theme.dp(14), Math.max(anchor.width / 2 + Theme.dp(14), longest.implicitWidth + inset * 2 + Theme.dp(130) + (hasIcons ? Theme.dp(70) : 0))) : Theme.dp(1000)
-    card.height: list.height - picker.room * 2 + (anchored ? picker.pad * 2 : heading.height + Theme.dp(60))
-    card.radius: anchored ? Theme.dp(22) : Theme.dp(16)
-    card.color: anchored ? Theme.cardAnchored : Theme.dialog
+    card.width: anchored ? Math.min(anchor.width + Theme.dp(14), Math.max(anchor.width / 2 + Theme.dp(14), longest.implicitWidth + inset * 2 + Theme.dp(130) + (hasIcons ? Theme.dp(70) : 0))) : Theme.dp(1200)
+    card.height: list.height - picker.room * 2 + (anchored ? picker.pad * 2 : heading.height + Theme.dp(120))
+    card.radius: anchored ? Theme.dp(22) : Theme.dp(72)
+    card.color: anchored ? Theme.cardAnchored : "transparent"
 
     Keys.onPressed: function (event) {
         event.accepted = true;
@@ -125,13 +128,14 @@ Modal {
     Label {
         id: heading
         x: Theme.dp(60)
-        y: Theme.dp(20)
+        y: Theme.dp(40)
         width: parent.width - x * 2
         height: picker.title !== "" ? Theme.dp(80) : 0
         verticalAlignment: Text.AlignVCenter
         visible: picker.title !== ""
         text: picker.title
         color: Theme.textSecondary
+        horizontalAlignment: Text.AlignHCenter
         font.pixelSize: Theme.sp(Theme.fontSmall)
         elide: Text.ElideRight
         fontSizeMode: Text.HorizontalFit
@@ -178,14 +182,29 @@ Modal {
                 width: parent.width - picker.room * 2
                 height: picker.rowHeight
 
+                Raised {
+                    visible: picker.actions
+                    x: Theme.dp(60)
+                    y: Theme.dp(10)
+                    width: parent.width - 2 * x
+                    height: parent.height - 2 * y
+                }
+
                 FocusPill {
                     objectName: "menuRow"
                     anchors.fill: parent
+                    anchors.leftMargin: picker.actions ? Theme.dp(60) : 0
+                    anchors.rightMargin: anchors.leftMargin
+                    anchors.topMargin: picker.actions ? Theme.dp(10) : 0
+                    anchors.bottomMargin: anchors.topMargin
+                    radius: picker.actions ? Theme.dp(34) : Theme.dp(12)
+                    color: picker.actions ? "white" : Theme.focusFill
                     focused: parent.focused
+                    visible: picker.actions || parent.focused
                 }
 
                 Hairline {
-                    visible: !picker.anchored && !parent.focused && index < picker.choices.length - 1
+                    visible: !picker.anchored && !picker.actions && !parent.focused && index < picker.choices.length - 1
                 }
 
                 Image {
@@ -204,9 +223,10 @@ Modal {
                 }
 
                 Label {
-                    x: (picker.anchored ? Theme.dp(36) : Theme.dp(30)) + (picker.hasIcons ? mark.width + Theme.dp(22) : 0)
+                    x: (picker.actions ? Theme.dp(100) : picker.anchored ? Theme.dp(36) : Theme.dp(30)) + (picker.hasIcons ? mark.width + Theme.dp(22) : 0)
                     anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - Theme.dp(120) - (x - Theme.dp(30))
+                    width: picker.actions ? parent.width - x - Theme.dp(100) : parent.width - Theme.dp(120) - (x - Theme.dp(30))
+                    horizontalAlignment: picker.actions && !picker.hasIcons ? Text.AlignHCenter : Text.AlignLeft
                     text: modelData
                     color: (picker.anchored ? parent.focused : parent.chosen) ? Theme.accent : Theme.text
                     elide: Text.ElideRight
@@ -226,6 +246,7 @@ Modal {
                     width: picker.anchored ? Theme.dp(46) : Theme.dp(40)
                     height: width
                     radius: width / 2
+                    visible: !picker.actions
                     color: parent.chosen ? Theme.chosen : "transparent"
                     border.width: Theme.dp(2)
                     border.color: parent.chosen ? Theme.chosen : Theme.hairline
