@@ -485,9 +485,21 @@ pub async fn screenshot(profile: Profile, path: &std::path::Path, screen: &str, 
     Ok(())
 }
 
-/// niri alone: see `niri::fill_screen`.
-pub async fn fill_screen(cgroup: &str, setting: bool) -> Result<(), String> {
-    niri::fill_screen(cgroup, setting).await
+/// Whether a launch binds `fill_screen` to the game.
+pub fn watches_full_screen(profile: Profile, gamescope: bool) -> bool {
+    match profile {
+        Profile::Niri => !gamescope,
+        Profile::Cinnamon => !x11_reachable(),
+        _ => false,
+    }
+}
+
+/// See `niri::fill_screen` and `cinnamon::fill_screen`.
+pub async fn fill_screen(profile: Profile, cgroup: &str, setting: bool) -> Result<(), String> {
+    match profile {
+        Profile::Cinnamon => cinnamon::fill_screen().await,
+        _ => niri::fill_screen(cgroup, setting).await,
+    }
 }
 
 /// Whether `screenshot` of the focused window `w` holds nothing else.

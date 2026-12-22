@@ -37,6 +37,18 @@ async fn eval<T: for<'d> Deserialize<'d>>(script: &str) -> Result<T, String> {
     serde_json::from_str(&result).map_err(|e| format!("Cinnamon Eval: {e}"))
 }
 
+/// Muffin can miss that a window mapped already full screen covers its monitor, and leaves the panel over it: only a change of layer makes it look again.
+const UNCOVERED: &str = r#"(w => { if (!w || !w.is_fullscreen() || w.is_above() || global.display.get_monitor_in_fullscreen(w.get_monitor())) return false; w.make_above(); w.unmake_above(); return true; })(global.display.get_focus_window())"#;
+
+pub async fn fill_screen() -> Result<(), String> {
+    loop {
+        if eval::<bool>(UNCOVERED).await? {
+            tracing::info!("Cinnamon had missed that the game is full screen");
+        }
+        tokio::time::sleep(Duration::from_secs(1)).await;
+    }
+}
+
 pub async fn list_windows() -> Result<Vec<Toplevel>, String> {
     eval(LIST).await
 }

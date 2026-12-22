@@ -333,6 +333,15 @@ if DESKTOP == "niri":
         fail_unless(run(f"cat {config}") == users, "the user's config was written")
     quit_game()
 
+if DESKTOP == "cinnamon":
+    # Muffin misses the full screen of one launch in three: six in a row meet it.
+    with check("panel-under-a-relaunched-game"):
+        for _ in range(6):
+            play("quest", MAGENTA)
+            see("relaunched", "nothing is over the game", lambda s: share(s, MAGENTA) > 0.999, 10)
+            quit_game()
+    quit_game()
+
 with check("volume-drawn"):
     play("quest", MAGENTA)
     time.sleep(2)

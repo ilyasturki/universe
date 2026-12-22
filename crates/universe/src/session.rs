@@ -664,7 +664,7 @@ impl Core {
                 tracing::warn!("keep awake: {e}");
             }
         }
-        if !plan.gamescope && current.gamescope_pid == 0 && self.desktop().await == crate::desktop::Profile::Niri {
+        if crate::desktop::watches_full_screen(self.desktop().await, plan.gamescope || current.gamescope_pid != 0) {
             let setting = r.effective.options.get("fullscreen").and_then(serde_json::Value::as_bool) == Some(true);
             if let Err(e) = self.spawn_fill_screen(&session_id, &unit, setting).await {
                 tracing::warn!("full screen: {e}");
@@ -1002,7 +1002,7 @@ impl Core {
         crate::controller::watch::watch(self, crate::controller::watch::WatchOptions { json: false, wait: true }).await
     }
 
-    /// niri's missed full-screen requests are made good for as long as the game runs.
+    /// The full screen niri or Cinnamon missed is made good for as long as the game runs.
     async fn spawn_fill_screen(&self, session_id: &str, game_unit: &str, setting: bool) -> Result<()> {
         let mut env = passthrough_env();
         env.extend(std::env::var("NIRI_SOCKET").map(|socket| ("NIRI_SOCKET".to_string(), socket)));
@@ -1298,20 +1298,27 @@ pub(crate) mod tests {
     }
 
     #[tokio::test]
-    async fn niri_full_screen_requests_are_watched_for_a_game_outside_gamescope() {
-        let sb = sandbox();
-        let config = sb._env.path().join("config/config.toml");
-        let text = std::fs::read_to_string(&config).unwrap() + "[desktop]\nprofile = \"niri\"\n";
-        std::fs::write(config, text).unwrap();
-        let mut game = Game::load(&crate::paths::game_dir("sample").join("game.toml")).unwrap();
-        game.launch.runner = "eden".into();
-        game.save().unwrap();
-        let (core, memory) = open().await;
-        let sid = core.launch("sample", "", "").await.unwrap();
-        let unit = format!("universe-game-sample-{sid}.service");
-        let fill = memory.spec(&format!("universe-fill-{sid}")).expect("the watcher");
-        assert_eq!(fill.args, ["fill-screen", &unit, "--setting"], "the game's own setting says full screen");
-        assert_eq!(fill.bind_to.as_deref(), Some(unit.as_str()), "it stops with the game");
+    async fn a_missed_full_screen_is_watched_for_on_niri_and_cinnamon_wayland() {
+        for (profile, session, watched) in [("niri", "wayland", true), ("cinnamon", "wayland", true), ("cinnamon", "x11", false)] {
+            let sb = sandbox();
+            std::env::set_var("XDG_SESSION_TYPE", session);
+            std::env::set_var("DISPLAY", ":9");
+            let config = sb._env.path().join("config/config.toml");
+            let text = std::fs::read_to_string(&config).unwrap() + &format!("[desktop]\nprofile = \"{profile}\"\n");
+            std::fs::write(config, text).unwrap();
+            let mut game = Game::load(&crate::paths::game_dir("sample").join("game.toml")).unwrap();
+            game.launch.runner = "eden".into();
+            game.save().unwrap();
+            let (core, memory) = open().await;
+            let sid = core.launch("sample", "", "").await.unwrap();
+            let unit = format!("universe-game-sample-{sid}.service");
+            let fill = memory.spec(&format!("universe-fill-{sid}"));
+            assert_eq!(fill.is_some(), watched, "{profile} on {session}");
+            if let Some(fill) = fill {
+                assert_eq!(fill.args, ["fill-screen", &unit, "--setting"], "the game's own setting says full screen");
+                assert_eq!(fill.bind_to.as_deref(), Some(unit.as_str()), "it stops with the game");
+            }
+        }
     }
 
     fn on_cosmic() -> (Sandbox, crate::testbus::cosmic::Compositor) {

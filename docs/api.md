@@ -2048,6 +2048,11 @@ and `proton` games have no such option). A Wayland window, one the player later 
 screen, and every window while a `window-rule` of the user's says `open-fullscreen false` are left
 alone.
 
+Muffin can miss that a Wayland window mapped already full screen covers its monitor, and then draws
+the panel over the game for as long as it runs. On Cinnamon Wayland the launch starts the same
+`universe fill-screen` unit: every second, when the focused window is full screen and its monitor
+does not count as such, it sets the window above and back, which makes Muffin look again.
+
 Cinnamon has no ScreenCast portal, so no window is recorded alone: `session-window --restore`, the
 capture module's question, is refused and the recording takes the screen. `doctor` says it under
 `window-recording`.

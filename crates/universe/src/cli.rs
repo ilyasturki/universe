@@ -487,7 +487,7 @@ pub enum Cmd {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true, required = true)]
         cmd: Vec<String>,
     },
-    /// Put niri's missed full-screen requests of the game in <unit> into effect until stopped: the unit a launch binds to it
+    /// Put the full screen niri or Cinnamon missed for the game in <unit> into effect until stopped: the unit a launch binds to it
     #[command(name = "fill-screen", hide = true)]
     FillScreen {
         unit: String,
@@ -3523,7 +3523,7 @@ async fn put_question(core: &Core, id: &str, ask: crate::ask::Ask, json: bool) -
 async fn fill_screen(unit: &str, setting: bool) -> anyhow::Result<()> {
     let host = crate::host::Host::live(&crate::config::Config::load().unwrap_or_default());
     let cgroup = host.units.cgroup(unit).await.ok_or_else(|| anyhow::anyhow!("{unit} is not running"))?;
-    crate::desktop::fill_screen(&cgroup, setting).await.map_err(|e| anyhow::anyhow!("{e}"))
+    crate::desktop::fill_screen(desktop_profile(), &cgroup, setting).await.map_err(|e| anyhow::anyhow!("{e}"))
 }
 
 async fn keep_awake(reason: &str) -> anyhow::Result<()> {
