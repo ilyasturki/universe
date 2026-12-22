@@ -431,14 +431,18 @@ def test_kwin_rereads_the_cursor_delay_before_hiding(user_systemd, tmp_path, mon
         assert effects() == ["loadEffect", "reconfigureEffect", "unloadEffect"]
 
 
-@pytest.mark.parametrize(("daemon", "full", "drawn_by"), [("mako", 2, "hyprland"), ("mako", 0, "daemon"), ("dunst", 2, "daemon"), ("", 0, "hyprland")])
+@pytest.mark.parametrize(
+    ("daemon", "full", "drawn_by"), [("mako", 2, "hyprland"), ("mako", 0, "daemon"), ("dunst", 2, "daemon"), ("", 0, "hyprland"), ("", 0, "hyprlang")]
+)
 def test_hyprland_says_the_level_where_a_notification_would_not_show(daemon, full, drawn_by, tmp_path, monkeypatch):
     import dbus
     import dbusmock
     from dbusmock import BusType, PrivateDBus, SpawnedMock
 
+    evals = "echo 'eval is only supported with the lua config manager'" if drawn_by == "hyprlang" else "echo ok"
     (tmp_path / "hyprctl").write_text(
-        f'#!/bin/sh\necho "$*" >> \'{tmp_path}/calls\'\ncase "$*" in *activewindow*) echo \'{{"fullscreen":{full}}}\' ;; *) echo ok ;; esac\n'
+        f'#!/bin/sh\necho "$*" >> \'{tmp_path}/calls\'\n'
+        f'case "$*" in *activewindow*) echo \'{{"fullscreen":{full}}}\' ;; eval*) {evals} ;; *) echo ok ;; esac\n'
     )
     (tmp_path / "hyprctl").chmod(0o755)
     (tmp_path / "config.toml").write_text('schema = 1\n[desktop]\nprofile = "hyprland"\n')
@@ -466,4 +470,6 @@ def test_hyprland_says_the_level_where_a_notification_would_not_show(daemon, ful
             osd()
     said = (tmp_path / "calls").read_text() if (tmp_path / "calls").exists() else ""
     assert bool(notified) is (drawn_by == "daemon")
-    assert ("notify -1 1500 0 fontsize:24 Line Out 36%" in said) is (drawn_by == "hyprland")
+    assert ('hl.notification.create({text="Line Out 36%"' in said) is (drawn_by != "daemon")
+    assert ("notify -1 1500 0 fontsize:24 Line Out 36%" in said) is (drawn_by == "hyprlang")
+    assert "dismissnotify" not in said, "it would clear every program's notices"

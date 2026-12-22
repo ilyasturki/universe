@@ -101,8 +101,9 @@ pub async fn show_osd(icon: &str, label: &str, level: Option<f64>) -> Result<(),
         Some(level) => format!("{label} {:.0}%", level.clamp(0.0, 1.0) * 100.0),
         None => label.to_string(),
     };
-    let _ = command(&["dismissnotify"]).await;
-    command(&["notify", "-1", "1500", "0", &format!("fontsize:24 {text}")]).await
+    // `dismissnotify` cannot name one notice: only Lua keeps a handle on ours.
+    let lua = format!("if universe_osd then universe_osd:dismiss() end universe_osd = hl.notification.create({{text={text:?}, duration=1500, font_size=24}})");
+    either(&["eval", &lua], &["notify", "-1", "1500", "0", &format!("fontsize:24 {text}")]).await
 }
 
 /// `float` since the option became one, `int` before.
