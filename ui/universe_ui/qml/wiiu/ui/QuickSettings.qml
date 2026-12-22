@@ -96,6 +96,13 @@ FocusScope {
     readonly property string art: game ? String(game.assets.square || game.assets.boxFront || "") : ""
     readonly property string heading: loading ? "Loading Software" : vals.pause && !api.home.overlayOnly ? "Suspended Software" : "Running Software"
     readonly property var current: rows[Math.max(0, Math.min(rows.length - 1, index))]
+    // The cursor keeps its row when another comes or goes (a headset unplugged takes Sound output away).
+    property string at: ""
+    onIndexChanged: at = rows[index] ? rows[index].id : at
+    onRowsChanged: {
+        var i = indexOf(at);
+        index = i >= 0 ? i : Math.max(0, Math.min(rows.length - 1, index));
+    }
 
     // 0 off screen, 1 in place.
     property real rise: shown ? 1 : 0
@@ -482,7 +489,8 @@ FocusScope {
                     }
 
                     Row {
-                        x: Theme.dp(830)
+                        // Clear of the corner tab on a narrow screen.
+                        x: Math.min(Theme.dp(830), parent.width - Theme.dp(384) - width)
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: Theme.dp(16)
 
@@ -579,6 +587,11 @@ FocusScope {
                 }
 
                 Row {
+                    id: buttonRow
+
+                    // The three side by side are 1792 wide: a 16:10 screen is narrower.
+                    readonly property real squeeze: Math.min(1, (qs.width - Theme.dp(100)) / Theme.dp(1792))
+
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: Theme.dp(420)
                     spacing: Theme.dp(26)
@@ -598,7 +611,7 @@ FocusScope {
 
                             visible: qs.isButton(modelData.id)
                             objectName: visible ? "quickRow-" + modelData.id : ""
-                            width: Theme.dp(modelData.id === "resume" ? 660 : 540)
+                            width: Theme.dp(modelData.id === "resume" ? 660 : 540) * buttonRow.squeeze
                             height: Theme.dp(190)
                             radius: Theme.dp(36)
                             color: grave ? "#3c3e3d" : "#fafbfb"
@@ -839,13 +852,13 @@ FocusScope {
                                 Image {
                                     anchors.fill: parent
                                     source: round.visible ? Qt.resolvedUrl("../assets/icons/" + ({
-                                                shot: "camera",
-                                                output: "sound",
-                                                hud: "chart",
-                                                fps: "speed",
-                                                pause: "pause",
-                                                sleep: "power"
-                                            })[round.modelData.id] + ".svg") : ""
+                                            shot: "camera",
+                                            output: "sound",
+                                            hud: "chart",
+                                            fps: "speed",
+                                            pause: "pause",
+                                            sleep: "power"
+                                        })[round.modelData.id] + ".svg") : ""
                                     sourceSize: Qt.size(256, 256)
                                     mipmap: true
                                 }

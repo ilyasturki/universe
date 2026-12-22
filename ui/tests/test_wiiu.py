@@ -126,6 +126,42 @@ def test_a_click_on_the_page_arrow_turns_the_page(api, looks):
 
 
 @pytest.mark.slow
+def test_games_leaving_the_library_leave_the_plaza_and_its_last_one_brings_the_menu_back(api, fake, looks):
+    look = looks()
+    home = look.home()
+    look.send(Qt.Key.Key_I)
+    until(lambda: home.property("screen") == "plaza" and not home.property("moving"))
+
+    def standing():
+        return [g.property("id") for g in read(home, "plazaGames")]
+
+    def remove(ids):
+        for ident in ids:
+            assert fake.remove(ident, False)
+        fake.libraryChanged.emit(ids)
+
+    gone = standing()[0]
+    remove([gone])
+    until(lambda: gone not in standing(), "a removed game stands there no more")
+    remove([g["id"] for g in fake.core._data["games"] if not g.get("removed")])
+    until(lambda: home.property("screen") == "grid", "an empty plaza has no way out: the menu shows")
+    assert api.memory.get("wiiu.view") == "plaza"
+
+
+def test_the_cursor_on_a_page_that_goes_returns_to_the_last_icon(api, fake, looks):
+    first, game = [g["id"] for g in fake.core._data["games"][:2]]
+    api.memory.set("wiiu.grid", json.dumps([{"game": first}] + [None] * 14 + [{"game": game}]))
+    look = looks()
+    home = look.home()
+    grid = look.find("homeGrid")
+    grid.setProperty("index", [bool(s and s.get("game") == game) for s in kept(api)].index(True))
+    assert grid.property("page") == 1
+    assert fake.remove(game, False)
+    fake.libraryChanged.emit([game])
+    until(lambda: grid.property("page") == 0 and home.property("focusedEntry") is not None)
+
+
+@pytest.mark.slow
 def test_close_software_on_the_home_menu_asks_before_the_game_stops(api, fake, looks, monkeypatch):
     monkeypatch.setenv("GAMESCOPE_WAYLAND_DISPLAY", "gamescope-0")
     look = looks()
@@ -151,7 +187,13 @@ def test_close_software_on_the_home_menu_asks_before_the_game_stops(api, fake, l
     def cursor():
         return read(menu, "rows")[menu.property("index")]["id"]
 
-    press(Qt.Key.Key_Up, Qt.Key.Key_Left, Qt.Key.Key_Left)
+    press(Qt.Key.Key_Down, *[Qt.Key.Key_Right] * 8)
+    assert cursor() == "sleep"
+    fake.core.outputs_list = fake.core.outputs_list[:1]
+    api.home.loadOutputs()
+    until(lambda: "output" not in [r["id"] for r in read(menu, "rows")])
+    assert cursor() == "sleep", "the cursor keeps its icon when another goes"
+    press(Qt.Key.Key_Up, Qt.Key.Key_Up, Qt.Key.Key_Left, Qt.Key.Key_Left)
     assert cursor() == "quit"
     press(Qt.Key.Key_Return)
     assert cursor() == "keep", "the question opens on the safe answer"

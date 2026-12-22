@@ -265,6 +265,18 @@ FocusScope {
             slots = Layout.reconcile([], ids, apps);
         else
             keep(Layout.reconcile(saved(), ids, apps));
+        if (inPlaza)
+            gatherPlaza();
+    }
+
+    // An empty library has no plaza: the menu, with its way to add a game, shows until a game is back.
+    function rest() {
+        exchange.stop();
+        screen = empty ? "grid" : view;
+        if (screen === "plaza")
+            gatherPlaza();
+        menuGone = dockGone = screen === "plaza" ? 1 : 0;
+        plazaGone = 1 - menuGone;
     }
 
     readonly property bool settingUp: shell.settingUp
@@ -314,7 +326,9 @@ FocusScope {
 
     // The games standing on the plaza: the latest played, and the focused one among them.
     function gatherPlaza() {
-        var focus = inPlaza ? plaza.current : currentGame;
+        var front = inPlaza ? plaza.current : currentGame;
+        // By id: the game in front may have just left the library.
+        var focus = front ? api.allGames.byId(front.id) || null : null;
         var out = [], found = false;
         for (var i = 0; i < recent.count && out.length < 9; i++) {
             var game = recent.get(i);
@@ -323,7 +337,7 @@ FocusScope {
         }
         if (focus && !found && out.length > 0)
             out[out.length - 1] = focus;
-        if (out.map(g => g.id).join() !== plazaGames.map(g => g.id).join())
+        if (out.length !== plazaGames.length || out.some((g, n) => g !== plazaGames[n]))
             plazaGames = out;
         var at = focus ? out.indexOf(focus) : 0;
         plaza.index = Math.max(0, at);
@@ -562,15 +576,14 @@ FocusScope {
 
     Component.onCompleted: {
         reconcile();
-        if (view === "plaza")
-            gatherPlaza();
         // Set, not bound: a binding would jump to the end as soon as `view` changes, under the exchange.
-        screen = view;
-        menuGone = dockGone = view === "plaza" ? 1 : 0;
-        plazaGone = 1 - menuGone;
+        rest();
     }
     onArrivingChanged: Qt.callLater(reconcile)
-    onEmptyChanged: Qt.callLater(reconcile)
+    onEmptyChanged: {
+        Qt.callLater(reconcile);
+        Qt.callLater(rest);
+    }
 
     Connections {
         target: api.allGames
@@ -626,6 +639,8 @@ FocusScope {
             event.accepted = true;
             if (carrying)
                 place();
+            else if (inPlaza || zone !== "grid")
+                accept();
             else
                 hold.restart();
         } else if (api.keys.isMenu(event)) {
@@ -665,8 +680,7 @@ FocusScope {
     Timer {
         id: hold
         interval: 500
-        onTriggered: if (!page.inPlaza)
-            page.pickUp()
+        onTriggered: page.pickUp()
     }
 
     // The console's exchange: one screen drops out, the bare ground holds, the other rises; the cursor comes last.

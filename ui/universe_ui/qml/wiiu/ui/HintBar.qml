@@ -55,6 +55,8 @@ Item {
         }
     }
 
+    readonly property real tabWidth: back.count > 0 && back.itemAt(0) ? back.itemAt(0).width : 0
+
     Repeater {
         id: back
 

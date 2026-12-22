@@ -42,6 +42,15 @@ Item {
     signal pointed(int slot)
 
     Component.onCompleted: slide = page * pitchPage
+    // Its last page gone with what stood on it, the cursor goes to the last icon left.
+    onEntriesChanged: {
+        if (entries.length === 0 || index < entries.length)
+            return;
+        var last = entries.length - 1;
+        while (last > 0 && !entries[last])
+            last--;
+        jump(last);
+    }
 
     function go(to) {
         index = to;
@@ -127,6 +136,26 @@ Item {
         id: land
         interval: 33
         onTriggered: grid.settled = true
+    }
+
+    DragHandler {
+        property real travelled: 0
+
+        target: null
+        enabled: grid.active
+        acceptedDevices: PointerDevice.TouchScreen | PointerDevice.Mouse
+        yAxis.enabled: false
+        // Takes over from a tap on an icon.
+        grabPermissions: PointerHandler.CanTakeOverFromItems | PointerHandler.CanTakeOverFromHandlersOfDifferentType
+        onCentroidChanged: if (active)
+            travelled = centroid.scenePosition.x - centroid.scenePressPosition.x
+        onActiveChanged: {
+            if (active || Math.abs(travelled) < Theme.dp(120))
+                return;
+            var to = grid.page + (travelled < 0 ? 1 : -1);
+            if (to >= 0 && to < grid.pages)
+                grid.pointed(to * grid.perPage + grid.index % grid.perPage);
+        }
     }
 
     Repeater {

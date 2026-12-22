@@ -276,7 +276,7 @@ Kit.Shell {
         readonly property bool shown: root.sessionRunning && hintBar.visible && !root.onHome
         property int elapsed: 0
 
-        x: Theme.dp(160)
+        x: Math.max(Theme.dp(160), hintBar.tabWidth + Theme.dp(16))
         y: parent.height - (Theme.dp(Theme.hintBarHeight) + height) / 2
         z: 11.6
         width: chipRow.width + Theme.dp(36)

@@ -268,6 +268,7 @@ Item {
                 }
 
                 Kit.Touch {
+                    menu: true
                     current: spot.focused
                     onPicked: plaza.pointed(spot.index)
                 }
