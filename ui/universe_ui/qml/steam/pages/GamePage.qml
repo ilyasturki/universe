@@ -24,6 +24,12 @@ FocusScope {
     property int cardIndex: 0
     readonly property var tabs: ["Activity", "Your Stuff", "Game Info"]
     readonly property string updateMark: game ? game.updateMark : ""
+    // How far the page has scrolled under the focus: below the buttons, the tabs climb so a whole card shows.
+    property real lift: zone === "bar" ? 0 : Theme.dp(220)
+
+    Behavior on lift {
+        Ease {}
+    }
 
     readonly property var hints: zone === "bar" ? [
         {
@@ -274,6 +280,7 @@ FocusScope {
     Item {
         id: hero
 
+        y: -page.lift
         width: parent.width
         height: Theme.dp(498)
 
@@ -371,7 +378,7 @@ FocusScope {
     Item {
         id: bar
 
-        y: Theme.dp(521)
+        y: Theme.dp(521) - page.lift
         width: parent.width
         height: Theme.dp(70)
 
@@ -498,14 +505,14 @@ FocusScope {
 
     Hairline {
         x: Theme.dp(54)
-        y: Theme.dp(618)
+        y: Theme.dp(618) - page.lift
         width: parent.width - x * 2
     }
 
     Label {
         objectName: "gameStatus"
         x: Theme.dp(54)
-        y: Theme.dp(626)
+        y: Theme.dp(626) - page.lift
         width: parent.width - x * 2
         text: {
             if (!page.game)
@@ -525,7 +532,7 @@ FocusScope {
         id: pills
 
         x: Theme.dp(54)
-        y: Theme.dp(668)
+        y: Theme.dp(668) - page.lift
         spacing: Theme.dp(8)
 
         Repeater {

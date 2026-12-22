@@ -13,6 +13,7 @@ import layout
 import layout_screens as screens
 import pytest
 from looks import LOOKS, Look, folder, looks_with
+from PySide6.QtCore import Qt
 from test_stats import played_today
 
 OUT = os.environ.get("UNIVERSE_LAYOUT_OUT")
@@ -133,6 +134,22 @@ def test_a_tile_without_art_sets_its_long_title_with_room_between_lines(api, fak
             cramped = [f for f in layout.check(look.window, look.WEIGHTS) if f.kind == "text-cramped" and "tileTitle" in " ".join(f.items)]
             assert cramped == [], f"{name} {size}px: {[f.detail for f in cramped]}"
             tile.setParentItem(None)
+    finally:
+        look.close()
+
+
+def test_a_steam_game_page_card_in_focus_shows_its_caption(api, fake):
+    from uitest import pump
+
+    look = Look(api, "steam", 1280, 800)
+    try:
+        page = look.game_page(screens.GAME)
+        for _ in range(2):
+            look.press(Qt.Key.Key_Down)
+        pump(600)
+        card = named_items(page, "gameCards")[0].property("currentItem")
+        bar = look.find("hintBar")
+        assert card.mapToScene(card.boundingRect().bottomLeft()).y() <= bar.mapToScene(bar.boundingRect().topLeft()).y()
     finally:
         look.close()
 
