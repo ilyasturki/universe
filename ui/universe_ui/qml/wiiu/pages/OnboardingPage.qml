@@ -200,7 +200,7 @@ FocusScope {
         id: card
 
         readonly property real pad: Theme.dp(56)
-        readonly property real padTop: Theme.dp(16)
+        readonly property real padTop: Theme.dp(8)
         readonly property real gap: Theme.dp(8)
         readonly property real room: parent.height - Theme.dp(Theme.hintBarHeight) - Theme.dp(Theme.barHeight) - Theme.dp(16)
         readonly property real navRoom: nav.height + gap
@@ -260,7 +260,7 @@ FocusScope {
             objectName: "setupRows"
             visible: !page.form.loading && !page.picking
             wholeRows: true
-            rowHeight: Theme.dp(110) * Math.max(1, Theme.textScale)
+            rowHeight: Theme.dp(page.content.length > 4 ? 104 : 113) * Math.max(1, Theme.textScale)
             shell: page.shell
             x: card.pad
             y: head.y + head.height + card.gap + rows.room
@@ -332,7 +332,7 @@ FocusScope {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
-            height: Theme.dp(113)
+            height: Theme.dp(96)
 
             Hairline {
                 anchors.bottom: parent.top
