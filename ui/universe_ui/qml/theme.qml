@@ -1703,6 +1703,12 @@ FocusScope {
             openSettings("controller");
             return;
         }
+        if (landing === "assistant") {
+            openSub("pages/FormPage.qml", {
+                module: "assistant"
+            });
+            return;
+        }
         var game = landing !== "" ? api.allGames.byId(playingId) : null;
         if (!game)
             return;

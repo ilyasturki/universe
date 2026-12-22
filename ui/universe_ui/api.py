@@ -7,6 +7,8 @@ from typing import cast
 from PySide6.QtCore import QEvent, QObject, Qt, QTimer, Signal, Slot
 
 from . import keyboard
+from .ask import Ask
+from .ask_notice import AskNotice
 from .boot import Boot
 from .focus import Focus
 from .home import Home
@@ -638,6 +640,9 @@ class Api(QObject):
             hold_overlay_ms=lambda: self._theme.holdMs,
             lock=self._lock,
         )
+        self._ask = Ask(client, controller, self._home, self)
+        self._ask_notice = AskNotice(client, self._ask, self._home, self)
+        self._lock.engaged.connect(self._ask.dismiss)
         self._lock.engaged.connect(self._home.lock)
         self._lock.engaged.connect(self._keys.dropHold)
         self._home.escapeHeld.connect(self._theme.escape)
@@ -699,6 +704,7 @@ class Api(QObject):
     def shutdown(self):
         self._lock.shutdown()
         self._focus.shutdown()
+        self._ask.shutdown()
         self._home.shutdown()
         self._screens.shutdown()
         self._client.shutdown()
@@ -745,6 +751,8 @@ class Api(QObject):
     screens = Property(QObject, lambda self: self._screens, constant=True)
     theme = Property(QObject, lambda self: self._theme, constant=True)
     home = Property(QObject, lambda self: self._home, constant=True)
+    # The assistant over the game: its bubble and its panel.
+    ask = Property(QObject, lambda self: self._ask, constant=True)
     boot = Property(QObject, lambda self: self._boot, constant=True)
     lock = Property(QObject, lambda self: self._lock, constant=True)
     fullscreen = Property(bool, lambda self: self._fullscreen, constant=True)

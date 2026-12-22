@@ -98,6 +98,7 @@ class CoreClient(QObject):
         self._core = core
         self._current = None
         self._asked = 0
+        self._ask_called_off = -1
         self._listened = 0
         self._released = self._dropped = False
         self._data = Path(core.data_home())
@@ -330,6 +331,16 @@ class CoreClient(QObject):
     def cancelListening(self):
         self._dropped = True
         return self._guarded(False, self._core.listen_cancel)
+
+    # Draws what `setNotice` says as one desktop notification until it says None; `on_action(id)`, `closed` once the player puts it away.
+    def followNotice(self, on_action):
+        def tell(action):
+            self._deliver.emit(lambda: on_action(action))
+
+        self._call_async(lambda: self._core.follow_notice(tell), on_error=lambda e: log.info("the answer's notification: %s", e.message))
+
+    def setNotice(self, notice):
+        self._guarded(None, self._core.set_notice, notice)
 
     @Slot(result="QVariantList")
     def listenInputs(self):
@@ -597,8 +608,12 @@ class CoreClient(QObject):
         asked = self._asked
 
         def tell(event):
-            if asked == self._asked:
-                self.askEvent.emit(event)
+            if asked != self._asked:
+                return
+            # Called off before the core had the question: that call reached nothing.
+            if self._ask_called_off == asked and event["event"] not in ("done", "error"):
+                self._core.ask_cancel()
+            self.askEvent.emit(event)
 
         def failed(e):
             tell({"event": "error", "kind": "failed", "message": e.message or e.kind, "retry_at": ""})
@@ -607,6 +622,7 @@ class CoreClient(QObject):
 
     @Slot(result=bool)
     def cancelAsk(self):
+        self._ask_called_off = self._asked
         return self._guarded(False, self._core.ask_cancel)
 
     def askPicture(self, on_reply):
@@ -989,10 +1005,12 @@ class CoreClient(QObject):
     def modules(self):
         return self._guarded([], self._core.modules)
 
-    @Slot(str, bool)
+    @Slot(str, bool, result=bool)
     def enableModule(self, ident, enabled):
-        if self._done(self._core.enable_module, ident, enabled):
-            self.modulesChanged.emit()
+        if not self._done(self._core.enable_module, ident, enabled):
+            return False
+        self.modulesChanged.emit()
+        return True
 
     @Slot(str, str, result="QVariant")
     def getSettings(self, module, game_id):

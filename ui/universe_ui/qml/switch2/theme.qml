@@ -563,8 +563,28 @@ Kit.Shell {
         }
     }
 
+    // The page Quick Settings or the assistant asked for over the game.
+    function openLanding(landing) {
+        var page = {
+            controller: ["pages/ControllersPage.qml",
+                {}
+            ],
+            assistant: ["pages/FormPage.qml",
+                {
+                    module: "assistant"
+                }
+            ]
+        }[landing];
+        if (page)
+            push(page[0], page[1]);
+    }
+
     Connections {
         target: api.home
+        function onChanged() {
+            if (api.home.shown === "launcher")
+                root.openLanding(api.home.takeLanding());
+        }
         // A tap: the host holds HOME back until its release, since a hold opens Quick Settings.
         function onPressed() {
             if (api.home.open) {

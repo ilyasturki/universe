@@ -645,7 +645,7 @@ def run(argv=None):
 
         # Keys only reach an active window; a bare X server hands focus to nobody by itself.
         window.requestActivate()
-        KeyScript(args.keys, args.key_gap, window, pad=api.pad, watcher=watcher, home=api.home, gamepad=gamepad, parent=app).start(args.key_delay)
+        KeyScript(args.keys, args.key_gap, window, pad=api.pad, watcher=watcher, home=api.home, gamepad=gamepad, ask=api.ask, parent=app).start(args.key_delay)
 
     if args.quit_after > 0:
         QTimer.singleShot(args.quit_after, app.quit)

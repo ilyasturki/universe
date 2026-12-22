@@ -121,6 +121,11 @@ FocusScope {
             label: "Screenshot"
         },
         {
+            id: "ask",
+            glyph: "ask",
+            label: "Ask"
+        },
+        {
             id: "controllers",
             glyph: "controllers",
             label: "Controllers",
@@ -510,6 +515,9 @@ FocusScope {
         case "controller":
             Sound.play("ok");
             api.home.toLauncher("controller");
+            break;
+        case "ask":
+            api.ask.openPanel();
             break;
         case "home":
             Sound.play("home");

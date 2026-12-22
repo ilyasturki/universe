@@ -86,6 +86,10 @@ class Watcher(Stream):
 FAKE_COLORS = {"blue": "0000ff", "red": "ff0000", "pink": "ff0080", "off": "000000"}
 
 
+# The spare button the core gives the assistant on a pad that has one; HOME held on the others.
+FAKE_ASK = {"dualsense-edge": "fn_left", "xbox-elite": "paddle_p3", "xbox": "share", "switch-pro": "capture", "steam-deck": "quick"}
+
+
 class FakeWatcher(QObject):
     received = Signal(object)
 
@@ -129,6 +133,7 @@ class FakeWatcher(QObject):
             "printed_layout": "positional" if east == "A" else "xbox",
             "rumble": family not in self._still,
             "light": self._light(ident, family),
+            "ask": {"slot": FAKE_ASK.get(family, "guide"), "trigger": "press" if family in FAKE_ASK else "hold", "chosen": False},
         }
 
     # A DualSense or DualShock 4 has a lightbar, at the pad's own blue until a colour is sent.
@@ -159,6 +164,10 @@ class FakeWatcher(QObject):
 
     def press(self, slot, down=True):
         self.emit({"event": "button", "id": self.ident, "slot": slot, "code": "", "pressed": bool(down)})
+
+    def ask(self, down=True):
+        slot = FAKE_ASK.get(self._family.split(",")[0], "guide")
+        self.emit({"event": "ask", "id": self.ident, "slot": slot, "down": bool(down)})
 
     def axis(self, name, value):
         self.emit({"event": "axis", "id": self.ident, "axis": name, "value": float(value)})
@@ -198,6 +207,8 @@ class ControllerScreen(AdvancedRows, QObject):
     screenshotGrabbed = Signal()
     screenshotTaken = Signal(str)
     volumeReported = Signal(object)
+    # The assistant's button went down or up on a pad: (pad, slot, down).
+    askPressed = Signal(str, str, bool)
     message = Signal(str)
     mapping = Signal(int, int, str)
     walkChanged = Signal()
@@ -217,6 +228,8 @@ class ControllerScreen(AdvancedRows, QObject):
         self._init_rows()
         self._status = "off"
         self._learning = ""
+        self._ask_down = None
+        self._ask_shown = False
         self._testing = False
         self._suspended = False
         self._docked = False
@@ -251,6 +264,8 @@ class ControllerScreen(AdvancedRows, QObject):
             return False
         if self._suspended:
             self._watcher.send({"cmd": "suspend", "dock": self._docked})
+        if self._ask_shown:
+            self._watcher.send({"cmd": "ask", "shown": True})
         return True
 
     def _restart(self):
@@ -309,6 +324,7 @@ class ControllerScreen(AdvancedRows, QObject):
             "battery": dict(line["battery"]) if isinstance(line.get("battery"), dict) else None,
             "rumble": bool(line.get("rumble")),
             "light": dict(line["light"]) if isinstance(line.get("light"), dict) else None,
+            "ask": dict(line["ask"]) if isinstance(line.get("ask"), dict) else None,
         }
 
     def _map(self, entry):
@@ -345,6 +361,9 @@ class ControllerScreen(AdvancedRows, QObject):
             self._upsert(line)
         elif kind == "gone":
             self._remove(ident)
+            if self._ask_down and self._ask_down[0] == ident:
+                slot, self._ask_down = self._ask_down[1], None
+                self.askPressed.emit(ident, slot, False)
         elif kind == "battery":
             device = self._device(ident)
             if device is not None:
@@ -352,6 +371,9 @@ class ControllerScreen(AdvancedRows, QObject):
                 self._power.report(ident, device["battery"])
         elif kind == "button":
             self.buttonPressed.emit(ident, str(line.get("slot") or ""), bool(line.get("pressed")))
+        elif kind == "ask":
+            self._ask_down = (ident, str(line.get("slot") or "")) if line.get("down") else None
+            self.askPressed.emit(ident, str(line.get("slot") or ""), bool(line.get("down")))
         elif kind == "axis":
             axis = str(line.get("axis") or "")
             if axis in AXES:
@@ -1038,6 +1060,42 @@ class ControllerScreen(AdvancedRows, QObject):
         self._stop_testing()
         if self._watcher is not None:
             self._watcher.send({"cmd": "resume"})
+
+    # An answer is on screen: a tap of the assistant's button is the launcher's too.
+    def askShown(self, shown):
+        self._ask_shown = bool(shown)
+        if self._watcher is not None:
+            self._watcher.send({"cmd": "ask", "shown": bool(shown)})
+
+    def _ask_of(self, ident=None):
+        return (self._device(ident) or {}).get("ask") or {}
+
+    def askTrigger(self, ident):
+        return str(self._ask_of(ident).get("trigger") or "press")
+
+    def askSlot(self):
+        return str(self._ask_of().get("slot") or "")
+
+    # The buttons of the pad in hand that can ask: its extra ones, then the two no game holds.
+    def askButtons(self):
+        device = self._device()
+        family = self._families().get(device["family"]) if device else None
+        if not device or not family:
+            return None
+        slots = {s["id"]: str(s.get("label") or s["id"]) for s in family.get("slots") or [] if s.get("id")}
+        extra = [s["id"] for s in family.get("slots") or [] if s.get("extra") and s.get("id")]
+        ask = self._ask_of()
+        return {
+            "family": family["id"],
+            "name": str(device.get("name") or family.get("name") or ""),
+            "chosen": str((self._state.get("ask") or {}).get(family["id"]) or ""),
+            "automatic": "" if ask.get("chosen") else slots.get(str(ask.get("slot") or ""), ""),
+            "buttons": [{"id": s, "label": slots[s]} for s in (*extra, "select", "guide") if s in slots],
+        }
+
+    def asksWith(self, slot, chosen=False):
+        ask = self._ask_of()
+        return ask.get("slot") == slot and (bool(ask.get("chosen")) or (not chosen and bool(self._client.askReady().get("on"))))
 
     def focusLost(self):
         self.cancelLearn()

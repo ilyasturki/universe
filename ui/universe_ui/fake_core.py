@@ -650,6 +650,7 @@ class FakeCore:
         ]
         self.wifi = FakeWifi(self._later, lambda: STEP_S)
         self.asking = FakeAsk()
+        self.notices, self.on_notice = [], None
         self.ear = FakeEar()
         self.bt = FakeBluetooth(self._later, lambda: STEP_S, self.session)
         self.power_list = ["suspend", "reboot", "power_off"]
@@ -2835,6 +2836,12 @@ class FakeCore:
         if game:
             self._game(game)
         return self.ear.listen(on_event, input or self._voice_input())
+
+    def follow_notice(self, on_action):
+        self.on_notice = on_action
+
+    def set_notice(self, notice):
+        self.notices.append(notice)
 
     def listen_stop(self):
         return self.ear.stop()

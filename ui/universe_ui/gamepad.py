@@ -498,13 +498,14 @@ def launch_target(window):
 # `Ready` until a game is on screen for Return to launch, `Quit` quits;
 # `Volume:up`/`Volume:down`/`Volume:mute` as a pad's volume macro; `Expect:ID` quits with EXPECT_FAILED unless Return would launch game ID (`Expect:` none);
 # `Mark:NAME` logs NAME with the wall-clock time, which tools/ui-record turns into a time in its recording; `Reset` reloads the look, back on its first screen;
+# `AskHold`/`AskRelease` the ask button over a game, `Ask` its tap, `Ask:text` a question typed in one go (`_` a space);
 # `Game:KEY` presses an X keysym in the game on $DISPLAY through xdotool (a gamescope take's Xwayland), `GameHold:KEY`/`GameRelease:KEY` one half.
 # A game that polls its keys once a frame misses a press released within the same frame: Game: holds it 200 ms.
 GAME_KEYS = {"Game": ("keydown", "{}", "sleep", "0.2", "keyup", "{}"), "GameHold": ("keydown", "{}"), "GameRelease": ("keyup", "{}")}
 
 
 class KeyScript(QObject):
-    def __init__(self, script, gap_ms, window, pad=None, watcher=None, home=None, gamepad=None, parent=None):
+    def __init__(self, script, gap_ms, window, pad=None, watcher=None, home=None, gamepad=None, ask=None, parent=None):
         super().__init__(parent)
         self._queue = [k for k in script.split() if k]
         self._window = window
@@ -512,6 +513,7 @@ class KeyScript(QObject):
         self._gamepad = gamepad
         self._watcher = watcher
         self._home = home
+        self._ask = ask
         self._timer = QTimer(self)
         self._timer.setInterval(gap_ms)
         self._timer.timeout.connect(self._step)
@@ -565,6 +567,13 @@ class KeyScript(QObject):
                 log.warning("unknown key %s", name)
             elif self._home is not None:
                 self._home.volumeMacro(bare)
+            return
+        if phase in ("Ask", "AskHold", "AskRelease"):
+            if self._ask is not None and phase == "Ask" and bare:
+                self._ask.askText(bare.replace("_", " "))
+            elif self._ask is not None:
+                for down in {"AskHold": (True,), "AskRelease": (False,)}.get(phase, (True, False)):
+                    self._ask.button("", self._ask.slot or "script", down)
             return
         if phase == "Mark":
             log.info("mark %s %.3f", bare, time.time())

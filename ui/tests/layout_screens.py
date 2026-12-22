@@ -5,12 +5,13 @@ look's pages directory, and the arguments each takes are the `args.<name>` its f
 """
 
 import json
+import os
 import re
 import threading
 from dataclasses import dataclass
 
 from looks import adapter, folder, invoke, loaded, page_name, read, settle
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QObject, Qt
 from PySide6.QtQml import QQmlEngine, QQmlExpression
 from uitest import pump, until
 
@@ -292,6 +293,7 @@ def catalog(name):
     out += [Screen(f"setup:{step}") for step in setup_steps()]
     out.append(Screen("window:overlay"))
     out += [Screen("addons:list"), Screen("addons:page")]
+    out += [Screen(f"window:ask-{what}") for what in ("bubble", "panel", "failure")]
     out += [Screen(f"settings:{s}") for s in sections(name)]
     out += [Screen("search"), Screen("game:menu")]
     out += [Screen(f"overlay:{k}") for k in OVERLAYS]
@@ -367,6 +369,32 @@ def _overlay_window(look):
     return window
 
 
+def _ask_window(look, what):
+    """The assistant over a running game: `bubble`, `panel` (its long answer, taken by the player) or `failure`."""
+    api = look.api
+    window = host.create_overlay(look.engine, look.window.size())
+    os.environ["GAMESCOPE_WAYLAND_DISPLAY"] = "gamescope-0"
+    api.home.attachOverlay(window)
+    window.show()
+    api.universe.launch(GAME, "")
+    until(lambda: api.home.shown == "game", "the game never started")
+    api.universe.enableModule("assistant", True)
+    api.ask.askText({"bubble": "Search the blue enemies that freeze me", "panel": "Long way up from here", "failure": "Quota"}[what])
+    until(lambda: api.ask.phase == ("error" if what == "failure" else "answered"), "the answer never came", 15000)
+    if what == "panel":
+        api.ask.openPanel()
+    card = until(lambda: window.findChild(QObject, "askCard"), "nothing drew the answer")
+    until(lambda: card.property("opacity") == 1 and card.property("height") == card.property("rests"), "the card never came to rest")
+    look.layout_window = window
+    look.layout_cleanup = [
+        api.home.stop,
+        lambda: until(lambda: api.universe.currentSession is None),
+        window.close,
+        lambda: os.environ.pop("GAMESCOPE_WAYLAND_DISPLAY", None),
+    ]
+    return window
+
+
 def target(look):
     """The window the screen is drawn in: the look's own, or the overlay's."""
     return getattr(look, "layout_window", None) or look.window
@@ -396,6 +424,8 @@ def show(look, screen):
         return _addons(look, what)
     if kind == "setup":
         return _setup(look, what)
+    if kind == "window" and what.startswith("ask-"):
+        return _ask_window(look, what.removeprefix("ask-"))
     if kind == "window":
         return _overlay_window(look)
     if kind == "search":

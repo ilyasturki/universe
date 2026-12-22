@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Window
 import "core"
+import "kit" as Kit
 import "ui"
 
 Window {
@@ -152,6 +153,14 @@ Window {
             api.screens.onboarding.pickLook("");
             api.keys.releaseInput();
         }
+    }
+
+    // Without a gamescope of ours nothing can be drawn over the game: the panel opens here.
+    Kit.AskOverlay {
+        anchors.fill: parent
+        source: Qt.resolvedUrl(api.theme.ask)
+        unit: Math.max(0.66, window.height / 1080)
+        shows: !api.ask.overGame
     }
 
     LockScreen {

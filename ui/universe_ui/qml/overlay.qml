@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Window
 import "core"
+import "kit" as Kit
 import "ui"
 
 Window {
@@ -195,6 +196,13 @@ Window {
         source: api.theme.osd
         z: 5
         onLoaded: item.unit = Qt.binding(() => overlay.unit)
+    }
+
+    Kit.AskOverlay {
+        anchors.fill: parent
+        source: Qt.resolvedUrl(api.theme.ask)
+        unit: overlay.unit
+        z: 4
     }
 
     Rectangle {

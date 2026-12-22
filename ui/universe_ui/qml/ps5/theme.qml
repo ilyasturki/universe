@@ -462,6 +462,12 @@ Kit.Shell {
             push("pages/ControllersPage.qml", {});
             return;
         }
+        if (landing === "assistant") {
+            push("pages/FormPage.qml", {
+                module: "assistant"
+            });
+            return;
+        }
         var id = playingId;
         if (landing === "" || id === "")
             return;

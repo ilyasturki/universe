@@ -1,0 +1,361 @@
+import os
+
+import pytest
+from looks import LOOKS, Look, activate, read, settle
+from PySide6.QtCore import QObject, Qt
+from PySide6.QtTest import QTest
+from uitest import pump, record, until
+
+from universe_ui import ask, fake_ask, host
+from universe_ui.api import KEYS
+from universe_ui.gamepad import post_key
+from universe_ui.screens.controller import FakeWatcher
+
+in_each_look = pytest.mark.parametrize("played", LOOKS, indirect=True)
+GAME = "mirrors-edge"
+
+
+class Played:
+    """A game running under the look's overlay, a pad with a button to spare, and the assistant and its ear on."""
+
+    def __init__(self, api, fake, name, pad="dualsense-edge"):
+        self.api, self.fake, self.name = api, fake, name
+        self.pad = FakeWatcher(pad)
+        api.screens.controller.start(self.pad)
+        self.shown = Look(api, name, activate=False)
+        self.window = host.create_overlay(self.shown.engine, self.shown.window.size())
+        api.home.attachOverlay(self.window)
+        api.keys.watch(self.window)
+        self.window.show()
+        settle(self.window)
+        fake.core.enable_module("assistant", True)
+        fake.core.ear.ready = True
+        fake.launch(GAME, "")
+        until(lambda: api.home.shown == "game")
+
+    @property
+    def ask(self):
+        return self.api.ask
+
+    @property
+    def asked(self):
+        return [question for question, _picture in self.fake.core.asking.asked]
+
+    @property
+    def card(self):
+        return self.window.findChild(QObject, "ask")
+
+    def say(self, words):
+        self.fake.core.ear.words = words
+        self.pad.ask(True)
+        until(lambda: self.ask.phase == "listening" and self.ask.level > 0)
+        pump(ask.TAP_MS + 50)
+        self.pad.ask(False)
+
+    def tap(self):
+        self.pad.ask(True)
+        self.pad.ask(False)
+
+    def key(self, action, down=None):
+        self.window.requestActivate()
+        until(self.window.isActive)
+        for pressed in (True, False) if down is None else (down,):
+            post_key(KEYS[action][0], pressed, window=self.window)
+        pump(20)
+
+    def reaches(self, phase):
+        until(lambda: self.ask.phase == phase, f"never {phase}: {self.ask.phase} {self.ask.error}")
+
+    def shot(self, name):
+        if where := os.environ.get("UNIVERSE_TEST_SHOTS"):
+            pump(450)
+            self.window.grabWindow().save(os.path.join(where, f"{self.name}-{name}.png"))
+
+
+@pytest.fixture
+def played(request, api, fake, monkeypatch):
+    monkeypatch.setenv("GAMESCOPE_WAYLAND_DISPLAY", "gamescope-0")
+    game = Played(api, fake, request.param)
+    yield game
+    api.home.stop()
+    until(lambda: api.universe.currentSession is None)
+    game.window.close()
+    game.shown.close()
+
+
+@in_each_look
+def test_a_question_spoken_over_the_game_is_answered_in_the_bubble_and_leaves_by_itself(played, monkeypatch):
+    phases = []
+    played.ask.changed.connect(lambda: phases.append(played.ask.phase) if not phases or phases[-1] != played.ask.phase else None)
+    played.pad.ask(True)
+    until(lambda: played.ask.phase == "listening" and played.ask.level > 0)
+    played.shot("listening")
+    pump(ask.TAP_MS)
+    monkeypatch.setattr(ask, "LIFE_MIN_MS", 60)
+    monkeypatch.setattr(ask, "BUBBLE_MAX_MS", 60)
+    played.pad.ask(False)
+    until(lambda: played.ask.mode == "" and "answered" in phases, "the bubble never left")
+    assert phases == ["listening", "reading", "thinking", "answering", "answered", "idle"]
+    question, picture = played.fake.core.asking.asked[0]
+    assert question == played.fake.core.ear.words and picture, "asked with the picture taken at the press"
+    assert played.api.home.shown == "game" and played.api.home.padCovered, "the game kept its pad"
+
+
+@in_each_look
+def test_a_short_answer_stays_in_the_bubble_and_a_long_one_grows_into_the_panel(played):
+    played.say("Search the blue enemies")
+    played.reaches("answered")
+    assert played.ask.mode == "bubble" and [s["domain"] for s in played.ask.sources]
+    played.shot("bubble")
+    grown = []
+    played.card.growChanged.connect(lambda: grown.append(played.card.property("grow")))
+    played.ask.dismiss()
+    played.say("Long way up")
+    played.reaches("answered")
+    assert played.ask.mode == "panel" and not played.ask.active, "grown by itself, it leaves the pad to the game"
+    assert played.api.home.padCovered
+    until(lambda: played.card.property("grow") == 1)
+    assert grown == sorted(grown) and any(0 < g < 1 for g in grown), "one motion from the bubble"
+    played.shot("grown")
+
+
+@in_each_look
+def test_the_panel_is_read_followed_up_and_left_by_the_pad(played):
+    played.say("Long way up")
+    played.reaches("answered")
+    played.tap()
+    until(lambda: played.ask.phase == "answered" and played.ask.active)
+    assert not played.api.home.padCovered
+    page = played.window.findChild(QObject, "askPage")
+    until(lambda: page.property("contentHeight") > page.property("height"))
+    pump(400)
+    top = page.property("contentY")
+    played.key("Down")
+    until(lambda: page.property("contentY") > top, "Down reads on")
+    played.shot("panel")
+    turns = len(played.asked)
+    played.fake.core.ear.words = "Short, and the monkeys?"
+    played.key("Filters", True)
+    until(lambda: played.ask.phase == "listening" and played.ask.level > 0)
+    pump(ask.TAP_MS + 50)
+    played.key("Filters", False)
+    until(lambda: len(played.asked) == turns + 1 and played.ask.phase == "answered")
+    assert played.asked[-1] == "Short, and the monkeys?" and played.ask.turns[0]["question"] == "Long way up"
+    until(lambda: page.property("contentY") >= page.property("contentHeight") - page.property("height") - 1, "the page went on to the new question")
+    played.shot("followed-up")
+    played.key("Cancel")
+    until(lambda: played.ask.mode == "" and played.api.home.padCovered, "B gives the pad back to the game")
+
+
+@in_each_look
+def test_a_question_is_typed_on_either_keyboard(played):
+    played.ask.openPanel()
+    until(lambda: played.ask.active)
+    played.shot("empty")
+    played.key("Details")
+    sheet = played.window.findChild(QObject, "askKeyboard")
+    until(lambda: sheet.property("item") is not None and sheet.property("item").property("open"))
+    pump(300)
+    played.shot("keyboard")
+    played.key("Cancel")
+    until(lambda: not sheet.property("item").property("open"))
+    assert played.ask.active, "B closed the keyboard alone"
+    for letter in "short way":
+        QTest.keyClick(played.window, letter)
+    played.shot("typed")
+    QTest.keyClick(played.window, Qt.Key.Key_Return)
+    until(lambda: played.asked == ["short way"])
+    played.reaches("answered")
+
+
+@in_each_look
+def test_a_question_under_way_is_called_off_and_kept(played, monkeypatch):
+    monkeypatch.setattr(fake_ask, "PACE", 1.0)
+    played.ask.openPanel()
+    played.ask.askText("slow one")
+    played.reaches("thinking")
+    played.shot("thinking")
+    played.key("Details")
+    played.reaches("error")
+    assert (played.ask.error, played.ask.question, played.ask.offer) == ("stopped", "slow one", "retry")
+    monkeypatch.setattr(fake_ask, "PACE", 0.01)
+    played.key("Accept")
+    played.reaches("answered")
+    assert played.asked == ["slow one", "slow one"]
+
+
+@pytest.mark.parametrize(
+    ("script", "kind", "offer"),
+    [("offline", "network", "retry"), ("signed_out",) * 2 + ("settings",), ("quota", "quota", "retry"), ("error", "failed", "retry")],
+)
+@in_each_look
+def test_a_failure_says_what_happened_and_keeps_the_question(played, script, kind, offer):
+    played.say(script)
+    played.reaches("error")
+    assert (played.ask.error, played.ask.offer, played.ask.question) == (kind, offer, script)
+    assert played.ask.message and not any(word in played.ask.message for word in ("codex login", "could not be reached")), "never the program's own text"
+    played.shot(f"error-{script}")
+    if offer == "retry":
+        picture = played.fake.core.asking.asked[0][1]
+        played.tap()
+        until(lambda: len(played.asked) == 2)
+        assert played.fake.core.asking.asked[1] == (script, picture) and picture
+
+
+@pytest.mark.parametrize("why", ["no_microphone", "silence", "microphone_lost"])
+@in_each_look
+def test_an_ear_that_fails_says_so(played, why):
+    ear = played.fake.core.ear
+    ear.words = ""
+    ear.lost = why == "microphone_lost"
+    if why == "no_microphone":
+        ear.inputs = []
+    played.pad.ask(True)
+    if why == "silence":
+        until(lambda: played.ask.level > 0)
+    pump(ask.TAP_MS + 50)
+    played.pad.ask(False)
+    played.reaches("error")
+    assert played.ask.error == why and played.asked == []
+    played.shot(f"error-{why}")
+
+
+@in_each_look
+def test_switched_off_one_press_turns_it_on_then_brings_the_voice_model(played):
+    played.fake.core.enable_module("assistant", False)
+    played.fake.core.ear.ready = False
+    played.pad.ask(True)
+    played.reaches("error")
+    played.pad.ask(False)
+    assert (played.ask.error, played.ask.offer) == ("off", "turn_on")
+    pump(ask.TAP_MS)
+    played.shot("off")
+    played.tap()
+    until(lambda: played.ask.error == "no_model")
+    assert played.fake.askReady()["on"] and played.ask.offer == "download"
+    played.shot("no-model")
+    played.tap()
+    until(lambda: played.ask.phase == "ready", "the voice model never came")
+    played.say("short now")
+    played.reaches("answered")
+
+
+@in_each_look
+def test_a_model_without_images_says_so(played):
+    played.say("blind")
+    played.reaches("answered")
+    assert played.ask.note
+    played.shot("blind")
+
+
+@in_each_look
+def test_the_dock_offers_it_over_the_game(played):
+    opened = record(played.api.home.changed)
+    played.api.home.openDock()
+    until(lambda: played.api.home.open and opened)
+    panel = next(p for name in ("dock", "quickSettings", "controlCenter") if (p := played.window.findChild(QObject, name)))
+    until(lambda: panel.property("open") is True)
+    pump(300)
+    ids = [r["id"] for r in read(panel, {"dock": "buttons", "quickSettings": "rows", "controlCenter": "icons"}[panel.objectName()])]
+    if panel.objectName() == "controlCenter":
+        panel.setProperty("zone", "bar")
+    panel.setProperty("icon" if panel.objectName() == "controlCenter" else "index", ids.index("ask"))
+    played.shot("menu")
+    played.key("Accept")
+    until(lambda: played.ask.active and not played.api.home.open)
+    assert not played.api.home.padCovered and played.api.home.shown == "game"
+
+
+@in_each_look
+def test_a_signed_out_provider_opens_the_assistants_settings_in_the_launcher(played):
+    played.say("signed_out")
+    played.reaches("error")
+    played.tap()
+    until(lambda: played.api.home.shown == "launcher")
+    page = until(lambda: played.shown.page("formPage"))
+    assert read(page, "info")["id"] == "assistant"
+
+
+@in_each_look
+def test_the_settings_page_picks_the_button_and_tests_the_microphone(played):
+    played.api.home.toLauncher()
+    until(lambda: played.api.home.shown == "launcher")
+    page = played.shown.open("pages/FormPage.qml", {"module": "assistant", "key": "ask_test"})
+    form = played.api.screens.module
+    until(lambda: form.reveal("voice.input", "") >= 0)
+
+    def at(key):
+        return next(i for i, r in enumerate(form.rows) if r["key"] == key)
+
+    button = form.rows[at("ask_button")]
+    assert button["choiceValues"][0] == "" and {"fn_left", "guide", "none"} <= set(button["choiceValues"])
+    assert form.setValue(at("ask_button"), button["choices"][button["choiceValues"].index("guide")])
+    assert played.fake.controllerState()["ask"] == {"dualsense-edge": "guide"}
+
+    activate(page, form.rows, key="ask_test")
+    until(lambda: form.level > 0)
+    if where := os.environ.get("UNIVERSE_TEST_SHOTS"):
+        pump(400)
+        played.shown.window.grabWindow().save(os.path.join(where, f"{played.name}-settings.png"))
+    activate(page, form.rows, key="ask_test")
+    until(lambda: form.rows[at("ask_test")]["display"] == played.fake.core.ear.words)
+    assert played.asked == [], "a test asks nobody"
+
+    assert form.setValue(at("system_prompt"), "Answer in rhymes.")
+    activate(page, form.rows, key="ask_restore")
+    until(lambda: "ask_restore" not in [r["key"] for r in form.rows])
+    assert not form.rows[at("system_prompt")]["resettable"]
+
+
+@in_each_look
+def test_without_the_voice_model_the_settings_page_downloads_it(played):
+    played.fake.core.ear.ready = False
+    played.api.home.toLauncher("assistant")
+    page = until(lambda: played.shown.page("formPage"))
+    form = played.api.screens.module
+    activate(page, form.rows, key="ask_voice")
+    until(lambda: "ask_test" in [r["key"] for r in form.rows], "once there, the microphone can be tested")
+
+
+def test_on_a_desktop_without_gamescope_the_answer_is_a_notification_whose_button_opens_the_panel(api, fake):
+    api.screens.controller.start(pad := FakeWatcher("dualsense-edge"))
+    fake.core.enable_module("assistant", True)
+    fake.core.ear.ready = True
+    fake.core.ear.words = "Long way up"
+    fake.launch(GAME, "")
+    until(lambda: api.home.shown == "game")
+    notices = fake.core.notices
+    pad.ask(True)
+    until(lambda: notices and api.ask.level > 0)
+    assert notices[0]["title"] and not notices[0]["actions"]
+    pump(ask.TAP_MS + 50)
+    pad.ask(False)
+    until(lambda: api.ask.phase == "answered")
+    assert notices[-1]["title"] == "Long way up" and 0 < len(notices[-1]["body"]) <= ask.BUBBLE_CHARS + 1
+    assert fake.core.summons == 0, "nothing takes the game's focus by itself"
+    fake.core.on_notice(notices[-1]["actions"][0][0])
+    until(lambda: api.ask.active and api.home.shown == "launcher")
+    assert notices[-1] is None, "the panel took over"
+    api.ask.back()
+    until(lambda: api.home.shown == "game")
+    pad.ask(True)
+    until(lambda: notices[-1] is not None)
+    fake.core.on_notice("closed")
+    until(lambda: api.ask.mode == "" and notices[-1] is None)
+    api.home.stop()
+    until(lambda: api.universe.currentSession is None)
+
+
+@pytest.mark.parametrize(
+    ("written", "shown"),
+    [
+        ("It freezes you. ([Wiki](https://a.b/c%27))", "It freezes you."),
+        ("At the top. [Source](https://a.b) [Other](https://c.d)\n\nThen go down.", "At the top.\n\nThen go down."),
+        ("At the top. [Sour", "At the top."),
+        ("At the top ([Wiki](https://a", "At the top"),
+        ("Read [the page](https://a.b) first (or not).", "Read [the page](https://a.b) first (or not)."),
+        ("1. [One](https://a.b) thing", "1. [One](https://a.b) thing"),
+    ],
+)
+def test_a_cited_page_is_drawn_among_the_sources_alone(written, shown):
+    assert ask.uncited(written) == shown

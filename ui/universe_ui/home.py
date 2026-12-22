@@ -15,6 +15,8 @@ HOLD_MS = 600
 ESCAPE_MS = 5000
 # The overlay stays painted over the game this long for the flash the theme draws on a shot.
 CUE_MS = 450
+# And this long for the bubble or the panel leaving.
+ASK_LEAVES_MS = 260
 # And this long for a shot lost after its shutter: Notices' 8 s for an error, and its fade.
 LOST_MS = 8500
 OSD_MS = 1500
@@ -43,6 +45,7 @@ class Home(QObject):
     stopping = Signal(str)
     escapeHeld = Signal()
     nextFrameChanged = Signal()
+    askBack = Signal()
 
     # hold_overlay_ms: how long a HOME hold lasts for a look whose hold opens its overlay (Switch 2's Quick Settings), 0 for one whose hold goes home.
     def __init__(
@@ -76,6 +79,8 @@ class Home(QObject):
         self._banners = 0
         self._open = False
         self._closing = False
+        # The assistant's bubble or panel is over the game; `_ask_active` once the panel has taken the pad.
+        self._asking = self._ask_active = False
         self._shown = "launcher"
         self._flipped = False
         self._paused = False
@@ -113,6 +118,8 @@ class Home(QObject):
         # A press from a game waits for its release when a hold opens the look's overlay: a tap is `pressed`, a hold opens the overlay instead.
         self._tap_waits = False
         self._hold_opened = False
+        self._hold_asks = False
+        self._guide_asks = False
         self._escape = QTimer(self)
         self._escape.setSingleShot(True)
         self._escape.timeout.connect(self.escapeHeld)
@@ -287,14 +294,27 @@ class Home(QObject):
         if self._lock is not None and self._lock.covers():
             return
         self._held = bool(pressed)
+        if not pressed and self._guide_asks:
+            self._guide_asks = False
+            if self._thaw_on_release:
+                self._thaw_on_release = False
+                self._set_paused(False)
+            return
+        # On a pad whose HOME asks, the press over an answer is the assistant's; any other pad's leaves the panel.
+        if pressed and (self._ask_active or (self._asking and not self._open and self.asksOnHome())):
+            self._guide_asks = True
+            if not self.asksOnHome():
+                self.askBack.emit()
+            return
         if pressed:
             self._hold_from_game = self._shown == "game" and self._session() is not None
+            self._hold_asks = self._hold_from_game and self.asksOnHome()
             if self._hold_from_game:
                 self._capture()
             hold_ms = int((self._controller.state or {}).get("hold_ms") or HOLD_MS)
             overlay_ms = int(self._hold_overlay_ms() or 0) if self._hold_from_game else 0
-            self._tap_waits, self._hold_opened = overlay_ms > 0, False
-            self._hold.start(max(hold_ms, overlay_ms))
+            self._tap_waits, self._hold_opened = overlay_ms > 0 or self._hold_asks, False
+            self._hold.start(hold_ms if self._hold_asks else max(hold_ms, overlay_ms))
             self._escape.start(ESCAPE_MS)
             if not self._tap_waits:
                 self.pressed.emit()
@@ -313,11 +333,48 @@ class Home(QObject):
     def _on_hold(self):
         if not (self._hold_from_game and self._shown == "game"):
             return
-        if not self._tap_waits:
+        if self._hold_asks:
+            self._hold_opened = True
+        elif not self._tap_waits:
             self.toLauncher()
         elif not self._open:
             self._hold_opened = True
             self.openDock()
+
+    # HOME held is the assistant's button: a look whose hold opens its overlay keeps it, unless the player picked HOME.
+    def asksOnHome(self):
+        return self._controller.asksWith("guide", chosen=int(self._hold_overlay_ms() or 0) > 0)
+
+    # The bubble is painted over the game, which keeps its input; the active panel takes it, as the dock does.
+    def asking(self, shown, active):
+        was_shown, was_active = self._asking, self._ask_active
+        if (shown, active) == (was_shown, was_active):
+            return
+        self._asking, self._ask_active = shown, active
+        if active and not was_active:
+            if self._open:
+                self.closeDock()
+            if self._client.nested:
+                self._overlay_state(True, OPAQUE)
+                self._suspend()
+                if self._pause_on_home and not self._loading:
+                    self._set_paused(True)
+            else:
+                self.toLauncher()
+        elif was_active and not active:
+            if self._client.nested:
+                self._cue.start(max(ASK_LEAVES_MS, self._cue.remainingTime()))
+                self._drop()
+                if self._paused and self._shown == "game" and not self._flipping:
+                    self._thaw()
+            elif self._shown == "launcher":
+                self.toGame()
+        elif shown:
+            self._release_overlay()
+        else:
+            self._lift(ASK_LEAVES_MS)
+            self._release_overlay()
+        self.changed.emit()
 
     @Slot()
     def openDock(self):
@@ -350,12 +407,14 @@ class Home(QObject):
         if not self._closing:
             return
         self._closing = False
+        if self._ask_active:
+            return
         self._drop()
         if self._paused and self._shown == "game" and not self._flipping:
             self._thaw()
 
     def _drop(self):
-        self._overlay_state(False, 0)
+        self._overlay_state(False, OPAQUE if self._painted() else 0)
         if self._suspended:
             self._suspended = False
             self._controller.resume()
@@ -600,7 +659,7 @@ class Home(QObject):
 
     # Painted over the game for `ms`, its input left alone; a longer cue already running stands.
     def _lift(self, ms):
-        if self._open or self._closing or self._shown != "game":
+        if self._open or self._closing or self._ask_active or self._shown != "game":
             return
         self._overlay_state(False, OPAQUE)
         self._cue.start(max(ms, self._cue.remainingTime()))
@@ -613,7 +672,7 @@ class Home(QObject):
         self._land_volume(level)
         if not self._client.nested or self._open or self._closing:
             return
-        self._overlay_state(False, OPAQUE)
+        self._overlay_state(self._ask_active, OPAQUE)
         self._osd_timer.start()
         if not self._osd:
             self._osd = True
@@ -624,9 +683,13 @@ class Home(QObject):
         self.osdChanged.emit()
         self._release_overlay()
 
+    # Something of ours shows over the game, with the dock or the panel closed.
+    def _painted(self):
+        return self._shown == "game" and (self._asking or self._cue.isActive() or self._osd_timer.isActive())
+
     def _release_overlay(self):
-        if not (self._open or self._closing or self._cue.isActive() or self._osd_timer.isActive()):
-            self._overlay_state(False, 0)
+        if not (self._open or self._closing or self._ask_active):
+            self._overlay_state(False, OPAQUE if self._painted() else 0)
 
     # Loaded up front: a first shot would otherwise wait on the wav's decode.
     def _load_shutter(self):
@@ -719,7 +782,7 @@ class Home(QObject):
     # The game is on screen over the launcher, which happens inside gamescope alone; on the desktop the launcher is a window of its own.
     underGame = Property(bool, lambda self: self._shown == "game" and self._client.nested, notify=changed)
     # The game on screen has the pad to itself; the dock over it takes the presses back.
-    padCovered = Property(bool, lambda self: self._shown == "game" and self._client.nested and not self._open, notify=changed)
+    padCovered = Property(bool, lambda self: self._shown == "game" and self._client.nested and not (self._open or self._ask_active), notify=changed)
     open = Property(bool, lambda self: self._open, notify=changed)
     # The session this client launched has no window up yet: the poster holds, the dock over it is reduced to Home and Quit.
     loading = Property(bool, lambda self: self._loading, notify=changed)

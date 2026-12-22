@@ -39,6 +39,10 @@ FocusScope {
             });
         if (!loading)
             out.push({
+                id: "ask",
+                kind: "action",
+                label: "Ask about the game"
+            }, {
                 id: "shot",
                 kind: "action",
                 label: "Screenshot"
@@ -189,6 +193,9 @@ FocusScope {
             Sound.play("ok");
             hidden = true;
             shotTimer.restart();
+            break;
+        case "ask":
+            api.ask.openPanel();
             break;
         case "controller":
             Sound.play("ok");

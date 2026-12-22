@@ -48,6 +48,12 @@ FocusScope {
         },
         home, quit, "|",
         {
+            id: "ask",
+            icon: "ask",
+            label: "Ask",
+            kind: "action"
+        },
+        {
             id: "game",
             icon: "gamepad",
             label: "Game",
@@ -417,6 +423,9 @@ FocusScope {
         case "controller":
             Sound.enter();
             api.home.toLauncher(item.id);
+            break;
+        case "ask":
+            api.ask.openPanel();
             break;
         case "achievements":
             openTray("achievements");

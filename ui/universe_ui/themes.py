@@ -14,6 +14,7 @@ THEMES = [
         "name": "Universe",
         "entry": "theme.qml",
         "overlay": "ui/Dock.qml",
+        "ask": "ui/AskSkin.qml",
         "osd": "ui/VolumeOsd.qml",
         "frame": True,
         "ground": "#0e0f13",
@@ -27,6 +28,7 @@ THEMES = [
         "name": "Switch 2",
         "entry": "switch2/theme.qml",
         "overlay": "switch2/ui/QuickSettings.qml",
+        "ask": "switch2/ui/AskSkin.qml",
         "hold_ms": 1000,
         "osd": "ui/VolumePill.qml",
         "frame": False,
@@ -45,6 +47,7 @@ THEMES = [
         "name": "PS5",
         "entry": "ps5/theme.qml",
         "overlay": "ps5/ui/ControlCenter.qml",
+        "ask": "ps5/ui/AskSkin.qml",
         "osd": "ui/VolumePill.qml",
         "frame": False,
         "ground": "#0b0d12",
@@ -352,6 +355,7 @@ class ThemeSelector(QObject):
     # How long HOME is held over a game to open the overlay, for a look where that is the hold (Switch 2's Quick Settings; a press goes home); 0 where a hold goes home.
     holdMs = Property(int, lambda self: int(self._current.get("hold_ms") or 0), notify=changed)
     installed = Property(bool, lambda self: bool(self._current["installed"]), notify=changed)
+    ask = Property(str, lambda self: self._current["ask"], notify=changed)
     osd = Property(str, lambda self: self._current["osd"], notify=changed)
     # Whether the look bridges the swap with the game's last frame; without it HOME need not wait for one.
     frame = Property(bool, lambda self: bool(self._current["frame"]), notify=changed)
