@@ -408,6 +408,7 @@ pub async fn list_windows(profile: Profile) -> Result<Vec<Toplevel>, String> {
         Profile::Hyprland => hyprland::list_windows().await,
         Profile::Niri => niri::list_windows().await,
         Profile::X11 | Profile::Cinnamon if x11_reachable() => x11::list_windows().await,
+        Profile::Cinnamon => cinnamon::list_windows().await,
         p => Err(unsupported(p, "window list")),
     }
 }
@@ -421,6 +422,7 @@ pub async fn activate_window(profile: Profile, id: &str) -> Result<bool, String>
         Profile::Hyprland => hyprland::activate_window(id).await,
         Profile::Niri => niri::activate_window(id).await,
         Profile::X11 | Profile::Cinnamon if x11_reachable() => x11::activate_window(id).await,
+        Profile::Cinnamon => cinnamon::activate_window(id).await,
         p => Err(unsupported(p, "window list")),
     }
 }
@@ -468,6 +470,7 @@ pub async fn screenshot(profile: Profile, path: &std::path::Path, screen: &str, 
             grim(path, screen, region, cursor).await?;
         }
         Profile::X11 | Profile::Cinnamon if x11_reachable() => x11::screenshot(path, window).await?,
+        Profile::Cinnamon => cinnamon::screenshot(path, window, cursor).await?,
         p => return Err(unsupported(p, "screenshot")),
     }
     grabbed();
