@@ -1,6 +1,7 @@
 # The NixOS test driver's script of nix/vm-desktop.nix: DESKTOP is the file of nix/desktops, `machine` the VM.
 # ruff: noqa: F821  (the test driver defines `machine`, vm-desktop.nix `DESKTOP`)
 # Each check is judged on the picture or the state it leaves; screenshots and verdicts.md land in the output folder.
+import itertools
 import json
 import shlex
 import time
@@ -50,6 +51,19 @@ def changed(a, b, box=None):
     a, b = (a.crop(box), b.crop(box)) if box else (a, b)
     diff = ImageChops.difference(a, b).convert("L").point(lambda v: 255 if v > 24 else 0)
     return diff.histogram()[255] / (a.width * a.height)
+
+
+def pill_has_icon(image):
+    """Dark ink left of the label in the first white pill of the screen's left half."""
+    light = image.crop((0, 0, image.width // 2, image.height)).convert("L").point(lambda v: 255 if v > 220 else 0)
+    wide = [y for y in range(light.height) if b"\xff" * 150 in light.crop((0, y, light.width, y + 1)).tobytes()]
+    if not wide:
+        return False
+    bottom = next((a for a, b in itertools.pairwise(wide) if b - a > 50), wide[-1])
+    left, _, right, _ = light.crop((0, wide[0], light.width, bottom)).getbbox()
+    middle = (wide[0] + bottom) // 2
+    icon = image.crop((left + (right - left) // 6, middle - 15, left + (right - left) * 2 // 7, middle + 15))
+    return icon.convert("L").getextrema()[0] < 100
 
 
 def until(what, predicate, timeout=30):
@@ -177,7 +191,8 @@ with check("first-run"):
     # The setup of the new pad's buttons is offered next: not now.
     hands("tap east")
     time.sleep(2)
-    shot("first-run-home")
+    home = shot("first-run-home")
+    fail_unless(pill_has_icon(home), "the Add a store button draws no icon")
 
 sh("pkill -f universe-ui; universe config set launch.gamescope false")
 time.sleep(3)

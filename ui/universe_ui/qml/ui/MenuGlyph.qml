@@ -184,6 +184,8 @@ Canvas {
 
     onKindChanged: requestPaint()
     onTintChanged: requestPaint()
+    // A Canvas built hidden stays blank once shown on Hyprland.
+    onVisibleChanged: requestPaint()
 
     onPaint: {
         var ctx = getContext("2d");
