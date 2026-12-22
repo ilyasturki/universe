@@ -92,10 +92,10 @@ fn private(dir: &Path) -> Result<()> {
     Ok(std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))?)
 }
 
-/// A pid and its start time, which a pid used again does not share; `None` once the process is gone.
+/// A pid and its start time, which a pid used again does not share; `None` once the process is gone. The pid ends at a dash: older versions sweep by it.
 fn owner(pid: &str) -> Option<String> {
     let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
-    Some(format!("{pid}.{}", stat.rsplit(')').next()?.split_whitespace().nth(19)?))
+    Some(format!("{pid}-{}", stat.rsplit(')').next()?.split_whitespace().nth(19)?))
 }
 
 fn own_desk(name: String) -> PathBuf {
@@ -110,8 +110,8 @@ fn own_desk(name: String) -> PathBuf {
 pub(crate) fn sweep() {
     for e in std::fs::read_dir(desks()).into_iter().flatten().flatten() {
         let name = e.file_name().to_string_lossy().into_owned();
-        let left_by = name.split('-').next().unwrap_or_default();
-        if owner(left_by.split('.').next().unwrap_or_default()).as_deref() != Some(left_by) {
+        let alive = owner(name.split('-').next().unwrap_or_default());
+        if !alive.is_some_and(|o| name.starts_with(&format!("{o}-"))) {
             let _ = std::fs::remove_dir_all(e.path());
         }
     }
@@ -807,7 +807,7 @@ mod tests {
         let path = std::env::var("PATH").unwrap_or_default();
         std::env::set_var("PATH", format!("{}:{path}", programs.display()));
         std::env::set_var("UNIVERSE_BIN", programs.join("universe"));
-        let left = ["999999999.1-0".to_string(), format!("{}.1-picture-0", std::process::id())].map(|name| super::desks().join(name));
+        let left = ["999999999-1-0".to_string(), format!("{}-1-picture-0", std::process::id())].map(|name| super::desks().join(name));
         left.iter().for_each(|dir| std::fs::create_dir_all(dir).unwrap());
         let (core, memory) = open().await;
         assert!(!left.iter().any(|dir| dir.exists()), "what a killed question left goes at the next start, its pid used again or not");
