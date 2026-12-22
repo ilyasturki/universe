@@ -54,7 +54,7 @@ UI = REPO / "ui/universe_ui"
 
 def registry() -> dict[str, str]:
     """Each look's id against its theme.qml, as themes.py lists them: read, not imported, since the site's build has no Qt."""
-    rows = next(n for n in ast.parse((UI / "themes.py").read_text()).body if isinstance(n, ast.Assign) and n.targets[0].id == "THEMES")
+    rows = next(n for n in ast.parse((UI / "themes.py").read_text()).body if isinstance(n, ast.Assign) and ast.unparse(n.targets[0]) == "THEMES")
     return {row["id"]: row["entry"] for row in ast.literal_eval(rows.value)}
 
 
@@ -234,7 +234,7 @@ def problems_of(entry: dict, seen: set[str]) -> list[str]:
                 errors.append(f"key {i + 1} ({key}) launches whatever is focused on the real core: put an Expect: right before it")
         if kind == "gamescope-clip" and entry.get("fake"):
             errors.append("a gamescope-clip launches a real game: never fake")
-        if any(k.startswith("Expect:") for k in keys) and "returnLaunches" not in (UI / "qml" / THEMES[look]).read_text():
+        if any(k.startswith("Expect:") for k in keys) and "returnLaunches" not in (UI / "qml" / THEMES[entry["look"]]).read_text():
             errors.append(f"Expect: is answered by a look whose theme.qml has returnLaunches, which {look}'s has not")
     segments = entry.get("segments", [])
     if segments and kind == "still":

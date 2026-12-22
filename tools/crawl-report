@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "ui"))
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QGuiApplication, QImage, QPainter
 
-from universe_ui.themes import THEMES
+from universe_ui.themes import THEMES  # pyright: ignore[reportMissingImports]
 
 NAMES = {t["id"]: t["name"] for t in THEMES}
 # Compared at this size, smoothed: a shift of a pixel or a glyph's antialiasing is not a change.
