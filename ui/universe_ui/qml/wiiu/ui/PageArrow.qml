@@ -11,7 +11,11 @@ Canvas {
     width: Theme.dp(200)
     height: Theme.dp(330)
     onWidthChanged: requestPaint()
+    // A Canvas paints even off screen, and these shadows are slow to draw.
+    onVisibleChanged: requestPaint()
     onPaint: {
+        if (!visible)
+            return;
         var c = getContext("2d");
         var u = width / 200;
         c.reset();

@@ -32,7 +32,11 @@ Kit.Modal {
         visible: modal.pillow
         onWidthChanged: requestPaint()
         onHeightChanged: requestPaint()
+        // A Canvas paints even off screen, and these shadows are slow to draw.
+        onVisibleChanged: requestPaint()
         onPaint: {
+            if (!visible)
+                return;
             var c = getContext("2d");
             var w = shape.width - 2 * room, h = shape.height - 2 * room;
             var r = Theme.dp(80), side = Theme.dp(30), lid = Theme.dp(10);

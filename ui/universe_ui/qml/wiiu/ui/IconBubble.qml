@@ -51,7 +51,11 @@ Item {
         height: bubble.height + 2 * room
         onWidthChanged: requestPaint()
         onHeightChanged: requestPaint()
+        // A Canvas paints even off screen, and these shadows are slow to draw.
+        onVisibleChanged: requestPaint()
         onPaint: {
+            if (!visible)
+                return;
             var c = getContext("2d");
             var w = bubble.plateWidth, h = bubble.plateHeight, p = bubble.point, r = Theme.dp(40), half = Theme.dp(22);
             var top = bubble.below ? p : 0, bottom = top + h;

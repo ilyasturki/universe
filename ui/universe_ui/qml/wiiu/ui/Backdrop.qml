@@ -27,7 +27,11 @@ Rectangle {
 
         onWidthChanged: requestPaint()
         onHeightChanged: requestPaint()
+        // A Canvas paints even off screen, and these shadows are slow to draw.
+        onVisibleChanged: requestPaint()
         onPaint: {
+            if (!visible)
+                return;
             var c = getContext("2d");
             var u = Theme.dp(1);
             c.reset();
