@@ -21,6 +21,7 @@ from urllib.parse import quote
 
 from .errors import UniverseError
 from .fake_ask import FakeAsk
+from .fake_ear import FakeEar
 from .fake_radios import FakeBluetooth, FakeWifi
 
 FIXTURE = Path(__file__).parent / "fixtures" / "library.json"
@@ -144,6 +145,7 @@ CONFIG = {
     "keys": {"prefer_sgdb": False, "sgdb": "", "sgdb_file": "~/.config/steamgriddb/api_key"},
     "system": {"tdp": "", "gpu": "", "refresh": "", "fan": ""},
     "saves": {"auto_backup": True, "keep": 5},
+    "voice": {"input": ""},
     "paths": {"saves_root": "~/.local/share/universe/saves", "recordings_root": "~/Videos/universe"},
 }
 REFRESH_RATES = [240, 165, 144, 120, 100, 90, 75, 60, 50, 48, 40, 30]
@@ -647,6 +649,7 @@ class FakeCore:
         ]
         self.wifi = FakeWifi(self._later, lambda: STEP_S)
         self.asking = FakeAsk()
+        self.ear = FakeEar()
         self.bt = FakeBluetooth(self._later, lambda: STEP_S, self.session)
         self.power_list = ["suspend", "reboot", "power_off"]
         self.powered = []
@@ -2813,6 +2816,29 @@ class FakeCore:
     def component_cancel(self, ident):
         self._component_cancel = ident
         return True
+
+    def _voice_input(self):
+        return (self._config.get("voice") or {}).get("input", "")
+
+    def listen(self, on_event, game="", input=""):
+        if game:
+            self._game(game)
+        return self.ear.listen(on_event, input or self._voice_input())
+
+    def listen_stop(self):
+        return self.ear.stop()
+
+    def listen_cancel(self):
+        return self.ear.cancel()
+
+    def listen_inputs(self):
+        return self.ear.list_inputs(self._voice_input())
+
+    def listen_ready(self):
+        return self.ear.readiness()
+
+    def listen_install(self, progress=None):
+        self.ear.install(progress)
 
     def _extension_row(self, listed, mine):
         either = mine or listed

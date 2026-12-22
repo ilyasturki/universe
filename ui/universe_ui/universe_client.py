@@ -88,6 +88,8 @@ class CoreClient(QObject):
     error = Signal(str, str)
     # An event of the question put (docs/api.md, Assistant), the last one `done` or `error`.
     askEvent = Signal("QVariantMap")  # pyright: ignore[reportArgumentType]
+    # An event of the question being spoken (docs/api.md, Listening), the last one `done` or `error`.
+    listenEvent = Signal("QVariantMap")  # pyright: ignore[reportArgumentType]
 
     _deliver = Signal(object)
 
@@ -96,6 +98,8 @@ class CoreClient(QObject):
         self._core = core
         self._current = None
         self._asked = 0
+        self._listened = 0
+        self._released = False
         self._data = Path(core.data_home())
         self._state = Path(core.state_home())
         self._job_seq = 0
@@ -293,6 +297,47 @@ class CoreClient(QObject):
 
     def componentInstall(self, ident, version, accepted=False):
         return self._job("component", ident, lambda progress: self._core.component_install(ident, version, accepted, progress))
+
+    @Slot()
+    @Slot(str)
+    def listen(self, game=""):
+        self._listened += 1
+        listened = self._listened
+        self._released = False
+
+        def tell(event):
+            if listened != self._listened:
+                return
+            # A button let go before the core had the call would be lost.
+            if self._released and event["event"] == "listening":
+                self._core.listen_stop()
+            self.listenEvent.emit(event)
+
+        def failed(e):
+            tell({"event": "error", "kind": "failed", "message": e.message or e.kind})
+
+        self._call_async(lambda: self._core.listen(lambda event: self._deliver.emit(lambda: tell(event)), game), on_error=failed)
+
+    @Slot(result=bool)
+    def stopListening(self):
+        self._released = True
+        return self._guarded(False, self._core.listen_stop)
+
+    @Slot(result=bool)
+    def cancelListening(self):
+        return self._guarded(False, self._core.listen_cancel)
+
+    @Slot(result="QVariantList")
+    def listenInputs(self):
+        return self._guarded([], self._core.listen_inputs)
+
+    @Slot(result="QVariantMap")
+    def listenReady(self):
+        return self._guarded({"ready": False, "size": 0}, self._core.listen_ready)
+
+    @Slot(result=str)
+    def listenInstall(self):
+        return self._job("component", "parakeet-model", self._core.listen_install, text=lambda _: "")
 
     # The job's text names what was updated, "" when nothing was.
     def componentUpdate(self, ident):

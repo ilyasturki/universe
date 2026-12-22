@@ -136,6 +136,39 @@ def test_a_question_is_told_event_by_event_and_a_new_one_calls_it_off(fake):
     assert events[-1][0]["kind"] == "cancelled" and fake.cancelAsk() is False
 
 
+def test_a_spoken_question_is_told_to_its_end_after_the_model_is_fetched(fake):
+    events, jobs = record(fake.listenEvent), record(fake.jobFinished)
+
+    def last():
+        return events[-1][0] if events else {}
+
+    fake.listen()
+    until(lambda: last().get("event") == "error")
+    assert last()["kind"] == "no_model" and fake.listenReady()["size"] > 0
+    fake.listenInstall()
+    until(lambda: jobs)
+    assert jobs[-1][1] and fake.listenReady() == {"ready": True, "size": 0}
+
+    events.clear()
+    fake.listen()
+    until(lambda: any(e["event"] == "level" for (e,) in events))
+    assert fake.stopListening() is True
+    until(lambda: last()["event"] == "done")
+    assert events[0][0]["event"] == "listening" and last()["text"]
+
+    events.clear()
+    fake.listen()
+    fake.stopListening()
+    until(lambda: last().get("event") == "done")
+
+    events.clear()
+    fake.listen()
+    until(lambda: events)
+    assert fake.cancelListening() is True
+    until(lambda: last()["event"] == "error")
+    assert last()["kind"] == "cancelled" and fake.cancelListening() is False
+
+
 def test_a_stop_ends_the_session_now(fake):
     launched, ended = record(fake.launched), record(fake.sessionEnded)
     fake.launch("control", "")

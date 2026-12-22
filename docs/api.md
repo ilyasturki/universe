@@ -1738,6 +1738,56 @@ UTF-8) where Universe finds the game's saves (see Saves), the last written first
 The hook prints the events above, one a line, flushed. One that ends without a `done` or an `error` is
 a `failed`, with the last line of its stderr.
 
+## Listening
+
+A question spoken, read on this machine: the audio never leaves it. The engine (whisper.cpp's
+`parakeet-cli`) and the model (Parakeet TDT 0.6B v3, 416 MB) are fetched once, as the components
+`parakeet` and `parakeet-model` (see Components). The engine runs only for a question and exits with
+its text.
+
+| Rust | Python | CLI | Role |
+|---|---|---|---|
+| `listen(input, game, on_event)` | `listen(on_event, game="", input="")` | `universe listen [<game>] [--input <id>]` | records until stopped, 30 s at most, then reads it; hands each event over and returns the last one. A new call cancels the one under way |
+| `listen_stop()` | `listen_stop()` | Enter, or Ctrl-C | ends the recording, the text following; `false` when nothing listens |
+| `listen_cancel()` | `listen_cancel()` | a second Ctrl-C, SIGTERM | calls it off; `false` when nothing listens |
+| `listen_inputs()` | `listen_inputs()` | `universe listen --inputs` | `[{"id", "label", "current"}]`, the microphones; `current` is the one `listen` would take |
+| `listen_ready()` | `listen_ready()` | — | `{"ready", "size"}`: `size` is the bytes still to download |
+| `listen_install(progress)` | `listen_install(progress)` | — | downloads what is missing, `progress(done, total, message)` in bytes over both; a download cut short continues where it stopped. `component_cancel` and `component_uninstall` apply |
+
+`listen` itself downloads nothing; `universe listen` does first, when something is missing. `input`
+left empty is `voice.input`, else the system's default. `game` left empty is the running one: the
+names in its title, and the characters, places and bosses of its journal's memory, correct a word
+read a little wrong.
+
+`stop` and `cancel` reach a call from its first moment inside the core: a button released before that
+is stopped again on the `listening` event.
+
+The events, one JSON object each; `universe listen --json` prints them one a line:
+
+| `event` | Fields | |
+|---|---|---|
+| `fetch` | `done`, `total`, `message` | the CLI only: the engine or model downloading, before the question |
+| `listening` | `input` | the microphone's audio is coming in; `input` is its name |
+| `level` | `level` | 0 to 1, twenty a second, for a meter |
+| `transcribing` | | the recording ended and is being read |
+| `done` | `text` | the question; always last |
+| `error` | `kind`, `message` | always last |
+
+Every call ends with exactly one `done` or `error`. No text comes while the player speaks: the engine
+reads the whole recording at once. An error's `kind`:
+
+| `kind` | |
+|---|---|
+| `no_model` | the engine or the model is not downloaded |
+| `no_microphone` | none, or the one chosen is not connected |
+| `microphone_lost` | it went away while recording |
+| `silence` | nothing was said |
+| `cancelled` | called off |
+| `failed` | anything else, the reason in `message` |
+
+Only an unknown game (`NotFound`) fails the call itself. The CLI exits 1 on an `error`, 130 once
+called off.
+
 ## Virtual pads
 
 The `pads` module gives an emulator one virtual pad per player, whatever pads are held: its
@@ -2268,6 +2318,9 @@ whats_new = true                     # the first start after an update opens wha
 [saves]                              # see Game data
 auto_backup = true                   # a backup of the game's saves after each session
 keep = 5                             # backups kept per game (1 to 255), the oldest going first
+
+[voice]                              # see Listening
+input = ""                           # the microphone, an id of `universe listen --inputs`; empty is the system's default
 
 [system]                             # the machine's controls as last set (see System), put back at the launcher's start outside Steam; "" leaves one as the system has it; a game's own game.toml [system] holds the same ids, brightness too
 tdp = ""                             # watts

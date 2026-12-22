@@ -231,6 +231,38 @@ impl Core {
     fn component_uninstall(&self, py: Python<'_>, id: String) -> PyResult<Vec<String>> {
         self.run(py, |c| async move { c.component_uninstall(&id).await })
     }
+    #[pyo3(signature = (on_event, game=String::new(), input=String::new()))]
+    fn listen(&self, py: Python<'_>, on_event: Py<PyAny>, game: String, input: String) -> PyResult<Py<PyAny>> {
+        self.value(py, |c| async move {
+            let hand_over = |event: &universe::voice::Heard| {
+                Python::attach(|py| {
+                    if let Err(e) = py_of(py, event).and_then(|event| on_event.call1(py, (event,))) {
+                        e.print(py);
+                    }
+                })
+            };
+            c.listen(&input, &game, hand_over).await
+        })
+    }
+    fn listen_stop(&self) -> bool {
+        self.core.listen_stop()
+    }
+    fn listen_cancel(&self) -> bool {
+        self.core.listen_cancel()
+    }
+    fn listen_inputs(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        self.value(py, |c| c.listen_inputs())
+    }
+    fn listen_ready(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        self.value_infallible(py, |c| c.listen_ready())
+    }
+    #[pyo3(signature = (progress=None))]
+    fn listen_install(&self, py: Python<'_>, progress: Option<Py<PyAny>>) -> PyResult<()> {
+        self.run(py, |c| async move {
+            let mut p = progress_of(&progress);
+            c.listen_install(p.as_deref_mut()).await
+        })
+    }
     #[pyo3(signature = (id=String::new(), progress=None))]
     fn component_update(&self, py: Python<'_>, id: String, progress: Option<Py<PyAny>>) -> PyResult<Py<PyAny>> {
         self.value(py, |c| async move {
