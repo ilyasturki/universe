@@ -73,8 +73,8 @@ QtObject {
 
     readonly property color ground: "#1b1830"
     readonly property color text: "#ffffff"
-    readonly property color textSecondary: hc(Qt.rgba(1, 1, 1, 0.78 + 0.17 * glare), "#f4f4f8")
-    readonly property color textMuted: hc(Qt.rgba(1, 1, 1, 0.55 + 0.3 * glare), "#dcdde4")
+    readonly property color textSecondary: hc(Qt.rgba(1, 1, 1, 0.78 + 0.12 * glare), "white")
+    readonly property color textMuted: hc(Qt.rgba(1, 1, 1, 0.55 + 0.3 * glare), "#f0f1f6")
     readonly property color textDisabled: hc(Qt.rgba(1, 1, 1, 0.35), "#b0b2bd")
     readonly property color accent: hc("#8fc6ff", "#b6dcff")
     readonly property color danger: hc("#ff9a8f", "#ffb7ae")

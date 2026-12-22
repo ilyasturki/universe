@@ -121,6 +121,7 @@ Item {
         border.width: current ? Theme.dp(2) : Math.max(1, Theme.dp(1))
         border.color: current ? "white" : Theme.hairline
 
+        Accessible.ignored: key === ""
         Accessible.role: Accessible.Button
         Accessible.name: key === "logout" ? "Log out" : key === "cancel" ? "Cancel" : key === "back" ? "Delete" : key
         Accessible.onPressAction: pad.pin.tap(key)
