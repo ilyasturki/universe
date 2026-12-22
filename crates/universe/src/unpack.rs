@@ -248,6 +248,10 @@ pub fn unpack(file: &Path, format: Format, dir: &Path, root: &Path, caps: Caps) 
         }
         Ok(())
     })?;
+    let linked: BTreeSet<&Path> = links.iter().map(|(to, _)| to.as_path()).collect();
+    if let Some((to, _)) = links.iter().find(|(to, _)| to.ancestors().skip(1).any(|a| linked.contains(a))) {
+        return Err(bad(format!("{} lies under a link", shown(to.strip_prefix(dir).unwrap_or(to)))));
+    }
     for (to, target) in links {
         std::fs::create_dir_all(to.parent().unwrap_or(&to))?;
         std::os::unix::fs::symlink(target, to)?;
@@ -282,17 +286,23 @@ pub fn git(name: &str) -> bool {
 /// Every file, folder and link under `root` by its path there, sorted, those `skip` names left out; a link leading out, a pipe
 /// or a device is refused.
 pub fn tree(root: &Path, skip: impl Fn(&str) -> bool + Copy, caps: Caps) -> Result<Vec<PathBuf>> {
-    fn walk(root: &Path, dir: &Path, skip: impl Fn(&str) -> bool + Copy, caps: Caps, found: &mut Vec<PathBuf>) -> Result<()> {
+    fn walk(root: &Path, dir: &Path, skip: impl Fn(&str) -> bool + Copy, caps: Caps, left: &mut u64, found: &mut Vec<PathBuf>) -> Result<()> {
         for e in std::fs::read_dir(dir)?.flatten().filter(|e| !skip(&e.file_name().to_string_lossy())) {
             let path = e.path();
             let relative = path.strip_prefix(root).unwrap_or(&path).to_path_buf();
             let kind = e.file_type()?;
             if kind.is_symlink() {
-                let within = std::fs::read_link(&path)?.is_relative() && std::fs::canonicalize(&path).is_ok_and(|to| to.starts_with(root));
-                if !within {
+                let target = std::fs::read_link(&path)?;
+                // `..` only leads, and never above the root: the link holds wherever the folder is moved.
+                let climbs = target.components().take_while(|c| *c == Component::ParentDir).count();
+                let stays =
+                    climbs < relative.components().count() && target.components().skip(climbs).all(|c| matches!(c, Component::Normal(_) | Component::CurDir));
+                if !stays || !std::fs::canonicalize(&path).is_ok_and(|to| to.starts_with(root)) {
                     return Err(bad(format!("{} links outside the folder", shown(&relative))));
                 }
-            } else if !kind.is_dir() && !kind.is_file() {
+            } else if kind.is_file() {
+                *left = left.checked_sub(e.metadata()?.len()).ok_or_else(|| bad(too_big(caps)))?;
+            } else if !kind.is_dir() {
                 return Err(bad(format!("{} is no file, folder or link", shown(&relative))));
             }
             found.push(relative);
@@ -300,14 +310,14 @@ pub fn tree(root: &Path, skip: impl Fn(&str) -> bool + Copy, caps: Caps) -> Resu
                 return Err(bad(format!("it holds over {} files", caps.files)));
             }
             if kind.is_dir() {
-                walk(root, &path, skip, caps, found)?;
+                walk(root, &path, skip, caps, left, found)?;
             }
         }
         Ok(())
     }
     let root = std::fs::canonicalize(root)?;
     let mut found = Vec::new();
-    walk(&root, &root, skip, caps, &mut found)?;
+    walk(&root, &root, skip, caps, &mut { caps.bytes }, &mut found)?;
     found.sort();
     Ok(found)
 }
@@ -348,10 +358,19 @@ mod tests {
         use tar::EntryType as T;
         let tmp = tempfile::tempdir().unwrap();
         type Pack = Box<dyn Fn(&mut tar::Builder<Vec<u8>>)>;
-        let cases: [(&str, &str, Pack); 11] = [
+        let cases: [(&str, &str, Pack); 13] = [
             ("dots", "outside", Box::new(|b| entry(b, T::Regular, "x/../../out", "", b"x"))),
             ("root", "outside", Box::new(|b| entry(b, T::Regular, "/out", "", b"x"))),
             ("link", "outside", Box::new(|b| entry(b, T::Symlink, "x/l", "../../out", b""))),
+            (
+                "chain",
+                "under a link",
+                Box::new(|b| {
+                    entry(b, T::Symlink, "x/a", "../..", b"");
+                    entry(b, T::Symlink, "x/a/out", "anywhere", b"");
+                }),
+            ),
+            ("climbs", "outside", Box::new(|b| entry(b, T::Symlink, "x/l", "../x/theme.toml", b""))),
             ("sibling", "outside", Box::new(|b| entry(b, T::Symlink, "x/l", "..", b""))),
             ("absolute", "outside", Box::new(|b| entry(b, T::Symlink, "x/l", "/etc/hostname", b""))),
             (
@@ -372,8 +391,9 @@ mod tests {
             let file = tar_of(tmp.path(), name, fill);
             let dir = tmp.path().join("in").join(name);
             let said = unpack(&file, Format::Tar, &dir, Path::new("x"), SMALL).expect_err(name).to_string();
+            let written = |p: &str| tmp.path().join(p).symlink_metadata().is_ok();
+            assert!(!written("out") && !written("in/out"), "{name}");
             assert!(said.contains(why), "{name}: {said}");
-            assert!(!tmp.path().join("out").exists() && !tmp.path().join("in/out").exists(), "{name}");
         }
         let fine = tar_of(tmp.path(), "fine", |b| {
             entry(b, T::Symlink, "x/pages/l", "../theme.toml", b"");

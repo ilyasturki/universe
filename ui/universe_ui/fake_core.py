@@ -2903,7 +2903,7 @@ class FakeCore:
             **said,
             "trust": RIGHTS,
             "by": by,
-            "sha256": f"sha-{listed['version']}" if listed else "",
+            "sha256": f"sha-{listed['version']}" if listed and listed.get("author") else "",
             "source": said["homepage"] or (mine or {}).get("from", ""),
             "withdrawn": (mine or {}).get("withdrawn", ""),
             "size": (listed or {}).get("size", 0),

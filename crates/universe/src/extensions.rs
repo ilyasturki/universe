@@ -352,10 +352,13 @@ impl Scratch {
                 made => made?,
             }
             // A sweep may take it between the two.
-            if let Ok(Some(held)) = hold(&dir, false) {
-                if dir.is_dir() {
-                    return Ok(Scratch(dir, held));
+            match hold(&dir, false) {
+                Ok(Some(held)) if dir.is_dir() => return Ok(Scratch(dir, held)),
+                Err(e) if dir.is_dir() => {
+                    let _ = std::fs::remove_dir(&dir);
+                    return Err(e);
                 }
+                _ => {}
             }
         }
     }
@@ -571,7 +574,6 @@ fn valid_id(id: &str) -> bool {
         && id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '_')
 }
 
-/// What a manifest says, parsed.
 struct Checked {
     header: Header,
     requires: crate::modules::Requires,
@@ -1099,7 +1101,8 @@ fn row(listed: Option<&Listed>, mine: Option<&Installed>, enabled: bool) -> serd
         "author": author,
         "trust": RIGHTS,
         "by": by(&author, was),
-        "sha256": listed.map(|l| l.sha256.clone()).unwrap_or_default(),
+        // Taken as the word for `by` too: none when only the archive names the author.
+        "sha256": listed.filter(|l| !l.author.is_empty()).map(|l| l.sha256.clone()).unwrap_or_default(),
         "license": said(|l| &l.license, |i| &i.license),
         "homepage": homepage,
         "source": source,
@@ -1158,7 +1161,6 @@ pub async fn picture(url: &str) -> Result<PathBuf> {
     Ok(dest)
 }
 
-/// An installed extension fetched again.
 pub struct Update {
     pub was: Installed,
     pub staged: Result<Staged>,
@@ -1342,7 +1344,7 @@ impl Core {
         let mut out = Vec::new();
         for update in self.extension_updates(id, progress).await? {
             match &update.staged {
-                Ok(s) if update.asks && accept != "*" && accept != s.token() => {
+                Ok(s) if update.asks && accept != "*" && !accept.trim().eq_ignore_ascii_case(&s.token()) => {
                     out.push(waiting(&update.was, s));
                     continue;
                 }
@@ -1905,7 +1907,9 @@ mod tests {
         let waiting = core.extension_update("", "", None).await.unwrap();
         assert_eq!((&waiting[0]["changed"], &waiting[0]["author_changed"], &waiting[0]["by"]), (&true.into(), &true.into(), &by.into()));
         assert_eq!(ran(&core, "module", "hello").await, "hello 1.0.0");
-        core.extension_update("hello", waiting[0]["sha256"].as_str().unwrap(), None).await.unwrap();
+        index(env.path(), serde_json::json!([entry("module", "hello", "2.0.0", &two, "")]), serde_json::json!([]));
+        assert_eq!(listed(&core, "hello").await["sha256"], "", "no word to take for an author the row does not name");
+        core.extension_update("hello", &waiting[0]["sha256"].as_str().unwrap().to_uppercase(), None).await.unwrap();
         assert_eq!(ran(&core, "module", "hello").await, "hello 2.0.0");
         let staged = prepare(Origin::Path(one), None, &AtomicBool::new(false)).await.unwrap();
         assert!(staged.warning().contains("Replaces hello name 2.0.0"), "{}", staged.warning());
@@ -1950,6 +1954,9 @@ mod tests {
         home("https://github.com/ada/dusk");
         std::fs::copy(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/theme/screenshot.png"), dir.join("screenshot.png")).unwrap();
         assert!(refused(pack(None)).contains("starter's picture"));
+        png(&dir.join("screenshot.png"), 8);
+        std::fs::File::create(dir.join("zeros")).unwrap().set_len(CAPS.bytes).unwrap();
+        assert!(refused(pack(None)).contains("500 MB"), "pack takes only what install unpacks");
     }
 
     #[tokio::test]
