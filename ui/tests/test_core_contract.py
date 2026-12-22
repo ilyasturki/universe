@@ -226,12 +226,13 @@ def seeded(root, env, files=None):
         env.setenv(f"UNIVERSE_{kind.upper()}_HOME", str(root / kind))
     for kind in ("modules", "sources"):
         env.setenv(f"UNIVERSE_{kind.upper()}_PATH", str(ROOT / kind))
-    core, fake = universe_core.Core(), FakeCore(FIXTURE, root / "fake")
     # A runner the fixture finds on PATH is on this machine's too, whatever it has installed.
     found = {r["id"] for r in json.loads(FIXTURE.read_text())["runners"] if r.get("source") == "path"}
-    for runner in core.runners():
+    for runner in universe_core.Core().runners():
         if runner["id"] in found and runner["binaries"]:
             stub(runner["binaries"][0])
+    # Loaded after the stubs: a core keeps each game's runner as it first found it.
+    core, fake = universe_core.Core(), FakeCore(FIXTURE, root / "fake")
     try:
         yield core, fake
     finally:
