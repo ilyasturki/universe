@@ -375,6 +375,7 @@ pub struct Toplevel {
     pub height: i64,
     pub hidden: bool,
     pub minimized: bool,
+    pub fullscreen: bool,
 }
 
 /// What the desktop's focused toplevel is to a launcher: its own window (gamescope's, when it runs nested) or its running game's.

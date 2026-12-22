@@ -284,7 +284,13 @@ def game_frozen(unit):
 DRM_DIR = "/sys/class/drm"
 
 # The env a transient unit gets from the hook: systemd-run starts from the manager's environment, not the caller's.
-UNIT_ENV_PREFIXES = ("PATH", "HOME", "XDG_", "DBUS_", "UNIVERSE_", "MODULE_", "SESSION_", "GAME_")
+UNIT_ENV_PREFIXES = ("PATH", "HOME", "XDG_", "DBUS_", "UNIVERSE_", "MODULE_", "SESSION_", "GAME_") + (
+    "DISPLAY",
+    "WAYLAND_DISPLAY",
+    "SWAYSOCK",
+    "HYPRLAND_INSTANCE_SIGNATURE",
+    "NIRI_SOCKET",
+)
 
 
 def _sysfs(drm_dir, entry, attr):
@@ -366,6 +372,14 @@ def probe_size(path):
         return (w, h) if w > 0 and h > 0 else None
     except (OSError, subprocess.SubprocessError, ValueError):
         return None
+
+
+def probe_codec(path):
+    try:
+        cmd = ["ffprobe", "-i", path, "-select_streams", "v:0", "-show_entries", "stream=codec_name", "-v", "quiet", "-of", "csv=p=0"]
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=10, check=False).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
 
 
 def first_frame_at(path):

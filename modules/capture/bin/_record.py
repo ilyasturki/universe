@@ -5,6 +5,7 @@ import time
 
 from _common import (
     active_outputs,
+    cli_json,
     first_frame_at,
     flag_value,
     game_frozen,
@@ -25,6 +26,11 @@ RESTART_WAIT_S = 2.0
 RESTART_GRACE_S = 15.0
 FIRST_FRAME_WAIT_S = 5.0
 STOP_WAIT_S = 30
+# A portal asked again for the new window may wait on the player.
+PICK_WAIT_S = 60.0
+# A desktop may end a closed window's stream before the watcher sees the window gone.
+LEFT_GRACE_S = 5.0
+WINDOW_WAIT_S = 60
 
 
 def open_pause(state):
@@ -99,6 +105,55 @@ class Recorder:
                 return 0
             self.restart(screen)
 
+    def follow(self, window):
+        """A window recording through the portal, started again on the game's window each time the recorded one is left."""
+        self.spawn()
+        while True:
+            left = self.until_left(window)
+            if not left:
+                return self.proc.wait()
+            window = self.next_window()
+            if not window:
+                return self.proc.wait()
+            if self.alive():
+                self.save()
+            if not self.park():
+                return self.proc.returncode
+            log(f"recording the game's next window: {window}")
+            self.attempt()
+
+    def until_left(self, window):
+        """True once `window` is left; False when the session stops, the recorder dies on its own or the window cannot be watched."""
+        cmd = [os.environ.get("UNIVERSE_BIN") or "universe", "session-window", "--wait", "86400", "--left", window, "--json"]
+        watch = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True)
+        died = None
+        try:
+            while watch.poll() is None:
+                if self.session_stopping():
+                    return False
+                if not self.alive():
+                    died = died or time.monotonic()
+                    if time.monotonic() - died > LEFT_GRACE_S:
+                        log(f"gpu-screen-recorder exited {self.proc.returncode}, its window still there")
+                        return False
+                time.sleep(self.poll_s)
+            out = watch.communicate()[0]
+            return watch.returncode == 0 and out.strip() == "true" and not self.session_stopping()
+        finally:
+            if watch.poll() is None:
+                watch.kill()
+                watch.wait()
+
+    def next_window(self):
+        """The game's window once it is up, the portal's choice moved to it; None once the session stops."""
+        token = flag_value(self.argv, "-portal-session-token-filepath")
+        while not self.session_stopping():
+            found = cli_json(["session-window", "--wait", str(WINDOW_WAIT_S), "--restore", token], timeout=WINDOW_WAIT_S + 30)
+            if found and found.get("id"):
+                return found["id"]
+            time.sleep(self.poll_s)
+        return None
+
     def retry_due(self):
         return self.switched and self.tries < RESTART_TRIES and time.monotonic() - self.started < RESTART_GRACE_S and not os.path.exists(self.output + ".ts")
 
@@ -124,7 +179,7 @@ class Recorder:
         """The file so far becomes the next part; a pause opens until the next monitor's first frame."""
         with timeline(self.data_dir, self.session_id) as state:
             if state is None:
-                log(f"{self.screen} went away before the timeline existed, not following")
+                log("no timeline, not following")
                 return False
             if os.path.exists(self.output):
                 parts = state.setdefault("parts", [])
@@ -133,7 +188,7 @@ class Recorder:
                 if os.path.exists(self.output + ".ts"):
                     os.replace(self.output + ".ts", dest + ".ts")
                 parts.append(dest)
-                log(f"{self.screen} went away, {os.path.basename(dest)} saved")
+                log(f"{os.path.basename(dest)} saved")
             if not open_pause(state):
                 state["pauses"].append([now_rfc3339(), None])
         return True
@@ -160,16 +215,18 @@ class Recorder:
         self.attempt()
 
     def attempt(self):
-        """One run on the new monitor: the gap closes with its first frame, a frozen game pauses it right away."""
+        """One run on the new monitor or window: the gap closes with its first frame, a frozen game pauses it right away."""
         self.spawn()
         wait_recorder(self.session_id, alive=self.alive)
         if not self.alive():
             return
-        first = self.wait_first_frame() or now_rfc3339()
+        portal = self.screen == "portal"
+        first = self.wait_first_frame(PICK_WAIT_S if portal else FIRST_FRAME_WAIT_S) or now_rfc3339()
         with timeline(self.data_dir, self.session_id) as state:
             if state is None:
                 return
-            state["screen"] = self.screen
+            if not portal:
+                state["screen"] = self.screen
             if game_frozen(self.game_unit):
                 # set_paused would skip a recorder the timeline already counts as paused; this one is new.
                 gsr_cli(self.session_id, "set-paused", "true")
@@ -180,16 +237,17 @@ class Recorder:
                 state["paused"] = False
                 if pause := open_pause(state):
                     pause[1] = first
-        show_osd(f"Recording {self.screen}")
+        if not portal:
+            show_osd(f"Recording {self.screen}")
 
     def first_part_size(self):
         with timeline(self.data_dir, self.session_id) as state:
             parts = (state or {}).get("parts") or []
         return probe_size(parts[0]) if parts else None
 
-    def wait_first_frame(self):
-        deadline = time.monotonic() + FIRST_FRAME_WAIT_S
-        while time.monotonic() < deadline and self.alive():
+    def wait_first_frame(self, timeout_s):
+        deadline = time.monotonic() + timeout_s
+        while time.monotonic() < deadline and self.alive() and not self.stopping:
             if at := first_frame_at(self.output):
                 return at
             time.sleep(0.2)

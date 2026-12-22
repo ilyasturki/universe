@@ -1331,6 +1331,37 @@ pub(crate) mod tests {
         assert_eq!(core.host_focus().await.unwrap(), crate::desktop::HostFocus { launcher: true, session: true });
     }
 
+    #[tokio::test]
+    async fn a_recording_waits_out_a_launcher_and_moves_on_when_its_window_is_left() {
+        use crate::testbus::cosmic::Window;
+        use std::time::Duration;
+        let (_sandbox, compositor) = on_cosmic();
+        let (core, _) = open().await;
+        let session = core.launch("sample", "", "").await.unwrap();
+        let grace = Duration::from_millis(600);
+        let recorded = async |timeout| core.wait_recorded_window(&session, timeout, grace).await.unwrap().map(|w| w.id);
+        let left = async |window: &str| core.wait_window_left(&session, window, Duration::from_millis(200), Duration::from_millis(20)).await.unwrap();
+        assert_eq!(recorded(Duration::from_millis(200)).await, None, "no window");
+
+        compositor.open(Window::new("setup", "sample.exe", (400, 300)));
+        let (picked, ()) = tokio::join!(recorded(Duration::from_secs(5)), async {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+            compositor.open(Window { fullscreen: true, ..Window::new("game", "sample.exe", (1920, 1080)) });
+        });
+        assert_eq!(picked.as_deref(), Some("game"), "the launcher is waited out");
+        compositor.close("game");
+        assert_eq!(recorded(Duration::from_secs(5)).await.as_deref(), Some("setup"), "a window that stays is the game's: it need not fill the screen");
+        assert_eq!(recorded(Duration::ZERO).await.as_deref(), Some("setup"), "no time left: what is there");
+
+        assert!(!left("setup").await, "still the window to record");
+        compositor.open(Window { fullscreen: true, ..Window::new("game", "sample.exe", (1920, 1080)) });
+        assert!(left("setup").await, "the game filled the screen in another window");
+        compositor.open(Window { fullscreen: true, ..Window::new("video", "sample.exe", (2560, 1440)) });
+        assert!(!left("game").await, "a full-screen window is kept while it lives");
+        compositor.close("game");
+        assert!(left("game").await, "closed");
+    }
+
     fn undo_steps(m: &Marker) -> Vec<&'static str> {
         m.undo
             .iter()

@@ -98,6 +98,7 @@ struct Window {
     height: i64,
     hidden: bool,
     minimized: bool,
+    fullscreen: bool,
 }
 
 pub fn parse_windows(json: &str) -> Result<Vec<Toplevel>, String> {
@@ -114,6 +115,7 @@ pub fn parse_windows(json: &str) -> Result<Vec<Toplevel>, String> {
             height: w.height,
             hidden: w.hidden,
             minimized: w.minimized,
+            fullscreen: w.fullscreen,
             ..Default::default()
         })
         .collect())

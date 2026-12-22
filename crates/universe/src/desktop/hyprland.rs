@@ -26,6 +26,7 @@ pub fn parse_clients(json: &str) -> Result<Vec<Toplevel>, String> {
             height: c["size"][1].as_i64().unwrap_or(0),
             hidden: c["hidden"].as_bool().unwrap_or(false) || c["mapped"] == false,
             minimized: false,
+            fullscreen: full_screen(c),
         })
         .collect())
 }

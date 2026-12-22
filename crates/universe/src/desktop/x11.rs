@@ -55,7 +55,8 @@ impl Display {
         let name = if name.is_empty() { self.text(window, "WM_NAME", AtomEnum::STRING)? } else { name };
         let class = self.text(window, "WM_CLASS", AtomEnum::STRING)?;
         let (x, y, width, height) = self.rect(window)?;
-        let minimized = self.words(window, "_NET_WM_STATE", AtomEnum::ATOM)?.contains(&hidden_state);
+        let states = self.words(window, "_NET_WM_STATE", AtomEnum::ATOM)?;
+        let full = self.atom("_NET_WM_STATE_FULLSCREEN")?;
         Ok(Toplevel {
             id: window.to_string(),
             pid: self.words(window, "_NET_WM_PID", AtomEnum::CARDINAL)?.first().map(|p| i64::from(*p)).unwrap_or(0),
@@ -67,7 +68,8 @@ impl Display {
             width,
             height,
             hidden: false,
-            minimized,
+            minimized: states.contains(&hidden_state),
+            fullscreen: states.contains(&full),
         })
     }
 }

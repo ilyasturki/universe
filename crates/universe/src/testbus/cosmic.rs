@@ -87,6 +87,7 @@ pub struct Window {
     pub size: (i32, i32),
     pub focused: bool,
     pub minimized: bool,
+    pub fullscreen: bool,
     pub colour: [u8; 3],
 }
 
@@ -111,8 +112,11 @@ impl Desk {
         for (_, info, handle) in due {
             let id = handle.data::<String>().cloned().unwrap_or_default();
             if let Some(w) = self.windows.lock().unwrap().iter().find(|w| w.id == id) {
-                let states =
-                    [w.focused.then_some(zcosmic_toplevel_handle_v1::State::Activated), w.minimized.then_some(zcosmic_toplevel_handle_v1::State::Minimized)];
+                let states = [
+                    w.focused.then_some(zcosmic_toplevel_handle_v1::State::Activated),
+                    w.minimized.then_some(zcosmic_toplevel_handle_v1::State::Minimized),
+                    w.fullscreen.then_some(zcosmic_toplevel_handle_v1::State::Fullscreen),
+                ];
                 handle.state(states.into_iter().flatten().flat_map(|s| (s as u32).to_ne_bytes()).collect());
                 for output in self.outputs.iter().filter(|o| o.client() == handle.client()) {
                     handle.geometry(output, 0, 0, w.size.0, w.size.1);

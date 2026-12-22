@@ -391,6 +391,7 @@ impl Dispatch<ZcosmicToplevelHandleV1, usize> for State {
                 w.stated = true;
                 w.top.focused = states.contains(&(Is::Activated as u32));
                 w.top.minimized = states.contains(&(Is::Minimized as u32));
+                w.top.fullscreen = states.contains(&(Is::Fullscreen as u32));
             }
             Event::Geometry { x, y, width, height, .. } => (w.top.x, w.top.y, w.top.width, w.top.height) = (x.into(), y.into(), width.into(), height.into()),
             _ => {}

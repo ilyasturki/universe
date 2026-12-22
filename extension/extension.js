@@ -107,6 +107,7 @@ export default class UniverseExtension extends Extension {
                 height: r.height,
                 hidden: w.is_hidden(),
                 minimized: w.minimized,
+                fullscreen: w.is_fullscreen(),
             });
         }
         return JSON.stringify(windows);

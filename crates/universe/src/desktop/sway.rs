@@ -33,6 +33,7 @@ fn walk(node: &Value, scratchpad: bool, out: &mut Vec<Toplevel>) {
             height: rect["height"].as_i64().unwrap_or(0),
             hidden: scratchpad,
             minimized: false,
+            fullscreen: node["fullscreen_mode"].as_i64().is_some_and(|mode| mode > 0),
         });
     }
     for child in ["nodes", "floating_nodes"].iter().filter_map(|k| node[*k].as_array()).flatten() {

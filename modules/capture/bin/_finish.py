@@ -2,17 +2,39 @@ import contextlib
 import os
 import subprocess
 
-from _common import drop_timeline, first_frame_at, log, now_rfc3339, probe_duration, probe_size, remove_sidecar, timeline, timeline_path
+from _common import (
+    drop_timeline,
+    first_frame_at,
+    log,
+    now_rfc3339,
+    probe_codec,
+    probe_duration,
+    probe_size,
+    remove_sidecar,
+    timeline,
+    timeline_path,
+)
+
+
+def in_band(path):
+    """A copy of an HEVC part with its parameter sets in the stream: concat keeps the first part's header alone."""
+    stem, ext = os.path.splitext(path)
+    copy = f"{stem}.inband{ext}"
+    cmd = ["ffmpeg", "-v", "error", "-y", "-i", path, "-map", "0", "-c", "copy", "-bsf:v", "hevc_mp4toannexb", copy]
+    return copy if subprocess.run(cmd, capture_output=True, check=False).returncode == 0 else path
 
 
 def stitch(files, output):
     """`-c copy` over the parts in order, into `output`; the longest part alone when ffmpeg cannot."""
     sizes = {probe_size(p) for p in files}
+    inputs = files
     if len(sizes) > 1:
         log(f"parts of different sizes ({', '.join(f'{w}x{h}' for w, h in sorted(s for s in sizes if s))}): the file changes size mid-way")
+        with contextlib.suppress(OSError):
+            inputs = [in_band(p) if probe_codec(p) == "hevc" else p for p in files]
     listing = output + ".parts"
     with open(listing, "w") as f:
-        f.writelines(f"file '{p}'\n" for p in files)
+        f.writelines(f"file '{p}'\n" for p in inputs)
     stem, ext = os.path.splitext(output)
     tmp = f"{stem}.stitch{ext}"
     try:
@@ -23,6 +45,9 @@ def stitch(files, output):
         r = subprocess.CompletedProcess([], 1, "", str(e))
     finally:
         os.remove(listing)
+        for p in set(inputs) - set(files):
+            with contextlib.suppress(OSError):
+                os.remove(p)
     if r.returncode == 0 and probe_duration(tmp) is not None:
         os.replace(tmp, output)
         for p in files:

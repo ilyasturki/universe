@@ -455,9 +455,13 @@ pub enum Cmd {
         /// Block up to this many seconds for the window to map, then focus it
         #[arg(long)]
         wait: Option<u64>,
-        /// A window recording's restore token file, for a desktop whose portal forgets the window chosen
+        /// A window recording's restore token file, for a desktop whose portal forgets the window chosen; with --wait, the
+        /// window to record is waited for in place of the first one
         #[arg(long)]
         restore: Option<std::path::PathBuf>,
+        /// Block until a recording of this window should move on; prints whether it should
+        #[arg(long, requires = "wait", conflicts_with = "restore")]
+        left: Option<String>,
     },
     /// The connector's current mode: width, height, refresh (capture module's fps choices)
     #[command(name = "screen-mode", hide = true)]
@@ -1417,11 +1421,23 @@ pub async fn run(cli: Cli) -> anyhow::Result<()> {
         Cmd::AchievementUnlocked { id, achievement } => {
             println!("{}", core.achievement_unlocked(&id, serde_json::from_str(&achievement).map_err(crate::Error::from)?).await?)
         }
-        Cmd::SessionWindow { wait, restore } => {
+        Cmd::SessionWindow { wait, restore, left } => {
             let window = match wait {
                 Some(secs) => {
                     let c = core.current().await.ok_or_else(|| crate::Error::NotFound("no session running".into()))?;
-                    core.wait_session_window(&c.session_id, std::time::Duration::from_secs(secs)).await?
+                    let timeout = std::time::Duration::from_secs(secs);
+                    if let Some(window) = left {
+                        let left = core.wait_window_left(&c.session_id, &window, timeout, std::time::Duration::from_secs(2)).await?;
+                        if json {
+                            return print_json(&left);
+                        }
+                        println!("{left}");
+                        return Ok(());
+                    }
+                    match restore {
+                        Some(_) => core.wait_recorded_window(&c.session_id, timeout, std::time::Duration::from_secs(30)).await?,
+                        None => core.wait_session_window(&c.session_id, timeout).await?,
+                    }
                 }
                 None => core.session_window().await?,
             };

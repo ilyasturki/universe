@@ -385,6 +385,7 @@ def test_start_window_records_through_the_portal_once_the_window_is_up(tmp_path,
     args = (fakebin["logs"] / "systemd-run.args").read_text().splitlines()
     assert flag_values(args, "-w") == ["portal"]
     assert flag_values(args, "-portal-session-token-filepath") == [token]
+    assert flag_values(args, "--window") == ["7"], "the recorder follows the window it started on"
     assert (tmp_path / "data" / "portal").is_dir()
 
 
@@ -615,7 +616,7 @@ def _wait_for(pred, timeout_s=10):
     return False
 
 
-def _supervise(tmp_path, livebin, monkeypatch, up=True, **extra):
+def _supervise(tmp_path, livebin, monkeypatch, up=True, window=None, **extra):
     """The supervisor in a thread on the session's open timeline, as bin/start leaves it; `up` waits for its first recorder."""
     env = env_for(tmp_path, livebin, {}, extra=extra)
     # The supervisor runs in-process here: its children read the real environment.
@@ -625,12 +626,11 @@ def _supervise(tmp_path, livebin, monkeypatch, up=True, **extra):
     Path(output).parent.mkdir(parents=True, exist_ok=True)
     with _common.timeline(env["MODULE_DATA_DIR"], SESSION_ID, create=True):
         pass
-    rec = _record.Recorder(
-        ["gpu-screen-recorder", "-w", "DP-1", "-f", "60", "-o", output], SESSION_ID, env["MODULE_DATA_DIR"], GAME_UNIT, drm_dir=str(livebin["drm"])
-    )
+    source = ["-w", "portal", "-portal-session-token-filepath", str(tmp_path / "token")] if window else ["-w", "DP-1"]
+    rec = _record.Recorder(["gpu-screen-recorder", *source, "-f", "60", "-o", output], SESSION_ID, env["MODULE_DATA_DIR"], GAME_UNIT, drm_dir=str(livebin["drm"]))
     rec.poll_s = 0.05
     done = []
-    thread = threading.Thread(target=lambda: done.append(rec.run()), daemon=True)
+    thread = threading.Thread(target=lambda: done.append(rec.follow(window) if window else rec.run()), daemon=True)
     thread.start()
     assert not up or _wait_for((livebin["logs"] / "gsr.current").exists)
     return env, thread, done
@@ -810,6 +810,24 @@ exit 0''',
     assert "filed" in result.stderr
 
 
+def test_finish_stitches_hevc_parts_of_different_sizes_into_a_file_that_decodes(tmp_path, fakebin):
+    part1, current = _seed_parts(tmp_path)
+    for path, size in ((part1, "128x96"), (current, "320x240")):
+        source = ["-f", "lavfi", "-i", f"testsrc2=size={size}:duration=0.5:rate=20"]
+        subprocess.run(["ffmpeg", "-v", "error", "-y", *source, "-c:v", "libx265", "-x265-params", "log-level=none", str(path)], check=True)
+    (fakebin["bin"] / "ffprobe").unlink()
+    _write_shim(fakebin["bin"] / "universe", f'cp "$3" "{tmp_path}/filed.mkv"\necho filed\nexit 0')
+    env = env_for(tmp_path, fakebin, {"min_duration_s": 0})
+    result = subprocess.run([str(BIN_DIR / "finish"), str(current)], env=env, capture_output=True, text=True, timeout=30, check=False)
+    assert result.returncode == 0, result.stderr
+    decoded = subprocess.run(["ffmpeg", "-v", "error", "-i", str(tmp_path / "filed.mkv"), "-f", "null", "-"], capture_output=True, text=True, check=False)
+    assert decoded.stderr == ""
+    frames = ["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "frame=width", "-of", "csv=p=0", str(tmp_path / "filed.mkv")]
+    widths = subprocess.run(frames, capture_output=True, text=True, check=True).stdout.replace(",", "").split()
+    assert (widths.count("128"), widths.count("320")) == (10, 10)
+    assert not list((tmp_path / "data" / "pending").glob("*.inband.*"))
+
+
 def test_finish_files_the_longest_part_when_the_stitch_fails(tmp_path, fakebin):
     part1, current = _seed_parts(tmp_path)
     _write_shim(fakebin["bin"] / "ffmpeg", 'echo "concat: broken" >&2\nexit 1\n')
@@ -855,3 +873,43 @@ def test_active_outputs_and_argv_edits(tmp_path):
     assert _common.with_flag(argv, "-s", "1920x1080") == ["gpu-screen-recorder", "-w", "DP-1", "-s", "1920x1080", "-o", "out.mkv"]
     assert _common.flag_value(argv, "-o") == "out.mkv" and _common.flag_value(argv, "-s") is None
     assert _common.part_path("/p/20260911-120000.mkv", 2) == "/p/20260911-120000.part2.mkv"
+
+
+def _desktop(livebin):
+    """`universe session-window`: window 7 is left once `closed` exists, the next one is 8."""
+    logs = livebin["logs"]
+    _write_shim(
+        livebin["bin"] / "universe",
+        f'''printf "%s " "$@" >> "{logs}/universe.args"; echo >> "{logs}/universe.args"
+case "$*" in
+  *--left\\ 7*) while [ ! -e "{logs}/closed" ]; do sleep 0.05; done; echo true;;
+  *--left*) while [ ! -e "{logs}/over" ]; do sleep 0.05; done; echo false;;
+  *--restore*) echo '{{"id":"8"}}';;
+esac''',
+    )
+
+
+def test_record_starts_again_on_the_games_next_window_once_the_recorded_one_is_left(tmp_path, livebin, monkeypatch):
+    _desktop(livebin)
+    env, thread, done = _supervise(tmp_path, livebin, monkeypatch, window="7")
+    (livebin["logs"] / "closed").touch()
+    assert _wait_for(lambda: [flag_values(run, "-w") for run in _gsr_runs(livebin)] == [["portal"], ["portal"]] and (livebin["logs"] / "gsr.current").exists())
+    part = f"{Path(pending_path(tmp_path)).with_suffix('')}.part1.mkv"
+    assert _wait_for(lambda: _timeline(tmp_path).get("parts") == [part] and not _timeline(tmp_path)["paused"])
+    assert os.path.exists(part)
+    assert f"session-window --wait 60 --restore {tmp_path / 'token'} --json " in universe_calls(livebin), "the portal's choice moves first"
+
+    with _common.timeline(env["MODULE_DATA_DIR"], SESSION_ID) as state:
+        state["stopping"] = True
+    _common.gsr_cli(SESSION_ID, "stop")
+    thread.join(timeout=10)
+    assert done == [0] and len(_gsr_runs(livebin)) == 2
+
+
+def test_record_gives_up_with_a_recorder_that_fails_while_its_window_is_still_there(tmp_path, livebin, monkeypatch):
+    _desktop(livebin)
+    monkeypatch.setattr(_record, "LEFT_GRACE_S", 0.2)
+    (livebin["logs"] / "gsr.fail").touch()
+    _, thread, done = _supervise(tmp_path, livebin, monkeypatch, up=False, window="7")
+    thread.join(timeout=10)
+    assert done == [3] and len(_gsr_runs(livebin)) == 1, "a dialog the player closed is not asked again"

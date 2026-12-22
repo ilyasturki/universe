@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
 use tokio::sync::{Mutex, RwLock};
 
@@ -945,6 +946,59 @@ impl Core {
             }
             tokio::time::sleep(std::time::Duration::from_millis(150)).await;
         }
+    }
+
+    /// The window a recording takes: HOME's pick once it is the game's, full screen or unchanged for `grace` (a windowed
+    /// game), so that a launcher the game opens first is waited out. A launcher still there at `timeout` is taken.
+    pub async fn wait_recorded_window(&self, session_id: &str, timeout: Duration, grace: Duration) -> Result<Option<crate::desktop::Toplevel>> {
+        // gamescope's own window shows the launcher and the game alike.
+        if self.current().await.is_some_and(|c| c.gamescope_pid != 0) {
+            return self.wait_session_window(session_id, timeout).await;
+        }
+        crate::desktop::list_windows(self.desktop().await).await.map_err(Error::Unavailable)?;
+        let deadline = Instant::now() + timeout;
+        let mut seen: Option<(String, Instant)> = None;
+        while self.current().await.is_some_and(|c| c.session_id == session_id) {
+            let late = Instant::now() >= deadline;
+            match self.session_window().await? {
+                Some(w) => {
+                    let since = seen.as_ref().filter(|(id, _)| *id == w.id).map_or_else(Instant::now, |(_, at)| *at);
+                    if w.fullscreen || since.elapsed() >= grace || late {
+                        return Ok(Some(w));
+                    }
+                    seen = Some((w.id, since));
+                }
+                None => seen = None,
+            }
+            if late {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(150)).await;
+        }
+        Ok(None)
+    }
+
+    /// Waits until a recording of `window` should move on: it closed, or it was not full screen and the game now is, in another.
+    /// `false` once the session ended or `timeout` ran out.
+    pub async fn wait_window_left(&self, session_id: &str, window: &str, timeout: Duration, poll: Duration) -> Result<bool> {
+        let profile = self.desktop().await;
+        crate::desktop::list_windows(profile).await.map_err(Error::Unavailable)?;
+        let deadline = Instant::now() + timeout;
+        while self.current().await.is_some_and(|c| c.session_id == session_id) {
+            // A list that fails says nothing of the window: a locked GNOME turns the extension off.
+            if let Ok(windows) = crate::desktop::list_windows(profile).await {
+                match windows.iter().find(|w| w.id == window) {
+                    None => return Ok(true),
+                    Some(w) if !w.fullscreen && self.session_window().await.ok().flatten().is_some_and(|g| g.id != window && g.fullscreen) => return Ok(true),
+                    Some(_) => {}
+                }
+            }
+            if Instant::now() >= deadline {
+                break;
+            }
+            tokio::time::sleep(poll).await;
+        }
+        Ok(false)
     }
 
     pub async fn focus_session(&self) -> Result<()> {

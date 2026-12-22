@@ -18,6 +18,7 @@ const LIST_JS: &str = r#"
 answer(JSON.stringify(windows.filter(w => w.normalWindow).map(w => ({
     id: String(w.internalId), pid: w.pid, wm_class: w.resourceClass, title: w.caption, focused: w === active,
     x: Math.round(w.x), y: Math.round(w.y), width: Math.round(w.width), height: Math.round(w.height), minimized: w.minimized,
+    fullscreen: w.fullScreen,
 }))));
 "#;
 

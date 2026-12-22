@@ -28,10 +28,11 @@ def window_token(settings, data_dir):
     os.makedirs(tokens, exist_ok=True)
     token = os.path.join(tokens, os.environ["GAME_ID"])
     # The CLI opens the core and asks the desktop before its own wait starts: Unavailable where no window list is reachable.
-    if not cli_json(["session-window", "--wait", str(wait_s), "--restore", token], timeout=wait_s + 30):
+    window = cli_json(["session-window", "--wait", str(wait_s), "--restore", token], timeout=wait_s + 30)
+    if not window:
         log(f"no game window within {wait_s}s")
-        return None
-    return token
+        return None, None
+    return token, window.get("id")
 
 
 def main():
@@ -45,9 +46,9 @@ def main():
     pending_dir = make_pending_dir(data_dir)
     output = os.path.join(pending_dir, f"{session_id}.{settings.get('container') or 'mkv'}")
 
-    token = None
+    token = window = None
     if settings.get("source") == "window":
-        token = window_token(settings, data_dir)
+        token, window = window_token(settings, data_dir)
         if not token:
             log("recording the screen")
             show_osd("Recording the screen")
@@ -71,6 +72,7 @@ def main():
         "TimeoutStopSec=10",
         *unit_env_args(),
         RECORD,
+        *(["--window", window] if window else []),
         "--",
         *gsr_args(settings, os.environ["SESSION_SCREEN"], output, token, session_id),
     ]
