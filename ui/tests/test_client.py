@@ -345,3 +345,41 @@ def test_an_install_that_lands_a_game_fetches_its_art(fake):
     fake.core.media_refresh_many = lambda ids, force, progress=None: (fetched.append(list(ids)), (0, len(ids)))[1]
     fake.install("gog", "1207658930")
     until(lambda: fetched == [["dead-cells"]], "the installed game's art comes next")
+
+
+@pytest.mark.parametrize("words", ["lua", "hyprlang"])
+def test_a_launch_speaks_the_words_either_hyprland_takes(words, user_systemd, tmp_path, monkeypatch):
+    universe_core = pytest.importorskip("universe_core")
+    taken = {
+        "lua": [
+            "eval hl.config({cursor={inactive_timeout=5}})",
+            'dispatch hl.dsp.focus({window="address:0xa1"})',
+            "eval hl.config({cursor={inactive_timeout=0}})",
+        ],
+        "hyprlang": ["keyword cursor:inactive_timeout 5", "dispatch focuswindow address:0xa1", "keyword cursor:inactive_timeout 0"],
+    }[words]
+    clients = '[{"address":"0xa1","pid":4242,"mapped":true,"hidden":false,"at":[0,0],"size":[800,600]}]'
+    (tmp_path / "hyprctl").write_text(
+        f"#!/bin/sh\necho \"$*\" >> '{tmp_path}/calls'\ncase \"$*\" in\n"
+        f"'-j clients') echo '{clients}' ;;\n*getoption*) echo '{{\"float\":0.0}}' ;;\n"
+        + "".join(f"'{t}') echo ok ;;\n" for t in taken)
+        + "*) echo 'unknown request' ;;\nesac\n"
+    )
+    (tmp_path / "hyprctl").chmod(0o755)
+    game = tmp_path / "sleeper"
+    game.write_text("#!/bin/sh\nexec sleep 600\n")
+    game.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ['PATH']}")
+    for home in ("config", "data", "state"):
+        monkeypatch.setenv(f"UNIVERSE_{home.upper()}_HOME", str(tmp_path / home))
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config" / "config.toml").write_text('schema = 1\n[desktop]\nprofile = "hyprland"\nkeep_awake = false\n[launch]\ngamescope = false\n')
+    monkeypatch.delenv("DISPLAY", raising=False)
+    monkeypatch.delenv("WAYLAND_DISPLAY", raising=False)
+    core = universe_core.Core()
+    session = core.launch(core.add_game({"runner": "linux", "exe": str(game), "title": "Sleeper"}), "")
+    core.focus_pid(4242)
+    core.stop(session)
+    until(lambda: core.current() is None, "the stop ends the session")
+    said = (tmp_path / "calls").read_text().splitlines()
+    assert [line for line in said if line in taken] == taken

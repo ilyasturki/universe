@@ -40,6 +40,12 @@ async fn command(list: &[&str]) -> Result<(), String> {
     }
 }
 
+/// Lua from Hyprland 0.55 on, `hyprlang` words for a config or a release that still speaks them.
+async fn either(lua: &[&str], hyprlang: &[&str]) -> Result<(), String> {
+    let Err(refused) = command(lua).await else { return Ok(()) };
+    command(hyprlang).await.map_err(|too| format!("{refused}; {too}"))
+}
+
 pub async fn activate_window(id: &str) -> Result<bool, String> {
     if !id.starts_with("0x") {
         return Err(format!("not a Hyprland window address: {id}"));
@@ -47,22 +53,26 @@ pub async fn activate_window(id: &str) -> Result<bool, String> {
     if !list_windows().await?.iter().any(|w| w.id == id) {
         return Ok(false);
     }
-    command(&["dispatch", "focuswindow", &format!("address:{id}")]).await?;
+    either(&["dispatch", &format!(r#"hl.dsp.focus({{window="address:{id}"}})"#)], &["dispatch", "focuswindow", &format!("address:{id}")]).await?;
     Ok(true)
 }
 
-/// A timeout the user set is left alone; a `keyword` lasts until the config reloads.
+async fn set_idle(seconds: f64) -> Result<(), String> {
+    either(&["eval", &format!("hl.config({{cursor={{inactive_timeout={seconds}}}}})")], &["keyword", "cursor:inactive_timeout", &seconds.to_string()]).await
+}
+
+/// A timeout the user set is left alone; what is set here lasts until the config reloads.
 pub async fn hide_cursor() -> Result<CursorUndo, String> {
     let seconds = option_seconds(&hyprctl(&["-j", "getoption", "cursor:inactive_timeout"]).await?);
     if seconds > 0.0 {
         return Ok(CursorUndo::Nothing);
     }
-    command(&["keyword", "cursor:inactive_timeout", &CURSOR_IDLE_S.to_string()]).await?;
+    set_idle(f64::from(CURSOR_IDLE_S)).await?;
     Ok(CursorUndo::Hyprland { seconds })
 }
 
 pub async fn restore_cursor(seconds: f64) -> Result<(), String> {
-    command(&["keyword", "cursor:inactive_timeout", &seconds.to_string()]).await
+    set_idle(seconds).await
 }
 
 /// `float` since the option became one, `int` before.
