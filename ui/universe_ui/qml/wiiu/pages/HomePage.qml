@@ -18,7 +18,7 @@ FocusScope {
     property string zone: "grid"
     // The one screen shown, "grid" or "plaza"; `screen` follows it halfway through the exchange.
     property string view: api.memory.get("wiiu.view") === "plaza" ? "plaza" : "grid"
-    property string screen: view
+    property string screen: "grid"
     property var plazaGames: []
     readonly property bool inPlaza: screen === "plaza"
     property int dockIndex: 0
@@ -526,6 +526,10 @@ FocusScope {
         reconcile();
         if (view === "plaza")
             gatherPlaza();
+        // Set, not bound: a binding would jump to the end as soon as `view` changes, under the exchange.
+        screen = view;
+        menuGone = dockGone = view === "plaza" ? 1 : 0;
+        plazaGone = 1 - menuGone;
     }
     onArrivingChanged: Qt.callLater(reconcile)
     onEmptyChanged: Qt.callLater(reconcile)
@@ -628,9 +632,9 @@ FocusScope {
     }
 
     // The console's exchange: the menu drops out of the screen, a white wash, the plaza rises; and back.
-    property real menuGone: view === "plaza" ? 1 : 0
-    property real dockGone: menuGone
-    property real plazaGone: view === "plaza" ? 0 : 1
+    property real menuGone: 0
+    property real dockGone: 0
+    property real plazaGone: 1
     property real wash: 0
 
     SequentialAnimation {

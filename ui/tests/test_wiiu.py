@@ -31,8 +31,10 @@ def kept(api):
 def test_x_exchanges_the_grid_for_the_plaza_and_the_choice_is_remembered(api, looks):
     look = looks()
     home = look.home()
-    look.press(Qt.Key.Key_I)
+    look.send(Qt.Key.Key_I)
+    assert home.property("screen") == "grid" and home.property("menuGone") < 1, "the menu is still dropping out"
     until(lambda: home.property("view") == "plaza" and not home.property("moving"))
+    assert home.property("screen") == "plaza"
     assert api.memory.get("wiiu.view") == "plaza"
     look.close()
     assert looks().shown_home().property("view") == "plaza"
