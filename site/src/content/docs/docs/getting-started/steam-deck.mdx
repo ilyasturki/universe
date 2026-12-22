@@ -1,52 +1,51 @@
 ---
-title: Steam Deck and Game Mode
-description: Universe on a Steam Deck, in Desktop Mode or from Steam's Game Mode.
-sidebar:
-  order: 4
+title: Steam Deck
+description: Install on a Steam Deck and play from Game Mode.
 ---
 
 import Shot from '../../../../components/Shot.astro';
 
-Universe knows the Steam Deck, LCD and OLED alike. Run it in Desktop Mode as on any PC, or add it to Steam and play from Game Mode. It shows the same screens as on a TV, scaled down to the Deck's screen.
+Universe runs on the Steam Deck, LCD or OLED, in Desktop Mode and in Game Mode.
 
 <Shot name="deck-home" />
 
 ## Installing on SteamOS
 
-In Desktop Mode, open Konsole and set a password first: the installer asks for it once, and a Deck has none until you set one.
+In Desktop Mode, open Konsole. Set a password, then install:
 
 ```sh
 passwd
 curl -fsSL https://github.com/ilyasturki/universe/releases/latest/download/install.sh | sh
 ```
 
-The installer also adds **Universe Big Screen** to Steam's library, with its artwork, so it is ready in Game Mode. Your other non-Steam games stay as they are, and each user's list is copied aside first.
+The installer adds **Universe Big Screen** to Steam. It can't while Steam is open. Then quit Steam and run:
 
-Steam is usually open in Desktop Mode, and it rewrites its list of non-Steam games when it closes, which would drop the change. So the installer leaves an open Steam alone and tells you how to finish: quit Steam, then run `universe steam add`. Or run `universe steam add --restart`, which closes Steam, adds Universe and starts Steam again.
+```sh
+universe steam add
+```
 
-Without a terminal, the [first-run setup](/docs/getting-started/first-run/) in Big Screen has an **Add Universe to Steam** step with one button, **Add**, that does the same: it closes Steam if it is open, adds Universe and starts Steam again.
+- `universe steam add --restart` restarts Steam for you.
+- Or use the **Add Universe to Steam** step of the [first run](/docs/getting-started/first-run/).
+- Never signed in to Steam? Sign in once first.
+- Then go back to Game Mode.
 
-A Steam that was never signed in has no library to add to. Both the command and the button then say so: open Steam, sign in once, and try again. The step stays, so you can retry or skip it.
+## Buttons
 
-## The Deck's controls
-
-The hints show the Deck's buttons, and outside Game Mode the Steam button is **HOME**. The back buttons, the Quick access button and the trackpads do nothing until you give them a [macro](/docs/controllers/macros/).
-
-If the controls move the mouse instead, hold **Menu** for about half a second to turn them into a controller.
+- Outside Game Mode, the **Steam** button is **HOME**.
+- Back buttons, **Quick access** and trackpads do nothing until you give them a [macro](/docs/controllers/supported/#macros).
+- Controls moving the mouse? Hold **Menu** for half a second.
 
 ## Performance
 
-Settings › [Performance](/docs/settings/performance/) sets the Deck's brightness, power limit, GPU clock and, on SteamOS, its fan curve. **Refresh rate** joins them in the [Universe session](/docs/getting-started/universe-session/). Over a game, the dock's **System** button has the same rows for that game alone.
+**Settings** › **Performance** sets brightness, power limit, GPU clock and fan curve. **Refresh rate** needs the [Universe session](/docs/getting-started/universe-session/). Over a game, the dock's **System** button sets them for that game.
 
 ## Steam's Game Mode
 
-Universe Big Screen sits in Steam's library under **Non-Steam** once the installer has added it. Switch to Game Mode and launch it from there. Installed another way, run `universe steam add` in Desktop Mode.
+Launch **Universe Big Screen** from your **Non-Steam** games. Steam handles what it already does:
 
-Universe then leaves Steam what Steam already does:
-
-- There's no dock over a game. The Steam and Quick Access buttons stay Steam's.
-- Game defaults and each game's settings drop **Show MangoHud**, **Frame rate limit** and **Pause on HOME**: Steam's performance overlay and frame limit apply instead.
-- Settings hides Sound, Network, Bluetooth and Performance, which Steam's own menus have.
-- The power menu (hold **B**) lists only **Quit Universe** and **Stay**.
-- The macros for volume, mute, MangoHud and screenshots do nothing. The others still work.
-- Steam's **Exit Game** closes Universe, and the game it runs.
+- No dock over a game. **Steam** and **Quick Access** stay Steam's.
+- MangoHud, frame rate limit, **Pause on HOME** and screenshots are Steam's.
+- Sound, Network, Bluetooth and Performance settings are hidden.
+- The power menu only quits Universe.
+- Volume, mute, MangoHud and screenshot macros do nothing.
+- Steam's **Exit Game** closes Universe and your game.

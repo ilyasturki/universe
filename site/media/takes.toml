@@ -15,6 +15,7 @@
 #          the whole take when left out
 # alt      what the picture shows, for a reader who can't see it
 # fake     true when the keys work on the fake core's fixture library too: `docs-media dry-run` plays it there
+# pad      a controller family (dualsense, xbox…) the look shows connected, else it has none
 # release  X.Y.Z for a take shown by that release's notes alone, recorded only while X.Y.Z is the version recorded.
 #          A changelog image names a take, this kind or a page's: under its entry,
 #          `  ![alt](https://github.com/ilyasturki/universe/releases/download/vX.Y.Z/NAME.webp)` for a still, NAME.avif for a clip.
@@ -114,30 +115,12 @@ alt = "The home on a Steam Deck's screen"
 fake = true
 
 [[take]]
-name = "library-browse"
-look = "reprise"
-size = "1920x1080"
-kind = "clip"
-keys = "Wait:3 Mark:start E Wait:3 Right Wait Right Wait Down Wait Down Wait:4 Mark:end"
-segments = ["start..end"]
-alt = "Moving through the library grid"
-fake = true
-
-[[take]]
 name = "desktop-library"
 look = "desktop"
 size = "1920x1080"
 kind = "still"
 keys = "wait:1500 shot:"
 alt = "Universe Desktop's library"
-
-[[take]]
-name = "first-run-desktop"
-look = "desktop"
-size = "1920x1080"
-kind = "still"
-keys = "wait:1500 action:win.onboarding wait:2500 shot:"
-alt = "Universe Desktop's first-run setup, listing the games found in other launchers"
 
 [[take]]
 name = "search"
@@ -176,31 +159,14 @@ alt = "Settings, Stores: the store that is on, the ones that are off, and Get mo
 fake = true
 
 [[take]]
-name = "settings-downloads"
-look = "reprise"
-size = "1920x1080"
-kind = "still"
-keys = "Wait:4 Up Wait:1 Up Wait:1 Left Wait:1 Left Wait:2 Expect: Return Wait:3 Type:downloads Wait:3 Expect: Return Wait:2 Expect: Return Wait:6 Shot:"
-alt = "Settings, Downloads: installs in progress, updates, and the games each store has on this PC"
-fake = true
-
-[[take]]
 name = "settings-controller"
 look = "reprise"
 size = "1920x1080"
 kind = "still"
-keys = "Wait:4 Up Wait:1 Up Wait:1 Left Wait:1 Left Wait:2 Expect: Return Wait:3 Type:controller Wait:3 Expect: Return Wait:2 Expect: Return Wait:6 Shot:"
+keys = "Wait:4 Esc Wait:2 Up Wait:1 Up Wait:1 Left Wait:1 Left Wait:2 Expect: Return Wait:3 Type:controller Wait:3 Expect: Return Wait:2 Expect: Return Wait:6 Shot:"
 alt = "Settings, Controller: the controller Universe reads, its tests and its buttons"
 fake = true
-
-[[take]]
-name = "settings-game-defaults"
-look = "reprise"
-size = "1920x1080"
-kind = "still"
-keys = "Wait:4 Up Wait:1 Up Wait:1 Left Wait:1 Left Wait:2 Expect: Return Wait:3 Type:game_defaults Wait:3 Expect: Return Wait:2 Expect: Return Wait:6 Shot:"
-alt = "Settings, Game defaults: display, overlay, saves and updates for every game"
-fake = true
+pad = "dualsense"
 
 [[take]]
 name = "settings-emulators-proton"
@@ -239,30 +205,12 @@ alt = "Settings, Appearance: the look, its sounds and the startup animation"
 fake = true
 
 [[take]]
-name = "settings-storage"
-look = "reprise"
-size = "1920x1080"
-kind = "still"
-keys = "Wait:4 Up Wait:1 Up Wait:1 Left Wait:1 Left Wait:2 Expect: Return Wait:3 Type:storage Wait:3 Expect: Return Wait:2 Expect: Return Wait:6 Shot:"
-alt = "Settings, Storage: Universe's folders, the games by size, and what no game holds any more"
-fake = true
-
-[[take]]
 name = "settings-system-check"
 look = "reprise"
 size = "1920x1080"
 kind = "still"
 keys = "Wait:4 Up Wait:1 Up Wait:1 Left Wait:1 Left Wait:2 Expect: Return Wait:3 Type:system_check Wait:3 Expect: Return Wait:2 Expect: Return Wait:6 Shot:"
 alt = "Settings, System check: the checks that pass and the ones that need attention"
-fake = true
-
-[[take]]
-name = "settings-about"
-look = "reprise"
-size = "1920x1080"
-kind = "still"
-keys = "Wait:4 Up Wait:1 Up Wait:1 Left Wait:1 Left Wait:2 Expect: Return Wait:3 Type:about Wait:3 Expect: Return Wait:2 Expect: Return Wait:6 Shot:"
-alt = "Settings, About: the version, what's new, first-run setup and power"
 fake = true
 
 [[take]]
@@ -294,58 +242,6 @@ alt = "The Stats tab on All time: the hours, games, days and sessions, a bar per
 fake = true
 
 [[take]]
-name = "ps5-appearance-sounds"
-look = "ps5"
-size = "1920x1080"
-kind = "still"
-keys = "Wait:5 Up Right Right Right Click:1342,63 Click:1560,63 Wait:3 Down Down Down Down Down Down Down Right Wait:3 Down Down Right Down Wait:4 Shot:"
-alt = "Appearance in the PS5 look, with Home screen music on"
-fake = true
-
-[[take]]
-name = "switch2-quick-settings"
-look = "switch2"
-size = "1920x1080"
-kind = "gamescope-clip"
-gap = 250
-keys = """
-Wait:6 Expect:dead-cells Return
-Wait:220 Game:Return Wait:8 Game:Return Wait:6 Game:Return Wait:28
-Mark:play GameHold:Left Wait:4 Game:space Wait:3 GameRelease:Left Wait
-Mark:menu Hold:Guide Wait:5 Release:Guide Wait:3 Down Wait:2 Right Wait Right Wait:2 Esc Wait:3
-Mark:end
-"""
-segments = ["play..+2", "menu..end"]
-alt = "Dead Cells running, then HOME held: Switch 2 Quick Settings over it, the volume raised, and B closing them"
-
-[[take]]
-name = "settings-switch2-color-mode"
-look = "switch2"
-size = "1920x1080"
-kind = "still"
-keys = "Wait:5 Click:1205,840 Wait:3 Down Down Down Down Down Down Right Wait:2 Down Down Click:1200,793 Wait:4 Shot:"
-alt = "Appearance in the Switch 2 look with Dark chosen: Color mode's System, Light and Dark, and the screen already dark"
-fake = true
-
-[[take]]
-name = "look-switch2-dark"
-look = "switch2"
-size = "1920x1080"
-kind = "still"
-keys = "Wait:5 Click:1205,840 Wait:3 Down Down Down Down Down Down Right Wait:2 Down Down Click:1200,793 Wait:3 Esc Wait:2 Esc Wait:2 Up Wait:4 Shot:"
-alt = "The Switch 2 look in dark mode: the HOME menu on a dark ground"
-fake = true
-
-[[take]]
-name = "settings-accessibility"
-look = "reprise"
-size = "1920x1080"
-kind = "still"
-keys = "Wait:4 Up Wait:1 Up Wait:1 Left Wait:1 Left Wait:2 Expect: Return Wait:3 Type:accessibility Wait:3 Expect: Return Wait:2 Expect: Return Wait:6 Shot:"
-alt = "Settings, Accessibility: the Text size row and the High contrast switch"
-fake = true
-
-[[take]]
 name = "settings-security"
 look = "reprise"
 size = "1920x1080"
@@ -353,3 +249,4 @@ kind = "still"
 keys = "Wait:4 Up Wait:1 Up Wait:1 Left Wait:1 Left Wait:2 Expect: Return Wait:3 Type:security Wait:3 Expect: Return Wait:2 Expect: Return Wait:6 Shot:"
 alt = "Settings, Security: the Set PIN row and what the PIN locks"
 fake = true
+release = "0.0.21"

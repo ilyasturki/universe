@@ -1,50 +1,43 @@
 ---
 title: Install
-description: Install Universe on Arch, Fedora, SteamOS, NixOS or any other distribution.
-sidebar:
-  order: 1
+description: Install, update or remove Universe.
 ---
 
-Universe runs on x86_64 Linux with systemd 250 or newer, on cgroups v2. You get two apps on the same library: **Universe Big Screen**, which you drive with a controller, and **Universe Desktop**, for the mouse and the keyboard.
+You need x86_64 Linux with systemd 250 or newer (cgroups v2). **gamescope** gives you the dock over a game and the [Universe session](/docs/getting-started/universe-session/). Fedora and NixOS bring it. Elsewhere, install it too.
 
-Install gamescope too. Without it, games open on your desktop, there's no dock over a game, and the [Universe session](/docs/getting-started/universe-session/) can't start.
+You get two apps on one library. **Universe Big Screen** is for a controller. **Universe Desktop** is for mouse and keyboard.
 
 ## Arch Linux
-
-From the AUR: `universe` builds the latest release, `universe-bin` installs it prebuilt, and `universe-git` builds `main`. Add `universe-desktop` (or its `-bin` or `-git`) for Universe Desktop.
 
 ```sh
 paru -S universe universe-desktop
 ```
 
-gamescope, MangoHud, gpu-screen-recorder and `game-devices-udev` are optional dependencies: install the ones you want.
+- Add `-bin` to a name for the prebuilt package, or `-git` for `main`.
+- Optional: gamescope, MangoHud, gpu-screen-recorder, `game-devices-udev`.
 
 ## Fedora
 
-Fedora 44 and newer, from COPR:
+Fedora 44 and newer:
 
 ```sh
 sudo dnf copr enable ilyasturki/universe
 sudo dnf install universe universe-desktop
 ```
 
-## SteamOS, Bazzite and other distributions
-
-The installer puts Universe in `~/.local`. It needs Python 3.11 to 3.15, and SDL3 for your controller: SteamOS 3.8 and Bazzite have it, Ubuntu 24.04 and older don't.
-
-Universe Big Screen also uses system libraries that most desktops already have, such as libva for video and the Wayland and X11 client libraries. When one is missing, the installer stops, names it and gives the package to install on Debian, Ubuntu, Fedora and Arch. Install it, then run the installer again.
+## SteamOS, Bazzite and others
 
 ```sh
 curl -fsSL https://github.com/ilyasturki/universe/releases/latest/download/install.sh | sh
 ```
 
-It asks for your password once, to set up your controllers and the **Universe** entry on the login screen. On a Steam Deck, [set a password first](/docs/getting-started/steam-deck/#installing-on-steamos).
-
-From a git checkout, `./install.sh` builds it instead, with cargo.
+- Installs in `~/.local`. It asks for your password once.
+- Needs Python 3.11 to 3.15 and SDL3. Ubuntu 24.04 and older lack SDL3.
+- If a library is missing, the installer names the package. Install it and run again.
+- On a Steam Deck, [set a password first](/docs/getting-started/steam-deck/#installing-on-steamos).
+- From a git checkout, run `./install.sh` (needs cargo).
 
 ## Nix
-
-The flake has a NixOS module for the system side and a Home Manager module for the apps:
 
 ```nix
 # flake.nix
@@ -60,16 +53,54 @@ imports = [ inputs.universe.homeModules.default ];
 programs.universe.enable = true;
 ```
 
-With `programs.universe.settings` set, your settings come from Nix, and the app can't change them. [Nix options](/docs/reference/nix/) lists every option.
+Settings written in `programs.universe.settings` can't be changed in the app. All [Nix options](https://github.com/ilyasturki/universe/blob/main/docs/reference.md#nix-options).
 
 ## After installing
 
-On GNOME, run this once, then log out and back in. The installer runs it for you; the Arch and Fedora packages don't.
+On GNOME with the Arch or Fedora package, run this once. Then log out and back in.
 
 ```sh
 universe setup
 ```
 
-It installs and turns on the Universe Shell extension, which screenshots, window recording and the on-screen messages use.
+Open **Universe Big Screen** from your app menu. The [first run](/docs/getting-started/first-run/) finds your games.
 
-Then open **Universe Big Screen** from your app menu. On an empty library, the [first run](/docs/getting-started/first-run/) finds your games.
+## Update
+
+Universe doesn't update itself. Your library and settings stay.
+
+| Installed with | Update with |
+| --- | --- |
+| Arch | `paru -Syu` (add `--devel` for `-git`) |
+| Fedora | `sudo dnf upgrade` |
+| Installer | Run the installer again |
+| Nix | `nix flake update universe`, then rebuild |
+
+Proton, emulators and tools that Universe installed update by themselves. After an update, **What's new** shows the changes.
+
+## Uninstall
+
+```sh
+sudo pacman -Rs universe universe-desktop        # Arch
+sudo dnf remove universe universe-desktop        # Fedora
+curl -fsSL https://github.com/ilyasturki/universe/releases/latest/download/install.sh | sh -s -- --uninstall
+```
+
+- On Nix, remove the Universe lines from your flake and configuration, then rebuild.
+- If Steam was open, remove it there: **Manage** › **Remove non-Steam game from your library**.
+- On GNOME, `gnome-extensions uninstall universe@ilyasturki.github.io` removes the extension.
+
+Your data stays:
+
+| Folder | Holds |
+| --- | --- |
+| `~/.config/universe` | Settings |
+| `~/.local/share/universe` | Library, play time, save backups, sign-ins, Wine prefixes |
+| `~/.local/state/universe`, `~/.cache/universe` | Logs and caches |
+| `~/Games`, `~/Videos/universe` | Games and recordings, unless you moved them |
+
+:::caution
+Deleting `~/.local/share/universe` erases play time, save backups and saves kept in Wine prefixes.
+:::
+
+Before deleting `~/Games`, check no other launcher uses it.

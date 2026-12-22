@@ -1,34 +1,33 @@
 ---
-title: Add-ons and modules
-description: What modules, stores and themes are, which ones ship with Universe, and turning a module on.
-sidebar:
-  order: 1
+title: Add-ons
+description: Extra stores, features and themes.
 ---
 
 import Shot from '../../../../components/Shot.astro';
 
-A module runs around a game session: it records the session, writes a journal entry once it ends, takes your screenshots, or sets up the emulator's pads. A store lists the games you own there and installs them. A theme is a look for Universe Big Screen. Add-ons are the modules, stores and themes other people make ([Installing add-ons](/docs/add-ons/installing/)).
-
-Universe comes with four stores ([Settings › Stores](/docs/settings/stores/)), three looks ([Looks](/docs/using/looks/)) and seven modules. Every module starts off:
-
-- [Video capture](/docs/add-ons/video-capture/) records each session.
-- [Play journal](/docs/add-ons/play-journal/) has a model write an entry about each session.
-- [Screenshots](/docs/add-ons/screenshots/) takes the screenshots you ask for.
-- [RetroAchievements](/docs/add-ons/retroachievements/) lists an emulator game's achievements from retroachievements.org.
-- [Virtual pads](/docs/add-ons/virtual-pads/) gives an emulator one virtual pad per player.
-- [Emulator controls](/docs/controllers/emulator-controls/) writes each emulator's controller settings for the pads you hold.
-- [PS3 trophies](/docs/add-ons/ps3-trophies/) lists the trophies RPCS3 keeps for a PlayStation 3 game.
-
-## Settings › Features
+Add-ons are stores, features and themes made by others.
 
 <Shot name="settings-features" />
 
-Settings › [Features](/docs/settings/features/) has one row per module. **A** opens its page and **Y** turns it on or off. Each row says where its module stands:
+:::caution
+An add-on runs as you, with your files and your accounts. Nothing sandboxes it.
+:::
 
-- **On** or **Off**.
-- **Set it up**: it's on, but waits on a setting it can't guess. The line under it names the setting.
-- **Unavailable**: a program it needs is missing, or it was written for another version of Universe. [System check](/docs/settings/system-check/) gives the fix.
+Pick **Get more…** in **Stores**, **Features** or **Appearance**. Then install, update or remove.
 
-## A module for one game
+- Installing turns nothing on. Turn it on in its Settings section.
+- Add-ons never update by themselves.
+- After updating Universe, an old add-on may read **Unavailable**. Update it, or turn it off.
+- Quit your game before updating or removing one.
 
-A module runs for a game when it's on in Features and on for that game, in the card named after it in the game's **Game settings**. It's on for every game at first. Emulator controls, Virtual pads and RetroAchievements serve emulated games alone, and PS3 trophies only RPCS3's; the other three serve every game.
+[Features](/docs/settings/#features) lists the seven that come with Universe.
+
+## Themes
+
+A theme is a new look for Universe. Pick it in **Appearance** › **Theme**.
+
+- Over a game, **HOME** opens the theme's menu, or Universe's own. Hold it to leave the game.
+- A broken theme falls back to the Universe look.
+- Stuck in one? Hold **HOME** for 5 seconds.
+
+Making your own? Put its folder in `~/.config/universe/themes/`. It shows up next time you open **Appearance**.

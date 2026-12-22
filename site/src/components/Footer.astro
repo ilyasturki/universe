@@ -1,0 +1,17 @@
+---
+import Default from '@astrojs/starlight/components/Footer.astro';
+---
+
+<Default><slot /></Default>
+<p class="reference"><a href={`${__UNIVERSE_REPO__}/blob/main/docs/reference.md`}>Reference and developer docs on GitHub</a></p>
+
+<style>
+.reference {
+    margin-top: 1.5rem;
+    font-size: var(--sl-text-sm);
+    text-align: center;
+}
+.reference a {
+    color: var(--sl-color-gray-3);
+}
+</style>

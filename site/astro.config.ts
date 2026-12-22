@@ -3,9 +3,10 @@ import starlight from '@astrojs/starlight';
 import type { AstroIntegration } from 'astro';
 import { defineConfig } from 'astro/config';
 import starlightLinksValidator from 'starlight-links-validator';
-import { checkBuiltLinks, checkShareImage, writeCname } from './scripts/built';
+import { checkBuiltLinks, checkRepoLinks, checkShareImage, writeCname } from './scripts/built';
 import { generate, generatedFrom } from './scripts/generate';
-import { settingsSidebar } from './scripts/settings';
+import { redirects } from './scripts/redirects';
+import { checkSettings } from './scripts/settings';
 import { shareTags } from './src/lib/share';
 
 const site = 'https://universe.ilyasturki.com';
@@ -17,13 +18,15 @@ const umami = process.env.UMAMI_WEBSITE_ID;
 const universe: AstroIntegration = {
     name: 'universe',
     hooks: {
-        'astro:config:setup': ({ command, addWatchFile, logger }) => {
+        'astro:config:setup': ({ command, addWatchFile }) => {
             if (command === 'preview') return;
-            generate(logger);
+            checkSettings();
+            generate();
             for (const file of generatedFrom) addWatchFile(file);
         },
         'astro:build:done': ({ dir }) => {
             checkBuiltLinks(dir);
+            checkRepoLinks(dir, site, repo);
             checkShareImage(dir, site);
             writeCname(dir, site);
         },
@@ -33,6 +36,7 @@ const universe: AstroIntegration = {
 export default defineConfig({
     site,
     trailingSlash: 'always',
+    redirects,
     vite: {
         define: { __UNIVERSE_VERSION__: JSON.stringify(version), __UNIVERSE_REPO__: JSON.stringify(repo), __UMAMI_WEBSITE_ID__: JSON.stringify(umami ?? '') },
         server: { fs: { allow: ['..'] } },
@@ -45,10 +49,8 @@ export default defineConfig({
             logo: { light: '../brand/universe-lockup.svg', dark: '../brand/universe-lockup-dark.svg', replacesTitle: true },
             favicon: '/favicon.svg',
             social: [{ icon: 'github', label: 'GitHub', href: repo }],
-            editLink: { baseUrl: `${repo}/edit/main/site/` },
-            lastUpdated: true,
             customCss: ['@fontsource-variable/archivo', './src/styles/docs.css'],
-            components: { SiteTitle: './src/components/SiteTitle.astro' },
+            components: { Footer: './src/components/Footer.astro' },
             head: [
                 ...shareTags(site).map((attrs) => ({ tag: 'meta' as const, attrs })),
                 ...(umami
@@ -68,26 +70,39 @@ export default defineConfig({
             plugins: [starlightLinksValidator()],
             sidebar: [
                 { label: 'Overview', slug: 'docs' },
-                { label: 'Getting started', items: [{ autogenerate: { directory: 'docs/getting-started' } }] },
-                { label: 'Using Universe', items: [{ autogenerate: { directory: 'docs/using' } }] },
-                { label: 'Your library', items: [{ autogenerate: { directory: 'docs/library' } }] },
-                { label: 'Running games', items: [{ autogenerate: { directory: 'docs/running' } }] },
-                { label: 'Controllers', items: [{ autogenerate: { directory: 'docs/controllers' } }] },
-                { label: 'Settings', collapsed: true, items: settingsSidebar() },
-                { label: 'Add-ons & modules', items: [{ autogenerate: { directory: 'docs/add-ons' } }] },
                 {
-                    label: 'Reference',
-                    collapsed: true,
+                    label: 'Start',
                     items: [
-                        { label: 'CLI', collapsed: true, items: [{ autogenerate: { directory: 'docs/reference/cli' } }] },
-                        'docs/reference/launch-keys',
-                        'docs/reference/runners',
-                        'docs/reference/config',
-                        'docs/reference/nix',
+                        'docs/getting-started/install',
+                        'docs/getting-started/first-run',
+                        'docs/getting-started/steam-deck',
+                        'docs/getting-started/universe-session',
                     ],
                 },
-                { label: 'Developers', collapsed: true, items: [{ autogenerate: { directory: 'docs/developers' } }] },
-                { label: 'Changelog', slug: 'docs/changelog' },
+                {
+                    label: 'Play',
+                    items: [
+                        'docs/using/getting-around',
+                        'docs/using/game-page',
+                        'docs/using/playing',
+                        'docs/using/media',
+                        'docs/using/looks',
+                        'docs/using/universe-desktop',
+                    ],
+                },
+                { label: 'Library', items: ['docs/library/stores', 'docs/library/add-a-game', 'docs/library/saves', 'docs/library/artwork'] },
+                {
+                    label: 'Setup',
+                    items: [
+                        'docs/controllers/supported',
+                        'docs/controllers/emulator-controls',
+                        'docs/running/runners',
+                        'docs/running/troubleshooting',
+                        'docs/add-ons',
+                    ],
+                },
+                'docs/settings',
+                'docs/changelog',
             ],
         }),
     ],

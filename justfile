@@ -127,8 +127,8 @@ desktop-shot dir *steps: build env
 logs:
     journalctl --user -f -u 'universe-*'
 
-# The website in site/: just site [build|dev|preview|check]; its reference pages come from this checkout's universe, its screenshots and clips from `just docs-media fetch` (placeholders without them, an error under DOCS_STRICT=1)
-site *args="build": build
+# The website in site/: just site [build|dev|preview]; its screenshots and clips from `just docs-media fetch` (placeholders without them, an error under DOCS_STRICT=1)
+site *args="build":
     #!/usr/bin/env -S nix develop --quiet --command bash
     set -euo pipefail
     cd "{{ justfile_directory() }}/site"

@@ -1,0 +1,229 @@
+---
+title: Settings
+description: Every section of the Settings tab.
+---
+
+import Shot from '../../../../components/Shot.astro';
+
+Settings is the last tab. Press **Up** or **Down** to pick a section.
+
+- **A** or **Right** enters it, **B** goes back. **LT** and **RT** step through sections.
+- **X** refreshes. **Start** lists more actions.
+- **Y** turns a store or feature on or off, and shows advanced rows.
+- A number beside a section counts what waits.
+- Sections your machine can't use are hidden.
+
+## Stores
+
+Turn on Epic Games, GOG, itch.io, Steam and [add-on](/docs/add-ons/) stores. Only GOG starts on.
+
+Flip a row's switch, or press **Y**. **Set it up** names a missing setting. **Unavailable** means a program is missing. **Get more…** adds stores.
+
+Press **A** on a store:
+
+- **Settings**: turn it on and set it up.
+- **Game defaults**: settings for all its games, such as cloud saves.
+- **Sign-in**: get the link or API key, then enter the code. [Sign in](/docs/library/stores/) has each store's steps.
+
+## Downloads
+
+Install, update and remove store games. The number beside it counts waiting updates.
+
+With several stores, pick one in **Store**. Then you see **Installing**, **Updates**, **On this PC** with sizes, and **Not installed**.
+
+**Update everything** updates one game after another. It skips games in use and offline stores, and names them.
+
+Press **A** on a game:
+
+- **Install**, **Update**, **Play**, **Details**, **Game settings**.
+- **Cancel install** pauses and keeps the files. **Resume** continues.
+- **Delete download…** trashes a paused download. If the game is in your library, remove it first.
+- On this PC but not in your library: **Add to library** or **Delete files…**.
+- **Uninstall…** keeps the game in your library. **Remove from library…** keeps the files.
+
+Anything that deletes asks first. You can leave while it runs.
+
+## Controller
+
+Set up your pad's buttons and give them macros. Macros don't fire while you're in this section.
+
+- **Controller** picks a pad, when you have several.
+- **Test the buttons** and **Set up the buttons** run [button setup](/docs/controllers/supported/#button-setup).
+- **Test vibration** buzzes pads that can vibrate.
+- **Light colour** and **Light brightness** set a DualSense or DualShock 4 light bar. Each pad keeps its choice.
+- **Nintendo games** sets where A sits, for [emulator controls](/docs/controllers/emulator-controls/).
+
+Each button has a row, extra buttons first. **Unbound** means Universe doesn't know the button yet.
+
+Press **A** on one: **Learn the button**, **On press…** or **On hold…**. See [macros](/docs/controllers/supported/#macros).
+
+**Advanced** has **Hold length (ms)**, **Volume step (%)** and **HOME opens Universe**. The last one brings Universe up from other apps.
+
+## Game defaults
+
+Every game takes these values until you change its own Game settings. **Y** shows more.
+
+- **Display**: **Gamescope** is on. Resolution, refresh rate and adaptive sync follow your screen. See [display](/docs/running/runners/#resolution-hdr-and-frame-rate).
+- **Overlay**: **Show MangoHud** is off. **Frame rate limit** follows the refresh rate.
+- **Pause on HOME**, on, freezes the game while Universe covers it.
+- **Hide the cursor while playing** and **Keep the screen awake** are on.
+- **Back up after playing** is on. **Backups kept** sets how many [saves](/docs/library/saves/) stay.
+- **Show what's new after an update** is the same switch as in About.
+
+Behind **Y**: **Environment** variables, **Programs**, **Folders**, **API keys** for [SteamGridDB](/docs/library/artwork/), **Desktop** and **Proton builds**.
+
+A list's **Default · …** choice goes back to the default. Proton and Wine defaults are under **Emulators & Proton**.
+
+### Game updates
+
+This lists games with a newer release.
+
+- Store games: press **A** to install the update.
+- Games you update yourself: install it, then pick **I have the latest version**.
+- Behind **Y**, games Universe can't check: press **A**, then **It's the latest**. The next release gets flagged.
+
+Universe checks other PC games against Steam. Set **Steam app id** under **Desktop and library** in Game settings, behind **Y**.
+
+## Emulators & Proton
+
+See your runners and get more. A runner is the program that starts a game.
+
+- Installed ones come first, with their builds.
+- **Not installed** lists downloads, those a game waits for first.
+- **No download** lists what your distribution must install.
+- **Tools** lists helpers such as gamescope and MangoHud.
+
+**Needed** means a game waits for it.
+
+Press **A** on a runner for its program, builds, game defaults and games.
+
+Press **A** on a build or tool to install, update, roll back or remove it. See [updates](/docs/getting-started/install/#update). **Y** hides the progress bar.
+
+## Features
+
+Turn on extras that run around your games. All start off.
+
+- [Video capture](/docs/using/media/#video-capture)
+- [Screenshots](/docs/using/media/#screenshots)
+- [Play journal](/docs/using/media/#play-journal)
+- [Virtual pads, RetroAchievements, PS3 trophies and Emulator controls](/docs/controllers/emulator-controls/)
+
+Flip a row's switch, or press **Y**. Press **A** for its settings. **Get more…** adds [add-ons](/docs/add-ons/).
+
+## Artwork
+
+See every game's pictures in one grid, and fill the gaps.
+
+The columns are **Box front**, **Square**, **Banner**, **Background**, **Logo** and **Wallpaper**. Press **A** on a cell to [change that picture](/docs/library/artwork/).
+
+**Fetch missing art**, above the grid, fills empty pictures and missing descriptions. It keeps your picks. Press **A** again to stop.
+
+## Appearance
+
+Pick a look, its sounds and its startup animation.
+
+<Shot name="settings-appearance" />
+
+- **Theme**: **Universe**, **Switch 2**, **PS5** or an installed [theme](/docs/add-ons/#themes). See [Looks](/docs/using/looks/).
+- **Color mode** (Switch 2): **Light**, **Dark** or **System**, which follows your computer.
+- **Get more…**: themes others made.
+- **Sound folder**: your WAV files replace the look's sounds of the same name.
+- **Startup animation**, on, plays when Universe starts full screen.
+- **Font file** (Switch 2): one .ttf for all text.
+- **Light font file** and **Bold font file** (PS5): two weights. One file sets both.
+- PS5 home music is on. Turn it off under **Sounds**.
+
+## Accessibility
+
+Make every screen easier to read. Changes apply at once.
+
+- **Text size**: **Normal**, **Large** or **Larger**.
+- **High contrast**: brighter text, stronger outlines and a solid focus ring.
+
+Each look keeps its own settings. Screen readers such as Orca read tabs, tiles, buttons, setup and sign-in.
+
+## Network
+
+Join Wi-Fi and check your connection. Shows only with Wi-Fi, never in Game Mode.
+
+**Test connection** checks the internet. Press **A** on a network to type its password, or to **Forget** it.
+
+For WEP or WPA Enterprise, join once from your desktop.
+
+## Bluetooth
+
+Pair controllers, headphones, keyboards and mice. Shows only with an adapter, never in Game Mode.
+
+Put a device in pairing mode, then press **A** on it. Press **A** on a paired one to connect, disconnect or forget it.
+
+See [pairing a controller](/docs/controllers/supported/#bluetooth).
+
+## Sound
+
+Choose where games, Universe and your desktop play. Press **A** on an output.
+
+Press **X** after plugging in headphones or a TV. Volume and output are also in the **Sound** menu during a game.
+
+## Performance
+
+Control your machine. You see what it allows, never in Game Mode.
+
+- **Brightness**.
+- **Refresh rate**: Steam Deck screen, in [Universe session](/docs/getting-started/universe-session/). Lower saves battery.
+- **Power limit** (AMD).
+- **GPU clock** (AMD): **Auto**, or fixed for steadier frames at more power.
+- **SteamOS fan curve**: off leaves the fan to the firmware.
+
+Changes apply at once and stay after a restart. The **System** menu during a game changes them for that game.
+
+## Storage
+
+See what takes disk space. Universe never moves or trashes game data unasked.
+
+**Folders** shows each folder's size and the drive's free space. Move them under **Game defaults** › **Folders**.
+
+**Games** lists the biggest first. **Leftovers** are unused prefixes, removed games' recordings, logs and folders. **A** trashes one, after asking. Trashing a removed game's folder drops it for good. **X** measures again.
+
+Press **Start** on a game, then **Manage** › **Data and saves**, for its sizes:
+
+- **Move into Universe's Prefixes** takes over another launcher's prefix. That launcher still points at the old folder.
+- **Reset the Prefix…** backs up saves, then trashes the prefix. The next launch starts fresh.
+
+A prefix is the game's private Windows folder.
+
+To free space:
+
+- **Uninstall…** deletes the install. It keeps the game, hours, journal and recordings.
+- Store games uninstall from **Downloads**. Windows games you added uninstall from their runner's page.
+- **Remove from library…** keeps the files. Store files then show in **Downloads**, where **Delete files…** works.
+- Uninstall a hand-added Windows game before removing it. Nothing lists it afterwards.
+- Quit a running game before uninstalling or updating it.
+
+## Security
+
+Lock the [Universe session](/docs/getting-started/universe-session/) with a six-digit PIN. It stops children or guests playing or changing settings. It doesn't protect files from someone who opens the machine.
+
+**Set PIN**, then **Change PIN** or **Remove PIN**.
+
+It locks at start, before sleep, after a crash, and from **Lock** in the power menu (hold **B**). A locked game stays paused.
+
+Type it with a controller, keyboard or touchscreen. **B** deletes a digit. Five wrong tries make you wait, longer each time.
+
+A PIN set from a desktop applies at the next session login.
+
+**Forgot it?** Pick **Log out** on the lock screen and log in with your account password. Run `universe lock forget` in a terminal. With autologin, press **Ctrl+Alt+F3** first and log in there.
+
+## System check
+
+Find what's broken and how to fix it. It checks runners, tools, controller, features, stores and your files.
+
+**Needs attention** comes first, each with a **To fix:** line. Press **A** to install a missing tool. **X** checks again. See [fix a game](/docs/running/troubleshooting/).
+
+## About
+
+See your version and what changed.
+
+- **Version**: press **A** for **What's new**, every release's changes.
+- **Show what's new after an update**: on.
+- **First-run setup**: run it again.
+- **Power**: the [power menu](/docs/using/getting-around/), same as holding **B**.

@@ -1,37 +1,33 @@
 ---
 title: Artwork
-description: Where each game's pictures come from, picking other art, and fixing a wrong match.
-sidebar:
-  order: 8
+description: Pick each game's pictures, and fix art that belongs to another game.
 ---
 
 import Shot from '../../../../components/Shot.astro';
 
-Every game has six pictures: a **Box front**, a **Square**, a **Banner**, a **Background**, a **Logo** and a **Wallpaper**, the 16:9 picture that fills the launch screen. Universe fetches them when a game comes in, from the game's store, Steam, GOG GamesDB, libretro for an [emulated game](/docs/library/emulated/#artwork-for-emulated-games), and SteamGridDB once you add a key. The game's description and store screenshots come with them. A game that never had them fetched, such as one imported by an older version, gets them the next time Universe starts, and keeps the pictures it already has. Steam's backgrounds come 3840 pixels wide, sharp on a 4K screen. A game with a smaller one from Steam gets the larger one the next time Universe starts. A picture you pick always shows over the fetched one.
-
-## The whole library
-
-Settings › [Artwork](/docs/settings/artwork/) shows every game's pictures in one grid. **Fetch missing art**, Up from the first row, fills every game's empty pictures and keeps your picks.
+Universe fetches each game's pictures, description and screenshots by itself.
 
 <Shot name="settings-artwork" />
 
-## One game's art
+## One game
 
-The game menu (**Start** on a game) › **Manage** › **Artwork** shows the game's six pictures, each with where it shows. **A** on one opens its candidates from every source, and **A** on a candidate (**Use this**) makes it your pick.
+Press **Start** on a game, then **Manage** › **Artwork**.
+Press **A** on a picture, then on the one you want.
 
-Background candidates show the part the home keeps. A picture much taller than a Steam background reads **Too tall** and comes after the others. The home shows only its top.
+Press **Start** there for:
 
-**Start** there opens:
+- **Fetch missing art**;
+- **Use a file…**, for your own image;
+- **Back to default** (**X**);
+- **Wrong game?** (**Y**), to search for the right one.
 
-- **Fetch missing art**, for this game's empty pictures;
-- **Use a file…**, for an image of your own;
-- **Back to default** (**X**), which drops your pick;
-- **Wrong game?** (**Y**), when the art is another game's.
+The home screen shows only the top of a **Too tall** background.
 
-## When the art is another game's
+## Every game
 
-**Wrong game?** searches for the game's title. **A** (**Use this game**) takes a result, and **Y** (**Another name**) searches under another name. The pictures already fetched stay until you pick each one again.
+In Settings › [Artwork](/docs/settings/#artwork), press Up and pick **Fetch missing art**. It keeps your picks.
 
-## SteamGridDB
+## More art
 
-A key of your own from steamgriddb.com adds SteamGridDB's community art to the candidates. Enter it in Settings › **Game defaults** › **API keys**, shown with **Y**, or from the last cell of a game's candidates. **Prefer SteamGridDB art**, next to the key, fills each picture from SteamGridDB first.
+Add a SteamGridDB key from steamgriddb.com in **Game defaults** › **API keys** (press **Y** to see it).
+Turn on **Prefer SteamGridDB art** to use it first.

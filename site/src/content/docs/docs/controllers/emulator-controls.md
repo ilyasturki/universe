@@ -1,51 +1,64 @@
 ---
-title: Emulator controls
-description: The two features that set emulators up for your pads, which to pick, and Nintendo button layouts.
-sidebar:
-  order: 4
+title: Emulators
+description: Set pads up in emulators, and list their achievements and PS3 trophies.
 ---
 
-Two optional features set emulators up for the pads you hold. **Emulator controls** writes each emulator's own controller settings at every launch. [Virtual pads](/docs/add-ons/virtual-pads/) hands the emulator one virtual pad per player instead. Both start off, and neither touches a Windows or Linux game.
+Two features set emulators up for your pads. Turn one on with **Y** in Settings › [Features](/docs/settings/#features).
 
-## Turn one on
+- **Emulator controls** writes your pads into each emulator's settings at every launch.
+- **Virtual pads** shows the emulator one "Universe Pad" per player instead.
 
-In Settings › **Features**, press **Y** on **Emulator controls** or **Virtual pads**. An emulated game's **Game settings** then show a card for it, with a switch for that game alone.
+Each emulated game then has its own switch in **Game settings**.
 
-## Which one to pick
+## Emulator controls
 
-| | Emulator controls | Virtual pads |
-|---|---|---|
-| What the emulator sees | Your pads, bound in its own settings | One "Universe Pad" per player, with gyro, touchpad and rumble |
-| A pad changed mid-game | Bound at launch, for the pads held then | The emulator notices nothing |
-| Player 1 | The pad you last pressed a button on | Each pad takes the lowest free player |
-| Nintendo button layout, Wii controller, triggers and bumpers | Yes | No |
+It covers Eden and its forks, Ryujinx, Cemu, RPCS3, Dolphin, PCSX2, DuckStation and Azahar.
+Also melonDS, mGBA, snes9x, Mupen64Plus, PPSSPP, xemu, Flycast and ScummVM.
 
-With both on, Virtual pads serves a game whenever it can, and Emulator controls takes over when it can't.
+- Start a new emulator once by itself first.
+- Your old settings are kept as `<file>.before-universe`.
+- To keep the emulator's own settings, turn off **Set up controllers** for that game.
+- The pad you pressed last is player 1.
+- **Nintendo button layout** (per game) picks where A sits.
+- So does **Nintendo games** in Settings › **Controller**, for each model.
+- An 8BitDo Pro 3 in X-input mode counts as an Xbox pad.
+- **Triggers and bumpers** can be swapped per game.
+- **Wii controller** offers Remote and Nunchuk, Remote sideways for 2D games, or Classic Controller.
 
-## Where A sits in Nintendo games
+## Virtual pads
 
-Two settings decide which button is A in Nintendo emulators, and B, X and Y follow it:
+The emulator sees a PlayStation-style pad with gyro, touchpad and rumble.
 
-- **Nintendo button layout**, in a game's Emulator controls card: **Each controller's own** (the default), **A on the right, every controller** or **A at the bottom, every controller**.
-- **Nintendo games**, in Settings › **Controller**, for each model: **As printed** (the default), **A on the right** or **A at the bottom**. As printed puts A on the right on a Switch Pro, a Switch 2 Pro and an 8BitDo Pro 3, and at the bottom on every other pad.
+- Swap real pads mid-game without the emulator noticing.
+- Up to eight players; each pad takes the lowest free one.
+- It has no Nintendo layout, Wii or trigger options.
+- With both features on, Virtual pads wins when it can.
+- To give one game your real pads, turn off **Hand the pads to the emulator as virtual pads**.
+- If the emulator lists your own pads, Virtual pads couldn't start. It needs SDL3 and the installer's system setup.
 
-On Each controller's own, each pad follows its model's row. An 8BitDo Pro 3 in X-input mode counts as an Xbox pad.
+## HOME
 
-## Triggers and bumpers, and the Wii controller
+HOME stays Universe's.
+For the console's HOME or PS button, turn on **Share HOME with the emulator** in the feature.
 
-**Triggers and bumpers**, per game, is **As on the console** or **Swapped**.
+## RetroAchievements
 
-**Wii controller**, per Wii game, picks **Remote and Nunchuk** (the default), **Remote sideways** for 2D games, or **Classic Controller**.
+1. Make a free account on retroachievements.org and copy your **Web API key** from its settings.
+2. In Settings › Features, press **A** on **RetroAchievements**.
+3. Enter your **User name** and the key, then turn on **Enabled**.
 
-## What Emulator controls writes
+- Sign in inside the emulator to unlock achievements.
+- Dolphin, PCSX2, PPSSPP, DuckStation, melonDS and RetroArch support it.
+- Universe lists them after each session. **X** refreshes.
+- It reads N64, SNES, Game Boy, Color and Advance, DS, GameCube, PlayStation, PS2 and PSP.
+- Compressed discs (`.chd`, `.rvz`, `.cso`, `.zip`) aren't read.
+- Your game file must be the same dump the site knows.
 
-It writes the controller settings of Eden and its forks, Ryujinx, Cemu, RPCS3, Dolphin, PCSX2, DuckStation, Azahar, melonDS, mGBA, snes9x, Mupen64Plus, PPSSPP, xemu, Flycast and ScummVM.
+## PS3 trophies
 
-- The first time it changes a file, it keeps the original beside it as `<file>.before-universe`.
-- It doesn't create most emulators' files. Start the emulator once by itself, and the next launch writes its controls.
+Turn on **PS3 trophies** in Settings › Features.
+RPCS3 trophies then show on the game's **Achievements** page.
 
-To keep the emulator's own settings for one game, turn **Set up controllers** off in its Game settings.
-
-## HOME in emulators
-
-Neither feature gives HOME to the emulator. When a game needs the console's own HOME or PS button, turn on **Share HOME with the emulator** in the feature's settings. Universe's menu still opens on it.
+- Run the game in RPCS3 once first.
+- There's nothing to sign in to.
+- Turn off **List this game's trophies** to skip one game.

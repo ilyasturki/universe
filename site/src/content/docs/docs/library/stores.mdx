@@ -1,0 +1,89 @@
+---
+title: Stores
+description: Sign in to GOG, Steam, Epic Games and itch.io, then install and update your games.
+---
+
+import Shot from '../../../../components/Shot.astro';
+
+- Press **Y** on a store in Settings › [Stores](/docs/settings/#stores) to turn it on or off. Only GOG starts on.
+- Press **A** on a store to sign in.
+
+<Shot name="settings-stores" />
+
+## Installing and updating
+
+Open Settings › [Downloads](/docs/settings/#downloads). The **Store** card picks the store.
+
+- Press **A** on a game to **Install**, **Update** or **Uninstall…** it.
+- **Install** shows the size and free space first.
+- **Cancel install** keeps the download, and **Resume** continues it.
+- **X** refreshes the list, so a new purchase shows up.
+- Find games already on this PC under **On this PC**, then **Add to library**.
+- Games update only when you ask. **Update everything** updates them all.
+- **Uninstall…** trashes the game's folder. The game stays in your library ([Storage](/docs/settings/#storage)).
+
+GOG, Epic and itch.io games install in `~/Games`, or the folder you picked at first run.
+Change it in Settings › **Game defaults** › **Folders** › **Games** (press **Y** to see it).
+A store's **Install folder** overrides it.
+
+## GOG
+
+1. In Settings › Stores › **GOG**, pick **Get a sign-in link**.
+2. Open it on your phone or computer and sign in.
+3. Pick **Enter the code**. Enter what follows `code=` in the address you land on.
+
+- Achievements are on by default. They need comet, which **System check** reports.
+- [Cloud saves](/docs/library/saves/#cloud-saves) are off by default.
+- Switch both on GOG's store page, or per game in **Game settings** › **GOG**.
+- **Depot platform** picks Windows or Linux builds for new installs.
+- Give a Linux build the Linux **Runner** in its Game settings.
+- **Install owned DLCs** is on by default.
+
+## Steam
+
+Install Steam first. Steam downloads your games, and Universe starts them.
+
+1. Sign in to Steam on this PC.
+2. In Settings › Stores › **Steam**, pick **Get an API key**.
+3. Register a key on that page. Any domain name works.
+4. Pick **Enter the key**.
+
+- Make your Steam game details public, or no game is listed.
+- **Install** and **Uninstall…** open Steam's windows. Confirm there.
+- **Update** waits for Steam. If nothing happens, start it from Steam's Downloads page.
+- **Cancel install** only stops watching, and Steam keeps downloading.
+- To get deleted files back, verify them from the game's **Properties** › **Installed Files** in Steam.
+- Games with Steam's DRM restart through Steam, outside Universe.
+- Linux builds that need Steam's runtime don't start, which means most of them on NixOS.
+- Games shared with you can't be added.
+- **Share Steam's prefix** (on) keeps saves where Steam keeps them. Steam Cloud then syncs at Steam's next launch.
+- With it off, saves never reach Steam Cloud.
+- **Achievements** (on) update after each session.
+
+## Epic Games
+
+1. In Settings › Stores › **Epic Games**, pick **Get a sign-in link**.
+2. Open it and sign in.
+3. Pick **Enter the code**. Enter the `authorizationCode` you see, or the whole page.
+
+- Epic games run through Proton or Wine.
+- The first list can take 15 minutes.
+- Games that install through EA or Ubisoft aren't listed.
+- Add Heroic's Epic games from **On this PC**. Each gets a new Wine prefix.
+- Don't play a game while its download is paused.
+- **Install owned DLCs** is on by default.
+- Achievements show after a session.
+- [Cloud saves](/docs/library/saves/#cloud-saves) are off by default.
+- **Anti-cheat runtimes** covers Easy Anti-Cheat and BattlEye games.
+
+## itch.io
+
+1. In Settings › Stores › **itch.io**, pick **Get an API key**.
+2. Generate a key on that page.
+3. Pick **Enter the key**.
+
+- See the games and tools you bought or claimed. Claim bundle games on itch.io first.
+- Universe installs the Linux build first. Change that with **Build to install when a game has both**.
+- Browser games can't be installed.
+- Add the itch app's games from **On this PC**.
+- itch.io has no achievements or cloud saves.

@@ -1,63 +1,61 @@
 ---
-title: Troubleshooting
-description: System check, a game's logs, the debug log and the Wine prefix tools.
-sidebar:
-  order: 5
+title: Fix a game
+description: When a game or Universe won't start.
 ---
 
 import Shot from '../../../../components/Shot.astro';
 
-When a game won't start or misbehaves, run System check first, then read the game's log. [Game fixes](/docs/running/game-fixes/) has the settings to change once you know more.
+Run [System check](/docs/settings/#system-check) first. Press **A** to install what's missing.
 
-## System check
-
-Settings › [System check](/docs/settings/system-check/) runs every check Universe has. **Needs attention** lists the ones that fail, each with a **To fix:** line, and **A** installs what a row needs when an install fixes it.
+**HOME** does nothing in a game? See [Playing](/docs/using/playing/#home-does-nothing).
 
 <Shot name="settings-system-check" />
 
-## When Universe won't start
+## Read the log
 
-Big Screen says what stopped it. Fix the problem, then **A** (**Try again**) carries on to Home. If the settings file is broken, **Start with default settings** saves it as `config.toml.broken-` plus the date and opens Home on the defaults, your controller setup kept. It isn't offered when the settings file is read-only, such as one home-manager writes. **B** quits, or logs out of the Universe session.
+Press **Start** on the game, then **Manage** › **Sessions and logs**. Press **A** on a session to read its log.
 
-`universe doctor` in a terminal runs System check even then. When the settings file doesn't read, it names the file and runs the other checks on the default settings.
+Each session says how it ended: **Quit**, **Stopped**, **Crashed** or **Killed**. A Proton crash may still read **Quit**.
 
-## A game's logs
+For more detail, open **Game settings** › **Proton**, press **Y**, and turn on **Debug log**. Turn it off after: logs are large.
 
-Press **Start** on the game › **Manage** › **Sessions and logs**, or during a game HOME › **Game** › **Sessions**. Each session says how it ended, and **A** (**Read the log**) shows its log, the launch command first.
+## Universe won't start
 
-The logs survive a reboot only when the system keeps its journal. System check's **Game logs kept across reboots** says whether it does.
+The screen says why. Fix it, then pick **Try again**.
 
-## How a session ended
+**Start with default settings** keeps your old settings file aside. `universe doctor` runs System check from a terminal.
 
-- **Quit**: the game exited normally.
-- **Stopped**: you stopped it from Universe.
-- **Crashed (exit 1)**: it exited with an error, here code 1. **Crashed** alone means Proton filed a crash report.
-- **Killed**: a signal Universe didn't send ended it, such as the out-of-memory killer's.
+## Game fixes
 
-A Proton game that crashed may still read **Quit** when Proton filed no report.
+Open **Game settings** › **Proton** from the game's menu. Press **Y** to show every row.
+Change one thing at a time.
 
-## A session that wasn't saved
+1. Check **umu id**, which picks the game's automatic fixes. Or set **Steam app id**.
+2. Try another Proton build.
+3. Under **Sync**, turn off **NTSync**, then **Esync** and **Fsync**.
+4. Turn off **Wayland**, for desktop play.
+5. Add a **DLL override**, such as `dxgi.dll` with `n,b`, or a runtime.
+6. Turn off upscaling: **DLSS**, **FSR 4**, **XeSS** upgrades or **OptiScaler**.
+7. Reset the prefix, last.
 
-When Universe can't save a session, on a full disk for example, you can go on playing. It adds the session to **Sessions and logs** the next time Universe starts or a game launches.
+PlayStation pad does nothing? Change **PlayStation controller** to **as an Xbox pad**.
 
-If it can't hold the session either, a launch is refused and names the folder it needs. [Free some disk space](/docs/library/disk-space/) or make it writable, then launch again.
-
-If Universe stops while a game starts, or while it puts things back after one, it finishes the next time it starts and may repeat the step it was on.
-
-## Debug log
-
-**Debug log**, off by default, has Proton, Wine and DXVK write their full logs for each session. They're large, so turn it on for a game that misbehaves and off again after. It's in the **Proton** card of the game's settings (**Logs** for a Wine game), behind **Y**. The game's **Data and saves** page shows where the files go, under **Storage** › **Logs**.
-
-## Installed version
-
-Universe reads a game's installed version from its files. When they say nothing or the wrong thing, set **Installed version** in Game settings (Show advanced).
+Wrong version shown? Set **Installed version** in Game settings.
 
 ## Prefix tools
 
-A Windows game's **Data and saves** page (**Start** › **Manage**) has its prefix tools, under **Wine Prefix**:
+A prefix is the game's private Windows folder. Find its tools under **Manage** › **Data and saves** › **Wine Prefix**:
 
-- **Wine Configuration** opens winecfg.
-- **Winetricks** installs runtimes and fonts.
-- **Run a Program in the Prefix…** starts an installer or a tool there.
-- **Stop the Prefix's Programs** ends everything running in the prefix.
-- **Reset the Prefix…** backs up the game's saves, then trashes the prefix, and the next launch makes a fresh one. It's offered for a prefix Universe made that no other game shares.
+- **Wine Configuration** and **Winetricks** (runtimes and fonts).
+- **Run a Program in the Prefix…**.
+- **Stop the Prefix's Programs**.
+- **Reset the Prefix…** backs up saves and starts fresh.
+
+## Launch options
+
+In **Game settings** › **Launch**, press **Y** to show these:
+
+- **Environment** variables. Set them for every game in **Game defaults**.
+- **Wrapper**, such as `gamemoderun`.
+- **Arguments** and **Working directory**.
+- **Before the game** and **After the game** commands. Keep the first under two minutes.

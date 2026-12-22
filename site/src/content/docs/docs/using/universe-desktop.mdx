@@ -1,54 +1,22 @@
 ---
 title: Universe Desktop
-description: The app for the mouse and the keyboard, on the same library as Big Screen.
-sidebar:
-  order: 8
+description: The mouse and keyboard app.
 ---
 
 import Shot from '../../../../components/Shot.astro';
 
-Universe Desktop is the app for the mouse and the keyboard. It shares Big Screen's library and settings, and either app sees a game the other started. [Install](/docs/getting-started/install/) says which packages bring it.
+Universe Desktop shows the same library as Big Screen, for mouse and keyboard.
 
 <Shot name="desktop-library" />
 
-## The window
+- The sidebar holds **All Games**, **Favourites**, **Media**, **Store** and your sources.
+- Click a game for its page, right-click for its menu.
+- Search with <kbd>Ctrl</kbd>+<kbd>F</kbd>. Show hidden games with <kbd>Ctrl</kbd>+<kbd>H</kbd>.
+- Add games with <kbd>Ctrl</kbd>+<kbd>N</kbd>.
+- Undo a hide or removal with <kbd>Ctrl</kbd>+<kbd>Z</kbd>.
+- Open **Preferences** with <kbd>Ctrl</kbd>+<kbd>,</kbd>.
+- The main menu (<kbd>F10</kbd>) has rescan, artwork, storage and system check.
 
-The sidebar lists **All Games**, **Favourites**, **Media** and **Store**, then **Sources** and **Platforms**. Under **Sources**, **Added by hand** holds the games you added or imported. The library has a search field (<kbd>Ctrl</kbd>+<kbd>F</kbd>) and a sort menu, whose **Show Hidden Games** (<kbd>Ctrl</kbd>+<kbd>H</kbd>) lets you unhide a game.
+While a game runs, **Now Playing** has screenshot, MangoHud, frame limit and quit. Closing the window closes the game, after asking.
 
-A click on a card opens the game's page, and a right click opens its menu.
-
-If Universe cannot start, or takes too long to, the window says why and offers **Try Again**. When your settings file is broken, **Show Settings File** opens its folder so you can fix it, and **Start With Default Settings** saves it as `config.toml.broken-` plus the date and opens the library. It isn't offered when the settings file is read-only, such as one home-manager writes.
-
-## A game's page
-
-The main button reads **Play** or **Continue**, and **Quit** while the game runs. Beside it are the favourite button, **Game Settings** and **More**, which holds **Artwork**, **Hide**, **Update**, **Uninstall…** and **Remove From Library**. Below come the game's achievements, screenshots, recordings, journal and sessions. **Saves and Storage** opens a page with its saves, backups, Wine prefix and the space each of its folders takes.
-
-When Universe knows where the game stands, the line under the title adds the installed version and **Up to date**, or **Update available** shows below it.
-
-A store game you uninstalled has **Install** in place of **Play**, and **Install…** in its right click menu. Both open the game's store, which asks before downloading. A game you added by hand has no **Install**.
-
-**Preferences** › **Game Defaults** › **Game Updates** lists the games with a newer version out, as [Game updates](/docs/settings/game-defaults/#game-updates) explains.
-
-A hide, a favourite or a removal shows a message with **Undo**, and <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes it too. A removal that fails says why once the message goes, and the item comes back.
-
-## Playing
-
-**Play** starts the game on the window's monitor, in gamescope by default. While it runs, **Now Playing** at the foot of the sidebar has **Show Game**, **Screenshot**, **MangoHud**, **Frame Rate Limit** and **Quit Game**. In gamescope, HOME opens Big Screen's [dock](/docs/using/playing/) over the game, in your look. Its **Home** brings this window back. Closing the window closes the game too, after asking.
-
-## Media and the Store
-
-**Media** shows your screenshots, recordings and journal entries. **Store** groups your store games under **In Progress**, **Updates**, **On This PC**, **Not Installed** and **In the Store**. A paused download has a trash button beside **Resume**, unless the game is in your library: after asking, it sends what came down to the trash.
-
-## The main menu and Preferences
-
-The main menu (<kbd>F10</kbd>) has **Rescan Library**, **Library Artwork…**, **Open Big Screen**, **System Check**, **Storage**, **Preferences** and **What's New**.
-
-**Preferences** (<kbd>Ctrl</kbd>+<kbd>,</kbd>) has the same settings as Big Screen's **Stores**, **Controller**, **Game Defaults**, **Emulators & Proton** and **Features** ([Settings](/docs/settings/)). **Controller** also picks a model with no pad connected.
-
-**Add Games** (<kbd>Ctrl</kbd>+<kbd>N</kbd>) has **First-Run Setup…**.
-
-## GNOME
-
-On GNOME, the Shell's search finds your games, and picking one opens it in Universe Desktop and starts it if it's installed. The Arch, Fedora and Nix packages set this up; the installer can't.
-
-The Universe Shell extension lets Universe record or screenshot one window, show its messages and hide the cursor while you play. [`universe setup`](/docs/reference/cli/setup/) installs it ([After installing](/docs/getting-started/install/#after-installing)), and so does **System Check** › **System Setup** › **Set Up**.
+On GNOME, the Shell's search finds your games. The installer doesn't set this up.

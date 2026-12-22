@@ -1,0 +1,87 @@
+---
+title: Controllers
+description: Supported pads, button setup, macros and Bluetooth pairing.
+---
+
+import Shot from '../../../../components/Shot.astro';
+
+Any gamepad Linux reads works. These pads get their own button names and macros:
+
+| Controller | Extra buttons | Macros from the start |
+| --- | --- | --- |
+| DualSense, DualShock 4 | none | none |
+| DualSense Edge | Fn and back buttons (Linux 7.2+) | Left Fn screenshot, right Fn MangoHud, back buttons volume down and up |
+| Xbox | Share | Share screenshot |
+| Xbox Elite Series 2 | paddles P1 to P4 | P1 MangoHud, P2 volume up, P3 screenshot, P4 volume down |
+| Switch Pro, Switch 2 Pro | Capture; GL, GR, C on Switch 2 | Capture screenshot |
+| 8BitDo Pro 3 | L4, R4, PL, PR (Star doesn't work) | R4 MangoHud, PR volume up, PL volume down |
+| Steam Deck | back buttons, Quick access, trackpads | none |
+
+Universe can't read the Switch 2 Pro yet: menus, HOME and macros don't work. Emulators read it over USB.
+
+## Button glyphs
+
+The hints show your pad's own button names.
+These pages use Xbox letters: on PlayStation, A is ✕, B is ○, X is □ and Y is △.
+On Nintendo pads, A on the right confirms and B at the bottom goes back.
+
+## Button setup
+
+Do this when a button does the wrong thing or reads **Unbound**.
+Universe also offers it for a new model. It applies to every pad of that model.
+
+<Shot name="settings-controller" />
+
+In Settings › [Controller](/docs/settings/#controller):
+
+- **Set up the buttons** asks for each button in turn. Leave one unanswered to skip it.
+- From the keyboard, Left goes back, Enter keeps and finishes, Esc undoes all.
+- **A** on a row, then **Learn the button**, sets one button. Press **Esc** to cancel.
+- A pad without HOME can get one: learn the HOME row from a spare button.
+- **Test the buttons** shows what the pad sends. Hold the right face button or press Start and Select to leave.
+- **Test vibration** buzzes the pad.
+
+## Macros
+
+A macro runs when you press or hold a button.
+
+1. In Settings › Controller, press **A** on the button.
+2. Pick **On press…** or **On hold…**.
+3. Pick the action.
+
+Actions are volume up and down, mute, screenshot, MangoHud, stop the game, a key combo or a command.
+
+- **Stop the game** works on hold only.
+- **Clear press** or **Clear hold** removes a macro. HOME takes none.
+- The game sees the button too.
+- With the dock open, only volume, mute and MangoHud fire.
+- In [Game Mode](/docs/getting-started/steam-deck/#steams-game-mode), volume, mute, MangoHud and screenshot do nothing.
+- Screenshot needs [Screenshots](/docs/using/media/#screenshots) on.
+- Set how long a hold lasts with **Hold length**, under **Advanced**.
+- Run `universe config set controller.macros` to get the original macros back.
+- Without the pad, set macros in [Universe Desktop](/docs/using/universe-desktop/)'s Preferences.
+
+## Bluetooth
+
+1. Hold the pad's pairing button until it blinks: **PS** and **Create** on a DualSense, SYNC on a Switch Pro, the pair button on Xbox.
+2. In Settings › [Bluetooth](/docs/settings/#bluetooth), press **A** on it under **Found**.
+
+- **Bluetooth** isn't shown in Game Mode or without an adapter.
+- With no pad yet, plug one in by USB to get around.
+- **A** on a paired device offers **Connect**, **Disconnect** and **Forget**.
+- If a device asks for a PIN, try 0000 or 1234.
+- Pairing questions are refused during a game. Pair again from HOME.
+- In the [Universe session](/docs/getting-started/universe-session/), a DualSense or DualShock 4 on a cable can pair.
+- A pad that stops answering: see [Controller trouble](/docs/using/playing/#controller-trouble).
+
+## Battery and light
+
+Pad batteries show next to the clock, red at 15% or less.
+Pick a DualSense or DualShock 4 light colour in Settings › Controller.
+Steam Input overrides it: quit Steam and replug the pad.
+
+## Missing access
+
+The packages, installer and NixOS module give pads the access they need.
+Check it in Settings › [System check](/docs/settings/#system-check).
+For gyro in emulators, install `game-devices-udev`, or `steam-devices` for Xbox on Bluetooth.

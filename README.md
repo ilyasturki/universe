@@ -37,7 +37,7 @@ On Nix, import the flake's `nixosModules.default` for the system and `homeModule
 
 On GNOME, run `universe setup` once after the Arch or Fedora package. Then open **Universe Big Screen**, and a short setup finds your games.
 
-More: [every way to install](https://universe.ilyasturki.com/docs/getting-started/install/), [updating and uninstalling](https://universe.ilyasturki.com/docs/getting-started/update-uninstall/).
+More: [every way to install](https://universe.ilyasturki.com/docs/getting-started/install/), [updating and uninstalling](https://universe.ilyasturki.com/docs/getting-started/install/#update).
 
 ## Your whole library
 
@@ -106,11 +106,11 @@ universe doctor                     # what this system is missing
 universe status --json              # the running game, for a script
 ```
 
-Every command is in the [CLI reference](https://universe.ilyasturki.com/docs/reference/cli/).
+Every command is in the [command reference](docs/reference.md).
 
 ## Docs
 
-[universe.ilyasturki.com/docs](https://universe.ilyasturki.com/docs/) has the guide: install, first run, controllers, every settings section, and a reference of the CLI, the launch settings and config.toml generated from the app.
+[universe.ilyasturki.com/docs](https://universe.ilyasturki.com/docs/) has the player's guide. [docs/reference.md](docs/reference.md) has the commands, config, Nix options and developer docs.
 
 For development:
 

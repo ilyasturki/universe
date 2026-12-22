@@ -1,63 +1,42 @@
 ---
-title: A game's page
-description: A game's page, its game menu, achievements, data and saves, and removing a game.
-sidebar:
-  order: 3
+title: Game page
+description: A game's page and its menu.
 ---
 
 import Shot from '../../../../components/Shot.astro';
 
-**X** on a game opens its page, and so does **Game page** on the hero.
+Press **X** on a game to open its page.
 
 <Shot name="game-page" />
 
-## The buttons
-
-- The play button reads **Play**, **Continue**, **Resume** or **Manage install**, as on the home row.
-- The heart adds the game to your favourites or takes it out.
-- **Update** shows when the game's store has an update and can install it.
-- **···** opens the game menu, with the game's settings, media and achievements.
-
-Above the buttons, one line gives your play time and when you last played. When Universe knows where the game stands, it adds the installed version and **Up to date** or **Update available**. When it can't tell, it says nothing: confirm the version in Settings › Game defaults › [Game updates](/docs/settings/game-defaults/#game-updates). A store it can't reach is asked again at the next check.
-
-Under the buttons, the store's description sits on the left and its screenshots on the right. **Right** moves into the screenshots, **Up** and **Down** go through them, and **Left** comes back. **A** shows one full screen.
-
-On Switch 2, **Update** sits in the game's options. On PS5 it sits in its **···** menu, and its **Information** page shows the version. Both list the games you update yourself in Settings › **Updates** ([Looks](/docs/using/looks/)).
+- **Play**, the favourite heart and **···**, the game menu.
+- **Update** appears when the store has one.
+- Play time, last played and version sit above the buttons.
+- Press **Right** for screenshots, **A** to see one full screen.
 
 ## The game menu
 
-**Start** on a game opens its menu, wherever the game is: Home, Library, search or its page.
+Press **Start** on a game, anywhere.
 
 <Shot name="game-menu" />
 
-- **Play**, or on the running game **Resume** and **Quit** with its title, which closes it without asking.
-- **Details** and **Add to favourites**.
-- **Game settings**, everything the game launches with ([Launch settings](/docs/running/launch-settings/)).
-- **Achievements**, when the game's store or an add-on lists some.
-- **Search on… ›**: IGDB, SteamGridDB, ProtonDB, PCGamingWiki, Lutris and HowLongToBeat, each opening a search for the game's name ([Searching the web](#searching-the-web)).
-- **Media ›**: **Screenshots**, **Recordings** and **Journal**, once the game has some ([Media](/docs/using/media/)).
-- **Manage ›**: **Artwork** ([Artwork](/docs/library/artwork/)), **Sessions and logs** ([Troubleshooting](/docs/running/troubleshooting/)), **Data and saves**, then **Remove from library…**.
+| Row | Does |
+| --- | --- |
+| **Play**, or **Resume** and **Quit** | **Quit** closes the game without asking |
+| **Details** | Opens the page |
+| **Add to favourites** | Adds or removes ♥ |
+| **Game settings** | [How the game launches](/docs/running/runners/) |
+| **Achievements** | Unlocked first. **X** refreshes |
+| **Search on…** | IGDB, SteamGridDB, ProtonDB, PCGamingWiki, Lutris, HowLongToBeat |
+| **Media** | [Screenshots, recordings, journal](/docs/using/media/) |
+| **Manage** | [Artwork](/docs/library/artwork/), [sessions and logs](/docs/running/troubleshooting/), [data and saves](/docs/library/saves/), remove |
 
-## Searching the web
+Without a browser, **Search on…** shows a QR code to scan.
 
-**Search on…** looks the game up on one of six sites: IGDB, SteamGridDB, ProtonDB, PCGamingWiki, Lutris or HowLongToBeat. On a desktop, the search opens in your default browser. In Steam's Game Mode it opens in Steam's own browser.
+GOG achievements unlock as you play. Steam and Epic update after each session. Emulated games need [RetroAchievements or PS3 trophies](/docs/controllers/emulator-controls/#retroachievements) turned on.
 
-Without a browser, in Universe's own session, the screen shows the link as a QR code. Scan it with your phone, and **B** goes back.
+## Remove or uninstall
 
-On Switch 2 it sits in the game's options, and on PS5 in its **···** menu.
-
-## Achievements
-
-**Achievements** lists what the store reports, the unlocked ones first. **X** asks the store again. GOG games unlock theirs while you play; Steam and Epic Games update after each session. A game from an emulator has none until an add-on for that emulator is on; it fills the list after each session. [PS3 trophies](/docs/add-ons/ps3-trophies/) does it for RPCS3 and [RetroAchievements](/docs/add-ons/retroachievements/) for the consoles it knows. Trophies from a console carry a grade, bronze, silver, gold or platinum: the PS5 look draws it as a coloured cup, the other looks write it beside the date. An achievement earned in hardcore mode, with no save states or cheats, says **Hardcore**.
-
-## Data and saves
-
-Manage › **Data and saves** shows the game's saves and backups, the tools of its Wine prefix, and how much space each part takes. [Saves and cloud saves](/docs/library/saves/) covers the saves, [Disk space](/docs/library/disk-space/) the rest. When it can't read the game's folders, it says why, and **A** (**Try again**) reads them again.
-
-## Removing a game
-
-Manage › **Remove from library…** asks first. The game leaves every list, but its files, its hours and its journal stay, and its recordings move to **Archived recordings** in Settings › Storage. Install it again from its store, or [bring it back](/docs/library/add-a-game/#bringing-a-game-back) from **Add a game**, and it comes back with its recordings.
-
-Removing doesn't uninstall. To free the space, [uninstall it](/docs/library/disk-space/#uninstall-or-remove) instead: the game then stays in the library, not installed.
-
-The Switch 2 and PS5 looks name these menus differently: see [Looks](/docs/using/looks/).
+- **Manage** › **Remove from library…** hides the game. Files, hours and saves stay.
+- [Add it again](/docs/library/add-a-game/#bringing-a-game-back) to get everything back.
+- To free disk space, [uninstall it](/docs/settings/#storage) instead.

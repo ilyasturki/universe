@@ -1,0 +1,62 @@
+---
+title: Screenshots, videos, journal
+description: Capture your sessions, and see your play time.
+---
+
+import Shot from '../../../../components/Shot.astro';
+
+The **Media** tab shows your screenshots, recordings and journal, newest first. Turn each one on in **Settings** › **Features**.
+
+- **A** opens an item. **X** opens its game.
+- **Start** › **Remove** sends it to the trash.
+- Press **Up** from the top row to filter by kind.
+- One game's media: its menu, then **Media**.
+
+## Screenshots
+
+Turn on **Screenshots** in **Settings** › **Features** first.
+
+In the dock, press **Screenshot** or **X**. So does the share or capture button on Xbox and Switch pads.
+
+- Pick in **Game settings**: the game's window or every screen, cursor or not.
+- In Steam's Game Mode, Steam takes them.
+
+## Video capture
+
+Once on, it records every session, from start to quit. Recordings go to `~/Videos/universe`. Recordings under 4 minutes go to the trash.
+
+- Needs gpu-screen-recorder 6.1 or newer (not the Flatpak) and ffmpeg.
+- **System check** tells you what's missing.
+- On GNOME, to record one window, run `universe setup` once. Each game asks you to pick its window at first launch.
+- **Game settings** turns it off for one game, or records just its window.
+- **Features** sets codec, quality, frame rate, size and audio. **Y** shows more.
+- **Very high** quality takes about 7 to 8 GB an hour at 4K.
+
+In a recording, **Left** and **Right** seek, **X** goes full screen.
+
+## Play journal
+
+After each session, an AI writes what happened and what's next. It's off until you turn it on and pick a **Writing model**:
+
+| Model | Needs | Reads pictures |
+| --- | --- | --- |
+| Codex, Claude, Copilot | Its command, signed in | Yes |
+| Google AI (Antigravity), Grok, Mistral Vibe | Its command, signed in | No |
+| OpenAI-compatible API | Endpoint, key, model | Yes, if the model can |
+| Ollama | Ollama running, a model | Yes, if the model can |
+
+- The model gets the session's pictures, title, times and past notes. A model that reads no pictures gets none.
+- It needs ffmpeg, and video capture or screenshots.
+- Turn it off per game in **Game settings**.
+- A book pulses at the top while it writes. Failed entries retry later.
+- On a game's **Journal** page, **A** reads or writes an entry. **Y** on an entry in Media jumps to it.
+
+## Stats
+
+The **Stats** tab adds up your hours, games, days and sessions.
+
+<Shot name="stats" />
+
+- **Y** switches week, month, year, all time. **LT** and **RT** change period.
+- **A** on a game shows its records.
+- A day ends at 6 a.m. Hidden and removed games still count.

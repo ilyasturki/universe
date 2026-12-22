@@ -1,50 +1,36 @@
 ---
-title: Saves and cloud saves
-description: Save backups after every session, restoring them, and GOG and Epic cloud saves.
-sidebar:
-  order: 9
+title: Saves
+description: Back up saves after every session, restore them, and sync with GOG or Epic.
 ---
 
-Universe backs up a game's saves after each session. GOG and Epic games can also sync their saves with the store's cloud.
+Universe backs up a game's saves after each session and keeps the last five.
+Turn this off with **Back up after playing** in Settings › [Game defaults](/docs/settings/#game-defaults).
 
-## A backup after every session
+## Back up and restore
 
-**Back up after playing**, in Settings › **Game defaults**, is on by default. Each game keeps its last five backups.
+Press **Start** on a game, then **Manage** › **Data and saves**.
 
-When Universe can't find a game's saves, its **Data and saves** page says why. When the save database, ludusavi, knows the game under another title, set that title from a terminal, as in `universe set hollow-knight saves.name="Hollow Knight"`.
+- **Back Up Now** makes a backup.
+- **Restore the Latest Backup** backs up the current saves first.
+- Press **A** on an older backup to restore it.
+- **Export the Backups** zips them into your home folder.
 
-Some emulators, such as Eden, Ryujinx and PCSX2, keep every game's saves in one shared folder. The Data and saves page shows it as **Every game's**, and nothing backs it up.
+Close the game before restoring.
+After **Reset the Prefix…**, restore before the next launch.
 
-## Backing up and restoring
+## When saves aren't backed up
 
-The game menu (**Start** on a game) › **Manage** › **Data and saves** has:
-
-- **Back Up Now**;
-- **Restore the Latest Backup**, which backs up the saves on disk, then replaces them;
-- **Export the Backups**, which writes every backup into one zip in your home folder;
-- the list of backups, where **A** restores one, after asking.
-
-Restoring is refused while the game runs, and when the saves on disk can't be backed up first. It waits for a backup under way to end. While the saves are being backed up, moving the game's prefix and syncing its cloud saves are refused, so try again once the backup ends. After **Reset the Prefix…**, restoring puts the saves back in the game's fresh prefix, so you can do it before the next launch. The same goes for a Steam game whose prefix Steam deleted: the saves land where Steam makes the new one. You can leave the page while an action runs: its result, or why it failed, shows when it ends.
-
-### When the list of backups is damaged
-
-The Data and saves page then names the damaged file, and backing up, restoring and **Reset the Prefix…** stop for that game. The backups stay on disk, and nothing removes them.
-
-**Export the Backups** still zips them. To go on, use a file manager or a terminal to move the folder holding that file out of the game's backups: the next backup starts a new list.
+- If Universe can't find the saves, **Data and saves** says why.
+- If the save database uses another title, run `universe set hollow-knight saves.name="Hollow Knight"`.
+- Shared folders, shown as **Every game's**, aren't backed up. Eden, Ryujinx and PCSX2 use one.
+- If a backup list can't be read, move the folder it names out of the backups.
 
 ## Cloud saves
 
-Cloud saves are off by default, and only a Windows build run through Proton or Wine syncs. Turn them on for every game of a store in Settings › Stores › **GOG** (or **Epic Games**), or for one game in the **GOG** or **Epic Games** card of its Game settings.
+GOG and Epic sync Windows games only. Cloud saves are off by default.
 
-The saves then come down before each session and go up after it. The **Cloud Saves** row of the game's Data and saves page says how the last sync went.
-
-### Settling a conflict
-
-When the saves changed both here and in the cloud, Universe touches neither: the game starts on the saves here, and the row reads **Changed on both sides** until you pick one side.
-
-- **Keep the Saves on This Device** replaces the cloud's saves with these.
-- **Keep the Cloud's Saves** backs up the saves here, then replaces them.
-
-## Steam Cloud
-
-Universe doesn't sync Steam Cloud. The [Steam](/docs/library/steam/#steam-cloud) page says where those saves stay.
+- Turn them on per store in Settings › [Stores](/docs/settings/#stores), or in a game's **Game settings**.
+- Saves download before each session and upload after.
+- If both sides changed, pick **Keep the Saves on This Device** or **Keep the Cloud's Saves**.
+- Keeping the cloud's saves backs up yours first.
+- Universe doesn't sync [Steam Cloud](/docs/library/stores/#steam).
