@@ -19,6 +19,11 @@ FocusScope {
     property string question: ""
     property string answer: ""
     property string draft: ""
+    property var turns: []
+    property bool taken: false
+    property string message: ""
+    property string note: ""
+    property string offer: ""
 
     readonly property real text: unit * api.theme.textScale
     readonly property bool talks: phase === "listening" || phase === "reading"
@@ -32,6 +37,11 @@ FocusScope {
         phase = ask.phase;
         question = ask.question;
         answer = ask.answer;
+        turns = ask.turns;
+        taken = ask.active;
+        message = ask.message;
+        note = ask.note;
+        offer = ask.offer;
     }
 
     Component.onCompleted: sync()
@@ -69,6 +79,7 @@ FocusScope {
             root.sync();
         }
         function onTurnsChanged() {
+            root.sync();
             Qt.callLater(root.toEnd);
         }
         function onTypeRequested() {
@@ -125,7 +136,7 @@ FocusScope {
         if (draft.trim() !== "") {
             ask.askText(draft);
             draft = "";
-        } else if (phase === "error" && ask.offer !== "") {
+        } else if (phase === "error" && offer !== "") {
             skin.sound("ok");
             ask.act();
         } else if (phase === "answered") {
@@ -205,7 +216,7 @@ FocusScope {
         Said {
             anchors.verticalCenter: parent.verticalCenter
             text: hint.label
-            size: 22
+            size: 24
             color: root.skin.second
 
             Touch {
@@ -237,6 +248,11 @@ FocusScope {
                 words.text = line;
             else
                 swap.restart();
+        }
+        onVisibleChanged: {
+            swap.stop();
+            words.opacity = 1;
+            words.text = visible ? line : "";
         }
 
         Said {
@@ -280,7 +296,7 @@ FocusScope {
         Said {
             id: told
             width: parent.width
-            text: root.ask.message
+            text: root.message
             size: failure.size
             strong: true
             wrapMode: Text.Wrap
@@ -289,7 +305,7 @@ FocusScope {
             id: noted
             width: parent.width
             visible: text !== ""
-            text: root.ask.note
+            text: root.note
             size: failure.size * 0.8
             color: root.skin.second
             wrapMode: Text.Wrap
@@ -315,8 +331,8 @@ FocusScope {
     // What the answer went without.
     component Unseen: Said {
         visible: root.phase === "answered" && text !== ""
-        text: root.ask.note
-        size: 22
+        text: root.note
+        size: 24
         color: root.skin.second
         wrapMode: Text.Wrap
     }
@@ -324,7 +340,7 @@ FocusScope {
     component Sources: Flow {
         id: sources
 
-        property real size: 20
+        property real size: 24
 
         spacing: 18 * root.unit
         visible: root.cites
@@ -348,7 +364,7 @@ FocusScope {
             settings: "Open Settings",
             type: "Type instead",
             retry: "Try again"
-        })[ask.offer] || ""
+        })[offer] || ""
 
     // ---- The card ----
 
@@ -357,10 +373,10 @@ FocusScope {
     // As wide as what it says; an answer takes the whole width at once, so its lines never wrap anew.
     readonly property real bubbleW: answers || ask.installing ? widest : Math.min(widest, 2 * bubble.x + Math.ceil(said()))
     readonly property real panelW: Math.min(616 * unit * scaled, width - 2 * edge)
-    readonly property real edge: 24 * unit
+    readonly property real edge: 48 * unit
     readonly property real bubbleH: Math.max(bubble.height, answers ? asking.height + bubble.spacing + wave.tall : 0) + 2 * bubble.y
     // Empty, it takes only the room its line needs.
-    readonly property real panelH: active && (question !== "" || ask.turns.length > 0) ? height - 2 * edge : Math.min(height - 2 * edge, panel.wanted)
+    readonly property real panelH: taken && (question !== "" || turns.length > 0) ? height - 2 * edge : Math.min(height - 2 * edge, panel.wanted)
 
     function said() {
         if (talks)
@@ -409,8 +425,12 @@ FocusScope {
         }
     }
 
-    function between(a, b) {
-        return a + (b - a) * root.grow;
+    // Along the bottom first, then up the side: the middle of the game stays clear.
+    readonly property real across: 1 - (1 - grow) * (1 - grow)
+    readonly property real up: grow * grow
+
+    function between(a, b, how) {
+        return a + (b - a) * how;
     }
 
     Rectangle {
@@ -418,12 +438,12 @@ FocusScope {
         objectName: "askCard"
 
         readonly property real rests: Math.round(root.mode === "panel" ? root.panelH : root.bubbleH)
-        readonly property real rise: root.open ? 0 : root.unit * 20
+        readonly property real rise: root.open ? 0 : root.unit * 28
 
-        width: Math.round(root.between(root.bw, root.panelW))
-        height: Math.round(root.between(root.bh, root.ph))
-        x: Math.round(root.between((root.width - root.bw) / 2, root.width - root.edge - root.panelW))
-        y: Math.round(root.between(root.height - root.edge - root.bh, root.edge) + slide)
+        width: Math.round(root.between(root.bw, root.panelW, root.across))
+        height: Math.round(root.between(root.bh, root.ph, root.up))
+        x: Math.round(root.between((root.width - root.bw) / 2, root.width - root.edge - root.panelW, root.across))
+        y: Math.round(root.between(root.height - root.edge - root.bh, root.edge, root.up) + slide)
         radius: root.skin.radius * root.unit
         color: root.skin.ground
         border.width: 1
@@ -436,13 +456,13 @@ FocusScope {
 
         Behavior on opacity {
             NumberAnimation {
-                duration: root.open ? 200 : 160
+                duration: root.open ? 240 : 160
                 easing.type: Easing.OutCubic
             }
         }
         Behavior on slide {
             NumberAnimation {
-                duration: root.open ? 260 : 160
+                duration: root.open ? 340 : 160
                 easing.type: Easing.OutCubic
             }
         }
@@ -467,7 +487,7 @@ FocusScope {
                 width: parent.width
                 visible: text !== "" && !root.talks
                 text: root.question
-                size: 24
+                size: 26
                 color: root.skin.second
                 maximumLineCount: 2
                 wrapMode: Text.Wrap
@@ -577,12 +597,33 @@ FocusScope {
             }
         }
 
+        // A new line waits out of sight until the card has opened for it.
+        Rectangle {
+            x: bubble.x
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 1
+            width: root.bw - 2 * x
+            height: 40 * root.unit
+            visible: bubble.visible && root.grow === 0
+            opacity: Math.max(0, Math.min(1, (root.bubbleH - card.height) / (12 * root.unit)))
+            gradient: Gradient {
+                GradientStop {
+                    position: 0
+                    color: Qt.alpha(root.skin.ground, 0)
+                }
+                GradientStop {
+                    position: 0.36
+                    color: root.skin.ground
+                }
+            }
+        }
+
         // The panel
         Item {
             id: panel
 
             readonly property real pad: 30 * root.unit
-            readonly property real wanted: head.height + page.anchors.topMargin + now.height + foot.height + foot.anchors.topMargin + 2 * pad
+            readonly property real wanted: head.height + page.anchors.topMargin + (root.talks ? body.height : now.height) + foot.height + foot.anchors.topMargin + 2 * pad
 
             x: pad
             y: pad
@@ -608,8 +649,7 @@ FocusScope {
                     anchors.baseline: title.baseline
                     visible: root.active && api.home.paused
                     text: "Game paused"
-                    size: 20
-                    color: root.skin.second
+                    size: 24
                 }
             }
 
@@ -622,7 +662,8 @@ FocusScope {
                 anchors.bottom: foot.top
                 anchors.bottomMargin: foot.height > 0 ? 18 * root.unit : 0
                 width: parent.width
-                contentHeight: body.height
+                // Left to itself, the panel keeps the question at its top whatever the answer has reached.
+                contentHeight: root.taken || root.talks ? body.height : Math.max(body.height, now.y + height)
                 onContentHeightChanged: Qt.callLater(root.toEnd)
                 onHeightChanged: Qt.callLater(root.toEnd)
                 onMovementStarted: root.follows = false
@@ -645,7 +686,7 @@ FocusScope {
                     spacing: 26 * root.unit
 
                     Repeater {
-                        model: root.ask.turns
+                        model: root.turns
 
                         Column {
                             required property var modelData
@@ -667,7 +708,9 @@ FocusScope {
 
                     Column {
                         id: now
+                        objectName: "askNow"
 
+                        onYChanged: Qt.callLater(root.toEnd)
                         width: body.width
                         spacing: 16 * root.unit
 
@@ -675,22 +718,20 @@ FocusScope {
                             line: root.question
                         }
                         Row {
-                            visible: root.talks || root.waits
+                            visible: root.waits
                             spacing: 18 * root.unit
 
                             AskWave {
                                 id: panelWave
                                 anchors.verticalCenter: parent.verticalCenter
-                                ink: root.waits ? root.skin.accent : root.skin.text
+                                ink: root.skin.accent
                                 tall: 40 * root.unit
-                                level: root.ask.level
-                                hearing: root.phase === "listening"
                                 working: root.waits
                             }
                             Doing {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: now.width - panelWave.width - parent.spacing
-                                line: root.waits ? root.ask.status : root.phase === "listening" ? "Listening" : ""
+                                line: root.waits ? root.ask.status : ""
                                 size: 26
                             }
                         }
@@ -715,7 +756,7 @@ FocusScope {
                         }
                         Said {
                             width: parent.width
-                            visible: root.phase === "idle" && root.ask.turns.length === 0
+                            visible: root.phase === "idle" && root.turns.length === 0
                             text: "Ask where to go, what an item does, how to beat this boss."
                             size: 28
                             color: root.skin.second
@@ -733,7 +774,7 @@ FocusScope {
             Veil {
                 anchors.bottom: page.bottom
                 rotation: 180
-                past: page.contentHeight - page.height - page.contentY
+                past: body.height - page.height - page.contentY
             }
 
             Scrollbar {
@@ -745,13 +786,14 @@ FocusScope {
                 color: root.skin.muted
                 shortest: 40 * root.unit
                 slideMs: 0
-                opacity: root.active ? 1 : 0
+                opacity: root.taken ? 1 : 0
             }
 
             Column {
                 id: foot
 
-                readonly property bool shows: root.active || passive.label !== ""
+                readonly property bool invites: !root.taken && !root.talks && root.ask.slot !== "" && (root.answers || root.waits || (root.phase === "error" && root.offerLabel !== ""))
+                readonly property bool shows: root.taken || root.talks || invites
 
                 anchors.bottom: parent.bottom
                 anchors.topMargin: 18 * root.unit
@@ -767,7 +809,7 @@ FocusScope {
                     height: Math.max(72 * root.text, typed.visible ? typed.height + 36 * root.unit : 0)
                     radius: root.skin.innerRadius * root.unit
                     color: root.skin.surface
-                    visible: root.active && !root.busy && !root.talks
+                    visible: root.talks || (root.taken && !root.busy)
 
                     Said {
                         id: typed
@@ -775,11 +817,32 @@ FocusScope {
                         anchors.right: parent.right
                         anchors.margins: 20 * root.unit
                         anchors.verticalCenter: parent.verticalCenter
-                        visible: root.byKeyboard
+                        visible: root.byKeyboard && !root.talks
                         text: root.draft === "" ? "Type a question" : root.draft + "▏"
                         color: root.draft === "" ? root.skin.muted : root.skin.text
                         size: 26
                         wrapMode: Text.Wrap
+                    }
+                    Row {
+                        anchors.left: parent.left
+                        anchors.leftMargin: 20 * root.unit
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: root.talks
+                        spacing: 18 * root.unit
+
+                        AskWave {
+                            anchors.verticalCenter: parent.verticalCenter
+                            ink: root.skin.text
+                            tall: 44 * root.unit
+                            level: root.ask.level
+                            hearing: root.phase === "listening"
+                        }
+                        Said {
+                            objectName: "askListening"
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "Listening"
+                            size: 26
+                        }
                     }
                     Flow {
                         id: ways
@@ -787,7 +850,7 @@ FocusScope {
                         anchors.right: parent.right
                         anchors.margins: 20 * root.unit
                         anchors.verticalCenter: parent.verticalCenter
-                        visible: !root.byKeyboard
+                        visible: !root.byKeyboard && !root.talks
                         spacing: 28 * root.unit
 
                         Hint {
@@ -806,7 +869,7 @@ FocusScope {
                 Flow {
                     width: parent.width
                     spacing: 28 * root.unit
-                    visible: root.active
+                    visible: root.taken
 
                     Hint {
                         glyph: "A"
@@ -827,9 +890,9 @@ FocusScope {
 
                 Hint {
                     id: passive
-                    visible: !root.active && label !== "" && glyph !== ""
+                    visible: foot.invites
                     glyph: root.ask.slot
-                    label: root.phase === "answered" ? "Read on" : root.phase === "error" ? root.offerLabel : ""
+                    label: root.answers || root.waits ? (body.height - page.height - page.contentY > 1 ? "Read on" : "Reply") : root.phase === "error" ? root.offerLabel : ""
                 }
             }
         }

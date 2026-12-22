@@ -98,6 +98,7 @@ class Ask(QObject):
         self._level = 0.0
         self._held = False
         self._failed_before = False
+        self._follows = False
         # The microphone records from the press; a tap throws it away.
         self._hearing = False
         self._early = None
@@ -171,7 +172,7 @@ class Ask(QObject):
     def _call_off(self):
         for timer in (self._tap, self._life, self._reveal, self._wait):
             timer.stop()
-        self._held = False
+        self._held = self._follows = False
         self._deafen()
         if self._phase in ("thinking", "answering"):
             self._client.cancelAsk()
@@ -284,14 +285,14 @@ class Ask(QObject):
             return
         if self._phase in ("thinking", "answering"):
             self._client.cancelAsk()
-        follows = self._mode == "panel" or self._phase == "answered"
+        self._follows = self._mode == "panel" or self._phase == "answered"
         self._reveal.stop()
         self._file()
         self._question = self._arrived = self._answer = self._error = ""
         self._sources, self._sent = [], []
         self.textChanged.emit()
         self._level = 0.0
-        self._show("panel" if follows else "bubble", "listening")
+        self._show(self._mode or "bubble", "listening")
 
     # ---- The picture: taken as the button goes down, before anything is drawn over the game ----
 
@@ -379,7 +380,8 @@ class Ask(QObject):
         self._wait.start()
         self._life.stop()
         self.textChanged.emit()
-        self._show(self._mode or "bubble", "thinking")
+        self._show("panel" if self._follows else self._mode or "bubble", "thinking")
+        self._follows = False
         self._client.ask(str(session["id"]), text, self._picture)
 
     def _on_ask(self, event):
@@ -567,9 +569,9 @@ class Ask(QObject):
         if not self._mode:
             return
         self._call_off()
+        self._mode = ""
         self._file()
         self._question = ""
-        self._phase = "idle"
         self._show("", "idle")
 
     # ---- What the bubble says ----
@@ -587,7 +589,7 @@ class Ask(QObject):
         return "Looking at the game" if not self._sent else "Thinking"
 
     def _message(self):
-        if self._phase != "error":
+        if self._phase != "error" or not self._error:
             return ""
         said = ERRORS[self._error].format(provider=PROVIDERS.get(self._provider, "The assistant"))
         return said

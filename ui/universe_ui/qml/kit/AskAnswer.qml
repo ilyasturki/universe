@@ -105,13 +105,13 @@ Column {
                         required property int index
 
                         width: grid.width
-                        height: row.height + root.size * 0.7
+                        height: Math.ceil(row.height + root.size * 0.7)
 
                         Rectangle {
                             width: parent.width
-                            height: 1
+                            height: Math.max(1, Math.round(root.size / 14))
                             visible: line.index > 0
-                            color: root.skin.edge
+                            color: Qt.alpha(root.skin.second, 0.3)
                         }
 
                         Row {

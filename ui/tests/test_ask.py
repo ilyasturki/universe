@@ -120,6 +120,27 @@ def test_a_short_answer_stays_in_the_bubble_and_a_long_one_grows_into_the_panel(
 
 
 @in_each_look
+def test_asked_again_the_bubble_listens_in_place_then_grows_with_the_follow_up(played):
+    played.say("Search the blue enemies")
+    played.reaches("answered")
+    played.fake.core.ear.words = "Long way to the red ones?"
+    played.pad.ask(True)
+    played.reaches("listening")
+    pump(ask.TAP_MS)
+    assert played.ask.mode == "bubble", "asked again, it listens where it is"
+    played.shot("again")
+    page, now = (played.window.findChild(QObject, name) for name in ("askPage", "askNow"))
+    strayed = []
+    page.contentYChanged.connect(lambda: played.ask.phase == "answering" and strayed.append(now.property("y") - page.property("contentY")))
+    played.pad.ask(False)
+    until(lambda: len(played.asked) == 2 and played.ask.phase == "answered")
+    assert played.ask.mode == "panel" and played.ask.turns[0]["question"] == "Search the blue enemies", "a follow-up joins the first in the panel"
+    until(lambda: played.card.property("grow") == 1 and abs(page.property("contentY") - now.property("y")) < 1, "the page opens on the new question")
+    assert max(strayed, default=0) < 1, "the question held still as its answer came in"
+    played.shot("again-answered")
+
+
+@in_each_look
 def test_the_panel_is_read_followed_up_and_left_by_the_pad(played):
     played.say("Long way up")
     played.reaches("answered")
@@ -138,13 +159,18 @@ def test_the_panel_is_read_followed_up_and_left_by_the_pad(played):
     played.key("Filters", True)
     until(lambda: played.ask.phase == "listening" and played.ask.level > 0)
     pump(ask.TAP_MS + 50)
+    listening = played.window.findChild(QObject, "askListening")
+    assert listening.isVisible(), "scrolled anywhere, the panel says it listens"
+    played.shot("panel-listening")
     played.key("Filters", False)
     until(lambda: len(played.asked) == turns + 1 and played.ask.phase == "answered")
     assert played.asked[-1] == "Short, and the monkeys?" and played.ask.turns[0]["question"] == "Long way up"
     until(lambda: page.property("contentY") >= page.property("contentHeight") - page.property("height") - 1, "the page went on to the new question")
     played.shot("followed-up")
+    drawn = len(read(played.card, "turns"))
     played.key("Cancel")
     until(lambda: played.ask.mode == "" and played.api.home.padCovered, "B gives the pad back to the game")
+    assert len(read(played.card, "turns")) == drawn, "what leaves is not redrawn"
 
 
 @in_each_look
