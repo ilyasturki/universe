@@ -49,8 +49,8 @@ context.modules = [
     { name = libpipewire-module-session-manager }
     { name = libpipewire-module-access }
     { name = libpipewire-module-loopback, args = { node.description = "Test mic", audio.position = [ MONO ],
-        capture.props = { node.name = feed, media.class = Audio/Sink },
-        playback.props = { node.name = mic, media.class = Audio/Source } } }
+        capture.props = { node.name = feed, media.class = Audio/Sink, node.group = test },
+        playback.props = { node.name = mic, media.class = Audio/Source, node.group = test } } }
 ]
 context.objects = [
     { factory = spa-node-factory, args = { factory.name = support.node.driver, node.name = test-driver, node.group = test, priority.driver = 8000 } }
@@ -98,7 +98,10 @@ context.objects = [
     }
 
     fn play(&self, wav: &str) {
-        assert!(self.env(&mut Command::new("pw-play")).args(["--target", "feed", wav]).status().unwrap().success());
+        let mut play = Command::new("pw-play");
+        // Not --target, which PipeWire 0.3.48 takes only as an id.
+        play.arg(wav).env("PIPEWIRE_PROPS", "{ node.target = feed target.object = feed }");
+        assert!(self.env(&mut play).status().unwrap().success());
     }
 
     fn unplug(&self) {

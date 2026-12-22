@@ -164,9 +164,10 @@ fn last_line(bytes: &[u8]) -> String {
 
 async fn record(ear: &Ear, mic: &sound::Input, on_event: &mut (dyn FnMut(&Heard) + Send)) -> std::result::Result<Vec<i16>, Fail> {
     let mut command = Command::new("pw-record");
-    command.args(["--rate", &RATE.to_string(), "--channels", "1", "--format", "s16", "--target", &mic.id]);
-    // Else WirePlumber moves the stream to another source when this one goes.
-    command.args(["-P", "{ node.dont-reconnect = true }", "-"]).stdin(Stdio::null());
+    command.args(["--rate", &RATE.to_string(), "--channels", "1", "--format", "s16", "-"]).stdin(Stdio::null());
+    // PipeWire 0.3.48 (Ubuntu 22.04) has no -P and no --target by name. Without dont-reconnect, a gone source is swapped for another.
+    let name = serde_json::Value::from(mic.id.as_str());
+    command.env("PIPEWIRE_PROPS", format!("{{ node.target = {name} target.object = {name} node.dont-reconnect = true }}"));
     let mut recorder = Group::spawn(&mut command).map_err(|e| failed(format!("pw-record: {e}")))?;
     let mut out = recorder.0.stdout.take().ok_or_else(|| failed("pw-record: no output"))?;
 
@@ -394,6 +395,10 @@ impl Core {
             // Started ahead of the recording: it loads the model while the player speaks.
             let engine = Group::spawn(&mut command).map_err(|e| failed(format!("{}: {e}", program.display())))?;
             let speech = record(ear, &mic, on_event).await?;
+            // PipeWire 0.3.48 leaves pw-record running on a microphone that is gone.
+            if crate::core::blocking(|| sound::inputs().map_err(Error::Unavailable)).await.is_ok_and(|now| now.iter().all(|i| i.id != mic.id)) {
+                return Err(Fail(Failure::MicrophoneLost, format!("{} stopped while recording", mic.label)));
+            }
             let silent = || Fail(Failure::Silence, "nothing was heard".into());
             if !speech.chunks(WINDOW).any(|w| rms(w) >= SPOKEN) {
                 return Err(silent());
