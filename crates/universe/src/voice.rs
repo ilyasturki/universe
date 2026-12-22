@@ -276,10 +276,10 @@ fn distance(a: &[char], b: &[char]) -> usize {
 
 /// `text` with each run of words close to one of `names` written as that name. Close is an edit distance of a quarter of
 /// the name at most, from the same first letter: looser, everyday words turn into names.
-fn correct(text: &str, names: &[String]) -> String {
+fn correct(text: &str, names: &[Name]) -> String {
     let words: Vec<&str> = text.split_whitespace().collect();
     let mut found: Vec<(usize, usize, usize, usize, &str)> = Vec::new();
-    for name in names {
+    for Name { text: name, loose } in names {
         let target = fold(name);
         if target.len() < 5 {
             continue;
@@ -288,7 +288,7 @@ fn correct(text: &str, names: &[String]) -> String {
             for end in start + 1..=words.len().min(start + name.split_whitespace().count() + 1) {
                 let got = fold(&words[start..end].concat());
                 let off = distance(&got, &target);
-                if off <= target.len() / 4 && got.first() == target.first() {
+                if off <= target.len() / 4 && (off == 0 || target.len() >= *loose) && got.first() == target.first() {
                     // Closest first, then the longest name.
                     found.push((off * 1000 / target.len(), usize::MAX - target.len(), start, end, name));
                 }
@@ -312,22 +312,30 @@ fn correct(text: &str, names: &[String]) -> String {
     out.into_iter().flatten().collect::<Vec<_>>().join(" ")
 }
 
+struct Name {
+    text: String,
+    /// Folded length from which a word with other letters is read as this name.
+    loose: usize,
+}
+
 /// The names a question about the game may hold: its title and the parts of it, then those the journal's memory keeps,
 /// each capitalised word of a long one on its own too, as a player says « Genichiro » for « Genichiro Ashina ».
-fn names(title: &str, memory: &Path) -> Vec<String> {
-    let mut out: Vec<String> = std::iter::once(title).chain(title.split([':', '–'])).map(|s| s.trim().to_owned()).collect();
+fn names(title: &str, memory: &Path) -> Vec<Name> {
+    let name = |text: &str, loose| Name { text: text.trim().to_owned(), loose };
+    let mut out: Vec<Name> = std::iter::once(title).chain(title.split([':', '–'])).map(|s| name(s, 5)).collect();
     let memory: serde_json::Value = std::fs::read_to_string(memory).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
     for kind in ["characters", "places", "bosses"] {
-        for name in memory["entities"][kind].as_array().into_iter().flatten().filter_map(|n| n.as_str()) {
-            out.push(name.trim().to_owned());
-            if name.contains(' ') {
-                out.extend(name.split_whitespace().filter(|w| w.starts_with(char::is_uppercase) && w.chars().count() >= 5).map(str::to_owned));
+        for entity in memory["entities"][kind].as_array().into_iter().flatten().filter_map(|n| n.as_str()) {
+            // The memory holds hundreds: under seven letters, "place" would be read as "Palace".
+            out.push(name(entity, 7));
+            if entity.contains(' ') {
+                out.extend(entity.split_whitespace().filter(|w| w.starts_with(char::is_uppercase) && w.chars().count() >= 5).map(|w| name(w, 7)));
             }
         }
     }
-    out.retain(|n| !n.is_empty());
-    out.sort();
-    out.dedup();
+    out.retain(|n| !n.text.is_empty());
+    out.sort_by(|a, b| (&a.text, a.loose).cmp(&(&b.text, b.loose)));
+    out.dedup_by(|a, b| a.text == b.text);
     out
 }
 
@@ -458,7 +466,11 @@ mod tests {
     #[test]
     fn a_name_heard_a_little_wrong_is_written_as_the_game_spells_it_and_everyday_words_are_left() {
         let memory = tempfile::NamedTempFile::new().unwrap();
-        std::fs::write(memory.path(), r#"{"entities": {"characters": ["Genichiro Ashina", "Bowser", "Lugia"], "places": ["Château d'Ashina"]}}"#).unwrap();
+        std::fs::write(
+            memory.path(),
+            r#"{"entities": {"characters": ["Genichiro Ashina", "Bowser", "Lugia"], "places": ["Château d'Ashina", "Shore Palace"]}}"#,
+        )
+        .unwrap();
         let names = names("Sekiro: Shadows Die Twice", memory.path());
         for (heard, written) in [
             ("comment je bats Genichero ?", "comment je bats Genichiro ?"),
@@ -467,6 +479,7 @@ mod tests {
             ("le chateau d'ashina", "le Château d'Ashina"),
             ("une violette des bois en une violette", "une violette des bois en une violette"),
             ("how do I catch Luja and Jenny Cairo", "how do I catch Luja and Jenny Cairo"),
+            ("a safe place near the store", "a safe place near the store"),
         ] {
             assert_eq!(correct(heard, &names), written);
         }
