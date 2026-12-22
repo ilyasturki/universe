@@ -6,6 +6,7 @@ from PySide6.QtTest import QTest
 from uitest import descendant, until
 
 from universe_ui import gamepad
+from universe_ui.screens.controller import FakeWatcher
 
 
 @pytest.fixture
@@ -95,6 +96,27 @@ def test_the_backdrop_of_a_choice_list_is_dark_in_one_frame(deck):
     QTest.keyClick(window, Qt.Key.Key_F1)
     assert picker.property("open")
     assert descendant(picker, "modalScrim").property("opacity") == 1.0
+
+
+def test_the_controllers_section_acts_on_the_pad_without_leaving_settings(deck, api):
+    window, root = deck
+    api.screens.controller.start(FakeWatcher("dualsense-edge"))
+    invoke(root, "push", "pages/SettingsPage.qml", {"section": "controllers"})
+    page = until(lambda: root.property("topPage"), "settings are open")
+
+    def keys():
+        return [r.get("key") for r in page.property("content").toVariant()]
+
+    until(lambda: {"test", "walk", "buttons", "find"} <= set(keys()), "the pad's actions are listed")
+    settle(window)
+    QTest.keyClick(window, Qt.Key.Key_Right)
+    rows = page.property("content").toVariant()
+    for _ in range(keys().index("test")):
+        QTest.keyClick(window, Qt.Key.Key_Down)
+    assert rows[keys().index("test")]["key"] == "test"
+    QTest.keyClick(window, Qt.Key.Key_Return)
+    pads = until(lambda: (p := root.property("topPage")) and p.objectName() == "controllersPage" and p, "the test's page")
+    until(lambda: pads.property("testing"), "the test runs at once")
 
 
 def test_a_held_direction_walks_the_row_the_grid_and_the_menu(deck):

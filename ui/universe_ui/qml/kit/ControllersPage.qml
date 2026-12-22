@@ -195,6 +195,13 @@ FocusScope {
             Qt.callLater(startWalk);
             return;
         }
+        if (args && args.test) {
+            args = {};
+            Qt.callLater(function () {
+                shell.play(controller.setTesting(true) ? "ok" : "edge");
+            });
+            return;
+        }
         var key = args && args.key ? args.key : "";
         if (key === "")
             return;

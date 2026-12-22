@@ -227,6 +227,9 @@ FocusScope {
             performance: function () {
                 api.system.reload();
             },
+            controllers: function () {
+                api.screens.controller.load();
+            },
             data: function () {
                 api.screens.storage.loadFree();
             }
@@ -508,15 +511,7 @@ FocusScope {
                 }
             ];
         if (sectionId === "controllers")
-            return [
-                {
-                    label: "Controllers",
-                    type: "action",
-                    action: "controllers",
-                    display: "",
-                    detail: ""
-                }
-            ];
+            return padRows();
         if (sectionId === "performance")
             return api.system.controls.map(function (c) {
                 var toggle = c.kind === "toggle";
@@ -1078,8 +1073,7 @@ FocusScope {
             else
                 sources.update(row.row);
         } else if (sectionId === "controllers") {
-            Sound.play("ok");
-            shell.push("pages/ControllersPage.qml", {});
+            padAction(row);
         } else if (sectionId === "data") {
             Sound.play("ok");
             shell.push("pages/StoragePage.qml", {});
@@ -1147,6 +1141,89 @@ FocusScope {
         } else if (row.action === "boot") {
             Sound.play("select");
             api.theme.bootIntro = !row.value;
+        }
+    }
+
+    // The pad's actions and choices; its buttons one by one are on the page of their own.
+    function padRows() {
+        var pad = api.screens.controller;
+        var go = function (key, label, detail) {
+            return {
+                key: key,
+                label: label,
+                type: "action",
+                display: "",
+                detail: detail || ""
+            };
+        };
+        var out = [];
+        pad.rows.forEach(function (r, i) {
+            if (r.key === "test" || r.key === "walk" || r.key === "rumble")
+                out.push(go(r.key, r.label, r.display));
+            else if (r.key === "device" || /^controller\.(layout|light)\./.test(r.key))
+                out.push({
+                    key: r.key,
+                    label: r.label,
+                    type: "enum",
+                    value: r.value,
+                    choices: r.choices,
+                    display: r.display,
+                    detail: r.detail || "",
+                    form: i
+                });
+            else if (r.type === "info" && !r.advanced)
+                out.push({
+                    label: r.label,
+                    type: "static",
+                    display: "",
+                    detail: r.detail || ""
+                });
+        });
+        out.push(go("buttons", "Buttons", "What each button does, on press and on hold"));
+        if (api.system.bluetooth)
+            out.push(go("pair", "Pair New Controller", "Hold its pairing button until the lights blink"));
+        pad.devices.forEach(function (d) {
+            out.push({
+                key: "reconnect",
+                pad: d.id,
+                label: d.name,
+                type: "action",
+                display: "Reconnect",
+                detail: d.bus === "bluetooth" ? "Bluetooth" : "Cable: pull it out and plug it back in"
+            });
+        });
+        out.push(go("find", "Find Controllers", "Look again for a controller Universe does not show"));
+        return out;
+    }
+
+    function padAction(row) {
+        var pad = api.screens.controller;
+        if (row.form !== undefined) {
+            rows.edit(row, function (value) {
+                pad.setValue(row.form, value);
+            });
+        } else if (row.key === "rumble") {
+            Sound.play(pad.rumble() ? "ok" : "edge");
+        } else if (row.key === "reconnect") {
+            Sound.play("ok");
+            pad.reconnect(row.pad);
+        } else if (row.key === "find") {
+            Sound.play("ok");
+            pad.rescan();
+        } else if (row.key === "pair") {
+            Sound.play("ok");
+            shell.push("pages/SettingsPage.qml", {
+                section: "bluetooth",
+                pads: true
+            });
+        } else if (row.key === "test" || row.key === "walk" || row.key === "buttons") {
+            Sound.play("ok");
+            shell.push("pages/ControllersPage.qml", {
+                test: row.key === "test",
+                walk: row.key === "walk"
+            });
+        } else {
+            Sound.play("edge");
         }
     }
 
