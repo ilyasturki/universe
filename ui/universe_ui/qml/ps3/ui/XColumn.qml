@@ -25,6 +25,8 @@ FocusScope {
     // False leaves △, □, L1 and R1 to the page.
     property bool menuKeys: true
     property bool lit: true
+    // False on a column faded out over another, which would take its taps.
+    property bool tappable: true
     property string pictureName: ""
     property bool menued: false
     property real grown: menued ? 1 : 0
@@ -177,6 +179,7 @@ FocusScope {
     }
 
     WheelHandler {
+        enabled: column.tappable
         property real turned: 0
         onWheel: function (event) {
             turned += event.angleDelta.y;
@@ -190,6 +193,7 @@ FocusScope {
 
     DragHandler {
         property int from: 0
+        enabled: column.tappable
         target: null
         acceptedDevices: PointerDevice.TouchScreen | PointerDevice.Mouse
         xAxis.enabled: false
@@ -412,7 +416,7 @@ FocusScope {
                 }
 
                 Kit.Touch {
-                    visible: row.entry !== null && !row.heading
+                    visible: column.tappable && row.entry !== null && !row.heading
                     current: row.picked && column.activeFocus
                     menu: column.menuKeys
                     onPicked: {

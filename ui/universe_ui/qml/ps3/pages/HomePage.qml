@@ -334,6 +334,7 @@ FocusScope {
                     wording: home.wording
                     restTitles: key !== "game" && key !== "photo" && key !== "video"
                     lit: slot.index === home.cat
+                    tappable: lit
                     menued: lit && home.shell !== null && home.shell.menuUp
                     empty: key === "photo" ? "There are no pictures." : key === "video" ? "There are no videos." : ""
                     Component.onCompleted: jumpTo(home.startOf(key))

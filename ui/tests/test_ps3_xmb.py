@@ -275,6 +275,27 @@ def test_the_play_records_stay_above_the_foots_rule_at_the_largest_text(api, fak
         look.close()
 
 
+def test_a_tap_on_a_rows_words_picks_it_and_the_next_one_opens_it(api):
+    look = Look(api, "ps3")
+
+    def tap():
+        words = next(t for t in descendants(look.home(), "rowTitle") if t.property("text") == folder["title"] and seen_through(t) > 0.2)
+        at = words.mapToScene(QPointF(words.width() / 2, words.height() / 2))
+        gamepad.touch(look.window, [(at.x(), at.y())])
+
+    try:
+        column = look.home().property("currentColumn")
+        folder = next(e for e in read(column, "entries") if e.get("act") == "library" or e["title"] == "All Games")
+        tap()
+        until(lambda: column.property("index") == read(column, "entries").index(folder))
+        until(lambda: column.property("pos") == column.property("index"))
+        tap()
+        until(lambda: not look.root.property("onHome"), "the second tap opens nothing")
+        assert look.page("libraryPage")
+    finally:
+        look.close()
+
+
 NOT_LEFT = {"home", "overlay:lock", *ps3_look.Adapter.ABSENT}
 LEFT_BY_TOUCH = [s for s in layout_screens.catalog("ps3") if s.id not in NOT_LEFT and not s.id.startswith(("home:", "window:"))]
 
