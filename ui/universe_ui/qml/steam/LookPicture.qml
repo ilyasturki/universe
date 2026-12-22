@@ -6,7 +6,7 @@ Rectangle {
 
     readonly property real u: width / 320
 
-    radius: u * 8
+    radius: u * 14
     color: "#1a2532"
     clip: true
 
@@ -78,10 +78,19 @@ Rectangle {
         }
     }
 
+    // Qt caps a corner's radius at half its rectangle's height: the bar is drawn twice as tall, then half covered.
     Rectangle {
         anchors.bottom: parent.bottom
         width: parent.width
-        height: root.u * 14
+        height: root.radius * 2
+        radius: root.radius
         color: "#000000"
+    }
+
+    Rectangle {
+        y: root.height - root.radius * 2
+        width: parent.width
+        height: root.radius
+        color: root.color
     }
 }
