@@ -12,14 +12,14 @@ Item {
         id: osd
         objectName: "osdCard"
 
-        anchors.top: parent.top
-        anchors.topMargin: 36 * root.unit
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 36 * root.unit
         anchors.left: parent.left
         anchors.leftMargin: 36 * root.unit
         width: 440 * root.unit
         height: 76 * root.unit
         radius: 8 * root.unit
-        color: "#d9100f16"
+        color: "#e6221f33"
         border.width: 1
         border.color: Qt.rgba(1, 1, 1, 0.22)
         opacity: api.home.osd && !api.home.open ? 1 : 0

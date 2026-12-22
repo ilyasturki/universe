@@ -127,7 +127,10 @@ FocusScope {
             return {
                 key: r.key,
                 icon: r.kind === "shot" ? "shot" : r.kind === "recording" ? "clip" : "book",
-                picture: pictureOf(r),
+                // Read by the card that draws it: a thumbnail landing leaves the other thousand entries alone.
+                get picture() {
+                    return page.pictureOf(r);
+                },
                 wide: true,
                 title: title,
                 desc: [title === r.gameTitle ? "" : mixed ? r.gameTitle : "", title === r.dateText ? "" : r.dateText, what].filter(Boolean).join("   ")
@@ -164,7 +167,7 @@ FocusScope {
     onDeepChanged: Qt.callLater(focusLevel)
 
     function focusLevel() {
-        if (viewing || (shell && shell.topPage !== page))
+        if (viewing || (shell && (shell.topPage !== page || shell.menuUp || shell.modal)))
             return;
         (deep ? items : list).forceActiveFocus();
     }
@@ -450,6 +453,7 @@ FocusScope {
             id: items
 
             objectName: "galleryGrid"
+            pictureName: "galleryPicture"
             width: parent.width
             height: parent.height - Theme.dp(70)
             clip: true

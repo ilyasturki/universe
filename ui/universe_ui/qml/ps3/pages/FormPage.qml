@@ -32,8 +32,8 @@ Kit.FormPage {
             width: parent.width
             visible: text !== ""
             text: [page.info.meta || "", page.info.warning || ""].filter(t => t !== "").join("\n")
-            wrapMode: Text.WordWrap
-            maximumLineCount: 3
+            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+            maximumLineCount: 6
             color: Theme.textSecondary
             font.pixelSize: Theme.sp(Theme.fontSmall)
         }
@@ -57,7 +57,7 @@ Kit.FormPage {
     }
 
     LoginCard {
-        x: Theme.dp(1440)
+        x: page.width - Theme.dp(480)
         y: Theme.dp(300)
         width: Theme.dp(400)
         source: page.source ? page.args.source : ""

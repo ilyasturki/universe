@@ -44,7 +44,7 @@ Kit.ArtworkSlotPage {
         anchorX: Theme.dp(600)
         titleGap: 166
         aboveY: Theme.dp(330)
-        stepY: Theme.dp(Theme.gameStep)
+        stepY: Theme.rowStep(Theme.gameStep)
         titleRight: width
         valueRight: width
         menuKeys: false

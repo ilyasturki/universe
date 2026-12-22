@@ -7,6 +7,7 @@ import "pages"
 import "pages/Sections.js" as Sections
 import "pages/GameActions.js" as GameActions
 import "../kit" as Kit
+import "../kit/Radio.js" as Radio
 
 Kit.Shell {
     id: root
@@ -266,6 +267,42 @@ Kit.Shell {
     }
 
     Connections {
+        target: api.screens.network
+        // Under a pairing question these say so in a notice: a dialog would take the question's place.
+        function onFailed(ssid, reason, message, action) {
+            if (action === "forget")
+                Base.Notices.fail("Could not forget " + ssid + (message ? ": " + message : ""));
+            else if (reason === "password" && root.pairing)
+                Base.Notices.fail("Could not connect to " + ssid + ": the password was not accepted");
+            else if (reason === "password")
+                root.dialogAsk({
+                    message: "Could not connect to " + ssid,
+                    detail: "The password was not accepted.",
+                    buttons: ["Cancel", "Try Again"]
+                }, function (i) {
+                    if (i === 1)
+                        Radio.askPassword(root, api.screens.network, ssid);
+                });
+            else
+                Base.Notices.fail("Could not connect to " + ssid + (message ? ": " + message : ""));
+        }
+        function onJoined(ssid, connectivity) {
+            Base.Notices.show("Connected to " + ssid + (connectivity === "full" ? "" : connectivity === "portal" ? " · sign in to it from a browser" : " · no internet"));
+        }
+        function onChecked(connectivity) {
+            if (root.pairing) {
+                Base.Notices.show(Radio.connectivityText(connectivity));
+                return;
+            }
+            root.dialogAsk({
+                message: "Test Internet Connection",
+                detail: Radio.connectivityText(connectivity),
+                buttons: ["OK"]
+            }, null);
+        }
+    }
+
+    Connections {
         target: api.system
         function onRadiosChanged() {
             api.screens.search.sections = Sections.forSearch(api.system);
@@ -285,6 +322,8 @@ Kit.Shell {
         visible: opacity > 0.01
 
         Behavior on opacity {
+            enabled: !api.screens.onboarding.resuming
+
             NumberAnimation {
                 duration: Theme.durSlide
                 easing.type: Easing.BezierSpline

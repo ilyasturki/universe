@@ -477,7 +477,7 @@ FocusScope {
     XColumn {
         id: column
 
-        objectName: "libraryColumn"
+        objectName: "grid"
         width: parent.width
         height: parent.height
         focus: true

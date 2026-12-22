@@ -19,11 +19,12 @@ XColumn {
     signal activatedRow(int index, var row)
 
     anchorX: Theme.dp(565)
+    foot: Theme.dp(120)
     restIcon: 22
     onIcon: 44
     titleGap: 60
     aboveY: Theme.dp(330)
-    valueRight: width - Theme.dp(620)
+    valueRight: Math.min(width - Theme.dp(120), Theme.dp(1440))
     menuKeys: false
     empty: "Nothing here yet."
 
@@ -40,6 +41,7 @@ XColumn {
         return {
             title: r.label,
             desc: detail,
+            checked: r.type === "bool" ? r.value === true : undefined,
             value: r.type === "bool" ? (r.value ? "On" : "Off") : r.type === "radio" ? "" : String(r.display !== undefined ? r.display : ""),
             icon: r.type === "radio" ? (r.value === true ? "check" : "") : file ? "" : r.icon || rows.mark,
             picture: file ? r.icon : r.swatchImage || "",
@@ -115,19 +117,9 @@ XColumn {
             Sound.play("edge");
             return;
         }
-        if (r.type !== "bool") {
-            activatedRow(i, r);
-            return;
-        }
-        Sound.play("ok");
-        shell.pick({
-            title: r.label,
-            choices: ["On", "Off"],
-            index: r.value ? 0 : 1
-        }, function (k) {
-            if (k >= 0 && (k === 0) !== (r.value === true))
-                rows.activatedRow(i, r);
-        });
+        if (r.type === "bool")
+            Sound.play("select");
+        activatedRow(i, r);
     }
     onEscapedRight: Sound.play("edge")
 }

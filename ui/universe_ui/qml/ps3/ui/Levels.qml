@@ -68,7 +68,7 @@ Item {
             onIcon: 44
             titleGap: 60
             aboveY: Theme.dp(330)
-            valueRight: width - Theme.dp(620)
+            valueRight: Math.min(width - Theme.dp(120), Theme.dp(1440))
             menuKeys: false
 
             onActivated: levels.listActivated()

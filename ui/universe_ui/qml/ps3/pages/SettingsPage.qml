@@ -641,13 +641,13 @@ FocusScope {
                     display: ""
                 },
                 {
-                    label: "Light font file",
+                    label: "Font file",
                     key: "font_file",
                     type: "path",
                     action: "font",
                     value: api.theme.fontPath,
-                    display: api.theme.fontPath ? api.theme.fontPath.split("/").pop() : api.theme.boldFontPath ? "Same as bold" : "Bundled (Hind Light)",
-                    detail: "A .ttf you own, such as the console's SST Light; applies at once."
+                    display: api.theme.fontPath ? api.theme.fontPath.split("/").pop() : api.theme.boldFontPath ? "Same as bold" : "Bundled (M PLUS 1p)",
+                    detail: "A .ttf you own, such as the console's SCE-PS3 Rodin; applies at once."
                 },
                 {
                     label: "Bold font file",
@@ -655,8 +655,8 @@ FocusScope {
                     type: "path",
                     action: "font-bold",
                     value: api.theme.boldFontPath,
-                    display: api.theme.boldFontPath ? api.theme.boldFontPath.split("/").pop() : api.theme.fontPath ? "Same as light" : "Bundled (Hind SemiBold)",
-                    detail: "Its pair, such as SST Bold, for buttons, card titles and the current tab."
+                    display: api.theme.boldFontPath ? api.theme.boldFontPath.split("/").pop() : api.theme.fontPath ? "Same as the font file" : "Bundled (M PLUS 1p Medium)",
+                    detail: "Its pair, for the text the console sets heavier."
                 },
                 {
                     heading: true,

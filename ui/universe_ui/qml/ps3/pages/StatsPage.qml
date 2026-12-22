@@ -50,6 +50,7 @@ FocusScope {
             out.push({
                 key: "game:" + g.id,
                 gameId: g.id,
+                game: game,
                 icon: "pad",
                 picture: game ? Entries.picture(game) : "",
                 wide: true,
@@ -252,7 +253,7 @@ FocusScope {
         anchorX: Theme.dp(640)
         titleGap: 120
         aboveY: Theme.dp(330)
-        valueRight: width - Theme.dp(420)
+        valueRight: Math.min(width - Theme.dp(120), Theme.dp(1440))
         menued: page.shell !== null && page.shell.menuUp
         entries: page.entries
 

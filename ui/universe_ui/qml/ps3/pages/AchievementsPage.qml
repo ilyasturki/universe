@@ -13,6 +13,7 @@ FocusScope {
     property var shell: null
     property var args: ({})
     readonly property var hints: []
+    readonly property int index: list.index
     signal closeRequested
     focus: true
 

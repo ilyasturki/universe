@@ -119,10 +119,10 @@ FocusScope {
         width: preview.x - Theme.dp(40)
         height: parent.height
         focus: true
-        anchorX: Theme.dp(600)
+        anchorX: Theme.dp(Math.min(600, 600 - (1920 - page.width / Theme.vscale) / 2))
         titleGap: 166
         aboveY: Theme.dp(330)
-        stepY: Theme.dp(Theme.gameStep)
+        stepY: Theme.rowStep(Theme.gameStep)
         titleRight: width
         valueRight: width
         menuKeys: false

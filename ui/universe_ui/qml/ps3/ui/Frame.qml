@@ -13,17 +13,21 @@ Item {
 
     anchors.fill: parent
 
+    readonly property real titleY: Math.min(Theme.dp(177), contentTop - name.height / 2 - Theme.dp(8))
+
     XIcon {
         x: Theme.dp(110)
-        y: Theme.dp(177) - height / 2
+        y: frame.titleY - height / 2
         width: Theme.dp(40)
         height: width
         kind: frame.icon
     }
 
     Label {
+        id: name
+
         x: Theme.dp(163)
-        y: Theme.dp(177) - height / 2
+        y: frame.titleY - height / 2
         width: parent.width - x - Theme.dp(96)
         text: frame.title
         font.pixelSize: Theme.sp(Theme.fontRow)

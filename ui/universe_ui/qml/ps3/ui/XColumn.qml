@@ -14,7 +14,7 @@ FocusScope {
     property real selectedY: Theme.dp(Theme.itemY)
     property real belowY: Theme.dp(Theme.itemBelow)
     property real aboveY: Theme.dp(Theme.itemAbove)
-    property real stepY: Theme.dp(Theme.itemStep)
+    property real stepY: Theme.rowStep(Theme.itemStep)
     // Where titles and values end.
     property real titleRight: width - Theme.dp(60)
     property real valueRight: width - Theme.dp(560)
@@ -29,6 +29,7 @@ FocusScope {
     // False leaves △, □, L1 and R1 to the page.
     property bool menuKeys: true
     property bool lit: true
+    property string pictureName: ""
     // △'s panel is up: the picked icon grows and its title steps back.
     property bool menued: false
     property real grown: menued ? 1 : 0
@@ -39,6 +40,10 @@ FocusScope {
         }
     }
     property string empty: ""
+    // The page's hints draw over its foot: no row goes under them.
+    property real foot: Theme.dp(120)
+    // Set by the picked row: how far under its centre its words reach.
+    property real pickedFoot: 0
     readonly property int count: entries.length
     readonly property var current: index >= 0 && index < count ? entries[index] : null
 
@@ -67,10 +72,11 @@ FocusScope {
     readonly property int first: Math.floor(pos) - 7
 
     function yAt(d) {
+        var under = Math.max(belowY, selectedY + pickedFoot + stepY / 2);
         if (d >= 1)
-            return belowY + (d - 1) * stepY;
+            return under + (d - 1) * stepY;
         if (d >= 0)
-            return selectedY + (belowY - selectedY) * d;
+            return selectedY + (under - selectedY) * d;
         if (d >= -1)
             return selectedY + (selectedY - aboveY) * d;
         return aboveY + (d + 1) * stepY;
@@ -138,6 +144,8 @@ FocusScope {
             step(-1, held);
         else if (event.key === Qt.Key_Down)
             step(1, held);
+        else if (event.key === Qt.Key_Home || event.key === Qt.Key_End)
+            jumpTo(event.key === Qt.Key_Home ? 0 : count - 1);
         else if (api.keys.isScreenUp(event) || api.keys.isScreenDown(event))
             page(api.keys.isScreenUp(event) ? -1 : 1);
         else if (api.keys.isPageUp(event) || api.keys.isPageDown(event))
@@ -189,6 +197,7 @@ FocusScope {
     }
 
     Label {
+        objectName: "emptyLabel"
         visible: column.count === 0 && column.empty !== ""
         x: Theme.dp(Theme.titleX) + column.anchorX - Theme.dp(Theme.catX)
         y: column.selectedY - height / 2
@@ -221,15 +230,26 @@ FocusScope {
             readonly property real onH: Theme.dp(wide ? Theme.gameH : column.onIcon)
             readonly property real titleX: column.anchorX + Math.max(Theme.dp(column.titleGap), onW / 2 + Theme.dp(30))
             readonly property bool heading: entry !== null && entry.heading === true
+            readonly property bool level: entry !== null && entry.level === true
 
             objectName: entry !== null && picked ? "crossCurrent" : ""
-            visible: entry !== null && y > -Theme.dp(120) && y < column.height + Theme.dp(120)
+            visible: entry !== null && y > Theme.sp(Theme.fontTitle) && y < (column.foot > 0 ? column.height - column.foot : column.height + Theme.dp(120))
             y: column.yAt(d)
             z: weight
+
+            Binding {
+                when: row.picked && row.entry !== null
+                target: column
+                property: "pickedFoot"
+                value: words.y + (desc.text !== "" ? desc.y + desc.height : title.height)
+                restoreMode: Binding.RestoreNone
+            }
 
             XIcon {
                 id: icon
 
+                objectName: row.level ? "volumeGlyph" : ""
+                pictureName: column.pictureName
                 x: column.anchorX - width / 2
                 scale: 1 + 0.12 * column.grown * row.weight
                 width: row.restW + (row.onW - row.restW) * row.weight
@@ -277,6 +297,8 @@ FocusScope {
 
                     width: parent.width
                     text: row.entry === null ? "" : row.entry.title || ""
+                    wrapMode: Text.WordWrap
+                    maximumLineCount: 2
                     color: row.heading ? Theme.textSecondary : Theme.text
                     font.pixelSize: Theme.sp(row.heading ? Theme.fontSmall : Theme.fontTitle)
                 }
@@ -292,11 +314,13 @@ FocusScope {
                 }
 
                 Label {
+                    id: desc
+
                     anchors.top: title.bottom
-                    anchors.topMargin: -Theme.dp(4)
+                    anchors.topMargin: Theme.dp(6)
                     width: Math.max(parent.width, column.width - Theme.dp(100) - row.titleX)
                     wrapMode: Text.WordWrap
-                    maximumLineCount: 3
+                    maximumLineCount: 5
                     elide: Text.ElideRight
                     visible: opacity > 0 && text !== ""
                     opacity: Math.max(0, row.weight * 2 - 1)
@@ -312,8 +336,11 @@ FocusScope {
                     radius: height / 2
                     visible: row.entry !== null && row.entry.bar !== undefined
                     color: Theme.well
+                    objectName: row.level ? "volumeLevel" : ""
+                    opacity: row.level && row.entry.hushed ? 0.4 : 1
 
                     Rectangle {
+                        objectName: row.level ? "volumeFill" : ""
                         width: parent.width * Math.max(0, Math.min(1, row.entry && row.entry.bar !== undefined ? row.entry.bar : 0))
                         height: parent.height
                         radius: height / 2
@@ -327,27 +354,55 @@ FocusScope {
 
                 visible: column.titles && text !== "" && !row.heading
                 x: column.valueRight - width - row.x
-                width: Math.min(implicitWidth, Theme.dp(520), (column.valueRight - row.titleX) * 0.55)
+                // The title's room first, and never under 35 % for the value.
+                readonly property real room: column.valueRight - row.titleX - Theme.dp(30)
+                width: Math.min(implicitWidth, Theme.dp(520), Math.max(room - title.implicitWidth, room * 0.35))
+                wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                maximumLineCount: 2
                 y: -height / 2
                 opacity: 0.45 + 0.55 * row.weight
                 text: row.entry === null ? "" : row.entry.value || ""
                 font.pixelSize: Theme.sp(Theme.fontRow)
             }
 
-            Kit.Touch {
+            Item {
+                readonly property var game: row.entry && row.entry.game ? row.entry.game : null
+
+                objectName: game ? "rankedGame" : ""
+            }
+
+            Item {
+                objectName: "rowHit"
                 x: column.anchorX - row.onW / 2
                 y: -column.stepY / 2
                 width: Math.max(row.onW, title.width + row.titleX - x)
                 height: column.stepY
-                anchors.fill: undefined
-                visible: row.entry !== null && !row.heading
-                current: row.picked && column.activeFocus
-                menu: column.menuKeys
-                onPicked: {
+                z: 1
+
+                Accessible.ignored: row.entry === null || !column.lit
+                Accessible.role: row.heading ? Accessible.StaticText : row.entry !== null && row.entry.checked !== undefined ? Accessible.CheckBox : Accessible.Button
+                Accessible.name: row.entry === null ? "" : row.entry.title || ""
+                Accessible.description: row.entry === null ? "" : [row.entry.value, row.entry.desc].filter(Boolean).join(". ")
+                Accessible.checked: row.entry !== null && row.entry.checked === true
+                Accessible.focusable: !row.heading
+                Accessible.focused: row.focused
+                Accessible.onPressAction: {
                     column.jumpTo(row.at);
-                    if (!column.activeFocus) {
-                        column.forceActiveFocus();
-                        column.pointed();
+                    column.forceActiveFocus();
+                    if (column.current && !column.current.dim)
+                        column.activated(column.index, column.current);
+                }
+
+                Kit.Touch {
+                    visible: row.entry !== null && !row.heading
+                    current: row.picked && column.activeFocus
+                    menu: column.menuKeys
+                    onPicked: {
+                        column.jumpTo(row.at);
+                        if (!column.activeFocus) {
+                            column.forceActiveFocus();
+                            column.pointed();
+                        }
                     }
                 }
             }

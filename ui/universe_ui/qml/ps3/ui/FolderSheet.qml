@@ -156,8 +156,11 @@ Modal {
     }
 
     Label {
+        id: where
+
         x: header.x
         anchors.top: header.bottom
+        anchors.topMargin: Theme.dp(8)
         width: header.width
         text: sheet.browser.display(sheet.browser.path)
         color: Theme.textSecondary
@@ -170,7 +173,7 @@ Modal {
         objectName: "chips"
 
         x: header.x
-        y: Theme.dp(220)
+        y: Math.max(Theme.dp(220), where.y + where.height + Theme.dp(12))
         width: header.width
         height: count > 0 ? Theme.dp(54) : 0
         orientation: ListView.Horizontal

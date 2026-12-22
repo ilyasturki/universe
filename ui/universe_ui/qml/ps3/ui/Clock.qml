@@ -1,9 +1,12 @@
 import QtQuick
 import "../core"
+import "../../ui" as Base
 
 // The date and time in their glass strip, top right, running off the screen's edge.
 Item {
     id: clock
+
+    property bool journal: false
 
     x: parent.width - Theme.dp(591)
     y: Theme.dp(74)
@@ -28,7 +31,20 @@ Item {
         }
     }
 
+    Loader {
+        active: clock.journal
+        anchors.right: time.left
+        anchors.rightMargin: Theme.dp(18)
+        anchors.verticalCenter: parent.verticalCenter
+        sourceComponent: Base.JournalMark {
+            width: Theme.dp(30)
+            tint: Theme.textSecondary
+        }
+    }
+
     Label {
+        id: time
+
         anchors.right: face.left
         anchors.rightMargin: Theme.dp(12)
         anchors.verticalCenter: parent.verticalCenter

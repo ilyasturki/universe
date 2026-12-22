@@ -237,6 +237,7 @@ FocusScope {
             valueRight: width - Theme.dp(page.signing ? 640 : 500)
             titleRight: width - Theme.dp(page.signing ? 640 : 300)
             downLeaves: true
+            foot: Theme.sp(Theme.fontTitle)
             visible: !page.form.loading && !page.picking
             model: page.content
             focus: true
@@ -313,7 +314,6 @@ FocusScope {
             onPointed: index => {
                 nav.index = index;
                 nav.forceActiveFocus();
-                index === 1 ? page.advance() : page.retreat();
             }
         }
 

@@ -16,6 +16,9 @@ Item {
         return Theme.dp(Theme.catX) + Theme.dp(o < 0 ? -reach : reach);
     }
 
+    Accessible.role: Accessible.PageTabList
+    Accessible.name: "Categories"
+
     Repeater {
         model: row.categories
 
@@ -28,6 +31,12 @@ Item {
 
             x: row.xAt(o)
             y: Theme.dp(Theme.catY)
+
+            Accessible.role: Accessible.PageTab
+            Accessible.name: modelData.title
+            Accessible.focusable: true
+            Accessible.focused: index === Math.round(row.pos)
+            Accessible.onPressAction: row.picked(index)
 
             XIcon {
                 x: -width / 2

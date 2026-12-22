@@ -43,6 +43,11 @@ QtObject {
         return Math.round(v * t.vscale * t.textScale);
     }
 
+    // Larger text takes two lines in a row of the cross.
+    function rowStep(v) {
+        return t.textScale > 1 ? Math.max(t.dp(v), Math.round(t.sp(t.fontTitle) * 2.9)) : t.dp(v);
+    }
+
     function alpha(c, a) {
         return Qt.rgba(c.r, c.g, c.b, a);
     }
@@ -140,13 +145,14 @@ QtObject {
         return Names.buttonName(name, padFamily);
     }
 
-    readonly property string fontFile: api.theme.fontPath
+    readonly property string fontFile: api.theme.fontPath || api.theme.boldFontPath
+    readonly property string boldFile: api.theme.boldFontPath || api.theme.fontPath
     readonly property FontLoader regular: FontLoader {
         source: t.fontFile !== "" ? "file://" + t.fontFile : Qt.resolvedUrl("../assets/fonts/MPLUS1p-Regular.ttf")
     }
     readonly property FontLoader medium: FontLoader {
-        source: Qt.resolvedUrl("../assets/fonts/MPLUS1p-Medium.ttf")
+        source: t.boldFile !== "" ? "file://" + t.boldFile : Qt.resolvedUrl("../assets/fonts/MPLUS1p-Medium.ttf")
     }
     readonly property string family: regular.status === FontLoader.Ready ? regular.name : "sans-serif"
-    readonly property string mediumFamily: t.fontFile !== "" ? family : medium.status === FontLoader.Ready ? medium.name : family
+    readonly property string mediumFamily: medium.status === FontLoader.Ready ? medium.name : family
 }

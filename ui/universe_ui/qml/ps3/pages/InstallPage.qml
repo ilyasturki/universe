@@ -746,7 +746,7 @@ FocusScope {
         titleGap: 186
         restIcon: 40
         onIcon: 96
-        stepY: Theme.dp(Theme.gameStep)
+        stepY: Theme.rowStep(Theme.gameStep)
         aboveY: Theme.dp(330)
         titleRight: width - Theme.dp(60)
         valueRight: width - Theme.dp(96)

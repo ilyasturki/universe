@@ -24,7 +24,13 @@ FocusScope {
     property var vals: ({})
     property var nextUp: null
     property real elapsed: 0
-    property bool adjusting: false
+    // The key of the value row Cross picked up: Left and Right step it.
+    property string picked: ""
+    property int cursor: 0
+    onCursorChanged: if (column && column.index !== cursor)
+        column.jumpTo(cursor)
+    onColumnChanged: if (column)
+        cursor = column.index
 
     readonly property var categories: {
         var out = [
@@ -75,7 +81,7 @@ FocusScope {
 
     readonly property var entries: ({
             power: powerEntries(),
-            settings: settingEntries(vals, adjusting),
+            settings: settingEntries(vals, picked),
             photo: photoEntries(api.screens.shots.rows, api.screens.thumbs.version),
             game: gameEntries(elapsed, nextUp),
             trophies: trophyEntries(api.screens.dockAchievements.rows)
@@ -124,17 +130,26 @@ FocusScope {
         return o ? o.label : "None";
     }
 
-    function settingEntries(v, adjust) {
-        var volume = v.mute ? "Muted" : (v.vol || 0) + "%";
-        var out = [
-            {
+    // A value Left and Right step once Cross has picked its row up.
+    function stepped(entry, held) {
+        entry.steps = true;
+        if (held === entry.key) {
+            entry.value = "◂  " + entry.value + "  ▸";
+            entry.desc = "Left and Right change it, × " + (entry.key === "vol" ? "mutes" : "lists the choices");
+        }
+        return entry;
+    }
+
+    function settingEntries(v, held) {
+        var out = [stepped({
                 key: "vol",
-                icon: "sound",
+                icon: v.mute ? "mute" : "sound",
                 title: "Volume",
-                value: adjust ? "◂  " + volume + "  ▸" : volume,
-                desc: adjust ? "Left and Right change it, × mutes" : ""
-            }
-        ];
+                value: v.mute ? "Muted" : (v.vol || 0) + "%",
+                bar: (v.vol || 0) / 100,
+                level: true,
+                hushed: v.mute === true
+            }, held)];
         if (api.home.outputs.length > 1)
             out.push({
                 key: "output",
@@ -149,32 +164,33 @@ FocusScope {
             icon: "chart",
             title: "Performance Overlay",
             value: onOff(v.hud)
-        }, {
+        }, stepped({
             key: "fps",
             icon: "screen",
             title: "Frame Rate Limit",
             value: v.fps === "auto" ? "Auto" : v.fps === "none" ? "None" : String(v.fps || "")
-        }, {
+        }, held), {
             key: "filter",
             icon: "screen",
             title: "Upscaling Filter",
             value: filters.names[Math.max(0, filters.values.indexOf(v.filter || ""))]
         });
         if (v.filter === "fsr" || v.filter === "nis")
-            out.push({
+            out.push(stepped({
                 key: "sharp",
                 icon: "screen",
                 title: "Sharpness",
                 value: sharpness.names[Math.max(0, sharpness.values.indexOf(v.sharp || ""))]
-            });
+            }, held));
         api.system.controls.forEach(function (c) {
-            out.push({
+            var entry = {
                 key: "sys_" + c.id,
                 sys: c.id,
                 icon: "sliders",
                 title: c.label,
                 value: Controls.label(c, v["sys_" + c.id])
-            });
+            };
+            out.push(c.kind === "toggle" ? entry : stepped(entry, held));
         });
         if (api.home.pausable)
             out.push({
@@ -339,7 +355,7 @@ FocusScope {
             Sound.play("edge");
             return;
         }
-        adjusting = false;
+        picked = "";
         Sound.play("tick");
         cat = next;
         Qt.callLater(focusColumn);
@@ -414,7 +430,77 @@ FocusScope {
         });
     }
 
+    function runtimeChoices(key) {
+        if (key === "sharp")
+            return {
+                runtime: "gamescope_sharpness",
+                title: "Sharpness",
+                values: sharpness.values,
+                names: sharpness.names
+            };
+        var limits = api.home.launchChoices("fps_limit");
+        return {
+            runtime: "fps_limit",
+            title: "Frame Rate Limit",
+            values: limits,
+            names: limits.map(function (v) {
+                return v === "auto" ? "Auto" : v === "none" ? "None" : v;
+            })
+        };
+    }
+
+    function step(d) {
+        if (picked === "vol") {
+            api.home.volume(d > 0 ? "up" : "down", 0);
+            return;
+        }
+        var key = picked, was = vals[key], to;
+        if (key.indexOf("sys_") === 0) {
+            var id = key.substring(4);
+            to = Controls.stepped(api.system.control(id), was, d);
+            if (to !== was)
+                api.system.setFor(session ? session.id : "", id, to);
+        } else {
+            var c = runtimeChoices(key);
+            to = c.values[Math.max(0, Math.min(c.values.length - 1, Math.max(0, c.values.indexOf(was)) + d))];
+            if (to !== was)
+                api.home.setRuntime(c.runtime, to);
+        }
+        if (to === was) {
+            Sound.play("edge");
+            return;
+        }
+        Sound.play("tick");
+        patch(key, to);
+    }
+
+    // A setting of the game's own: what changes here is this game's, △ gives its value to every game.
+    function scoped(entry) {
+        return !!entry && (entry.key === "pause" || (!!entry.sys && !!session && !!session.id));
+    }
+
+    function allGames(entry) {
+        var shown;
+        if (entry.sys) {
+            var control = api.system.control(entry.sys);
+            api.system.setAll(session.id, entry.sys, vals[entry.key]);
+            shown = Controls.label(control, vals[entry.key]);
+        } else if (api.home.setLaunchValueAll("pause_on_home", vals.pause ? "true" : "false")) {
+            shown = onOff(vals.pause).toLowerCase();
+        } else {
+            Sound.play("edge");
+            return;
+        }
+        Sound.play("ok");
+        Base.Notices.show(entry.title + " is now " + shown + " for all games without their own");
+    }
+
     function activate(entry) {
+        if (entry.steps && picked !== entry.key) {
+            picked = entry.key;
+            Sound.play("select");
+            return;
+        }
         if (entry.sys) {
             setControl(entry);
             return;
@@ -479,9 +565,7 @@ FocusScope {
             shotTimer.restart();
             break;
         case "vol":
-            if (adjusting)
-                api.home.volume("mute", 0);
-            adjusting = true;
+            api.home.volume("mute", 0);
             Sound.play("select");
             break;
         case "output":
@@ -505,16 +589,12 @@ FocusScope {
             api.home.setPauseOnHome(!vals.pause);
             break;
         case "fps":
-            var limits = api.home.launchChoices("fps_limit");
-            setRuntime("fps", "fps_limit", "Frame Rate Limit", limits, limits.map(function (v) {
-                return v === "auto" ? "Auto" : v === "none" ? "None" : v;
-            }));
+        case "sharp":
+            var c = runtimeChoices(entry.key);
+            setRuntime(entry.key, c.runtime, c.title, c.values, c.names);
             break;
         case "filter":
             setRuntime("filter", "gamescope_filter", "Upscaling Filter", filters.values, filters.names);
-            break;
-        case "sharp":
-            setRuntime("sharp", "gamescope_sharpness", "Sharpness", sharpness.values, sharpness.names);
             break;
         default:
             Sound.play("edge");
@@ -555,7 +635,7 @@ FocusScope {
     onOpenChanged: {
         if (open) {
             hidden = false;
-            adjusting = false;
+            picked = "";
             goTo("game");
             refresh();
             tick();
@@ -593,9 +673,9 @@ FocusScope {
         if (event.isAutoRepeat)
             return;
         if (api.keys.isCancel(event)) {
-            if (adjusting) {
+            if (picked !== "") {
                 Sound.play("back");
-                adjusting = false;
+                picked = "";
             } else {
                 close();
             }
@@ -710,30 +790,38 @@ FocusScope {
                 visible: opacity > 0
                 focus: index === xmb.cat
 
-                sourceComponent: XColumn {
+                sourceComponent: KeptColumn {
                     focus: true
-                    entries: xmb.entries[slot.key] || []
+                    list: xmb.entries[slot.key] || []
+                    stepY: Theme.rowStep(Theme.itemStep)
+                    aboveY: Theme.dp(Theme.itemAbove)
                     anchorX: row.xAt(slot.o)
                     restTitles: slot.key !== "photo"
                     lit: slot.index === xmb.cat
                     menued: lit && xmb.menuUp
                     empty: slot.key === "trophies" ? (api.screens.dockAchievements.loading ? "Loading…" : "There are no trophies.") : ""
                     onActivated: (i, entry) => xmb.activate(entry)
-                    onOptions: (i, entry) => xmb.gameOptions(entry)
+                    onOptions: (i, entry) => xmb.scoped(entry) ? xmb.allGames(entry) : xmb.gameOptions(entry)
                     onInfo: (i, entry) => Sound.play("edge")
                     onEscapedLeft: {
-                        if (xmb.adjusting)
-                            api.home.volume("down", 0);
+                        if (xmb.picked !== "")
+                            xmb.step(-1);
                         else
                             xmb.move(-1);
                     }
                     onEscapedRight: {
-                        if (xmb.adjusting)
-                            api.home.volume("up", 0);
+                        if (xmb.picked !== "")
+                            xmb.step(1);
                         else
                             xmb.move(1);
                     }
-                    onIndexChanged: xmb.adjusting = false
+                    onIndexChanged: {
+                        if (slot.index !== xmb.cat)
+                            return;
+                        if (!entries[index] || entries[index].key !== xmb.picked)
+                            xmb.picked = "";
+                        xmb.cursor = index;
+                    }
                 }
             }
         }
@@ -748,6 +836,34 @@ FocusScope {
         }
 
         Clock {}
+
+        Row {
+            objectName: "xmbScope"
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: parent.height - Theme.dp(96)
+            spacing: Theme.dp(14)
+            visible: xmb.column !== null && xmb.scoped(xmb.column.current)
+
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.min(implicitWidth, xmb.width * 0.6)
+                text: "For " + (xmb.session && xmb.session.title ? xmb.session.title : "this game") + " only"
+                color: Theme.textSecondary
+                font.pixelSize: Theme.sp(Theme.fontSmall)
+            }
+
+            HintGlyph {
+                anchors.verticalCenter: parent.verticalCenter
+                glyph: "Y"
+                unit: Theme.dp(30)
+            }
+
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "All Games"
+                font.pixelSize: Theme.sp(Theme.fontSmall)
+            }
+        }
     }
 
     ShotViewer {

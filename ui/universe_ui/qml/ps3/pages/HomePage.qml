@@ -103,6 +103,20 @@ FocusScope {
         }
     }
 
+    readonly property string playingId: shell ? shell.playingId : ""
+    property string lastPlaying: ""
+    onPlayingIdChanged: {
+        if (playingId !== "")
+            lastPlaying = playingId;
+        else if (lastPlaying !== "")
+            Qt.callLater(landPlayed);
+    }
+    function landPlayed() {
+        memory.game = "game:" + lastPlaying;
+        if (category === "game" && currentColumn)
+            currentColumn.jumpTo(startOf("game"));
+    }
+
     onShellChanged: Qt.callLater(buildGames)
     Component.onCompleted: {
         api.screens.media.load();
@@ -123,7 +137,7 @@ FocusScope {
             users: Entries.users(api, games.length),
             settings: Sections.entries(api.system),
             photo: (api.screens.thumbs.version, Entries.media(api, api.screens.media.rows, "shot")),
-            video: (api.screens.media.imageVersion, Entries.media(api, api.screens.media.rows, "recording")),
+            video: Entries.media(api, api.screens.media.rows, "recording"),
             game: Entries.game(games, shell ? shell.playingId : "", api.allGames.count),
             network: Entries.network(api)
         })
@@ -281,11 +295,13 @@ FocusScope {
                 opacity: Math.max(0, 1 - Math.abs(o))
                 focus: index === home.cat
 
-                sourceComponent: XColumn {
+                sourceComponent: KeptColumn {
                     readonly property string key: home.categories[slot.index].key
 
                     focus: true
-                    entries: home.entries[key]
+                    list: home.entries[key]
+                    stepY: Theme.rowStep(Theme.itemStep)
+                    aboveY: Theme.dp(Theme.itemAbove)
                     anchorX: crossRow.xAt(slot.o)
                     restTitles: key !== "game" && key !== "photo" && key !== "video"
                     lit: slot.index === home.cat
@@ -312,6 +328,8 @@ FocusScope {
             onPicked: index => home.move(index - home.cat, false)
         }
 
-        Clock {}
+        Clock {
+            journal: true
+        }
     }
 }

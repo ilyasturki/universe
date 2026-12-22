@@ -168,6 +168,14 @@ Modal {
                 width: list.width
                 height: body.height + (modelData.gap ? Theme.dp(26) : 0)
 
+                Accessible.role: modelData.check !== undefined || modelData.toggle !== undefined ? Accessible.CheckBox : Accessible.Button
+                Accessible.name: modelData.label || ""
+                Accessible.description: detail
+                Accessible.checked: modelData.check === true || modelData.toggle === true
+                Accessible.focusable: true
+                Accessible.focused: focused
+                Accessible.onPressAction: menu.finish(index)
+
                 Rectangle {
                     visible: row.modelData.gap === true
                     x: Theme.dp(44)

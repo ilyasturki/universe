@@ -110,6 +110,7 @@ Kit.ControllersPage {
         visible: !page.full
 
         Label {
+            objectName: "pairController"
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             visible: !page.controller.connected

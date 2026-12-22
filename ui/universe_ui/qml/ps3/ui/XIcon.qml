@@ -10,6 +10,7 @@ Item {
 
     property string kind: ""
     property url picture
+    property string pictureName: ""
     // The picture is a mark shown whole, not a game's art on a plate.
     property bool logo: false
     property color tint: "#ffffff"
@@ -122,17 +123,15 @@ Item {
             anchors.margins: -Theme.dp(6)
             visible: icon.glow > 0 && !icon.logo
             opacity: icon.glow * 0.5
-            color: "transparent"
-            border.width: Theme.dp(6)
-            border.color: "#66ffffff"
+            color: "#66ffffff"
             radius: Theme.dp(6)
         }
 
         Rectangle {
-            x: Theme.dp(3)
+            x: art.width - width + Theme.dp(3)
             y: Theme.dp(5)
-            width: parent.width
-            height: parent.height
+            width: art.width
+            height: art.height
             color: Theme.shade
             visible: !icon.logo
         }
@@ -140,7 +139,11 @@ Item {
         Image {
             id: art
 
+            objectName: icon.pictureName
+
             anchors.fill: parent
+            anchors.rightMargin: icon.logo ? 0 : Theme.dp(3)
+            anchors.bottomMargin: icon.logo ? 0 : Theme.dp(5)
             source: icon.picture
             asynchronous: true
             fillMode: icon.logo ? Image.PreserveAspectFit : Image.PreserveAspectCrop

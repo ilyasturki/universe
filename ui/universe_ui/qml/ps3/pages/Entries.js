@@ -37,7 +37,7 @@ function played(game, playingId) {
 }
 
 function gameEntry(game, playingId) {
-    return { key: "game:" + game.id, gameId: game.id, icon: "pad", picture: picture(game), wide: true, title: game.title, desc: played(game, playingId), bar: game.installing ? 0.5 : undefined };
+    return { key: "game:" + game.id, id: game.id, gameId: game.id, icon: "pad", picture: picture(game), wide: true, title: game.title, desc: played(game, playingId), bar: game.installing ? 0.5 : undefined };
 }
 
 function game(games, playingId, total) {
@@ -47,7 +47,7 @@ function game(games, playingId, total) {
         { key: "library", icon: "folder", title: "All Games", desc: Format.plural(total, "game", "games"), act: "library" }
     ];
     if (games.length === 0)
-        out.push({ key: "add", icon: "plus", title: "Add a Game", desc: "A game file or a ROM folder on this machine", act: "add", first: true });
+        out.push({ key: "add", icon: "plus", title: "Add a game", desc: "A game file or a ROM folder on this machine", act: "add", first: true }, { key: "sources", icon: "cloud", title: "Add a store", desc: "Steam, GOG, Epic Games or itch.io", act: "section", section: "sources" });
     return out.concat(games.map(function (g, i) {
         var e = gameEntry(g, playingId);
         e.first = i === 0;
@@ -62,8 +62,8 @@ function media(api, rows, kind) {
         return r.kind === kind;
     }).slice(0, 30);
     return out.concat(shown.map(function (r) {
-        var still = video ? api.screens.media.image(r.session) : r.thumb ? api.screens.thumbs.url(r.thumb) : "";
-        return { key: r.key, icon: video ? "film" : "camera", picture: video ? still : still !== "" ? still : r.url, wide: true, title: r.gameTitle, desc: r.dateText + (r.durationText ? "   " + r.durationText : ""), act: "media", media: r };
+        var still = video || !r.thumb ? "" : api.screens.thumbs.url(r.thumb);
+        return { key: r.key, icon: video ? "film" : "camera", get picture() { return video ? (api.screens.media.imageVersion, api.screens.media.image(r.session)) : still !== "" ? still : r.url; }, wide: true, title: r.gameTitle, desc: r.dateText + (r.durationText ? "   " + r.durationText : ""), act: "media", media: r };
     }));
 }
 
@@ -71,8 +71,8 @@ function network(api) {
     return [
         { key: "store", icon: "bag", title: "Store", desc: "Your stores' catalogues", act: "store", first: true },
         { key: "downloads", icon: "down", title: "Downloads", act: "downloads" },
-        { key: "add", icon: "plus", title: "Add a Game", desc: "A game file or a ROM folder on this machine", act: "add" },
+        { key: "add", icon: "plus", title: "Add a game", desc: "A game file or a ROM folder on this machine", act: "add" },
         { key: "journal", icon: "book", title: "Journal", act: "journal" },
-        { key: "sources", icon: "cloud", title: "Add a Store", desc: "Steam, GOG, Epic Games or itch.io", act: "section", section: "sources" }
+        { key: "sources", icon: "cloud", title: "Add a store", desc: "Steam, GOG, Epic Games or itch.io", act: "section", section: "sources" }
     ];
 }

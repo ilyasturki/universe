@@ -57,7 +57,7 @@ FocusScope {
     onActiveFocusChanged: if (activeFocus && store.count > 0)
         store.load()
 
-    function activate(row) {
+    function activate(index, row) {
         Sound.play("ok");
         if (row.key === "retry") {
             store.load();
@@ -120,7 +120,7 @@ FocusScope {
         mark: "folder"
         Component.onCompleted: swap(page.entries, "retry")
 
-        onActivatedRow: (i, row) => page.activate(row)
+        onActivatedRow: (i, row) => page.activate(i, row)
         onEscapedLeft: {
             Sound.play("back");
             page.closeRequested();

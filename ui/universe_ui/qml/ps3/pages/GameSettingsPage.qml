@@ -4,7 +4,7 @@ import "../ui"
 import "../../kit" as Kit
 import "Entries.js" as Entries
 
-// One game's own settings, entered in the cross: the game's cards, then the modules'; △ for the options.
+// One game's own settings, entered in the cross: the game's cards, then the modules'.
 Kit.GameSettingsPage {
     id: page
 
@@ -35,12 +35,5 @@ Kit.GameSettingsPage {
         form: page
         icon: "pad"
         picture: page.game ? Entries.picture(page.game) : ""
-
-        Keys.onPressed: function (event) {
-            if (event.isAutoRepeat || !api.keys.isFilters(event))
-                return;
-            event.accepted = true;
-            page.options();
-        }
     }
 }

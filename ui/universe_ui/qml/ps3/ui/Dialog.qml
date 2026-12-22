@@ -131,7 +131,8 @@ Modal {
 
     Choices {
         anchors.horizontalCenter: parent.horizontalCenter
-        y: parent.height - Theme.dp(276)
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: Theme.dp(216)
         buttons: dialog.buttons
         index: dialog.index
         shown: dialog.open
