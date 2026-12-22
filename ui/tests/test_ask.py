@@ -617,6 +617,12 @@ def test_the_voice_model_downloaded_from_the_panel_leaves_it_open(played, monkey
     played.key("Filters", False)
     assert played.ask.error == "no_model"
     played.shot("panel-no-model")
+    played.fake.core.ear.cut = True
+    played.key("Accept")
+    until(lambda: played.ask.error == "no_download", "a download cut short says so")
+    assert played.ask.offer == "redownload" and not played.ask.installing
+    played.shot("panel-no-download")
+    played.fake.core.ear.cut = False
     played.key("Accept")
     played.reaches("ready")
     played.shot("panel-ready")
@@ -643,6 +649,12 @@ def test_switched_off_one_press_turns_it_on_then_brings_the_voice_model(played):
     played.tap()
     until(lambda: played.ask.error == "no_model")
     assert played.fake.askReady()["on"] and played.ask.offer == "download"
+    played.fake.core.ear.cut = True
+    played.tap()
+    until(lambda: played.ask.installing)
+    played.ask.dismiss()
+    until(lambda: played.ask.error == "no_download" and played.ask.mode == "bubble", "left to download by itself, it still says it failed")
+    played.fake.core.ear.cut = False
     played.shot("no-model")
     played.tap()
     until(lambda: played.ask.phase == "ready", "the voice model never came")
@@ -788,6 +800,17 @@ def test_without_the_voice_model_the_settings_page_downloads_it(played):
     played.api.home.toLauncher("assistant")
     page = until(lambda: played.shown.page("formPage"))
     form = played.api.screens.module
+
+    def voice():
+        return next(r for r in form.rows if r["key"] == "ask_voice")
+
+    before = voice()
+    played.fake.core.ear.cut = True
+    activate(page, form.rows, key="ask_voice")
+    until(lambda: voice()["display"].endswith("%"))
+    until(lambda: not voice()["display"].endswith("%"), "the download was cut")
+    assert voice()["display"] != before["display"] and voice()["action"] != before["action"], "it says so and offers to try again"
+    played.fake.core.ear.cut = False
     activate(page, form.rows, key="ask_voice")
     until(lambda: "ask_test" in [r["key"] for r in form.rows], "once there, the microphone can be tested")
 

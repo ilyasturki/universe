@@ -29,6 +29,7 @@ BLOCK = re.compile(r"(?m)^\s*(?:[-*+] |\d+[.)] |#{1,6} |\|)")
 OFFERS = {
     "off": "turn_on",
     "no_model": "download",
+    "no_download": "redownload",
     "no_provider": "choose",
     "setup": "settings",
     "signed_out": "settings",
@@ -48,6 +49,7 @@ ERRORS = {
     "stopped": "Stopped.",
     "failed": "The answer did not come through.",
     "no_model": "The voice model is not here yet.",
+    "no_download": "The voice model did not download.",
     "no_microphone": "No microphone found.",
     "microphone_lost": "The microphone was unplugged.",
     "silence": "Nothing was heard.",
@@ -561,7 +563,7 @@ class Ask(QObject):
         offer = self._offer()
         if offer == "turn_on":
             self.turnOn()
-        elif offer == "download":
+        elif offer in ("download", "redownload"):
             self.installVoice()
         elif offer in ("settings", "choose"):
             self.dismiss()
@@ -627,6 +629,9 @@ class Ask(QObject):
             self._install_share = 0.0
             self._install = self._client.listenInstall()
             self._life.stop()
+            if self._error == "no_download":
+                self._error = "no_model"
+                self.changed.emit()
             self.installChanged.emit()
 
     def _on_progress(self, job, done, total, _message):
@@ -642,6 +647,8 @@ class Ask(QObject):
         if ok and self._error == "no_model":
             self._error = ""
             self._show(self._mode or "bubble", "ready")
+        elif not ok and self._session() and (self._error == "no_model" or (not self._error and self._phase in ("idle", "hint"))):
+            self._fail("no_download")
         self._rest()
 
     # ---- The panel ----

@@ -28,6 +28,7 @@ class AssistantRows(QObject):
         self._said = ""
         self._job = ""
         self._share = 0
+        self._broke = False
         self.level = 0.0
         self._ends = QTimer(self, singleShot=True, interval=TEST_MS)
         self._ends.timeout.connect(client.stopListening)
@@ -38,7 +39,7 @@ class AssistantRows(QObject):
         controller.devicesChanged.connect(self.changed)
 
     def load(self):
-        self._said = ""
+        self._said, self._broke = "", False
         self._client.runAsync(self._client.listenInputs, self._on_inputs)
 
     def _on_inputs(self, inputs):
@@ -93,7 +94,7 @@ class AssistantRows(QObject):
     def _voice_row(self, name, size):
         megabytes = f"{round(size / 1024 / 1024)} MB"
         row = _row(name, VOICE, "Voice model", "action", "", detail="Asking by voice needs it. It runs on this machine.")
-        row.update(display=f"{self._share}%" if self._job else megabytes, action="Download", icon="download", verb=True)
+        row.update(display=f"{self._share}%" if self._job else "It did not download" if self._broke else megabytes, action="Try again" if self._broke else "Download", icon="download", verb=True)
         return row
 
     def press(self, row):
@@ -108,7 +109,7 @@ class AssistantRows(QObject):
                 self.changed.emit()
         elif key == VOICE:
             if not self._job:
-                self._share = 0
+                self._share, self._broke = 0, False
                 self._job = self._client.listenInstall()
                 self.changed.emit()
         elif key == RESTORE:
@@ -153,7 +154,7 @@ class AssistantRows(QObject):
             self._share = share
             self.changed.emit()
 
-    def _on_job(self, job, _ok, _message):
+    def _on_job(self, job, ok, _message):
         if job == self._job:
-            self._job = ""
+            self._job, self._broke = "", not ok
             self.changed.emit()

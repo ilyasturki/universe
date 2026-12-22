@@ -396,6 +396,7 @@ FocusScope {
     readonly property string offerLabel: ({
             turn_on: "Turn on",
             download: "Download",
+            redownload: "Try again",
             settings: "Open Settings",
             choose: "Choose one",
             type: active && byKeyboard ? "" : "Type instead",

@@ -13,6 +13,8 @@ class FakeEar:
         self.words = "Where do I find Sudowoodo?"
         # The microphone is pulled while it records.
         self.lost = False
+        # The voice model's download is cut halfway.
+        self.cut = False
         self.inputs = [
             {"id": "alsa_input.usb-headset", "label": "USB Headset", "current": True},
             {"id": "alsa_input.pci-0000_00_1f.3.analog-stereo", "label": "Built-in Audio", "current": False},
@@ -91,4 +93,6 @@ class FakeEar:
             if progress is not None:
                 progress(SIZE * step // 4, SIZE, f"Downloading Voice model · {step * 25}%")
             time.sleep(0.05)
+            if self.cut and step == 2:
+                raise RuntimeError("the connection was closed")
         self.ready = True
