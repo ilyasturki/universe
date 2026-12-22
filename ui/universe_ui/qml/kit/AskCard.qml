@@ -794,6 +794,8 @@ FocusScope {
                         onYChanged: Qt.callLater(root.toEnd)
                         width: body.width
                         spacing: 16 * root.unit
+                        // A font's letters may hang below its line, where the page would cut them.
+                        bottomPadding: 10 * root.unit
 
                         Asked {
                             line: root.question
