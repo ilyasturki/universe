@@ -7,6 +7,9 @@ class Adapter(Switch2):
 
     GAME_PAGE = "pages/GamePage.qml"
     PANEL = "quickSettings"
+    SCOPE = "quickScope"
+    PAUSE_GROUP = "game"
+    PANEL_CURSOR = "index"
     START_ON_HOME_OPENS_A_MENU = True
     EMPTY_HOME_ADDS = True
 
@@ -16,6 +19,7 @@ class Adapter(Switch2):
 
     @classmethod
     def quick_group(cls, panel, group):
+        group = {"perf": "game", "system": "game"}.get(group, group)
         panel.setProperty("side", "quick")
         panel.setProperty("group", group)
         panel.setProperty("zone", "panel")

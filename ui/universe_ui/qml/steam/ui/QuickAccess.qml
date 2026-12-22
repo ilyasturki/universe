@@ -3,6 +3,7 @@ import "../core"
 import "../sound"
 import "../../kit" as Kit
 import "../../ui/Controls.js" as Controls
+import "../../core" as Base
 
 // The quick access menu from the right: a rail of its groups beside the open group's rows.
 Drawer {
@@ -31,7 +32,11 @@ Drawer {
     readonly property var brightness: api.system.controls.filter(function (c) {
         return c.id === "brightness";
     })[0]
-    readonly property var groups: gameRows ? [
+    // A Steam Deck's own controls, brightness apart: it sits with the volume.
+    readonly property var deck: api.system.controls.filter(function (c) {
+        return c.id !== "brightness";
+    })
+    readonly property var groups: gameRows || deck.length ? [
         {
             id: "sound",
             icon: "gear",
@@ -51,8 +56,9 @@ Drawer {
     ]
     readonly property var rows: {
         var out = [];
-        if (group === "game" && gameRows) {
-            out.push({
+        if (group === "game") {
+            if (gameRows)
+                out.push({
                 id: "hud",
                 kind: "toggle",
                 label: "Performance overlay"
@@ -61,8 +67,16 @@ Drawer {
                 kind: "value",
                 label: "Frame rate limit"
             });
+            deck.forEach(function (c) {
+                out.push({
+                    id: "sys_" + c.id,
+                    sys: c.id,
+                    kind: c.kind === "toggle" ? "toggle" : "value",
+                    label: c.label
+                });
+            });
             // Alone over a game, nothing may freeze: the gamescope that paints the panel would stop.
-            if (!alone)
+            if (gameRows && !alone)
                 out.push({
                     id: "pause",
                     kind: "toggle",
@@ -83,6 +97,7 @@ Drawer {
         if (brightness)
             out.push({
                 id: "brightness",
+                sys: "brightness",
                 kind: "range",
                 label: "Brightness"
             });
@@ -106,7 +121,14 @@ Drawer {
         return out;
     }
     readonly property var current: rows[Math.max(0, Math.min(rows.length - 1, index))]
-    readonly property var hints: [
+    // A setting of the game's own: what changes here is this game's, Y gives its value to every game.
+    readonly property bool scoped: zone === "panel" && !!current && (current.id === "pause" || (!!current.sys && !!session && !!session.id))
+    readonly property var hints: (scoped ? [
+        {
+            glyph: "Y",
+            label: "All Games"
+        }
+    ] : []).concat([
         {
             glyph: "B",
             label: "Close"
@@ -115,7 +137,7 @@ Drawer {
             glyph: "A",
             label: "Select"
         }
-    ]
+    ])
 
     fromRight: true
     width: Theme.dp(500) * Math.max(1, Theme.textScale)
@@ -126,7 +148,7 @@ Drawer {
     // Slot results are not bindings: reread on open, then patched by the change that was just made.
     function refresh() {
         var rt = api.home.runtime();
-        vals = {
+        var v = {
             vol: api.home.volumePercent,
             mute: api.home.muted,
             brightness: brightness ? Number(brightness.value) : 0,
@@ -137,6 +159,10 @@ Drawer {
             hz: api.home.screenRefresh(),
             pause: api.home.pauseOnHome
         };
+        deck.forEach(function (c) {
+            v["sys_" + c.id] = c.value;
+        });
+        vals = v;
     }
 
     function reset() {
@@ -178,6 +204,10 @@ Drawer {
     }
 
     function valueText(item) {
+        if (item.id !== "brightness" && item.sys) {
+            var control = api.system.control(item.sys);
+            return control ? Controls.label(control, vals[item.id]) : "";
+        }
         switch (item.id) {
         case "vol":
             return vals.mute ? "Muted" : (vals.vol || 0) + "%";
@@ -192,7 +222,19 @@ Drawer {
     }
 
     function isOn(item) {
-        return item.id === "hud" ? !!vals.hud : !!vals.pause;
+        return item.sys ? vals[item.id] === "on" : item.id === "hud" ? !!vals.hud : !!vals.pause;
+    }
+
+    function allGames(item) {
+        var on = item.kind === "toggle";
+        if (item.sys)
+            api.system.setAll(session.id, item.sys, String(vals[item.id]));
+        else if (!api.home.setLaunchValueAll("pause_on_home", isOn(item) ? "true" : "false")) {
+            Sound.play("edge");
+            return;
+        }
+        Sound.play("ok");
+        Base.Notices.show(item.label + " is now " + (on ? (isOn(item) ? "on" : "off") : valueText(item)) + " for all games without their own");
     }
 
     function step(item, dir) {
@@ -208,6 +250,16 @@ Drawer {
             Sound.play("tick");
             patch("brightness", Number(to));
             brightnessApply.restart();
+        } else if (item.sys) {
+            var was = vals[item.id];
+            var stepped = Controls.stepped(api.system.control(item.sys), was, dir);
+            if (stepped === was) {
+                Sound.play("edge");
+                return;
+            }
+            Sound.play("tick");
+            patch(item.id, stepped);
+            systemApply.restart();
         } else if (item.id === "output" || item.id === "fps") {
             var opts = item.id === "fps" ? (vals.fpsOptions || []) : api.home.outputs.map(function (o) {
                 return o.id;
@@ -225,6 +277,13 @@ Drawer {
     }
 
     function select(item) {
+        if (item.sys && item.kind === "toggle") {
+            Sound.play("ok");
+            var to = vals[item.id] === "on" ? "off" : "on";
+            patch(item.id, to);
+            api.system.setFor(session ? session.id : "", item.sys, to);
+            return;
+        }
         switch (item.id) {
         case "vol":
             Sound.play("ok");
@@ -273,6 +332,8 @@ Drawer {
             switchGroup(api.keys.isPrevPage(event) ? -1 : 1);
         else if (api.keys.isCancel(event) || api.keys.isMenu(event))
             closeRequested();
+        else if (api.keys.isFilters(event) && scoped)
+            allGames(current);
         else if (zone === "rail") {
             if (up || down)
                 switchGroup(up ? -1 : 1);
@@ -335,6 +396,18 @@ Drawer {
         }
     }
 
+    Timer {
+        id: systemApply
+        interval: 400
+        onTriggered: {
+            quick.deck.forEach(function (c) {
+                var want = quick.vals["sys_" + c.id];
+                if (want !== undefined && want !== c.value)
+                    api.system.setFor(quick.session ? quick.session.id : "", c.id, want);
+            });
+        }
+    }
+
     Rectangle {
         id: rail
 
@@ -392,7 +465,7 @@ Drawer {
         x: rail.width
         y: Theme.dp(24)
         width: parent.width - x
-        height: parent.height - y - Theme.dp(Theme.hintBarHeight)
+        height: parent.height - y - Theme.dp(Theme.hintBarHeight) - (scope.visible ? scope.height : 0)
         contentHeight: list.height
         interactive: false
         clip: true
@@ -558,6 +631,42 @@ Drawer {
                     }
                 }
             }
+        }
+    }
+
+    Row {
+        id: scope
+
+        objectName: "quickScope"
+        visible: quick.scoped
+        x: scroller.x + Theme.dp(24)
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: Theme.dp(Theme.hintBarHeight)
+        width: scroller.width - Theme.dp(48)
+        height: Theme.dp(56) * Math.max(1, Theme.textScale)
+        spacing: Theme.dp(12)
+
+        Label {
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.min(implicitWidth, scope.width - allGlyph.width - allLabel.width - scope.spacing * 2)
+            text: "For " + (quick.session && quick.session.title ? quick.session.title : "this game") + " only"
+            elide: Text.ElideRight
+            color: Theme.textSecondary
+            font.pixelSize: Theme.sp(Theme.fontTiny)
+        }
+
+        HintGlyph {
+            id: allGlyph
+            anchors.verticalCenter: parent.verticalCenter
+            glyph: "Y"
+            unit: Theme.dp(28)
+        }
+
+        Label {
+            id: allLabel
+            anchors.verticalCenter: parent.verticalCenter
+            text: "All Games"
+            font.pixelSize: Theme.sp(Theme.fontTiny)
         }
     }
 
