@@ -63,4 +63,4 @@ or **Xbox 360 achievements**. They then show on the game's **Achievements** page
 - There's nothing to sign in to online.
 - PS4: shadPS4 only records trophies once you've given it your trophy key. Until then the page says so.
 - Xbox 360: you need a profile signed in to Xenia Canary. Achievements have no bronze, silver or gold.
-- Turn off **List this game's trophies** to skip one game.
+- Turn off **List this game's trophies** to skip one game. On Xbox 360 it's **List this game's achievements**.

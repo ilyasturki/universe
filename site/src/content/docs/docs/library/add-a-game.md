@@ -21,7 +21,7 @@ Later, pick **Add a game** › **Import from Lutris**.
 
 - Sign in to a store before its games can come in.
 - Lutris brings play time, year, hidden games and launch settings.
-- Only installed Lutris games come, and they keep their prefix.
+- Only installed Lutris games come, and they keep their Wine prefix.
 - GOG, Epic, Steam and itch games then update through their [store](/docs/library/stores/).
 - Heroic brings no play time.
 - Heroic games get a new Wine prefix, so their saves stay in Heroic's.
@@ -36,7 +36,9 @@ Later, pick **Add a game** › **Import from Lutris**.
 - Also reads shadPS4, KytyPS5 and SharpEmu.
 - Add other emulators' games, and Flatpak emulators' games, by file.
 
-New ROMs? Run `universe rescan`, or **Rescan Library** in Universe Desktop.
+New ROMs in a folder already known? In Settings › About › **First-run setup**, press **Run again**. Add the games with **Emulator folders** ticked.
+
+In Universe Desktop, use **Rescan Library**.
 
 ## Recompiled N64 games
 

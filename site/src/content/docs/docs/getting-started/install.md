@@ -3,7 +3,7 @@ title: Install
 description: Install, update or remove Universe.
 ---
 
-You need x86_64 Linux with systemd 250 or newer (cgroups v2). **gamescope** gives you the dock over a game and the [Universe session](/docs/getting-started/universe-session/). Fedora and NixOS bring it. Elsewhere, install it too.
+You need x86_64 Linux with systemd 250 or newer. Install **gamescope**, which runs each game in its own screen. It gives you the dock, a menu over a running game, and the [Universe session](/docs/getting-started/universe-session/). Fedora and NixOS bring it.
 
 You get two apps on one library. **Universe Big Screen** is for a controller. **Universe Desktop** is for mouse and keyboard.
 
@@ -95,7 +95,7 @@ Your data stays:
 | Folder | Holds |
 | --- | --- |
 | `~/.config/universe` | Settings |
-| `~/.local/share/universe` | Library, play time, save backups, sign-ins, Wine prefixes |
+| `~/.local/share/universe` | Library, play time, save backups, sign-ins, Wine prefixes (the folders Windows games run in) |
 | `~/.local/state/universe`, `~/.cache/universe` | Logs and caches |
 | `~/Games`, `~/Videos/universe` | Games and recordings, unless you moved them |
 

@@ -157,7 +157,7 @@ const installs = [
                     <div class="panel" role="tabpanel" id={`install-${way.id}`} aria-labelledby={`install-tab-${way.id}`} hidden={i !== 0}>
                         <p>{way.lead}</p>
                         <div class="code">
-                            <Code code={way.code} lang={way.lang} themes={{ light: 'github-light', dark: 'github-dark' }} defaultColor={false} />
+                            <Code code={way.code} lang={way.lang} wrap themes={{ light: 'github-light', dark: 'github-dark' }} defaultColor={false} />
                             <button type="button" class="copy-button" data-copy={way.code}>
                                 Copy
                             </button>
@@ -444,6 +444,11 @@ p {
     font: inherit;
     font-size: 0.8rem;
     cursor: pointer;
+}
+@media (max-width: 40rem) {
+    .code :global(pre) {
+        padding: 3rem 1.2rem 1rem;
+    }
 }
 .install .after {
     margin-top: 2rem;
