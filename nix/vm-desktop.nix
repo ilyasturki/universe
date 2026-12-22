@@ -16,9 +16,12 @@ let
     pkgs.runCommandCC "desktop-vm-standin"
       {
         nativeBuildInputs = [ pkgs.pkg-config ];
-        buildInputs = [ pkgs.sdl3 ];
+        buildInputs = [
+          pkgs.sdl3
+          pkgs.libx11
+        ];
       }
-      "mkdir -p $out/bin; $CC -O2 -Wall -o $out/bin/desktop-vm-standin ${src}/tools/desktop-vm/standin.c $(pkg-config --cflags --libs sdl3)";
+      "mkdir -p $out/bin; $CC -O2 -Wall -o $out/bin/desktop-vm-standin ${src}/tools/desktop-vm/standin.c $(pkg-config --cflags --libs sdl3 x11)";
   guestPython = pkgs.python3.withPackages (ps: [
     ps.evdev
     ps.jeepney

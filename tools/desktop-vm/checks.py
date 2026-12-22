@@ -210,6 +210,8 @@ with check("games-added"):
     quest = add_stand_in("Quest", MAGENTA, env="export SDL_VIDEO_DRIVER=wayland\n")
     legacy = add_stand_in("Legacy", GREEN, env="export SDL_VIDEO_DRIVER=x11\n")
     window = add_stand_in("Window", CYAN, extra="--size 640x360")
+    if DESKTOP == "niri":
+        asking = add_stand_in("Asking", GREEN, extra="--ask before-map", env="export SDL_VIDEO_DRIVER=x11\n")
 
 with check("doctor"):
     report = json.loads(sh("universe doctor --json", 120)[1])
@@ -234,6 +236,14 @@ for name, ident, colour, driver in [("native", "quest", MAGENTA, "wayland"), ("x
         fail_unless(found["title"] == ident.title(), f"found {found}")
         log = run(f"cat /tmp/{ident}.log")
         fail_unless(f"driver {driver}" in log, log)
+    quit_game()
+
+if DESKTOP == "niri":
+    with check("x11-full-screen-request-made-good"):
+        found = play(asking, GREEN)
+        run(f"niri msg action fullscreen-window --id {found['id']}")
+        time.sleep(5)
+        fail_unless(share(shot("asking-left"), GREEN) < 0.95, "the window the player took out of full screen was put back")
     quit_game()
 
 with check("screen-shot-and-window-shot"):
