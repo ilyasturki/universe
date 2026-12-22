@@ -119,3 +119,23 @@ def test_home_from_another_app_does_nothing_with_home_summons_off(unfocused, fak
     assert not unfocused.home._hold.isActive(), "no hold is timed"
     guide(unfocused, False)
     assert fake.core.summons == 0 and pressed == []
+
+
+def test_home_over_a_game_started_elsewhere_acts_from_the_game(fake, tmp_path, monkeypatch):
+    from universe_ui.api import Api
+    from universe_ui.screens.network import FAKE as FAKE_NET
+    from universe_ui.screens.power import FAKE
+
+    monkeypatch.setattr(focus_module, "POLL_MS", 20)
+    monkeypatch.setattr(focus_module, "mode_of", lambda client: "qt")
+    api = Api(fake, memory_path=str(tmp_path / "memory.json"), power_root=FAKE, net_root=FAKE_NET)
+    fake.core.launch("dead-cells", "")
+    fake.core.focus = "session"
+    until(api.home._session, "the launcher hears of the session")
+    api.focus._on_state(Qt.ApplicationState.ApplicationInactive)
+    until(lambda: api.focus.inGame)
+    guide(api, True)
+    assert api.home.shown == "game", "so HOME brings the launcher over the game, not the game up again"
+    guide(api, False)
+    fake.core.stop("")
+    api.shutdown()

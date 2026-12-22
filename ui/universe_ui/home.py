@@ -275,6 +275,9 @@ class Home(QObject):
             self._away = False
             return
         self._away = False
+        # On a plain desktop only a launch from here says the game is up; one started elsewhere is learnt from the focus.
+        if pressed and focus is not None and focus.inGame and not self._client.nested and self._session():
+            self._set_shown("game")
         self.guide(pressed)
 
     @Slot(bool)

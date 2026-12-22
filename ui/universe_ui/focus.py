@@ -111,6 +111,9 @@ class Focus(QObject):
     def _elsewhere(self):
         return not self._active() and self._host is not None and not any(self._host)
 
+    def _in_game(self):
+        return not self._active() and self._host is not None and self._host[1]
+
     def shutdown(self):
         self._generation += 1
         self._timer.stop()
@@ -119,4 +122,5 @@ class Focus(QObject):
     active = Property(bool, _active, notify=changed)
     # Another app has the focus, neither the launcher nor the game it runs: HOME summons it or does nothing.
     elsewhere = Property(bool, _elsewhere, notify=changed)
+    inGame = Property(bool, _in_game, notify=changed)
     mode = Property(str, lambda self: self._mode, constant=True)
