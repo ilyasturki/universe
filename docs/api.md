@@ -1692,7 +1692,7 @@ The events, a JSON object each; the CLI prints the text as it comes, or one even
 | `status` | `doing`, `detail` | `thinking`, `searching` (`detail` the query, when known) or `reading` (`detail` the address), until the next `status` or `delta` |
 | `delta` | `text` | the next piece of the answer, Markdown |
 | `sources` | `sources` | `[{"title", "url"}]`, the pages the answer rests on; once, before `done` |
-| `prompt` | `system`, `text`, `picture`, `provider`, `model`, `effort`, `web_search` | a dry run's: exactly what would be sent |
+| `prompt` | `system`, `text`, `picture`, `provider`, `model`, `effort`, `web_search` | a dry run's: exactly what would be sent; the provider's own program adds its instructions, Codex with web search the player's global `AGENTS.md` too |
 | `done` | `text` | the whole answer; always last |
 | `error` | `kind`, `message`, `retry_at` | always last; what came before it stands |
 
