@@ -360,7 +360,7 @@ def test_a_launch_speaks_the_words_either_hyprland_takes(words, user_systemd, tm
     }[words]
     clients = '[{"address":"0xa1","pid":4242,"mapped":true,"hidden":false,"at":[0,0],"size":[800,600]}]'
     (tmp_path / "hyprctl").write_text(
-        f"#!/bin/sh\necho \"$*\" >> '{tmp_path}/calls'\ncase \"$*\" in\n"
+        f'#!/bin/sh\necho "$*" >> \'{tmp_path}/calls\'\ncase "$*" in\n'
         f"'-j clients') echo '{clients}' ;;\n*getoption*) echo '{{\"float\":0.0}}' ;;\n"
         + "".join(f"'{t}') echo ok ;;\n" for t in taken)
         + "*) echo 'unknown request' ;;\nesac\n"
