@@ -26,10 +26,10 @@ Item {
     signal escapedUp
 
     readonly property real keyGap: Theme.dp(6)
-    readonly property real keysLeft: Theme.dp(134)
+    readonly property real keysLeft: Math.max(Theme.dp(134), Math.floor((width - 11 * (keyW + keyGap) - Theme.dp(12) - sideW) / 2))
     readonly property real sideW: Theme.dp(170)
-    // Eleven keys and the side column keep a 125dp right margin: a narrower screen narrows the keys.
-    readonly property real keyW: Math.min(Theme.dp(128 * scale), width > 0 ? Math.floor((width - keysLeft - Theme.dp(12 + 125) - sideW) / 11 - keyGap) : Theme.dp(128 * scale))
+    // Eleven keys and the side column, centred; a narrower screen narrows the keys.
+    readonly property real keyW: Math.min(Theme.dp(128 * scale), width > 0 ? Math.floor((width - Theme.dp(134 + 12 + 125) - sideW) / 11 - keyGap) : Theme.dp(128 * scale))
     readonly property real keyH: Theme.dp(70 * scale)
     readonly property real keysTop: Theme.dp(40 * scale)
     readonly property real sideX: keysLeft + 11 * (keyW + keyGap) + Theme.dp(12)
