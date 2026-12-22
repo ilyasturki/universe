@@ -6,8 +6,11 @@ Item {
 
     property int percent: 100
     property bool charging: false
-    readonly property bool low: percent <= 15 && !charging
-    readonly property color ink: low ? Theme.danger : Theme.text
+    // An empty controller slot: the shell alone.
+    property bool present: true
+    readonly property bool low: present && percent <= 15 && !charging
+    property color base: Theme.text
+    readonly property color ink: low ? Theme.danger : base
 
     width: Theme.dp(46)
     height: Theme.dp(24)
@@ -38,6 +41,7 @@ Item {
         anchors.top: shell.top
         anchors.bottom: shell.bottom
         anchors.margins: Theme.dp(4.5)
+        visible: cell.present
         width: Math.max(Theme.dp(3), (shell.width - Theme.dp(9)) * Math.min(100, cell.percent) / 100)
         radius: Theme.dp(2)
         color: cell.charging ? Theme.okGreen : cell.ink

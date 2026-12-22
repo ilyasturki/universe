@@ -17,6 +17,12 @@ FocusScope {
         return c.id === "brightness";
     })[0]
     readonly property bool sleeps: api.system.actions.indexOf("suspend") >= 0
+    readonly property var ownBattery: api.power.sources.find(function (s) {
+        return s.kind === "system";
+    }) || null
+    readonly property var padBatteries: api.power.sources.filter(function (s) {
+        return s.kind === "pad";
+    })
     // Over the poster of a game still loading there is nothing to shoot or tune: the sound and Sleep Mode alone.
     readonly property var rows: {
         function act(id, label) {
@@ -394,7 +400,7 @@ FocusScope {
         // What is behind stays seen while the menu arrives: the dim completes well after it.
         Rectangle {
             anchors.fill: parent
-            color: Qt.rgba(0.93, 0.945, 0.94, 0.97)
+            color: Qt.rgba(0.93, 0.945, 0.94, 0.92)
             opacity: qs.shown ? 1 : 0
 
             Behavior on opacity {
@@ -411,7 +417,7 @@ FocusScope {
             anchors.fill: parent
 
             TapHandler {
-                // Swallows the tap: only the bar at the foot closes the menu.
+                // Swallows the tap: only the corner at the foot closes the menu.
                 gesturePolicy: TapHandler.ReleaseWithinBounds
             }
 
@@ -433,7 +439,16 @@ FocusScope {
                     width: parent.width - 2 * x
                     height: Theme.dp(540)
                     radius: Theme.dp(50)
-                    color: "#8f9291"
+                    gradient: Gradient {
+                        GradientStop {
+                            position: 0.0
+                            color: "#7c807f"
+                        }
+                        GradientStop {
+                            position: 1.0
+                            color: "#999d9c"
+                        }
+                    }
                 }
 
                 Rectangle {
@@ -441,24 +456,84 @@ FocusScope {
                     height: Theme.dp(142)
                     color: "#4f5251"
 
+                    Rectangle {
+                        x: Theme.dp(56)
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Theme.dp(108)
+                        height: width
+                        radius: Theme.dp(20)
+                        color: "#eef1f0"
+
+                        Image {
+                            anchors.fill: parent
+                            anchors.margins: Theme.dp(8)
+                            source: Qt.resolvedUrl("../assets/icons/avatar.svg")
+                            sourceSize: Qt.size(192, 192)
+                            mipmap: true
+                        }
+                    }
+
                     Label {
-                        x: Theme.dp(60)
+                        x: Theme.dp(194)
                         anchors.verticalCenter: parent.verticalCenter
                         text: Qt.formatDate(new Date(), "d/M (ddd)") + "   " + Theme.clock
                         color: "white"
-                        font.pixelSize: Theme.sp(46)
+                        font.pixelSize: Theme.sp(44)
                     }
 
-                    Battery {
-                        readonly property var source: api.power.sources.find(function (s) {
-                            return s.kind === "system";
-                        }) || null
-
+                    Row {
+                        x: Theme.dp(830)
                         anchors.verticalCenter: parent.verticalCenter
-                        x: parent.width / 2
-                        visible: source !== null
-                        percent: source ? source.percent : 0
-                        charging: source ? source.charging : false
+                        spacing: Theme.dp(16)
+
+                        Glyph {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Theme.dp(60)
+                            height: width
+                            kind: "gamepad"
+                            tint: "white"
+                        }
+
+                        Battery {
+                            anchors.verticalCenter: parent.verticalCenter
+                            base: "white"
+                            opacity: qs.ownBattery ? 1 : 0.35
+                            present: qs.ownBattery !== null
+                            percent: qs.ownBattery ? qs.ownBattery.percent : 0
+                            charging: qs.ownBattery ? qs.ownBattery.charging : false
+                        }
+
+                        Repeater {
+                            model: 4
+
+                            Row {
+                                id: slot
+
+                                required property int index
+                                readonly property var source: qs.padBatteries[index] || null
+
+                                anchors.verticalCenter: parent.verticalCenter
+                                leftPadding: Theme.dp(20)
+                                spacing: Theme.dp(8)
+                                opacity: source ? 1 : 0.35
+
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: slot.index + 1
+                                    color: "white"
+                                    font.family: Theme.sans
+                                    font.pixelSize: Theme.dp(36)
+                                }
+
+                                Battery {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    base: "white"
+                                    present: slot.source !== null
+                                    percent: slot.source ? slot.source.percent : 0
+                                    charging: slot.source ? slot.source.charging : false
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -519,26 +594,50 @@ FocusScope {
                             readonly property bool focused: qs.index === index
                             readonly property bool grave: modelData.id === "quit"
 
+                            readonly property string mark: modelData.id === "resume" ? "house" : modelData.id === "menu" ? "library" : ""
+
                             visible: qs.isButton(modelData.id)
                             objectName: visible ? "quickRow-" + modelData.id : ""
-                            width: Theme.dp(560)
+                            width: Theme.dp(modelData.id === "resume" ? 660 : 540)
                             height: Theme.dp(190)
                             radius: Theme.dp(36)
                             color: grave ? "#3c3e3d" : "#fafbfb"
                             border.width: Theme.dp(8)
                             border.color: Qt.rgba(0, 0, 0, 0.18)
 
-                            Text {
+                            Row {
                                 anchors.centerIn: parent
-                                width: parent.width - Theme.dp(50)
-                                horizontalAlignment: Text.AlignHCenter
-                                text: wide.modelData.label
-                                color: wide.grave ? "white" : Theme.text
-                                elide: Text.ElideRight
-                                fontSizeMode: Text.HorizontalFit
-                                minimumPixelSize: Theme.dp(28)
-                                font.family: Theme.sans
-                                font.pixelSize: Theme.sp(48)
+                                spacing: Theme.dp(22)
+
+                                Rectangle {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    visible: wide.mark !== ""
+                                    width: Theme.dp(62)
+                                    height: width
+                                    radius: width / 2
+                                    color: wide.mark === "house" ? Theme.text : "transparent"
+
+                                    Image {
+                                        anchors.centerIn: parent
+                                        width: parent.width
+                                        height: width
+                                        source: wide.mark === "" ? "" : Qt.resolvedUrl("../assets/icons/" + wide.mark + ".svg")
+                                        sourceSize: Qt.size(128, 128)
+                                        mipmap: true
+                                    }
+                                }
+
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: Math.min(implicitWidth, wide.width - Theme.dp(wide.mark === "" ? 50 : 134))
+                                    text: wide.modelData.label
+                                    color: wide.grave ? "white" : Theme.text
+                                    elide: Text.ElideRight
+                                    fontSizeMode: Text.HorizontalFit
+                                    minimumPixelSize: Theme.dp(28)
+                                    font.family: Theme.sans
+                                    font.pixelSize: Theme.sp(48)
+                                }
                             }
 
                             Cursor {
@@ -573,19 +672,31 @@ FocusScope {
                         anchors.right: parent.right
                         anchors.rightMargin: -radius
                         y: -radius
-                        width: Theme.dp(440) + radius
+                        width: Theme.dp(360) + radius
                         height: Theme.dp(130) + radius
                         radius: Theme.dp(40)
                         color: "#eef1f0"
 
+                        Image {
+                            x: Theme.dp(34)
+                            y: tab.radius + Theme.dp(36)
+                            width: Theme.dp(58)
+                            height: width
+                            source: Qt.resolvedUrl("../assets/icons/wrench.svg")
+                            sourceSize: Qt.size(128, 128)
+                            mipmap: true
+                        }
+
                         Text {
-                            x: Theme.dp(30)
+                            x: Theme.dp(108)
                             y: tab.radius
-                            width: Theme.dp(380)
+                            width: Theme.dp(234)
                             height: Theme.dp(130)
                             horizontalAlignment: Text.AlignHCenter
                             verticalAlignment: Text.AlignVCenter
                             wrapMode: Text.WordWrap
+                            fontSizeMode: Text.Fit
+                            minimumPixelSize: Theme.dp(20)
                             text: tab.visible ? tab.modelData.label : ""
                             color: Theme.text
                             font.family: Theme.sans
@@ -598,7 +709,7 @@ FocusScope {
                             x: -Theme.dp(10)
                             y: tab.radius - Theme.dp(6)
                             visible: tab.focused && tab.visible
-                            width: Theme.dp(440)
+                            width: Theme.dp(360)
                             height: Theme.dp(140)
                         }
 
@@ -700,8 +811,7 @@ FocusScope {
 
                 Row {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    // Larger text needs the second line's room above the closing bar.
-                    y: Theme.textScale > 1 ? sliders.y + sliders.height + Theme.dp(8) : Theme.dp(812)
+                    y: Math.max(Theme.dp(778), sliders.y + sliders.height + Theme.dp(8))
 
                     Repeater {
                         model: qs.rows
@@ -717,33 +827,47 @@ FocusScope {
                             visible: modelData.kind !== "range" && modelData.id !== "controller" && !qs.isButton(modelData.id)
                             objectName: visible ? "quickRow-" + modelData.id : ""
                             width: Theme.dp(270)
-                            height: Theme.dp(176)
+                            height: Theme.dp(234)
 
-                            Rectangle {
+                            Item {
                                 id: disc
 
                                 anchors.horizontalCenter: parent.horizontalCenter
-                                y: Theme.textScale > 1 ? 0 : Theme.dp(10)
-                                width: Theme.dp(92)
+                                width: Theme.dp(128)
                                 height: width
-                                radius: width / 2
-                                color: round.on ? Theme.accentStrong : "white"
-                                border.width: Theme.dp(2)
-                                border.color: Theme.hairline
 
-                                Glyph {
-                                    anchors.centerIn: parent
-                                    width: Theme.dp(50)
+                                Image {
+                                    anchors.fill: parent
+                                    source: round.visible ? Qt.resolvedUrl("../assets/icons/" + ({
+                                                shot: "camera",
+                                                output: "sound",
+                                                hud: "chart",
+                                                fps: "speed",
+                                                pause: "pause",
+                                                sleep: "power"
+                                            })[round.modelData.id] + ".svg") : ""
+                                    sourceSize: Qt.size(256, 256)
+                                    mipmap: true
+                                }
+
+                                Rectangle {
+                                    anchors.right: parent.right
+                                    anchors.bottom: parent.bottom
+                                    visible: round.on
+                                    width: Theme.dp(46)
                                     height: width
-                                    kind: ({
-                                            shot: "album",
-                                            output: "play",
-                                            hud: "chart",
-                                            fps: "film",
-                                            pause: "check",
-                                            sleep: "power"
-                                        })[round.modelData.id] || "settings"
-                                    tint: round.on ? "white" : Theme.text
+                                    radius: width / 2
+                                    color: Theme.accentStrong
+                                    border.width: Theme.dp(4)
+                                    border.color: "white"
+
+                                    Glyph {
+                                        anchors.centerIn: parent
+                                        width: Theme.dp(28)
+                                        height: width
+                                        kind: "check"
+                                        tint: "white"
+                                    }
                                 }
 
                                 Cursor {
@@ -756,7 +880,7 @@ FocusScope {
 
                             Text {
                                 anchors.top: disc.bottom
-                                anchors.topMargin: Theme.dp(12)
+                                anchors.topMargin: Theme.dp(14)
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 width: parent.width - Theme.dp(10)
                                 height: Theme.dp(86)
@@ -767,7 +891,7 @@ FocusScope {
                                 maximumLineCount: 2
                                 elide: Text.ElideRight
                                 text: round.modelData.label + (round.modelData.kind === "toggle" ? (round.on ? ": On" : ": Off") : round.modelData.kind === "value" && round.visible ? ": " + qs.valueText(round.modelData) : "")
-                                color: Theme.textSecondary
+                                color: Theme.text
                                 font.family: Theme.sans
                                 font.pixelSize: Theme.sp(24)
                             }
@@ -785,23 +909,29 @@ FocusScope {
         }
 
         Rectangle {
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: -radius - (1 - qs.rise) * Theme.dp(240)
-            width: parent.width
-            height: Theme.dp(78) + radius
-            radius: Theme.dp(50)
-            color: "#4b4b4e"
+            objectName: "homeMenuClose"
 
-            Text {
-                width: parent.width
-                height: Theme.dp(78)
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
-                text: "Close HOME Menu"
-                color: "white"
-                font.family: Theme.sans
-                font.pixelSize: Theme.sp(32)
+            x: -radius - (1 - qs.rise) * Theme.dp(200)
+            y: parent.height - Theme.dp(118)
+            width: Theme.dp(140) + radius
+            height: Theme.dp(118) + radius
+            radius: Theme.dp(100)
+            color: "white"
+            border.width: Theme.dp(3)
+            border.color: Theme.hairline
+
+            Accessible.role: Accessible.Button
+            Accessible.name: "Close HOME Menu"
+            Accessible.onPressAction: qs.back()
+
+            Image {
+                x: parent.radius + Theme.dp(30)
+                y: Theme.dp(38)
+                width: Theme.dp(58)
+                height: width
+                source: Qt.resolvedUrl("../assets/icons/back.svg")
+                sourceSize: Qt.size(128, 128)
+                mipmap: true
             }
 
             TapHandler {
