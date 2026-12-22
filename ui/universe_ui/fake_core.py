@@ -1061,6 +1061,7 @@ class FakeCore:
             cache["fetched_at"] = _now()
         items = [{"grade": None, **a} for a in copy.deepcopy(cache.get("items") or [])]
         return {
+            "note": "",
             "replay": None,
             **{k: v for k, v in cache.items() if k != "items"},
             "total": len(items),
