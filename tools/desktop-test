@@ -520,6 +520,7 @@ run moved "action:win.open-game::store-smoke has:game.play"
 # reaches the network.
 packed="$tmp/withdrawn-smoke"
 cp -r "$repo/examples/module" "$packed"
+chmod -R u+w "$packed" # the Nix sandbox's checkout is read-only
 sed -i 's/^id = .*/id = "withdrawn-smoke"/; s/^name = .*/name = "Withdrawn Smoke"/' "$packed/module.toml"
 export UNIVERSE_EXTENSIONS_INDEX="file://$tmp/index.json"
 echo '{"schema":1,"extensions":[],"removed":[]}' >"$tmp/index.json"
@@ -538,6 +539,7 @@ swap="$tmp/swapped-smoke"
 for version in 1.0.0 6.6.6; do
     rm -rf "$swap"
     cp -r "$repo/examples/module" "$swap"
+    chmod -R u+w "$swap"
     sed -i "s/^id = .*/id = \"swapped-smoke\"/; s/^name = .*/name = \"$long\"/; s/^version = .*/version = \"$version\"/" "$swap/module.toml"
     tar -C "$tmp" -czf "$tmp/swapped-$version.tar.gz" swapped-smoke
     python3 - "$tmp/swapped-$version.tar.gz" "$version" "$long" >"$tmp/index-$version.json" <<'PY'

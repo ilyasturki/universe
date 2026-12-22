@@ -650,6 +650,7 @@
               pySrc [
                 "tools/desktop-test"
                 "sources/steam"
+                "examples/module"
               ]
             }/tools/desktop-test
           '';
