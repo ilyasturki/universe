@@ -1,4 +1,5 @@
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -82,3 +83,13 @@ def test_uninstall_takes_universe_out_of_steam_before_its_binary_goes(tmp_path):
     assert run.returncode == 0, run.stderr
     assert log.read_text() == "steam remove\n"
     assert not (prefix / "lib/universe").exists()
+
+
+def test_the_arch_packages_offer_what_voice_questions_ask_for_there():
+    asked = set(re.findall(r'arch: "([^"]+)"', (ROOT / "crates/universe/src/voice.rs").read_text()))
+    pkgbuilds = list(ROOT.glob("packaging/aur/*/PKGBUILD"))
+    assert asked and len(pkgbuilds) == 3
+    for pkgbuild in pkgbuilds:
+        offered = set(re.findall(r"^\s*['\"]([\w+-]+):", pkgbuild.read_text(), re.MULTILINE))
+        # pipewire-audio depends on pipewire.
+        assert asked - {"pipewire"} <= offered, pkgbuild.parent.name
