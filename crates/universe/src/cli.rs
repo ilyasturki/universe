@@ -3139,10 +3139,14 @@ async fn listen(core: Core, name: Option<String>, input: String, json: bool) -> 
                 text(done, total, message);
             }
         };
+        let called_off = || {
+            tell(&Heard::Error { kind: Failure::Cancelled, message: "cancelled".into() });
+            std::process::exit(130)
+        };
         let fetched = tokio::select! {
             fetched = core.listen_install(Some(&mut progress)) => fetched,
-            _ = int.recv() => std::process::exit(130),
-            _ = term.recv() => std::process::exit(130),
+            _ = int.recv() => called_off(),
+            _ = term.recv() => called_off(),
         };
         if let Err(e) = fetched {
             tell(&Heard::Error { kind: Failure::NoModel, message: e.to_string() });
@@ -3156,6 +3160,9 @@ async fn listen(core: Core, name: Option<String>, input: String, json: bool) -> 
             let _ = ended.blocking_send(());
         }
     });
+    // The recorder runs in a group of its own: Ctrl-Z would stop this command and leave the microphone open.
+    let mut suspend = signal(SignalKind::from_raw(libc::SIGTSTP))?;
+    let mut suspended = false;
     let listening = core.listen(&input, &game, tell);
     tokio::pin!(listening);
     let mut stopped = false;
@@ -3174,8 +3181,13 @@ async fn listen(core: Core, name: Option<String>, input: String, json: bool) -> 
             _ = term.recv() => {
                 core.listen_cancel();
             }
+            _ = suspend.recv() => suspended = core.listen_cancel(),
         }
     };
+    if suspended {
+        // SAFETY: raise(2) stops this process, the microphone closed.
+        unsafe { libc::raise(libc::SIGSTOP) };
+    }
     match last {
         Heard::Error { kind: Failure::Cancelled, .. } => std::process::exit(130),
         Heard::Error { .. } => Err(Stop::Reported.into()),

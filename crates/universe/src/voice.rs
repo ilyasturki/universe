@@ -111,7 +111,27 @@ fn engine() -> Option<PathBuf> {
 }
 
 fn model() -> Option<PathBuf> {
-    components::find_build(MODEL, "").map(|b| b.program_path()).filter(|p| p.is_file())
+    let build = components::find_build(MODEL, "")?;
+    let path = build.program_path();
+    // The model is the download itself: one cut short is none.
+    std::fs::metadata(&path).is_ok_and(|m| m.is_file() && (build.size == 0 || m.len() == build.size)).then_some(path)
+}
+
+/// Whether the model's bytes are no longer the ones downloaded.
+fn damaged(build: &components::Installed) -> bool {
+    use sha2::Digest;
+    let mut hasher = sha2::Sha256::new();
+    let read = std::fs::File::open(build.program_path()).and_then(|mut file| {
+        let mut chunk = vec![0; 1 << 20];
+        loop {
+            match std::io::Read::read(&mut file, &mut chunk)? {
+                0 => return Ok(()),
+                n => hasher.update(&chunk[..n]),
+            }
+        }
+    });
+    let digest: String = hasher.finalize().iter().map(|b| format!("{b:02x}")).collect();
+    read.is_err() || !digest.eq_ignore_ascii_case(build.sha256.trim())
 }
 
 /// Where the samples of a `pw-record -` stream start and whether they are big-endian: it writes AU, WAV or nothing
@@ -160,6 +180,15 @@ fn wav(samples: &[i16]) -> Vec<u8> {
 
 fn last_line(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).lines().rev().map(str::trim).find(|l| !l.is_empty()).unwrap_or_default().to_owned()
+}
+
+/// The loader's words for a library or a glibc the downloaded engine lacks.
+fn engine_failure(said: &str) -> String {
+    let line = last_line(said.as_bytes());
+    match said.contains("error while loading shared libraries") || said.contains("GLIBC") {
+        true => format!("the speech engine cannot run here, it needs libgomp, libstdc++ and glibc 2.34: {line}"),
+        false => format!("the speech engine failed: {line}"),
+    }
 }
 
 async fn record(ear: &Ear, mic: &sound::Input, on_event: &mut (dyn FnMut(&Heard) + Send)) -> std::result::Result<Vec<i16>, Fail> {
@@ -251,7 +280,7 @@ async fn read(ear: &Ear, mut engine: Group, speech: &[i16]) -> std::result::Resu
         done = tokio::time::timeout(READING, run) => {
             let (status, text, said) = done.map_err(|_| failed("the speech engine took too long"))?.map_err(failed)?;
             if !status.success() {
-                return Err(failed(format!("the speech engine failed: {}", last_line(&said))));
+                return Err(Fail(Failure::Failed, engine_failure(&String::from_utf8_lossy(&said))));
             }
             Ok(String::from_utf8_lossy(&text).split_whitespace().collect::<Vec<_>>().join(" "))
         }
@@ -323,7 +352,8 @@ struct Name {
 /// each capitalised word of a long one on its own too, as a player says « Genichiro » for « Genichiro Ashina ».
 fn names(title: &str, memory: &Path) -> Vec<Name> {
     let name = |text: &str, loose| Name { text: text.trim().to_owned(), loose };
-    let mut out: Vec<Name> = std::iter::once(title).chain(title.split([':', '–'])).map(|s| name(s, 5)).collect();
+    // Under six letters a title is one letter from everyday words: « hates » is not « Hades ».
+    let mut out: Vec<Name> = std::iter::once(title).chain(title.split([':', '–'])).map(|s| name(s, 6)).collect();
     let memory: serde_json::Value = std::fs::read_to_string(memory).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
     for kind in ["characters", "places", "bosses"] {
         for entity in memory["entities"][kind].as_array().into_iter().flatten().filter_map(|n| n.as_str()) {
@@ -377,6 +407,9 @@ impl Core {
             let (Some(program), Some(model)) = (engine(), model()) else {
                 return Err(Fail(Failure::NoModel, "the voice model is not downloaded yet".into()));
             };
+            if ["pw-record", "pw-dump"].iter().any(|bin| runners::on_path(bin).is_none()) {
+                return Err(failed("voice needs pw-record and pw-dump: install PipeWire's tools (pipewire, or pipewire-utils)"));
+            }
             let inputs = crate::core::blocking(|| sound::inputs().map_err(Error::Unavailable)).await;
             let mut inputs = inputs.map_err(|e| Fail(Failure::NoMicrophone, e.to_string()))?.into_iter();
             let mic = match wanted.as_str() {
@@ -404,13 +437,27 @@ impl Core {
                 return Err(silent());
             }
             on_event(&Heard::Transcribing);
-            let text = read(ear, engine, &speech).await?;
+            let text = match read(ear, engine, &speech).await {
+                Err(Fail(Failure::Failed, why)) => return Err(self.heal_model().await.unwrap_or(Fail(Failure::Failed, why))),
+                text => text?,
+            };
             if text.is_empty() {
                 return Err(silent());
             }
             Ok(correct(&text, &names))
         }
         .await)
+    }
+
+    /// Removes a damaged model, so the next question fetches a whole one.
+    async fn heal_model(&self) -> Option<Fail> {
+        let build = components::find_build(MODEL, "")?;
+        let checked = build.clone();
+        if !tokio::task::spawn_blocking(move || damaged(&checked)).await.unwrap_or(false) {
+            return None;
+        }
+        self.component_remove(MODEL, &build.version).await.ok()?;
+        Some(Fail(Failure::NoModel, "the voice model was damaged: ask again to download it anew".into()))
     }
 
     /// Ends the recording, the text following; `false` when nothing listens.
@@ -445,19 +492,30 @@ impl Core {
         Ready { ready: missing.is_empty(), size: missing.iter().map(|(_, size)| size).sum() }
     }
 
-    /// Downloads what `listen` lacks, `progress` counting the bytes of all of it.
+    /// Downloads what `listen` lacks, `progress` counting the bytes of all of it. `component_cancel` of either stops all.
     pub async fn listen_install(&self, mut progress: Option<Progress<'_, '_>>) -> Result<()> {
+        if let Some(build) = components::find_build(MODEL, "").filter(|_| model().is_none()) {
+            self.component_remove(MODEL, &build.version).await?;
+        }
+        // The model's job stands while the engine comes: a cancel names it from the start.
+        let whole = self.component_job(MODEL)?;
+        let cancel = whole.cancel.clone();
+        let mut whole = Some(whole);
         let missing = self.missing_voice().await;
         let total: u64 = missing.iter().map(|(_, size)| size).sum();
         let mut before = 0;
         for (id, size) in missing {
+            let job = match id {
+                MODEL => whole.take().ok_or_else(|| Error::Busy(format!("{MODEL} is listed twice")))?,
+                id => self.component_job_on(id, cancel.clone())?,
+            };
             let mut one = |done: u64, of: u64, message: &str| {
                 if let Some(p) = progress.as_mut() {
                     // Unpacking counts to 1: the download is whole by then.
                     p(before + if of > 1 { done } else { size }, total, message);
                 }
             };
-            self.component_install(id, "", false, Some(&mut one)).await?;
+            self.component_install_as(job, "", false, Some(&mut one)).await?;
             before += size;
         }
         Ok(())
@@ -488,5 +546,33 @@ mod tests {
         ] {
             assert_eq!(correct(heard, &names), written);
         }
+        let short = super::names("Hades", Path::new("/nowhere"));
+        assert_eq!(correct("the one who hates hades", &short), "the one who hates Hades");
+    }
+
+    #[tokio::test]
+    async fn one_cancel_stops_the_engine_and_the_model_that_would_follow_it() {
+        let _env = paths::test_env();
+        let base = components::tests::serve(vec![("/engine", vec![1; 1 << 20]), ("/model", vec![2; 1 << 20])]);
+        let entry = |path: &str, byte: u8| {
+            use sha2::Digest;
+            let sha: String = sha2::Sha256::digest(vec![byte; 1 << 20]).iter().map(|b| format!("{b:02x}")).collect();
+            serde_json::json!({"name": path, "kind": "tool", "builds": [{"version": "1", "assets": [
+                {"arch": "any", "url": format!("{base}/{path}"), "sha256": sha, "size": 1 << 20, "format": "binary", "program": path}]}]})
+        };
+        let catalogue = paths::data_home().join("catalogue.json");
+        std::fs::create_dir_all(paths::data_home()).unwrap();
+        std::fs::write(&catalogue, serde_json::json!({"schema": 1, "components": {ENGINE: entry("engine", 1), MODEL: entry("model", 2)}}).to_string()).unwrap();
+        std::env::set_var("UNIVERSE_CATALOGUE", &catalogue);
+        let core = Core::open_with(crate::config::Config::load().unwrap(), crate::host::Host::memory().0).await.unwrap();
+        let mut seen = Vec::new();
+        let mut progress = |_: u64, _: u64, message: &str| {
+            seen.push(message.to_owned());
+            core.component_cancel(MODEL);
+        };
+        let ended = core.listen_install(Some(&mut progress)).await;
+        std::env::remove_var("UNIVERSE_CATALOGUE");
+        assert!(matches!(ended, Err(Error::Busy(_))), "{ended:?}");
+        assert!(seen.iter().all(|m| !m.contains("model")), "the model never started: {seen:?}");
     }
 }

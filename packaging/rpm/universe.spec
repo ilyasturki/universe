@@ -52,6 +52,9 @@ Requires:       systemd
 Recommends:     gamescope
 # pw-record, for `universe listen`; pw-dump, for the sound settings
 Recommends:     pipewire-utils
+# the speech engine `universe listen` downloads
+Recommends:     libgomp
+Recommends:     libstdc++
 Suggests:       mangohud
 Suggests:       mangohud(x86-32)
 Suggests:       umu-launcher

@@ -653,7 +653,7 @@ pub(crate) async fn fetch(
 ) -> Result<String> {
     use sha2::Digest;
     use tokio::io::AsyncWriteExt;
-    let failed = |e: reqwest::Error| Error::Unavailable(format!("{label} could not be downloaded: {e}"));
+    let failed = |e: reqwest::Error| Error::Unavailable(format!("{label} could not be downloaded: {}", e.without_url()));
     let cancelled = || Error::Busy(format!("{label}: cancelled"));
     let off = crate::called_off(cancel);
     tokio::pin!(off);
@@ -674,14 +674,25 @@ pub(crate) async fn fetch(
     if kept > 0 && kept == size {
         return Ok(digest(hasher));
     }
-    let mut request = client()?.get(url);
-    if kept > 0 {
-        request = request.header(reqwest::header::RANGE, format!("bytes={kept}-"));
+    if size > 0 && kept > size {
+        (kept, hasher) = (0, sha2::Sha256::new());
     }
-    let mut resp = tokio::select! {
-        biased;
-        () = &mut off => return Err(cancelled()),
-        sent = request.send() => sent.and_then(reqwest::Response::error_for_status).map_err(failed)?,
+    let mut resp = loop {
+        let mut request = client()?.get(url);
+        if kept > 0 {
+            request = request.header(reqwest::header::RANGE, format!("bytes={kept}-"));
+        }
+        let sent = tokio::select! {
+            biased;
+            () = &mut off => return Err(cancelled()),
+            sent = request.send() => sent.map_err(failed)?,
+        };
+        // What is on disk reaches past the file: start over.
+        if kept > 0 && sent.status() == reqwest::StatusCode::RANGE_NOT_SATISFIABLE {
+            (kept, hasher) = (0, sha2::Sha256::new());
+            continue;
+        }
+        break sent.error_for_status().map_err(failed)?;
     };
     if kept > 0 && resp.status() != reqwest::StatusCode::PARTIAL_CONTENT {
         (kept, hasher) = (0, sha2::Sha256::new());
@@ -722,6 +733,19 @@ pub(crate) async fn fetch(
         let _ = std::fs::remove_file(dest);
     }
     result.map(|()| digest(hasher))
+}
+
+/// Held over a download and its unpacking: two processes on one `.part` break each other.
+async fn hold(path: &Path, label: &str, cancel: &AtomicBool) -> Result<std::fs::File> {
+    let file = std::fs::File::options().create(true).truncate(false).write(true).open(path)?;
+    loop {
+        match file.try_lock() {
+            Ok(()) => return Ok(file),
+            Err(std::fs::TryLockError::Error(e)) => return Err(e.into()),
+            Err(std::fs::TryLockError::WouldBlock) if cancel.load(Ordering::Relaxed) => return Err(Error::Busy(format!("{label}: cancelled"))),
+            Err(std::fs::TryLockError::WouldBlock) => tokio::time::sleep(std::time::Duration::from_millis(100)).await,
+        }
+    }
 }
 
 /// The downloads of `id` cut short.
@@ -768,6 +792,11 @@ pub async fn install(id: &str, entry: &Entry, build: &Build, auto: bool, mut pro
     let tmp = root().join(".tmp");
     std::fs::create_dir_all(&home)?;
     std::fs::create_dir_all(&tmp)?;
+    let _held = hold(&tmp.join(format!("{id}@{slot}.lock")), &label, cancel).await?;
+    if let Some(i) = installed(id).into_iter().find(|i| i.version == build.version) {
+        relink(id, entry.kind, &entry.bin)?;
+        return Ok(i);
+    }
     check_space(&tmp, &asset)?;
     let part = tmp.join(format!("{id}@{slot}.part"));
     download(&asset, &part, &label, &mut progress, cancel).await?;
@@ -1282,12 +1311,16 @@ impl Drop for JobGuard<'_> {
 }
 
 impl Core {
-    fn component_job(&self, id: &str) -> Result<JobGuard<'_>> {
+    pub(crate) fn component_job(&self, id: &str) -> Result<JobGuard<'_>> {
+        self.component_job_on(id, Arc::new(AtomicBool::new(false)))
+    }
+
+    /// Jobs given one `cancel` are called off together, by any of their ids.
+    pub(crate) fn component_job_on(&self, id: &str, cancel: Arc<AtomicBool>) -> Result<JobGuard<'_>> {
         let mut jobs = self.component_jobs.lock().unwrap();
         if jobs.contains_key(id) {
             return Err(Error::Busy(format!("{id} is being installed or updated")));
         }
-        let cancel = Arc::new(AtomicBool::new(false));
         jobs.insert(id.to_string(), cancel.clone());
         Ok(JobGuard { core: self, id: id.to_string(), cancel })
     }
@@ -1326,6 +1359,12 @@ impl Core {
             }
             return Ok(runners::on_system_path(tool.bin).map(|p| system_version(&p)).unwrap_or_default());
         }
+        self.component_install_as(self.component_job(id)?, version, accepted, progress).await
+    }
+
+    /// `component_install` of a job already registered.
+    pub(crate) async fn component_install_as(&self, job: JobGuard<'_>, version: &str, accepted: bool, progress: Option<Progress<'_, '_>>) -> Result<String> {
+        let id = &job.id.clone();
         let config = self.config.read().await.clone();
         let loaded = load(&config, false).await;
         let entry = Self::entry_of(&loaded, id)?;
@@ -1334,7 +1373,6 @@ impl Core {
         }
         let build = if version.is_empty() { entry.latest() } else { entry.build(version) }
             .ok_or_else(|| Error::NotFound(format!("{} {version}: no such build in the catalogue", entry.name)))?;
-        let job = self.component_job(id)?;
         let installed = install(id, entry, build, false, progress, &job.cancel).await?;
         set_skipped(id, &installed.version, false)?;
         drop(job);

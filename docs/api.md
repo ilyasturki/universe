@@ -1768,18 +1768,22 @@ its text.
 |---|---|---|---|
 | `listen(input, game, on_event)` | `listen(on_event, game="", input="")` | `universe listen [<game>] [--input <id>]` | records until stopped, 30 s at most, then reads it; hands each event over and returns the last one. A new call cancels the one under way |
 | `listen_stop()` | `listen_stop()` | Enter, or Ctrl-C | ends the recording, the text following; `false` when nothing listens |
-| `listen_cancel()` | `listen_cancel()` | a second Ctrl-C, SIGTERM | calls it off; `false` when nothing listens |
+| `listen_cancel()` | `listen_cancel()` | a second Ctrl-C, SIGTERM, Ctrl-Z | calls it off; `false` when nothing listens |
 | `listen_inputs()` | `listen_inputs()` | `universe listen --inputs` | `[{"id", "label", "current"}]`, the microphones; `current` is the one `listen` would take |
 | `listen_ready()` | `listen_ready()` | — | `{"ready", "size"}`: `size` is the bytes still to download |
-| `listen_install(progress)` | `listen_install(progress)` | — | downloads what is missing, `progress(done, total, message)` in bytes over both; a download cut short continues where it stopped. `component_cancel` and `component_uninstall` apply |
+| `listen_install(progress)` | `listen_install(progress)` | — | downloads what is missing, `progress(done, total, message)` in bytes over both; a download cut short continues where it stopped. One `component_cancel` of `parakeet-model` (or of `parakeet` while it downloads) stops the whole. `component_uninstall` applies |
 
 `listen` itself downloads nothing; `universe listen` does first, when something is missing. `input`
 left empty is `voice.input`, else the system's default. `game` left empty is the running one: the
 names in its title, and the characters, places and bosses of its journal's memory, correct a word
 read a little wrong.
 
-`stop` and `cancel` reach a call from its first moment inside the core: a button released before that
-is stopped again on the `listening` event.
+`stop` and `cancel` reach a call from its first moment inside the core: a button released, or a call
+given up, before that is told again on the `listening` event. `universe listen` closes the microphone
+before Ctrl-Z suspends it.
+
+A model cut short on disk counts as not downloaded. One the engine cannot load is removed, the call
+ending `no_model`, so the next one downloads it anew.
 
 The events, one JSON object each; `universe listen --json` prints them one a line:
 
@@ -1805,7 +1809,7 @@ reads the whole recording at once. An error's `kind`:
 | `failed` | anything else, the reason in `message` |
 
 Only an unknown game (`NotFound`) fails the call itself. The CLI exits 1 on an `error`, 130 once
-called off.
+called off, a Ctrl-C during the download included: its one event is then `error`, `cancelled`.
 
 ## Virtual pads
 

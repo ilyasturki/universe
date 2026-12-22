@@ -416,6 +416,7 @@
         ++ sourceRuntime
         ++ coreRuntime
         ++ [
+          pkgs.pipewire # pw-record and pw-dump, for voice questions
           pkgs.umu-launcher
           pkgs.systemd
           universeFhs

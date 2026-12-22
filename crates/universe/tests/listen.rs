@@ -17,7 +17,8 @@ mod testbus;
 
 const WAIT: Duration = Duration::from_secs(20);
 const QUESTION: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/voice/question.wav");
-const SHIM: &str = "#!/bin/sh\necho $$ > \"$HEARD/pid\"\necho \"$@\" > \"$HEARD/args\"\ncat > \"$HEARD/heard.wav\"\necho ' Where do I find Sudo Wooto?'\n";
+// A model that is not the 7s served is one the engine cannot load.
+const SHIM: &str = "#!/bin/sh\n[ \"$(head -c1 \"$6\")\" = \"$(printf '\\007')\" ] || exit 3\necho $$ > \"$HEARD/pid\"\necho \"$@\" > \"$HEARD/args\"\ncat > \"$HEARD/heard.wav\"\necho ' Where do I find Sudo Wooto?'\n";
 
 /// PipeWire and WirePlumber of the test's own, with no device of the machine in them.
 struct Sound {
@@ -124,6 +125,8 @@ struct Server {
     catalogue: Value,
     /// The next download of the model stops halfway.
     cut: Arc<AtomicBool>,
+    /// The next download of the model sends half and then nothing.
+    stall: Arc<AtomicBool>,
     /// The `Range` header of each download of the model.
     ranges: Arc<Mutex<Vec<String>>>,
 }
@@ -150,7 +153,8 @@ fn server() -> Server {
         "parakeet-model": entry("Voice model", "", "model", &model, "binary", "model.bin"),
     }});
     let (cut, ranges) = (Arc::new(AtomicBool::new(false)), Arc::new(Mutex::new(Vec::new())));
-    let (cutting, asked) = (cut.clone(), ranges.clone());
+    let stall = Arc::new(AtomicBool::new(false));
+    let (cutting, asked, stalling) = (cut.clone(), ranges.clone(), stall.clone());
     std::thread::spawn(move || {
         for stream in listener.incoming().flatten() {
             let mut request = BufReader::new(&stream).lines().map_while(Result::ok).take_while(|l| !l.is_empty());
@@ -158,20 +162,30 @@ fn server() -> Server {
             let range = request.find_map(|l| l.to_lowercase().strip_prefix("range: ").map(str::to_owned)).unwrap_or_default();
             let body = if is_model { &model } else { &engine };
             let from: usize = range.trim_start_matches("bytes=").trim_end_matches('-').parse().unwrap_or(0);
+            let mut out = &stream;
+            if from > 0 && from >= body.len() {
+                let _ = write!(out, "HTTP/1.1 416 Range Not Satisfiable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+                continue;
+            }
             let status = if from > 0 { "206 Partial Content" } else { "200 OK" };
             let mut send = &body[from..];
+            let mut hang = false;
             if is_model {
+                hang = stalling.swap(false, Ordering::SeqCst);
                 asked.lock().unwrap().push(range);
-                if cutting.swap(false, Ordering::SeqCst) {
+                if cutting.swap(false, Ordering::SeqCst) || hang {
                     send = &send[..send.len() / 2];
                 }
             }
-            let mut out = &stream;
             let _ = write!(out, "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len() - from);
             let _ = out.write_all(send);
+            if hang {
+                // Held open until the client goes.
+                let _ = (&stream).read_to_end(&mut Vec::new());
+            }
         }
     });
-    Server { catalogue, cut, ranges }
+    Server { catalogue, cut, stall, ranges }
 }
 
 struct Profile<'a> {
@@ -331,8 +345,107 @@ fn a_first_question_fetches_the_ear_then_reads_the_recording_with_the_game_names
     let model = dir.path().join("data/components/parakeet-model/1/model.bin");
     assert!(args.contains(&format!("-t 4 -ng -np -m {} -", model.display())), "{args}");
 
+    let mut command = me.command(&["listen", "test-quest", "--json"]);
+    let out = command.env("PATH", "/nowhere").output().unwrap();
+    let said = String::from_utf8_lossy(&out.stdout);
+    assert!(said.contains(r#""kind":"failed""#) && said.contains("pw-record"), "{said}");
+
     me.run(&["component", "uninstall", "parakeet-model"]);
     assert!(!model.exists());
+}
+
+#[test]
+fn a_model_left_broken_by_a_download_or_on_disk_heals_by_itself() {
+    let dir = tempfile::tempdir().unwrap();
+    let Some(sound) = Sound::start(dir.path()) else { return };
+    let server = server();
+    let me = Profile::new(dir.path(), &sound, &server.catalogue);
+    let model = dir.path().join("data/components/parakeet-model/1/model.bin");
+    me.run(&["component", "install", "parakeet"]);
+
+    let tmp = dir.path().join("data/components/.tmp");
+    std::fs::create_dir_all(&tmp).unwrap();
+    std::fs::write(tmp.join("parakeet-model@1.part"), vec![1u8; (1 << 20) + 5]).unwrap();
+    let both: Vec<Child> =
+        (0..2).map(|_| me.command(&["component", "install", "parakeet-model"]).stdout(Stdio::null()).stderr(Stdio::piped()).spawn().unwrap()).collect();
+    for child in both {
+        let out = child.wait_with_output().unwrap();
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    }
+    assert_eq!(std::fs::metadata(&model).unwrap().len(), 1 << 20);
+    assert_eq!(*server.ranges.lock().unwrap(), [""], "the part too long is dropped, and one of the two downloads");
+
+    let ask = || {
+        let mut listening = me.listen(&[]);
+        listening.until("listening");
+        sound.play(QUESTION);
+        listening.release();
+        listening.end()
+    };
+    std::fs::write(&model, b"cut short").unwrap();
+    let (code, events, _) = ask();
+    assert_eq!((code, kinds(&events)), (Some(0), vec!["fetch", "listening", "transcribing", "done"]), "{events:?}");
+
+    std::fs::write(&model, vec![9u8; 1 << 20]).unwrap();
+    let (_, events, _) = ask();
+    assert_eq!(events.last().unwrap()["kind"], "no_model", "{events:?}");
+    let (code, events, _) = ask();
+    assert_eq!((code, events.first().unwrap()["event"].as_str()), (Some(0), Some("fetch")), "{events:?}");
+}
+
+#[test]
+fn a_ctrl_c_over_the_download_and_a_ctrl_z_over_the_question_each_end_it() {
+    if testbus::races_processes("signals a downloading and a listening process") {
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let Some(sound) = Sound::start(dir.path()) else { return };
+    let server = server();
+    let me = Profile::new(dir.path(), &sound, &server.catalogue);
+
+    server.stall.store(true, Ordering::SeqCst);
+    let mut listening = me.listen(&[]);
+    let at = Instant::now();
+    while server.ranges.lock().unwrap().is_empty() {
+        assert!(at.elapsed() < WAIT, "the model was never asked for");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    listening.until("fetch");
+    // SAFETY: kill(2) on the child just spawned.
+    unsafe { libc::kill(listening.child.id() as libc::pid_t, libc::SIGINT) };
+    assert_eq!(error(listening), "cancelled");
+
+    let recording = || sound.dump().contains("\"pw-record\"");
+    let mut listening = me.listen(&[]);
+    listening.until("listening");
+    assert!(recording(), "the recorder shows while it listens");
+    // SAFETY: as above.
+    unsafe { libc::kill(listening.child.id() as libc::pid_t, libc::SIGTSTP) };
+    listening.until("error");
+    let at = Instant::now();
+    while recording() {
+        assert!(at.elapsed() < WAIT, "the microphone stayed open");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    // SAFETY: as above.
+    unsafe { libc::kill(listening.child.id() as libc::pid_t, libc::SIGCONT) };
+    // It stops itself after the event: a continue sent ahead of that stop is sent again.
+    let id = listening.child.id() as libc::pid_t;
+    let ended = Arc::new(AtomicBool::new(false));
+    let over = ended.clone();
+    let waker = std::thread::spawn(move || {
+        while !over.load(Ordering::SeqCst) {
+            // SAFETY: as above; the child is reaped only after this thread ends.
+            unsafe { libc::kill(id, libc::SIGCONT) };
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    });
+    while let Ok(line) = listening.lines.recv_timeout(WAIT) {
+        listening.seen.push(line);
+    }
+    ended.store(true, Ordering::SeqCst);
+    waker.join().unwrap();
+    assert_eq!(error(listening), "cancelled");
 }
 
 #[test]
