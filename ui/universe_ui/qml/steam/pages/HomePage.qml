@@ -442,7 +442,7 @@ FocusScope {
                 y: page.rowY - Theme.dp(60)
                 width: page.widthOf(page.shownIndex) + Theme.dp(120)
                 height: page.wideHeight + Theme.dp(120)
-                opacity: !Theme.software && page.activeFocus && page.zone === "row" && page.shownIndex < page.gameCount ? (page.shownIndex === 0 ? 0.35 : 0.5) : 0
+                opacity: !Theme.software && page.activeFocus && page.zone === "row" && page.shownIndex < page.gameCount ? (page.shownIndex === 0 ? 0.55 : 0.8) : 0
                 visible: opacity > 0.01
                 layer.enabled: visible
                 layer.effect: MultiEffect {
@@ -462,7 +462,7 @@ FocusScope {
 
                 Image {
                     anchors.fill: parent
-                    anchors.margins: Theme.dp(60)
+                    anchors.margins: Theme.dp(32)
                     source: {
                         var cell = row.count > 0 ? row.itemAtIndex(page.shownIndex) : null;
                         return cell ? cell.tileArt.picture : "";

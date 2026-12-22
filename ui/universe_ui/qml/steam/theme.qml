@@ -455,6 +455,11 @@ Kit.Shell {
             glyph: "B",
             label: "Cancel"
         }
+    ] : !onHome && topPage && topPage.launching === true ? [
+        {
+            glyph: "A",
+            label: "Select"
+        }
     ] : []
     readonly property var hints: launching && !dialog.open && !sheet.open && !picker.open ? launchHints : dialog.open ? dialog.hints : sheet.open ? sheet.hints : picker.open ? picker.hints : folder.open ? folder.hints : drawer === "menu" ? mainMenu.hints : drawer === "quick" ? quick.hints : !onHome && topPage ? topPage.hints : homeFocus === "user" ? topBar.hints : home.hints
 
