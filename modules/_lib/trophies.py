@@ -3,7 +3,7 @@
 import json
 import os
 import shutil
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 
@@ -19,7 +19,7 @@ def data_dir():
 
 def iso(seconds):
     try:
-        return datetime.fromtimestamp(seconds, UTC).isoformat()
+        return datetime.fromtimestamp(seconds, timezone.utc).isoformat()
     except (OSError, OverflowError, ValueError):
         return ""
 

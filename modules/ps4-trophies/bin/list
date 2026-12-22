@@ -61,7 +61,7 @@ def nodes(path):
         root = ET.parse(path).getroot()
     except (OSError, ET.ParseError):
         return {}
-    return {int(n.get("id")): n for n in root.findall("trophy") if (n.get("id") or "").isdigit()}
+    return {int(i): n for n in root.findall("trophy") if (i := n.get("id") or "").isdigit()}
 
 
 def users(user):
