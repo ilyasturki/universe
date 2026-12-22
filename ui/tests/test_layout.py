@@ -8,6 +8,7 @@ import json
 import os
 import traceback
 from pathlib import Path
+from types import SimpleNamespace
 
 import layout
 import layout_screens as screens
@@ -89,6 +90,15 @@ def test_the_ps5_settings_rows_read_their_whole_description_from_large_text_up(a
         assert cut == [] or not every_row, [(f.kind, f.items) for f in cut]
     finally:
         screens.close(look)
+
+
+def test_a_page_given_only_some_of_the_arguments_it_reads_fails_the_check(tmp_path, monkeypatch):
+    (tmp_path / "pages").mkdir()
+    (tmp_path / "pages" / "NewPage.qml").write_text("Item { property var a: args.gameId; property var b: args.unheardOf }")
+    monkeypatch.setattr(screens, "folder", lambda name: tmp_path)
+    look = SimpleNamespace(name="new", api=SimpleNamespace(allGames=SimpleNamespace(byId=lambda ident: None)))
+    with pytest.raises(AssertionError, match="unheardOf"):
+        screens.args_for(look, "NewPage")
 
 
 def test_allowlist_entries_name_a_look_a_kind_and_a_reason():

@@ -25,7 +25,25 @@ GAME = "the-technomancer"
 NOT_OPENED = {"HomePage", "OnboardingPage"}
 ONBOARDING = "screens/onboarding.py"
 # The arguments a page shows its own content without.
-OPTIONAL_ARGS = {"anchor", "fresh", "key", "pads", "path", "period", "search", "section", "settingModule", "shot", "start", "tab", "walk"}
+OPTIONAL_ARGS = {
+    "addon",
+    "addons",
+    "anchor",
+    "fresh",
+    "key",
+    "pads",
+    "path",
+    "period",
+    "returnGame",
+    "search",
+    "section",
+    "settingModule",
+    "shot",
+    "start",
+    "tab",
+    "updates",
+    "walk",
+}
 DISK = {"kind": "sd", "label": "SD", "dir": "/run/media/player/SD", "free": 400 << 30, "total": 512 << 30}
 
 
@@ -120,7 +138,8 @@ def args_for(look, stem):
         source += (host.QML_DIR / "kit" / f"{base}.qml").read_text()
     wanted = set(re.findall(r"\bargs\.(\w+)", source))
     given = {k: v for k, v in values.items() if k in wanted}
-    assert given or wanted <= OPTIONAL_ARGS, f"{look.name} {stem} reads {sorted(wanted)}: the check has a value for none, and would hold an empty screen"
+    missing = sorted(wanted - given.keys() - OPTIONAL_ARGS)
+    assert not missing, f"{look.name} {stem} reads {missing}: the check has no value for them, and would hold a half-filled screen"
     return given
 
 
