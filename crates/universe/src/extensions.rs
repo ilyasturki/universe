@@ -15,7 +15,7 @@ pub const SCHEMA: u32 = 1;
 pub const DEFAULT_INDEX: &str = "https://raw.githubusercontent.com/ilyasturki/universe-extensions/index/index.json";
 pub const KINDS: [&str; 3] = ["module", "source", "theme"];
 /// universe-ui's own looks (`themes.py` THEMES and ALIASES): no installed theme takes their ids.
-pub const BUILTIN_THEMES: [&str; 5] = ["reprise", "universe", "switch2", "ps5", "wiiu"];
+pub const BUILTIN_THEMES: [&str; 6] = ["reprise", "universe", "switch2", "ps5", "wiiu", "steam"];
 /// The root QML file universe-ui loads from a theme's folder, beside its `theme.toml`.
 pub const THEME_ENTRY: &str = "theme.qml";
 /// The file in a theme's folder that draws over a running game; a theme without one gets Universe's dock.

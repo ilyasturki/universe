@@ -78,6 +78,21 @@ THEMES = [
         "trademark": "Wii U is a trademark of Nintendo",
         "card": {"fill": "#fafcfc", "edge": "#c3cccb", "ink": "#4a4a4a", "muted": "#6c706e", "family": "M PLUS 1p"},
     },
+    {
+        "id": "steam",
+        "name": "Steam Big Picture",
+        "entry": "steam/theme.qml",
+        "overlay": "steam/ui/QuickSettings.qml",
+        "osd": "ui/VolumePill.qml",
+        "frame": False,
+        "ground": "#0e141b",
+        "accent": "#1a9fff",
+        "detail": "The Steam Deck's gaming mode.",
+        "unlocked": "ACHIEVEMENT UNLOCKED",
+        "schemes": ["dark"],
+        "owner": "Valve",
+        "trademark": "Steam and Big Picture are trademarks of Valve Corporation",
+    },
 ]
 DEFAULT = "reprise"
 # --theme takes either id; no installed theme takes one.
