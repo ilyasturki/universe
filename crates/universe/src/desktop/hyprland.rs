@@ -30,6 +30,15 @@ pub fn parse_clients(json: &str) -> Result<Vec<Toplevel>, String> {
         .collect())
 }
 
+async fn active_window() -> Value {
+    serde_json::from_str(&hyprctl(&["-j", "activewindow"]).await.unwrap_or_default()).unwrap_or_default()
+}
+
+/// `fullscreen` is a mode number since 0.42, a bool before.
+fn full_screen(window: &Value) -> bool {
+    window["fullscreen"].as_i64().is_some_and(|mode| mode > 0) || window["fullscreen"] == true
+}
+
 /// hyprctl answers `ok`, else says why, with a zero exit either way.
 async fn command(list: &[&str]) -> Result<(), String> {
     let said = hyprctl(list).await?;
@@ -50,10 +59,17 @@ pub async fn activate_window(id: &str) -> Result<bool, String> {
     if !id.starts_with("0x") {
         return Err(format!("not a Hyprland window address: {id}"));
     }
-    if !list_windows().await?.iter().any(|w| w.id == id) {
+    let clients: Vec<Value> = serde_json::from_str(&hyprctl(&["-j", "clients"]).await?).map_err(|e| format!("hyprctl clients: {e}"))?;
+    let Some(target) = clients.iter().find(|c| c["address"] == id) else {
         return Ok(false);
-    }
+    };
+    let covered = clients.iter().any(|c| c["address"] != id && c["workspace"]["id"] == target["workspace"]["id"] && full_screen(c));
     either(&["dispatch", &format!(r#"hl.dsp.focus({{window="address:{id}"}})"#)], &["dispatch", "focuswindow", &format!("address:{id}")]).await?;
+    // Focusing past a full-screen window drops its full screen and tiles the two: the one raised takes it over.
+    if covered && !full_screen(&active_window().await) {
+        let lua = format!(r#"hl.dsp.window.fullscreen({{window="address:{id}", mode="fullscreen", action="set"}})"#);
+        either(&["dispatch", &lua], &["dispatch", "fullscreen", "0"]).await?;
+    }
     Ok(true)
 }
 
@@ -77,11 +93,7 @@ pub async fn restore_cursor(seconds: f64) -> Result<(), String> {
 
 /// Hyprland ships no notification daemon, and mako draws under a full-screen window by default: its own notice then says the level.
 pub async fn show_osd(icon: &str, label: &str, level: Option<f64>) -> Result<(), String> {
-    let window = hyprctl(&["-j", "activewindow"]).await.unwrap_or_default();
-    let window: Value = serde_json::from_str(&window).unwrap_or_default();
-    // `fullscreen` is a mode number since 0.42, a bool before.
-    let covered = window["fullscreen"].as_i64().is_some_and(|mode| mode > 0) || window["fullscreen"] == true;
-    if !(covered && super::notify::server().await == "mako") && super::notify::show_osd(icon, label, level).await.is_ok() {
+    if !(full_screen(&active_window().await) && super::notify::server().await == "mako") && super::notify::show_osd(icon, label, level).await.is_ok() {
         return Ok(());
     }
     let text = match level {

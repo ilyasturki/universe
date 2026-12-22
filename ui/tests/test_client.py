@@ -355,14 +355,21 @@ def test_a_launch_speaks_the_words_either_hyprland_takes(words, user_systemd, tm
         "lua": [
             "eval hl.config({cursor={inactive_timeout=5}})",
             'dispatch hl.dsp.focus({window="address:0xa1"})',
+            'dispatch hl.dsp.window.fullscreen({window="address:0xa1", mode="fullscreen", action="set"})',
             "eval hl.config({cursor={inactive_timeout=0}})",
         ],
-        "hyprlang": ["keyword cursor:inactive_timeout 5", "dispatch focuswindow address:0xa1", "keyword cursor:inactive_timeout 0"],
+        "hyprlang": ["keyword cursor:inactive_timeout 5", "dispatch focuswindow address:0xa1", "dispatch fullscreen 0", "keyword cursor:inactive_timeout 0"],
     }[words]
-    clients = '[{"address":"0xa1","pid":4242,"mapped":true,"hidden":false,"at":[0,0],"size":[800,600]}]'
+    # The window raised is behind a full-screen one, which Hyprland's focus would leave tiled beside it.
+    clients = json.dumps(
+        [
+            {"address": "0xa1", "pid": 4242, "mapped": True, "hidden": False, "at": [0, 0], "size": [800, 600], "fullscreen": 0, "workspace": {"id": 1}},
+            {"address": "0xb2", "pid": 1, "mapped": True, "hidden": False, "at": [0, 0], "size": [1920, 1080], "fullscreen": 2, "workspace": {"id": 1}},
+        ]
+    )
     (tmp_path / "hyprctl").write_text(
         f'#!/bin/sh\necho "$*" >> \'{tmp_path}/calls\'\ncase "$*" in\n'
-        f"'-j clients') echo '{clients}' ;;\n*getoption*) echo '{{\"float\":0.0}}' ;;\n"
+        f"'-j clients') echo '{clients}' ;;\n'-j activewindow') echo '{{\"fullscreen\":0}}' ;;\n*getoption*) echo '{{\"float\":0.0}}' ;;\n"
         + "".join(f"'{t}') echo ok ;;\n" for t in taken)
         + "*) echo 'unknown request' ;;\nesac\n"
     )
