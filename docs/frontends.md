@@ -608,7 +608,7 @@ runs in the session's unit. On the desktop (`--windowed`, or no gamescope) it fo
 application state, and asks the desktop only while Qt says another window has the focus, to tell
 the launcher's game from another app. On a screen of its own (`UNIVERSE_OWN_GAMESCOPE=drm`), under
 Steam's Game Mode and offscreen nothing else can have the focus: always focused. Where the desktop
-cannot tell (GNOME without the extension, Cinnamon on Wayland, no window list, an error; the reason
+cannot tell (GNOME without the extension, no window list, an error; the reason
 logged once) the launcher behaves as if focused, as before.
 
 While another app has the focus (`active` false):
