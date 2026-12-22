@@ -83,7 +83,7 @@ showcase *args: build env
 ui-record out *keys: build develop env
     @{{ nix }} tools/ui-record "{{ out }}" {{ keys }}
 
-# The docs' screenshots and clips, site/media/takes.toml's: UNIVERSE_DEV=.dev-showcase just docs-media record [name…] films them on the GPU (its gamescope clips launch Dead Cells), then check [--strict X.Y.Z], publish X.Y.Z onto the site-media branch, fetch [ref]; dry-run plays the fake takes offscreen (`tools/docs-media --help`)
+# The docs' screenshots and clips, site/media's (takes.toml, takes/<look>.toml): UNIVERSE_DEV=.dev-showcase just docs-media record [name…] films them on the GPU (its gamescope clips launch Dead Cells), then check [--strict X.Y.Z], publish X.Y.Z onto the site-media branch, fetch [ref]; dry-run plays the fake takes offscreen (`tools/docs-media --help`)
 docs-media *args: build develop env
     @{{ nix }} tools/docs-media {{ args }}
 

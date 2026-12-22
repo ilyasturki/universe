@@ -11,14 +11,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import layout
-from looks import Look
+from looks import Look, adapter, folder
 from PySide6.QtCore import QElapsedTimer, QObject, QRectF, Qt
 from PySide6.QtQml import QQmlExpression
 from PySide6.QtQuick import QQuickItem
 from PySide6.QtTest import QTest
 from uitest import meta_levels, pump, type_name, until
-
-from universe_ui import host
 
 KEYS = {
     "Up": Qt.Key.Key_Up,
@@ -71,9 +69,6 @@ NOT_CURSOR = {
 }
 # Text typed on a keyboard: whether there is some, not what, or every letter is a new state.
 TYPED = {"query", "text", "typed", "search"}
-# A page opened through a signal its file only emits, the shell naming the page: the default look's First-run setup row.
-SIGNALLED = {"reprise": {"settingsPage": {"onboardingPage"}}}
-LOOK_DIRS = {"reprise": [".", "pages", "ui"], "switch2": ["switch2", "switch2/pages", "switch2/ui"], "ps5": ["ps5", "ps5/pages", "ps5/ui"]}
 
 SMALL = (160, 90)
 TINY = (80, 45)
@@ -179,10 +174,15 @@ def _cursor_props(item):
     return out
 
 
+def dirs(look):
+    root = folder(look)
+    return [root, root / "pages", root / "ui"]
+
+
 def page_objects(look):
     """Each page file's stem against the objectName the page carries, which is the stem's own unless the file says otherwise."""
     out = {}
-    for path in (host.QML_DIR / LOOK_DIRS[look][1]).glob("*.qml"):
+    for path in (folder(look) / "pages").glob("*.qml"):
         named = re.search(r'^\s*objectName: "(\w+)"', path.read_text(), re.MULTILINE)
         out[path.stem[0].lower() + path.stem[1:]] = named.group(1) if named else path.stem[0].lower() + path.stem[1:]
     return out
@@ -190,7 +190,7 @@ def page_objects(look):
 
 def page_names(look):
     """The objectName of every page the look opens: the pages/ files its QML names, not the components that sit beside them."""
-    files = [p for d in LOOK_DIRS[look] for p in (host.QML_DIR / d).glob("*.qml")]
+    files = [p for d in dirs(look) for p in d.glob("*.qml")]
     objects = page_objects(look)
     named = {m[0].lower() + m[1:] for f in files for m in re.findall(r'"(?:pages/)?([A-Z]\w*Page)(?:\.qml)?"', f.read_text())}
     return {objects[m] for m in named & objects.keys()}
@@ -200,8 +200,8 @@ def page_links(look):
     """For each page or sheet a look's files define, the pages its file names: where its keys may lead."""
     objects = page_objects(look)
     out = {}
-    for d in LOOK_DIRS[look]:
-        for path in [*(host.QML_DIR / d).glob("*.qml"), *(host.QML_DIR / d).glob("*.js")]:
+    for d in dirs(look):
+        for path in [*d.glob("*.qml"), *d.glob("*.js")]:
             named = {m[0].lower() + m[1:] for m in re.findall(r'"(?:pages/)?([A-Z]\w*Page)(?:\.qml)?"', path.read_text())}
             stem = path.stem[0].lower() + path.stem[1:]
             out.setdefault(objects.get(stem, stem), set()).update(objects[m] for m in named & objects.keys())
@@ -210,7 +210,7 @@ def page_links(look):
 
 def page_steppers(look):
     """The objectName of every page or sheet whose file answers the page-step keys, which no hint bar shows."""
-    files = [p for d in LOOK_DIRS[look] for p in (host.QML_DIR / d).glob("*.qml")]
+    files = [p for d in dirs(look) for p in d.glob("*.qml")]
     return {p.stem[0].lower() + p.stem[1:] for p in files if re.search(r"is(Prev|Next)Page", p.read_text())}
 
 
@@ -223,7 +223,7 @@ class Explorer:
         self.steppers = page_steppers(name)
         self.pages = page_names(name)
         self.opens = page_links(name)
-        for page, named in SIGNALLED.get(name, {}).items():
+        for page, named in adapter(name).SIGNALLED.items():
             self.opens.setdefault(page, set()).update(named)
         self.out = Path(out)
         self.size = (width, height)
@@ -382,20 +382,8 @@ class Explorer:
             # A press settles fast: what a transition still has on screen is judged again once the window is still.
             layout.calm(window)
             drawn = layout.check(window)
-        found.extend((f"layout:{f.kind}", f"{' | '.join(f.items)}: {f.detail}") for f in drawn if not self.by_design(f))
+        found.extend((f"layout:{f.kind}", f"{' | '.join(f.items)}: {f.detail}") for f in drawn if not self.look.by_design(f))
         return found
-
-    def by_design(self, finding):
-        """What the look draws on purpose: the PS5's hub cards of the next row and a tile of the rail cut by the screen's edge, a store card the floating hint pill covers where the page scrolls, and a gallery slide parked off to the side."""
-        text = " | ".join(finding.items)
-        if self.name != "ps5":
-            return False
-        cut = finding.kind in ("off-screen", "text-cut")
-        return (
-            (cut and ("HubCard" in text or text.startswith("tileTitle")))
-            or (finding.kind == "overshoot" and text.startswith("GalleryViewer/Item/Item/Image"))
-            or (finding.kind == "occluded" and text.startswith("Item/StoreTile/") and "installPage/Rectangle" in text)
-        )
 
     def truncated(self):
         """The cut short labels on screen. Walked in QML: a Python wrapper per item would outlive the items a page unloads."""

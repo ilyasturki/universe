@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 from explorer import Explorer
-from looks import LOOKS
+from looks import LOOKS, adapter
 
 from universe_ui.errors import UniverseError
 
@@ -14,14 +14,6 @@ OUT = Path(os.environ.get("UNIVERSE_CRAWL_OUT", ".crawl/run"))
 SIZE = tuple(int(n) for n in os.environ.get("UNIVERSE_CRAWL_SIZE", "1280x720").split("x"))
 PRESSES = int(os.environ.get("UNIVERSE_CRAWL_PRESSES", "16000"))
 BUDGET_S = float(os.environ.get("UNIVERSE_CRAWL_BUDGET_S", "3600"))
-
-# What the crawl found and its owners have yet to settle, each (kind, page or the detail's start): a finding not listed
-# here fails the crawl. Take a line out once its fix lands. A page the walk's presses ran out before is told, not failed.
-KNOWN = {
-    "reprise": set(),
-    "switch2": set(),
-    "ps5": set(),
-}
 
 
 @pytest.mark.slow
@@ -71,4 +63,4 @@ def test_crawl(api, fake, qtlog, monkeypatch, name):
 
 
 def known(look, finding):
-    return any(finding["kind"] == kind and (finding["page"] == what or what in finding["detail"]) for kind, what in KNOWN[look])
+    return any(finding["kind"] == kind and (finding["page"] == what or what in finding["detail"]) for kind, what in adapter(look).KNOWN)

@@ -104,7 +104,7 @@ def test_home_screen_music_pauses_and_its_setting_persists(ps5, tmp_path):
     page = open_music()
     assert focused_row(page)["value"] is True
     click(window, Qt.Key.Key_Return)
-    assert json.loads((tmp_path / "memory.json").read_text())["ps5HomeMusic"] is False
+    assert json.loads((tmp_path / "memory.json").read_text())["homeMusic"] is False
     click(window, Qt.Key.Key_Escape, 3)
     until(lambda: root.property("onHome") and home.property("activeFocus"))
     assert player.source().isEmpty() and player.playbackState() == QMediaPlayer.PlaybackState.StoppedState

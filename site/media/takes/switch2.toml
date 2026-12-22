@@ -1,0 +1,8 @@
+[[take]]
+name = "look-switch2"
+look = "switch2"
+size = "1920x1080"
+kind = "still"
+keys = "Wait:5 Shot:"
+alt = "The Switch 2 look"
+fake = true

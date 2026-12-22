@@ -4,7 +4,7 @@ import time
 from itertools import pairwise
 
 import pytest
-from looks import SUBMIT, FocusTrace, Look, activate, focus_names, invoke, lit_fraction, page_name, read, settle
+from looks import LOOKS, FocusTrace, Look, activate, focus_names, invoke, lit_fraction, looks_with, page_name, read, settle
 from PySide6.QtCore import QCoreApplication, QObject, QPointF, Qt
 from PySide6.QtGui import QAccessible, QColor
 from PySide6.QtQml import QQmlEngine, QQmlExpression
@@ -14,6 +14,7 @@ from uitest import index_of, record, until
 from universe_ui.errors import UniverseError
 from universe_ui.fake_radios import PASSWORD
 from universe_ui.screens.onboarding import TITLES
+from universe_ui.themes import THEMES
 
 WELCOME = "Welcome to Universe"
 
@@ -271,7 +272,7 @@ def test_the_load_asks_the_core_off_the_ui_thread(empty_api, empty):
 
 def test_the_look_picked_is_the_look_the_setup_goes_on_in(empty_api, empty):
     form = loaded(empty_api.screens.onboarding)
-    assert form.looks == ["reprise", "switch2", "ps5"] and empty_api.theme.current == "reprise", "Universe is preselected"
+    assert form.looks == LOOKS and empty_api.theme.current == "reprise", "Universe is preselected"
     form.next()
     form.pickLook("ps5")
     assert empty_api.theme.pick("ps5") is True and empty_api.theme.current == "ps5"
@@ -315,15 +316,17 @@ def whole(window):
 
 
 def point_at(look, page, pick):
-    page.findChild(QObject, "setupLooks").setProperty("index", ["reprise", "switch2", "ps5"].index(pick))
+    page.findChild(QObject, "setupLooks").setProperty("index", LOOKS.index(pick))
     settle(look.window)
 
 
-LOOK_CHANGES = [(a, b) for a in ("reprise", "switch2", "ps5") for b in ("reprise", "switch2", "ps5") if a != b]
+# Each look to the next one, and to the one before.
+TO_THE_NEXT = list(pairwise([*LOOKS, LOOKS[0]]))
+TO_THE_LAST = [(b, a) for a, b in TO_THE_NEXT]
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize(("start", "pick"), LOOK_CHANGES)
+@pytest.mark.parametrize(("start", "pick"), TO_THE_NEXT + TO_THE_LAST)
 def test_a_look_picked_in_the_setup_changes_the_whole_screen_once(start, pick, empty_api, empty):
     look = Look(empty_api, start, 1280, 800)
     until(lambda: opened(look))
@@ -368,7 +371,7 @@ def test_a_look_picked_in_the_setup_changes_the_whole_screen_once(start, pick, e
     )
 
 
-@pytest.mark.parametrize(("start", "pick"), [("reprise", "ps5"), ("switch2", "reprise"), ("ps5", "switch2")])
+@pytest.mark.parametrize(("start", "pick"), TO_THE_LAST)
 def test_keys_pressed_while_a_look_changes_reach_the_new_card_in_order(start, pick, empty_api, empty):
     look = Look(empty_api, start, 1280, 800)
     until(lambda: opened(look))
@@ -393,14 +396,7 @@ def test_keys_pressed_while_a_look_changes_reach_the_new_card_in_order(start, pi
     look.close()
 
 
-BESIDE_THE_CARD = {
-    "reprise": [(0, 100, 225, 720), (1055, 100, 1280, 720)],
-    "switch2": [(0, 0, 185, 720), (1095, 0, 1280, 720)],
-    "ps5": [(0, 100, 270, 650), (1010, 100, 1280, 650)],
-}
-
-
-@pytest.mark.parametrize("name", ["reprise", "switch2", "ps5"])
+@pytest.mark.parametrize("name", LOOKS)
 def test_the_home_behind_the_setup_draws_nothing_but_its_ground(name, empty_api, empty):
     look = Look(empty_api, name, 1280, 800)
     until(lambda: opened(look))
@@ -409,7 +405,7 @@ def test_the_home_behind_the_setup_draws_nothing_but_its_ground(name, empty_api,
     settle(look.window)
     shot = look.window.grabWindow()
     look.close()
-    for left, top, right, bottom in BESIDE_THE_CARD[name]:
+    for left, top, right, bottom in look.BESIDE_THE_CARD:
         lights = [[QColor(shot.pixel(x, y)).lightness() for x in range(left, right, 3)] for y in range(top, bottom, 3)]
         steps = [abs(a - b) for row in lights for a, b in pairwise(row)]
         steps += [abs(a - b) for above, below in pairwise(lights) for a, b in zip(above, below, strict=True)]
@@ -446,7 +442,7 @@ def first_run_start_is_clean(frames, first_title):
 
 
 @pytest.mark.parametrize("held", [False, True], ids=["fast core", "held core"])
-@pytest.mark.parametrize("name", ["reprise", "switch2", "ps5"])
+@pytest.mark.parametrize("name", LOOKS)
 def test_the_first_run_opens_on_the_ground_alone_then_on_its_first_step(name, held, patience, held_sources, empty_api, empty):
     gate, entered = held_sources
     QAccessible.setActive(True)
@@ -481,7 +477,7 @@ def test_the_first_run_opens_on_the_ground_alone_then_on_its_first_step(name, he
     assert [ready for cover, _, _, _, ready in frames if cover < 0.99 and not ready] == [], "the ground holds until the card may show"
 
 
-@pytest.mark.parametrize("name", ["reprise", "ps5"])
+@pytest.mark.parametrize("name", looks_with(lambda look: look.EMPTY_HOME_ADDS))
 def test_the_empty_home_has_one_way_to_add_a_game_and_one_to_add_a_store(name, empty_api, empty):
     QAccessible.setActive(True)
     empty_api.screens.onboarding.finish()
@@ -490,7 +486,7 @@ def test_the_empty_home_has_one_way_to_add_a_game_and_one_to_add_a_store(name, e
     until(lambda: {"Add a game", "Add a store"} <= {n[1] for n in accessible_nodes(QAccessible.queryAccessibleInterface(look.window)) if not n[2]})
     shown = [n[1] for n in accessible_nodes(QAccessible.queryAccessibleInterface(look.window)) if not n[2] and n[0] == QAccessible.Role.Button]
     assert (shown.count("Add a game"), shown.count("Add a store")) == (1, 1)
-    if name == "reprise":
+    if not look.stacked:
         look.press(Qt.Key.Key_Up)
         look.press(Qt.Key.Key_Return)
         until(lambda: read(look.root, "subArgs").get("start") == "store", "Add a store opens the stores")
@@ -649,7 +645,6 @@ def stores_signed_out(empty):
     signed_out(empty)
 
 
-SECOND = {"reprise": Qt.Key.Key_Down, "switch2": Qt.Key.Key_Right, "ps5": Qt.Key.Key_Right}
 HELD = ("setupRows", "setupNav", "setupLooks")
 
 
@@ -665,11 +660,6 @@ def focused(look, *names):
     page = look.root.property("topPage") if look.stacked else look.root
     # A closed page's items linger until deleted; only the live one can hold the focus.
     return page is not None and any(item.property("activeFocus") is True for name in names or HELD for item in page.findChildren(QObject, name))
-
-
-def question_of(look):
-    """The setup's Skip setup? question: the page's own in Reprise, the shell's dialog on the consoles."""
-    return look.page("onboardingPage").findChild(QObject, "setupConfirm") if look.name == "reprise" else look.dialog()
 
 
 def left(look):
@@ -704,7 +694,7 @@ def test_the_setup_in_each_look(stores_signed_out, held_sources, look, empty_api
     settle(look.window)
     assert form.loading and not form.rows, "nothing is said found before Universe has looked"
     look.press(Qt.Key.Key_Escape)
-    question = question_of(look)
+    question = look.setup_question()
     until(lambda: question.property("open"))
     look.press(Qt.Key.Key_Return)
     until(lambda: not question.property("open"))
@@ -720,12 +710,12 @@ def test_the_setup_in_each_look(stores_signed_out, held_sources, look, empty_api
     look.press(Qt.Key.Key_Escape)
     until(lambda: form.stepId == "look" and opened(look), "B goes back a step, the setup stays")
     look.press(Qt.Key.Key_Escape)
-    question = question_of(look)
+    question = look.setup_question()
     until(lambda: question.property("open"), "B on the first step asks first")
     look.press(Qt.Key.Key_Return)
     until(lambda: not question.property("open") and opened(look) and not empty.onboarded(), "Keep going stays")
     look.press(Qt.Key.Key_Escape)
-    look.press(SECOND[look.name])
+    look.press(look.SECOND)
     look.press(Qt.Key.Key_Return)
     until(lambda: empty.onboarded() is True and not opened(look), "Skip skips it")
     reopen(look)
@@ -740,7 +730,7 @@ def test_the_picture_picked_sets_the_look(look, empty_api, empty):
     until(lambda: opened(look) and not form.loading and form.stepId == "look")
     until(lambda: focused(look, "setupLooks"), "the pictures come first")
     order = list(form.looks)
-    picked = "switch2" if look.name != "switch2" else "reprise"
+    picked = next(name for name in order if name != look.name)
     assert empty_api.theme.current == look.name, "the look in use is the one lit"
     step = order.index(picked) - order.index(look.name)
     look.press(Qt.Key.Key_Right if step > 0 else Qt.Key.Key_Left, abs(step))
@@ -784,7 +774,7 @@ def test_every_setup_control_is_named_for_a_screen_reader(look, empty_api, empty
         assert [n for n in nodes if n[0] in named and not n[1]] == [], "every control and the title says what it is"
         shown = {n[1] for n in nodes}
         if step == "look":
-            assert {"Universe", "Switch 2", "PS5"} <= shown
+            assert {t["name"] for t in THEMES} <= shown
         else:
             assert {r["label"] for r in form.rows} <= shown, "a row is read by its label"
         assert {"Continue", "Add games"} & shown and {"Back", "Skip setup", "Skip Setup"} & shown
@@ -858,7 +848,7 @@ def test_the_skip_question_keeps_the_focus_when_the_machine_is_read(held_sources
     gate, entered = held_sources
     until(lambda: entered.is_set() and opened(look) and form.loading)
     look.press(Qt.Key.Key_Escape)
-    question = question_of(look)
+    question = look.setup_question()
     until(lambda: question.property("open"))
     trace = FocusTrace(look.window)
     gate.set()
@@ -868,7 +858,7 @@ def test_the_skip_question_keeps_the_focus_when_the_machine_is_read(held_sources
     assert question.property("open")
     assert trace.stop().foreign(question.objectName()) == [], "the focus stays on the question while the steps come in"
     if answer == "skip":
-        look.press(SECOND[look.name])
+        look.press(look.SECOND)
         look.press(Qt.Key.Key_Return)
         until(lambda: empty.onboarded() is True and not opened(look), "Skip skips it")
         return
@@ -908,7 +898,7 @@ def test_the_offline_setup_joins_a_network_in_each_look(offline, look, empty_api
     sheet = look.find("textSheet")
     until(lambda: sheet.property("open") is True and sheet.property("secret") is True)
     sheet.setProperty("text", PASSWORD)
-    look.press(SUBMIT[look.name])
+    look.press(look.SUBMIT)
     until(lambda: empty_api.screens.network.ssid == "Atelier")
     until(lambda: next(r for r in form.rows if r.get("ssid") == "Atelier")["active"], "the step shows it joined")
 
@@ -976,7 +966,7 @@ def test_a_new_controller_waits_until_the_setup_closes(held_sources, look, empty
     assert connected == "imported" or not empty.onboarded()
     watcher.emit(watcher.device())
     look.press(Qt.Key.Key_Escape)
-    look.press(SECOND[look.name])
+    look.press(look.SECOND)
     look.press(Qt.Key.Key_Return)
     until(lambda: not opened(look) and look.dialog().property("open"))
     assert [family for family, _ in offers] == ["8bitdo-pro-3"]

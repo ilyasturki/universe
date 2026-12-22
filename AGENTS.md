@@ -8,7 +8,7 @@ A test drives the app through a real **seam**:
 
 - the CLI on a temp profile;
 - the in-process core on a sealed profile (`paths::test_env()`, the Look driver on `universe_core.Core()`);
-- the UI driven by keys (ui/tests/looks.py);
+- the UI driven by keys (ui/tests/looks);
 - a module hook or source run as a real process against shim binaries;
 - private D-Bus, PipeWire or NetworkManager services (crates/universe/src/testbus, dbusmock).
 
@@ -26,12 +26,12 @@ A test racing processes (a signal, a terminal, a pause shim) starts with `races_
 
 A pad change is checked against the recorded pads in tests/pads: `just test-pads` replays each as a uinput pad on this desktop, `just test vm` through the real kernel drivers in a VM; `universe controller dump --walk --json` records a new one.
 
-A screen is held to the layout check (ui/tests/layout.py: off-screen, text overflow, occlusion, text over text, overshoot) by `ui/tests/test_layout.py`, over every page, Settings section and overlay each look has, at six window sizes: `just test` and each push's CI hold each screen at the first, `just test layout` and `just check` (so `just bump`, before a release) at all six; a finding passes only through ui/tests/layout_allowlist.toml, where a look's own brief deletes its entries. A look that gains a colour mode or a text size declares it in `COLOURS` or `TEXT_SIZES` of ui/tests/layout_screens.py. `just layout-findings` writes every finding per look, with shots; `just crawl` reports them per state, at `UNIVERSE_CRAWL_SIZE=WxH`.
+A screen is held to the layout check (ui/tests/layout.py: off-screen, text overflow, occlusion, text over text, overshoot) by `ui/tests/test_layout.py`, over every page, Settings section and overlay each look has, at six window sizes: `just test` and each push's CI hold each screen at the first, `just test layout` and `just check` (so `just bump`, before a release) at all six; a finding passes only through ui/tests/layout_allowlist/<look>.toml, where a look's own brief deletes its entries. The colour modes come from the look's row in ui/universe_ui/themes.py. docs/looks.md has what a look is made of and how one is added. `just layout-findings` writes every finding per look, with shots; `just crawl` reports them per state, at `UNIVERSE_CRAWL_SIZE=WxH`.
 
-A test of a transition (a page, a menu or a list swapped) traces it frame by frame with `FocusTrace` (ui/tests/looks.py).
+A test of a transition (a page, a menu or a list swapped) traces it frame by frame with `FocusTrace` (ui/tests/looks).
 
 The full check is `just verify` (lint and every suite; the pre-push hook runs it). To see a UI change, follow the run-ui skill (.claude/skills/run-ui/SKILL.md). `just crawl` walks every screen of each look by its keys and fails on lost focus, dead ends and pages no key reaches, in 40 to 90 minutes: it runs once on main before a release (.claude/release.md), not on each change; `just crawl-report` shows every screen before and after a change. Neither is part of `just verify`.
 
 ## Docs
 
-A user-facing change updates its guide page (site/src/content/docs) in the same commit, and its take in site/media/takes.toml when the screen changed. site/README.md has how pages are written and what the site's build checks.
+A user-facing change updates its guide page (site/src/content/docs) in the same commit, and its take in site/media (takes.toml, takes/<look>.toml) when the screen changed. site/README.md has how pages are written and what the site's build checks.

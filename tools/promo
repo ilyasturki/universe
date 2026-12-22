@@ -22,7 +22,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-LOOKS = ("reprise", "switch2", "ps5")
 KINDS = ("clip", "gamescope-clip")
 TAKE_FIELDS = {"name", "look", "kind", "keys", "args", "gap"}
 VIDEO_FIELDS = {"name", "cuts"}
@@ -87,6 +86,7 @@ def load(promo: Promo) -> tuple[list[Take], list[Video], list[str]]:
     except (OSError, tomllib.TOMLDecodeError) as e:
         return [], [], [f"{promo.list}: {e}"]
     errors = [f"{promo.list}: [[take]] and [[video]] tables alone" for key in data if key not in ("take", "video")]
+    looks = docs_media()["THEMES"]
     takes: list[Take] = []
     marks: dict[str, set[str]] = {}
     for entry in data.get("take", []):
@@ -97,8 +97,8 @@ def load(promo: Promo) -> tuple[list[Take], list[Video], list[str]]:
         found = [f"unknown field {f}" for f in sorted(set(entry) - TAKE_FIELDS)]
         if name in marks:
             found.append("named twice")
-        if entry.get("look") not in LOOKS:
-            found.append(f"look is one of {', '.join(LOOKS)}")
+        if entry.get("look") not in looks:
+            found.append(f"look is one of {', '.join(looks)}")
         if entry.get("kind") not in KINDS:
             found.append(f"kind is one of {', '.join(KINDS)}")
         if not isinstance(entry.get("keys"), str) or not entry["keys"].split():

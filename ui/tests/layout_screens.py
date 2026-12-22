@@ -9,12 +9,12 @@ import re
 import threading
 from dataclasses import dataclass
 
-from looks import invoke, loaded, page_name, read, settle
+from looks import adapter, folder, invoke, loaded, page_name, read, settle
 from PySide6.QtCore import Qt
 from PySide6.QtQml import QQmlEngine, QQmlExpression
 from uitest import pump, until
 
-from universe_ui import host
+from universe_ui import host, themes
 from universe_ui.fake_core import FIXTURE
 
 GAME = "the-technomancer"
@@ -22,9 +22,6 @@ GAME = "the-technomancer"
 NOT_OPENED = {"HomePage", "OnboardingPage"}
 ONBOARDING = "screens/onboarding.py"
 DISK = {"kind": "sd", "label": "SD", "dir": "/run/media/player/SD", "free": 400 << 30, "total": 512 << 30}
-DIRS = {"reprise": "pages", "switch2": "switch2/pages", "ps5": "ps5/pages"}
-SECTION_FILES = {"reprise": "ui/Sections.js", "switch2": "switch2/pages/SettingsPage.qml", "ps5": "ps5/pages/Sections.js"}
-THEMES = {"reprise": "theme.qml", "switch2": "switch2/theme.qml", "ps5": "ps5/theme.qml"}
 
 
 @dataclass(frozen=True)
@@ -35,13 +32,8 @@ class Variant:
     apply: object = None
 
 
-# A look that declares a colour mode (light, dark) or a text size adds a Variant here, keyed by look: every screen is then held to it in
-# each. Left empty, a look runs once in the state it starts in.
 def _colour_mode(mode):
-    return lambda look: setattr(look.api.theme, "colorMode", mode)
-
-
-COLOURS = {"switch2": [Variant("light", _colour_mode("light")), Variant("dark", _colour_mode("dark"))]}
+    return Variant(mode, lambda look: setattr(look.api.theme, "colorMode", mode))
 
 
 def _largest_and_high_contrast(look):
@@ -51,13 +43,18 @@ def _largest_and_high_contrast(look):
 
 # The largest text with the high-contrast palette at once: the palette moves no geometry, so one run holds both.
 ACCESSIBLE = Variant("larger-contrast", _largest_and_high_contrast)
-TEXT_SIZES = {name: [Variant(""), ACCESSIBLE] for name in ("reprise", "switch2", "ps5")}
+TEXT_SIZES = [Variant(""), ACCESSIBLE]
+
+
+def schemes(name):
+    return next(t["schemes"] for t in themes.THEMES if t["id"] == name)
 
 
 def variants(name):
+    """Every way the look can be set: each scheme of its registry row, at each text size."""
     out = []
-    for colour in COLOURS.get(name) or [Variant("")]:
-        for text in TEXT_SIZES.get(name) or [Variant("")]:
+    for colour in map(_colour_mode, schemes(name)) if len(schemes(name)) > 1 else [Variant("")]:
+        for text in TEXT_SIZES:
             apply = [v.apply for v in (colour, text) if v.apply]
             out.append(Variant("+".join(v.id for v in (colour, text) if v.id), lambda look, apply=apply: [a(look) for a in apply]))
     return out
@@ -72,35 +69,25 @@ class Screen:
         return self.id
 
 
-def _read(path):
-    return (host.QML_DIR / path).read_text()
-
-
 def _session():
     with open(FIXTURE) as f:
         return json.load(f)["sessions"][GAME][0]["session"]
 
 
 def pages(name):
-    return sorted(p.stem for p in (host.QML_DIR / DIRS[name]).glob("*Page.qml") if p.stem not in NOT_OPENED)
+    return sorted(p.stem for p in (folder(name) / "pages").glob("*Page.qml") if p.stem not in NOT_OPENED)
 
 
 def sections(name):
     """The ids of the Settings sections the look declares, the search first."""
-    return list(dict.fromkeys(re.findall(r'\bid: "([a-z][a-z-]*)"', _read(SECTION_FILES[name])))) if name != "switch2" else _switch2_sections()
-
-
-def _switch2_sections():
-    text = _read(SECTION_FILES["switch2"])
-    block = text[text.index("readonly property var sections") : text.index("readonly property string sectionId")]
-    return list(dict.fromkeys(re.findall(r'\bid: "([a-z][a-z-]*)"', block)))
+    return list(dict.fromkeys(re.findall(r'\bid: "([a-z][a-z-]*)"', adapter(name).sections_text(folder(name)))))
 
 
 def tabs(name):
     """The pages the look opens over its tabs rather than pushes: Reprise's."""
-    if name != "reprise":
+    if adapter(name).stacked:
         return []
-    head = _read(THEMES[name])
+    head = (folder(name) / "theme.qml").read_text()
     head = head[: head.index("readonly property int libraryTab")]
     return re.findall(r'source: "pages/(\w+)\.qml"', head)
 
@@ -123,7 +110,7 @@ def args_for(look, stem):
         "label": "Session",
         "site": {"id": "igdb", "label": "IGDB", "url": "https://www.igdb.com/search?q=The+Technomancer"},
     }
-    wanted = set(re.findall(r"\bargs\.(\w+)", _read(f"{DIRS[look.name]}/{stem}.qml")))
+    wanted = set(re.findall(r"\bargs\.(\w+)", (folder(look.name) / "pages" / f"{stem}.qml").read_text()))
     return {k: v for k, v in values.items() if k in wanted}
 
 
@@ -131,7 +118,7 @@ def push(look, source, args):
     """Pushes a page and waits for what it shows, whatever its objectName: the stack's top changes."""
     slot = "topPage" if look.stacked else "activePage"
     before = look.root.property(slot)
-    invoke(look.root, "push" if look.stacked else "openSub", source, args)
+    look.push(source, args)
     return until(lambda: (p := look.root.property(slot)) is not None and p != before and loaded(p) and p, f"{source} never showed")
 
 
@@ -186,7 +173,7 @@ def open_page(look, stem):
 
 
 def _open_page(look, stem):
-    if look.name == "reprise":
+    if not look.stacked:
         if stem in tabs(look.name):
             look.root.goToTab(tabs(look.name).index(stem))
             return look.page(page_name(stem))
@@ -208,15 +195,12 @@ def _search(look):
 
 def _game_menu(look):
     look.game_page(GAME)
-    if look.name == "reprise":
-        look._game_menu()
-    elif look.name == "ps5":
-        look._options()
+    look.open_game_menu()
 
 
 def _dialog(look):
     spec = {"message": "Remove the game from the library?", "detail": "Its files stay where they are.", "buttons": ["Cancel", "Remove"], "danger": 1}
-    if look.name == "reprise":
+    if not look.stacked:
         invoke(look.root, "confirmPower", "reboot", None)
     else:
         invoke(look.root, "dialogAsk", spec, None)
@@ -224,7 +208,7 @@ def _dialog(look):
 
 
 def _picker(look):
-    if look.name == "reprise":
+    if not look.stacked:
         invoke(look.root, "askPower")
         return look.find("confirm")
     spec = {"title": "Language", "choices": ["English", "Français", "Deutsch", "日本語"], "index": 0}
@@ -233,7 +217,7 @@ def _picker(look):
 
 
 def _sheet(look):
-    if look.name == "reprise":
+    if not look.stacked:
         invoke(look.root, "openChangelog", True)
         return look.find("whatsNew")
     invoke(look.root, "prompt", {"title": "Name", "value": "Universe"}, None)
@@ -247,10 +231,7 @@ def _folder(look):
 
 def _power(look):
     invoke(look.root, "askPower")
-    return look.find("confirm" if look.name == "reprise" else MENU_POWER[look.name])
-
-
-MENU_POWER = {"switch2": "picker", "ps5": "popup"}
+    return look.power_menu()
 
 
 def _lock(look):
@@ -274,7 +255,6 @@ OVERLAYS = {
     "lock": _lock,
     "pin": _pin_prompt,
 }
-FOLDER = {"switch2": _folder, "ps5": _folder}
 
 
 def setup_steps():
@@ -292,22 +272,13 @@ def catalog(name):
     out += [Screen(f"settings:{s}") for s in sections(name)]
     out += [Screen("search"), Screen("game:menu")]
     out += [Screen(f"overlay:{k}") for k in OVERLAYS]
-    if name in FOLDER:
+    if adapter(name).stacked:
         out.append(Screen("overlay:folder"))
     return out
 
 
 class Unreachable(Exception):
     """The look does not show this screen on this machine."""
-
-
-NO_CONTROLS = "Settings hides this section until the system offers a control, which only a Steam Deck outside Steam does"
-OWN_PAGE = "a page of its own in this look, held as that page"
-ABSENT = {
-    "reprise": {"settings:system": NO_CONTROLS},
-    "switch2": {"settings:performance": NO_CONTROLS},
-    "ps5": {"settings:performance": NO_CONTROLS, "settings:controllers": OWN_PAGE, "settings:storage": OWN_PAGE},
-}
 
 
 def _settings(look, section):
@@ -325,7 +296,7 @@ def _settings(look, section):
         invoke(page, "land", {"page": "section", "id": section})
         until(lambda: read(page, "sectionId") == section, f"Settings never showed {section}")
     else:
-        invoke(page, "land", {"page": "section", "id": section} if look.name == "switch2" else section)
+        invoke(page, "land", section)
     return page
 
 
@@ -407,5 +378,5 @@ def show(look, screen):
     if kind == "game":
         return _game_menu(look)
     if what == "folder":
-        return FOLDER[look.name](look)
+        return _folder(look)
     return OVERLAYS[what](look)

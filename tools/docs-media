@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""tools/docs-media record|check|dry-run|publish|fetch: the docs' screenshots and clips, played from site/media/takes.toml.
+"""tools/docs-media record|check|dry-run|publish|fetch: the docs' screenshots and clips, played from site/media/takes.toml and
+site/media/takes/<look>.toml.
 
 record [--version X.Y.Z] [NAME…]  every take, or the ones named, on a copy of .dev-showcase left without its sessions'
                                   captures (through `just docs-media`): the stills of one look and size in one
@@ -30,6 +31,7 @@ fetch [REF]                       the media of REF (default: origin's site-media
 from __future__ import annotations
 
 import argparse
+import ast
 import hashlib
 import json
 import os
@@ -47,7 +49,17 @@ from dataclasses import dataclass
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-LOOKS = ("reprise", "switch2", "ps5", "desktop")
+UI = REPO / "ui/universe_ui"
+
+
+def registry() -> dict[str, str]:
+    """Each look's id against its theme.qml, as themes.py lists them: read, not imported, since the site's build has no Qt."""
+    rows = next(n for n in ast.parse((UI / "themes.py").read_text()).body if isinstance(n, ast.Assign) and n.targets[0].id == "THEMES")
+    return {row["id"]: row["entry"] for row in ast.literal_eval(rows.value)}
+
+
+THEMES = registry()
+LOOKS = (*THEMES, "desktop")
 SIZES = ("1920x1080", "1280x800")
 KINDS = ("still", "clip", "gamescope-clip")
 FIELDS = {"name", "look", "size", "kind", "keys", "segments", "gap", "alt", "fake", "pad", "release"}
@@ -132,6 +144,7 @@ class Site:
     def __init__(self, root: Path):
         self.root = root
         self.takes = root / "site/media/takes.toml"
+        self.look_takes = root / "site/media/takes"
         self.pages = root / "site/src"
         self.stills = root / "site/src/assets/media"
         self.clips = root / "site/public/media"
@@ -221,8 +234,8 @@ def problems_of(entry: dict, seen: set[str]) -> list[str]:
                 errors.append(f"key {i + 1} ({key}) launches whatever is focused on the real core: put an Expect: right before it")
         if kind == "gamescope-clip" and entry.get("fake"):
             errors.append("a gamescope-clip launches a real game: never fake")
-        if look not in ("reprise", "switch2") and any(k.startswith("Expect:") for k in keys):
-            errors.append("Expect: is answered on the Universe and Switch 2 looks alone")
+        if any(k.startswith("Expect:") for k in keys) and "returnLaunches" not in (UI / "qml" / THEMES[look]).read_text():
+            errors.append(f"Expect: is answered by a look whose theme.qml has returnLaunches, which {look}'s has not")
     segments = entry.get("segments", [])
     if segments and kind == "still":
         errors.append("segments are a clip's")
@@ -239,12 +252,16 @@ def problems_of(entry: dict, seen: set[str]) -> list[str]:
 
 
 def load_takes(site: Site) -> tuple[list[Take], list[str]]:
-    try:
-        data = tomllib.loads(site.takes.read_text())
-    except (OSError, tomllib.TOMLDecodeError) as e:
-        return [], [f"{site.takes}: {e}"]
-    entries = data.get("take", [])
-    errors = [f"{site.takes}: [[take]] tables alone" for key in data if key != "take"]
+    entries, errors = [], []
+    for path in [site.takes, *sorted(site.look_takes.glob("*.toml"))]:
+        try:
+            data = tomllib.loads(path.read_text())
+        except (OSError, tomllib.TOMLDecodeError) as e:
+            return [], [f"{path}: {e}"]
+        entries += data.get("take", [])
+        errors += [f"{path}: [[take]] tables alone" for key in data if key != "take"]
+        if path != site.takes:
+            errors += [f"{path}: take {t.get('name')} is of another look" for t in data.get("take", []) if t.get("look") != path.stem]
     takes, seen = [], set()
     for entry in entries:
         found = problems_of(entry, seen)
@@ -294,7 +311,7 @@ def check(site: Site, strict: str | None) -> int:
         take = by_name.get(name)
         for component, page in sorted(uses):
             if take is None:
-                errors.append(f'{page}: <{component} name="{name}"> is no take in {site.takes.relative_to(site.root)}')
+                errors.append(f'{page}: <{component} name="{name}"> is no take of site/media')
             elif (component == "Shot") != (take.kind == "still"):
                 errors.append(f'{page}: <{component} name="{name}"> names a {take.kind}')
     if pages:

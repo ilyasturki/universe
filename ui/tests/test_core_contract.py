@@ -13,7 +13,7 @@ import pytest
 from universe_ui.errors import UniverseError
 from universe_ui.fake_core import EXTENSIONS, FIXTURE, LAUNCH_KEYS, FakeCore
 from universe_ui.models import Game
-from universe_ui.themes import THEMES
+from universe_ui.themes import reserved_ids
 
 universe_core = pytest.importorskip("universe_core")
 
@@ -279,7 +279,7 @@ ERRORS = [
     ("Invalid", "extension_install", "now-playing"),
     ("NotFound", "extension_remove", "nope"),
     ("Invalid", "extension_remove", "capture"),
-    *[("Invalid", "extension_remove", t["id"]) for t in THEMES],
+    *[("Invalid", "extension_remove", look) for look in reserved_ids()],
 ]
 
 

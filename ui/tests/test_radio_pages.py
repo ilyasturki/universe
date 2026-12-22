@@ -1,5 +1,5 @@
 import pytest
-from looks import DIALOG, REVEAL, SUBMIT, activate, content_rows, held_notices, invoke, read
+from looks import CONSOLES, activate, content_rows, held_notices, invoke, read
 from PySide6.QtCore import QObject, Qt
 from uitest import record, until
 
@@ -29,7 +29,7 @@ def sheet_open(look, secret):
 
 def type_in(look, sheet, text):
     sheet.setProperty("text", text)
-    look.press(SUBMIT[look.name])
+    look.press(look.SUBMIT)
 
 
 def dialog_open(look):
@@ -53,9 +53,9 @@ def test_a_secured_network_joins_with_a_masked_password(look, api, fake):
     sheet = sheet_open(look, True)
     sheet.setProperty("text", PASSWORD)
     assert read(sheet, "masked") == "•" * len(PASSWORD), "dots on the TV"
-    look.press(REVEAL[look.name])
+    look.press(look.REVEAL)
     until(lambda: read(sheet, "masked") == PASSWORD)
-    look.press(SUBMIT[look.name])
+    look.press(look.SUBMIT)
     until(lambda: api.screens.network.ssid == "Atelier")
     assert {"cmd": "connect", "ssid": "Atelier", "password": PASSWORD} in fake.core.wifi.commands
 
@@ -130,7 +130,7 @@ def said(look, failed):
     the consoles in its dialog."""
     if failed():
         return True
-    dialog = look.find(DIALOG[look.name])
+    dialog = look.dialog()
     return look.stacked and dialog.property("open") is True and dialog
 
 
@@ -255,7 +255,7 @@ def test_a_question_bluez_withdraws_closes_its_dialog(look, api, fake):
     until(lambda: dialog.property("open") is False)
 
 
-@pytest.mark.parametrize("look", ["switch2", "ps5"], indirect=True)
+@pytest.mark.parametrize("look", CONSOLES, indirect=True)
 def test_the_controllers_page_searches_for_pads(look, api, fake):
     page = look.open("pages/ControllersPage.qml")
     until(lambda: page.findChild(QObject, "pairController"), "no Pair entry on the page")
@@ -266,7 +266,7 @@ def test_the_controllers_page_searches_for_pads(look, api, fake):
     assert kinds == {"pad"}, "the search shows pads alone"
 
 
-@pytest.mark.parametrize("look", ["switch2", "ps5"], indirect=True)
+@pytest.mark.parametrize("look", CONSOLES, indirect=True)
 def test_the_controllers_page_picks_a_pad_and_its_models_layout(look, api, fake):
     api.screens.controller.start(FakeWatcher("dualsense-edge,xbox-elite"))
     page = look.open("pages/ControllersPage.qml")
@@ -292,10 +292,10 @@ def test_the_controllers_page_picks_a_pad_and_its_models_layout(look, api, fake)
 def test_the_controller_page_tests_the_vibration_of_a_pad_that_has_it(look, api, fake):
     watcher = FakeWatcher("dualsense-edge,8bitdo-pro-3", still={"8bitdo-pro-3"})
     api.screens.controller.start(watcher)
-    page = look.settings("controller") if look.name == "reprise" else look.open("pages/ControllersPage.qml")
+    page = look.controllers()
 
     def rows():
-        return content_rows(page) if look.name == "reprise" else read(page, "entries")
+        return look.controller_rows(page)
 
     until(lambda: any(r.get("key") == "rumble" for r in rows()), "no Test vibration for the DualSense")
     activate(page, rows(), key="rumble")
@@ -307,10 +307,10 @@ def test_the_controller_page_tests_the_vibration_of_a_pad_that_has_it(look, api,
 def test_the_controller_page_sets_the_light_of_a_pad_that_has_one(look, api, fake):
     watcher = FakeWatcher("dualsense-edge,xbox-elite")
     api.screens.controller.start(watcher)
-    page = look.settings("controller") if look.name == "reprise" else look.open("pages/ControllersPage.qml")
+    page = look.controllers()
 
     def rows():
-        return content_rows(page) if look.name == "reprise" else read(page, "entries")
+        return look.controller_rows(page)
 
     def index(key):
         return next(i for i, r in enumerate(api.screens.controller.rows) if r.get("key") == key)

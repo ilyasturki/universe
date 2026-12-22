@@ -3,6 +3,7 @@ import struct
 from types import SimpleNamespace
 
 import pytest
+from looks import CONSOLES
 from PySide6.QtCore import QCoreApplication, QEvent, QObject, Qt
 from PySide6.QtGui import QGuiApplication, QWindow
 from uitest import record, until
@@ -306,7 +307,7 @@ def test_expect_quits_unless_return_would_launch_that_game(look, monkeypatch):
     until(lambda: gamepad.launch_target(look.window) is None, "the detail page over the row takes Return")
 
 
-@pytest.mark.parametrize("look", ["switch2", "ps5"], indirect=True)
+@pytest.mark.parametrize("look", CONSOLES, indirect=True)
 def test_expect_quits_on_a_look_that_does_not_say_what_return_launches(look, monkeypatch):
     exits = []
     monkeypatch.setattr(gamepad, "QCoreApplication", SimpleNamespace(exit=exits.append))

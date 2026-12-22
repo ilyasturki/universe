@@ -14,7 +14,7 @@ import tomllib
 from pathlib import Path
 
 import pytest
-from looks import DIALOG, LOOKS, MENU, FocusTrace, Look, current_row, held_notices, read, settle
+from looks import LOOKS, FocusTrace, Look, current_row, held_notices, read, settle
 from PySide6.QtCore import QObject, Qt
 from PySide6.QtTest import QTest
 from uitest import descendant, pump, record, type_name, until
@@ -418,7 +418,7 @@ def test_a_paused_download_is_deleted_from_its_menu_after_asking_and_its_row_goe
     journey.write("data/sources/gog/partials.json", json.dumps({MINI_METRO: {"dir": str(folder), "title": "Mini Metro"}}))
     look = journey.start(look=name)
     paused = "gogdl's stopped download reads as Paused"
-    if name == "reprise":
+    if not look.stacked:
         page, row = settings(look, "install")
         menu = page.findChild(QObject, "settingsMenu")
         until(lambda: store_row(journey, MINI_METRO).get("partial"), paused)
@@ -435,9 +435,9 @@ def test_a_paused_download_is_deleted_from_its_menu_after_asking_and_its_row_goe
         until(lambda: store_row(journey, MINI_METRO).get("partial"), paused)
         until(lambda: ((c := read(page, "current") or {}).get("game") or c).get("id") == MINI_METRO, "the paused game under the cursor")
         trace = FocusTrace(look.window, menu=menu)
-        look.press(Qt.Key.Key_Return if name == "switch2" else Qt.Key.Key_F1)
+        look.press(look.INSTALL_MENU)
         until(lambda: menu.property("open") is True)
-        acts = menu_acts(name, menu)
+        acts = look.acts(menu)
         assert "trash" in acts, f"the paused game's menu deletes it: {acts}"
         at = acts.index("trash")
         look.press(Qt.Key.Key_Down, at - menu.property("index"))
@@ -451,11 +451,7 @@ def test_a_paused_download_is_deleted_from_its_menu_after_asking_and_its_row_goe
     until(lambda: (r := store_row(journey, MINI_METRO)) and not r["partial"] and not r["installed"], "the next scan finds no Paused row: Install again")
     settle(look.window)
     trace.stop()
-    assert trace.foreign(page.objectName(), MENU[name], DIALOG[name], "settingsMenu") == [], "the focus stays on the page, its menu or its question"
-
-
-def menu_acts(name, menu):
-    return menu_ids(menu) if name == "reprise" else read(menu, "acts") if name == "switch2" else [i["act"] for i in read(menu, "items")]
+    assert trace.foreign(page.objectName(), look.MENU, look.DIALOG, "settingsMenu") == [], "the focus stays on the page, its menu or its question"
 
 
 @pytest.mark.parametrize("name", LOOKS)
@@ -468,7 +464,7 @@ def test_a_paused_download_a_library_game_stands_for_offers_no_delete(journey, n
     journey.write("data/games/mini-metro/game.toml", f'schema = 1\nid = "mini-metro"\ntitle = "Mini Metro"\n[source]\nkind = "gog"\nid = "{MINI_METRO}"\n')
     look = journey.start(look=name)
     held = "the paused row is the library game's"
-    if name == "reprise":
+    if not look.stacked:
         page, row = settings(look, "install")
         menu = page.findChild(QObject, "settingsMenu")
         until(lambda: (r := store_row(journey, MINI_METRO)).get("partial") and r.get("game_id") == "mini-metro", held)
@@ -479,9 +475,9 @@ def test_a_paused_download_a_library_game_stands_for_offers_no_delete(journey, n
         menu = look.menu()
         until(lambda: (r := store_row(journey, MINI_METRO)).get("partial") and r.get("game_id") == "mini-metro", held)
         until(lambda: ((c := read(page, "current") or {}).get("game") or c).get("id") == MINI_METRO, "the paused game under the cursor")
-        look.press(Qt.Key.Key_Return if name == "switch2" else Qt.Key.Key_F1)
+        look.press(look.INSTALL_MENU)
     until(lambda: menu.property("open") is True)
-    assert "trash" not in menu_acts(name, menu), "the library holds that game: removing it from there comes first"
+    assert "trash" not in look.acts(menu), "the library holds that game: removing it from there comes first"
 
 
 @needs_tree
@@ -724,21 +720,6 @@ def test_a_macro_bound_on_a_pad_button_lands_in_the_config_the_watcher_rereads(j
     until(lambda: (row().get("hold") or {}).get("action") == "mangohud", "the row shows the hold's macro")
 
 
-def down_to_bring_back(look, page, ident):
-    """The cursor on `ident`'s row of Add a Game by keys: the PS5 holds the group as a sub-section of its own."""
-    if look.name == "ps5":
-        parts = read(page, "parts")
-        at = next(i for i, part in enumerate(parts) if any(r.get("game") == ident for r in part["rows"]))
-        look.press(Qt.Key.Key_Down, at - page.property("part"))
-        until(lambda: page.property("part") == at, "the part under the cursor opens")
-        look.press(Qt.Key.Key_Right)
-    for _ in range(12):
-        if current_row(page).get("game") == ident:
-            return
-        look.press(Qt.Key.Key_Down)
-    raise AssertionError(f"no key reaches {ident}: {current_row(page)}")
-
-
 @pytest.mark.parametrize("name", LOOKS)
 def test_a_hidden_and_a_removed_game_come_back_by_keys(journey, name):
     lutris(journey, gog_games(journey))
@@ -756,7 +737,7 @@ def test_a_hidden_and_a_removed_game_come_back_by_keys(journey, name):
     assert archived.read_bytes() == b"clip" and not clip.exists()
 
     page = look.open("pages/AddGamePage.qml", None if look.stacked else {"add": True})
-    down_to_bring_back(look, page, "removed-game")
+    look.to_row(page, game="removed-game")
     posted, clear = held_notices(look.engine)
     clear()
     trace = FocusTrace(look.window, page=page)

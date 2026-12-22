@@ -4,6 +4,7 @@ import explorer
 import layout
 import pytest
 import shiboken6
+from looks import adapter
 from PySide6.QtCore import QCoreApplication, QEvent, QMetaObject, Qt, QUrl
 from PySide6.QtGui import QImage, QPainter
 from PySide6.QtQuick import QQuickView
@@ -210,7 +211,7 @@ Item {
     Text { objectName: "regular"; x: 10; y: 70; text: "Regular" }
 }
 """)
-    found = layout.check(view, layout.WEIGHTS["ps5"])
+    found = layout.check(view, adapter("ps5").WEIGHTS)
     assert [f.kind for f in found] == ["weight"]
     assert "regular" in found[0].items[0]
     assert layout.check(view) == []

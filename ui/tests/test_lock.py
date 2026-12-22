@@ -3,7 +3,6 @@ from looks import call, content_rows, focus_names, invoke, read, settle
 from PySide6.QtCore import QCoreApplication, QEvent, QPoint, QPointF, Qt
 from PySide6.QtGui import QAccessible, QKeyEvent
 from PySide6.QtTest import QTest
-from test_render import POWER_MENU
 from uitest import descendants, pump, record, until
 
 from universe_ui import gamepad, home
@@ -33,7 +32,7 @@ def unlock(look, api):
 
 
 def power_lock(look):
-    menu = look.find(POWER_MENU[look.name])
+    menu = look.power_menu()
     invoke(look.root, "askPower")
     until(lambda: menu.property("open") is True)
     keys = [i.get("action", i.get("act")) for i in call(look.root, "powerItems")]
@@ -307,7 +306,7 @@ def test_a_tap_or_a_click_anywhere_off_the_keypad_reaches_nothing_under_the_lock
     until(lambda: look.find("lockScreen").isVisible())
     settle(look.window)
     keys = [k for k in descendants(look.find("lockScreen"), "lockKey") if k.isVisible()]
-    menu = look.find(POWER_MENU[look.name])
+    menu = look.power_menu()
 
     def on_key(x, y):
         return any(k.contains(k.mapFromScene(QPointF(x, y))) for k in keys)

@@ -1,0 +1,128 @@
+[[allow]]
+kind = "weight"
+screen = "setup:look"
+item = "look-"
+reason = "onboarding brief"
+
+# Labels cut at the largest text size: a line the console itself ends with an ellipsis, or a user's own data that cannot be made to fit.
+[[allow]]
+kind = "elided"
+item = 'Label "/'
+reason = "a file path stays on one line, and the console cuts it the same way"
+
+[[allow]]
+kind = "elided"
+item = "HubCard"
+reason = "a game's description or news line stops at its card's last line, as the PS5's own game hub does"
+
+[[allow]]
+kind = "elided"
+item = "JournalCard"
+reason = "a journal entry stops at its card's last line, as the PS5's own news cards do"
+
+[[allow]]
+kind = "elided"
+screen = "search"
+item = "Label"
+reason = "a search hit's path and description stay on one line each"
+
+[[allow]]
+kind = "cut-by-frame"
+item = 'TopBar/Item/Label'
+reason = "a focused icon's ring ends just above its caption, as the console draws it"
+
+[[allow]]
+kind = "cut-by-frame"
+screen = "page:InstallPage"
+item = 'StoreBackdrop'
+reason = "a page-wide backdrop, not a frame around the text"
+
+[[allow]]
+kind = "cut-by-frame"
+screen = "page:InstallPage"
+item = 'StoreTile/FocusFrame'
+reason = "the tile's ring halo meets its heading's box; the heading is whole"
+
+[[allow]]
+kind = "cut-by-frame"
+screen = "page:ArtworkSlotPage"
+item = 'FocusFrame'
+reason = "the ring's halo meets the caption's box under the card; the caption is whole"
+
+[[allow]]
+kind = "on-the-rule"
+screen = "page:SearchPage"
+item = 'Rectangle/Rectangle'
+reason = "a search field's own box, not a divider"
+
+[[allow]]
+kind = "on-the-rule"
+screen = "search"
+item = 'Rectangle/Rectangle'
+reason = "a search field's own box, not a divider"
+
+[[allow]]
+kind = "on-the-rule"
+screen = "page:SettingsSearchPage"
+item = 'Rectangle/Rectangle'
+reason = "a search field's own box, not a divider"
+
+[[allow]]
+kind = "on-the-rule"
+screen = "settings:search"
+item = 'Rectangle/Rectangle'
+reason = "a search field's own box, not a divider"
+
+[[allow]]
+kind = "on-the-rule"
+screen = "overlay:sheet"
+item = 'Field/Rectangle/Rectangle'
+reason = "a search field's own box, not a divider"
+
+[[allow]]
+kind = "shrunk"
+screen = "page:FormPage"
+item = 'Label'
+reason = "a program's path, a game's title or a program's name shrinks to fit its line"
+
+[[allow]]
+kind = "shrunk"
+screen = "search"
+item = 'Label'
+reason = "a program's path, a game's title or a program's name shrinks to fit its line"
+
+[[allow]]
+kind = "shrunk"
+screen = "page:SearchPage"
+item = 'Label'
+reason = "a program's path, a game's title or a program's name shrinks to fit its line"
+
+[[allow]]
+kind = "shrunk"
+screen = "page:SessionLogPage"
+item = 'Label'
+reason = "a program's path, a game's title or a program's name shrinks to fit its line"
+
+[[allow]]
+kind = "shrunk"
+screen = "game:menu"
+item = 'Column/Label'
+reason = "a game's own tagline shrinks a little to fit its line"
+
+[[allow]]
+kind = "shrunk"
+screen = "page:SoftwareInfoPage"
+item = 'Column/Label'
+reason = "a game's own tagline shrinks a little to fit its line"
+
+[[allow]]
+kind = "shrunk"
+screen = "page:ArtworkPage"
+item = 'Item/Label'
+reason = "a slot's name shares its line with its kind pill"
+
+[[allow]]
+kind = "shrunk"
+screen = "settings:bluetooth"
+item = "Label"
+reason = "a device's own name shrinks to fit its row"

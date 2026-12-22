@@ -1,7 +1,7 @@
 import threading
 
 import pytest
-from looks import FocusTrace, activate, content_rows, focus_names, held_notices, invoke, notices, read, settle
+from looks import CONSOLES, FocusTrace, activate, content_rows, focus_names, held_notices, invoke, notices, read, settle
 from PySide6.QtCore import SIGNAL, QObject, Qt
 from uitest import descendant, record, until
 
@@ -187,9 +187,9 @@ def test_a_leftover_trash_reports_once_whether_its_storage_page_stays_or_closes(
         rows = store.rows if look.stacked else content_rows(page)
         key = next(r["key"] for r in rows if r["key"].startswith("trash:"))
         activate(page, rows, key=key)
-        dialog = look.dialog() if look.stacked else page.findChild(QObject, "dialog")
+        dialog = look.question(page)
         until(lambda: dialog.property("open") is True, "the trash asks first")
-        look.press(Qt.Key.Key_Right if look.stacked else Qt.Key.Key_Down)
+        look.press(look.SECOND)
         until(lambda: dialog.property("index") == 1, "the cursor on Move to Trash")
         look.press(Qt.Key.Key_Return)
         until(lambda: dialog.property("open") is False)
@@ -346,7 +346,7 @@ def test_storage_says_it_is_measuring_and_offers_a_retry_when_the_measure_fails(
     assert read(rows, "currentRow")["key"] == elsewhere and "settingsCards" in focus_names(look.window), "a failure on Storage leaves the section shown alone"
 
 
-@pytest.mark.parametrize("look", ["switch2", "ps5"], indirect=True)
+@pytest.mark.parametrize("look", CONSOLES, indirect=True)
 def test_a_console_storage_refresh_that_fails_over_its_rows_says_why_under_the_cursor(api, fake, look, monkeypatch):
     real, failing = fake.core.storage, []
     reason = "the games folder could not be read"

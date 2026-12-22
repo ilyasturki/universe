@@ -8,7 +8,8 @@ here="$(cd "$(dirname "$0")/.." && pwd)"
 out="$(realpath -m "$1")"
 tree="$(realpath "${2:-$here}")"
 if [ "$tree" != "$here" ]; then
-    cp "$here/ui/tests/explorer.py" "$here/ui/tests/crawl.py" "$here/ui/tests/layout.py" "$here/ui/tests/layout_allowlist.toml" "$tree/ui/tests/"
+    rm -rf "$tree/ui/tests/looks" "$tree/ui/tests/layout_allowlist"
+    cp -r "$here"/ui/tests/{explorer.py,crawl.py,layout.py,looks,layout_allowlist} "$tree/ui/tests/"
 fi
 mkdir -p "$out"
 faketime="$(dirname "$(command -v faketime)")/../lib/libfaketimeMT.so.1"

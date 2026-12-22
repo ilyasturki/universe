@@ -1,5 +1,6 @@
 import contextlib
 import copy
+import itertools
 import json
 import os
 import re
@@ -138,7 +139,8 @@ def test_a_core_that_will_not_open_holds_a_page_that_retries_starts_on_the_defau
     run = gamescope("quits", "--session")
     assert (run.code, len(run.launchers)) == (3, 1), "gamescope comes up to show the page, on the defaults: " + run.stderr
 
-    for look, keys in zip(LOOKS, ("Pad:B", "Pad:Down Pad:Down Pad:A", "Pad:Right Pad:Right Pad:A"), strict=True):
+    ways_out = itertools.cycle(("Pad:B", "Pad:Down Pad:Down Pad:A", "Pad:Right Pad:Right Pad:A"))
+    for look, keys in zip(LOOKS, ways_out, strict=False):
         left = tmp_path / f"left-{look}"
         run = gamescope("up", "--windowed", "--theme", look, "--key-delay", "300", "--keys", keys, **{host.DONE_ENV: str(left)})
         assert run.code == 0 and "Traceback" not in run.stderr, run.stderr

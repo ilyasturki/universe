@@ -43,6 +43,10 @@ select = [
 # PERF203 is 3.10 advice: a try costs nothing from 3.11. No DTZ: the journal's session ids are naive local time by contract. RUF001-003: the strings carry typographic marks and CJK punctuation on purpose.
 ignore = ["E731", "PLC0415", "PERF203", "RUF001", "RUF002", "RUF003"]
 
+[tool.ruff.lint.per-file-ignores]
+# An adapter is a class of constants, one look each.
+"ui/tests/looks/*" = ["RUF012"]
+
 [tool.ruff.lint.isort]
 known-first-party = ["universe_ui", "universe_core"]
 

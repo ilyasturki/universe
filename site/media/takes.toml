@@ -1,14 +1,15 @@
 # The docs' screenshots and clips, each played by `just docs-media record` on .dev-showcase and named in the site's pages
-# (<Shot name="…" />, <Clip name="…" />). `tools/docs-media --help` has the rest. Add new takes at the end.
+# (<Shot name="…" />, <Clip name="…" />). `tools/docs-media --help` has the rest. Add new takes at the end; a look's
+# own go in takes/<look>.toml.
 #
 # name     [a-z0-9-], unique: the page's name for it
-# look     reprise | switch2 | ps5 | desktop
+# look     a look's id (ui/universe_ui/themes.py) | desktop
 # size     1920x1080, or 1280x800 for the Steam Deck
 # kind     still | clip | gamescope-clip (a real launch, HOME over the game: never fake)
 # keys     the --keys phases (ui-record), `gap` ms apart: Wait:5 is 2 s at 400. Each starts on the look's first screen.
 #          A still has one bare `Shot:` with a settle `Wait:3` or longer right before it, a desktop still one bare `shot:`
 #          among desktop-shot's steps. On the real core Return launches: put `Expect:<id>` (or `Expect:` for nothing)
-#          right before every Return, which only the Universe look answers. Leave the Media tab out (dev sessions).
+#          right before every Return, which a look with returnLaunches in its theme.qml answers. Leave the Media tab out (dev sessions).
 #          In a gamescope-clip `Game:KEY` presses an X keysym in the game, `GameHold:KEY`/`GameRelease:KEY` hold it.
 # gap      clips only: ms between keys (default 400)
 # segments clips only: "MARK..MARK" or "MARK..+SECONDS" cut from the take at its `Mark:` keys, crossfaded in order;
@@ -85,24 +86,6 @@ size = "1920x1080"
 kind = "still"
 keys = "Wait:5 Shot:"
 alt = "The Universe look's home"
-fake = true
-
-[[take]]
-name = "look-switch2"
-look = "switch2"
-size = "1920x1080"
-kind = "still"
-keys = "Wait:5 Shot:"
-alt = "The Switch 2 look"
-fake = true
-
-[[take]]
-name = "look-ps5"
-look = "ps5"
-size = "1920x1080"
-kind = "still"
-keys = "Wait:5 Shot:"
-alt = "The PS5 look"
 fake = true
 
 [[take]]

@@ -1,7 +1,7 @@
 import os
 
 import pytest
-from looks import LOOKS, current_row, invoke, read, settle
+from looks import LOOKS, adapter, current_row, invoke, looks_with, read, settle
 from PySide6.QtCore import QObject, QSize, Qt
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtTest import QTest
@@ -12,12 +12,8 @@ from universe_ui.api import Api
 from universe_ui.screens.network import FAKE as FAKE_NET
 from universe_ui.screens.power import FAKE as FAKE_POWER
 
-# What closes each look's keyboard on the value typed, and what gives it up.
-DONE = {"reprise": Qt.Key.Key_Return, "switch2": Qt.Key.Key_F1, "ps5": Qt.Key.Key_F1}
-GIVE_UP = {"reprise": Qt.Key.Key_Escape, "switch2": Qt.Key.Key_I, "ps5": Qt.Key.Key_I}
-# The looks with quick settings over the game: Reprise's dock, the PS5 look's Control Center.
-PANEL = {"reprise": "dock", "ps5": "controlCenter"}
-SCOPE = {"reprise": "dockScope", "ps5": "ccScope"}
+# The looks with quick settings over the game.
+WITH_A_PANEL = looks_with(lambda look: look.PANEL)
 
 
 def everyones(fake, key):
@@ -60,7 +56,7 @@ def test_a_typed_value_then_asks_which_games_it_is_for(look, fake):
     before = glyphs(look, page)
     look.press(Qt.Key.Key_Return)
     until(lambda: glyphs(look, page) != before, "the keyboard is up")
-    look.press(DONE[look.name])
+    look.press(look.SUBMIT)
     until(lambda: "Y" in glyphs(look, page), "done typing: this game on A, all games on Y")
     look.press(Qt.Key.Key_F)
     until(lambda: everyones(fake, "gamescope_args") == "--expose-wayland")
@@ -77,14 +73,14 @@ def test_a_typed_value_for_all_games_given_up_leaves_the_next_one_asking(look, f
     look.press(Qt.Key.Key_Down, len(current_row(page)["choices"]) + 1)
     look.press(Qt.Key.Key_F)
     until(lambda: glyphs(look, page) not in (before, picking), "Y on Type a value…: the keyboard is up")
-    look.press(GIVE_UP[look.name])
+    look.press(look.GIVE_UP)
     until(lambda: glyphs(look, page) == before, "given up")
     page.setProperty("landKey", "launch.gamescope_args")
     invoke(page, "landNow")
     until(lambda: current_row(page).get("key") == "launch.gamescope_args")
     look.press(Qt.Key.Key_Return)
     until(lambda: glyphs(look, page) != before, "the keyboard is up")
-    look.press(DONE[look.name])
+    look.press(look.SUBMIT)
     until(lambda: "Y" in glyphs(look, page), "this game on A, all games on Y: nothing went to every game unasked")
     assert everyones(fake, "gamescope_args") is None
     look.press(Qt.Key.Key_Escape)
@@ -129,25 +125,17 @@ def land(api, look, overlay, group, row):
     api.home.openDock()
     overlay.requestActivate()
     until(overlay.isActive)
-    panel = overlay.findChild(QObject, PANEL[look.name])
+    panel = overlay.findChild(QObject, look.PANEL)
     until(lambda: panel.property("open") is True)
-    if look.name == "reprise":
-        panel.setProperty("index", [b["id"] for b in read(panel, "buttons")].index(group))
-        QTest.keyClick(overlay, Qt.Key.Key_Return)
-        until(lambda: panel.property("opened") is True)
-        panel.setProperty("sub", [c["id"] for c in read(panel, "current")["children"]].index(row))
-    else:
-        panel.setProperty("icon", [i["id"] for i in read(panel, "icons")].index(group))
-        panel.setProperty("zone", "panel")
-        panel.setProperty("row", [r["id"] for r in read(panel, "panelRows")].index(row))
-    return panel, overlay.findChild(QObject, SCOPE[look.name])
+    look.quick_row(overlay, panel, group, row)
+    return panel, overlay.findChild(QObject, look.SCOPE)
 
 
-@pytest.mark.parametrize("look", list(PANEL), indirect=True)
+@pytest.mark.parametrize("look", WITH_A_PANEL, indirect=True)
 def test_pause_on_home_is_the_games_and_y_gives_it_to_every_game(look, overlay, api, fake):
     fake.launch("mirrors-edge", "")
     until(lambda: api.home.shown == "game")
-    panel, scope = land(api, look, overlay, "perf" if look.name == "reprise" else "game", "pause")
+    panel, scope = land(api, look, overlay, look.PAUSE_GROUP, "pause")
     until(lambda: scope.property("visible") is True, "the panel says the setting is this game's and Y gives it to all")
     if where := os.environ.get("UNIVERSE_TEST_SHOTS"):
         until(lambda: panel.property("shown") is True and scope.property("opacity") == 1)
@@ -161,7 +149,7 @@ def test_pause_on_home_is_the_games_and_y_gives_it_to_every_game(look, overlay, 
     assert own(fake, "pause_on_home", "mirrors-edge") is None and everyones(fake, "pause_on_home") == picked, "the game follows it"
 
 
-@pytest.mark.parametrize("look", list(PANEL), indirect=True)
+@pytest.mark.parametrize("look", WITH_A_PANEL, indirect=True)
 def test_the_hud_and_the_frame_limit_change_the_running_game_alone(look, overlay, api, fake):
     fake.launch("mirrors-edge", "")
     until(lambda: api.home.shown == "game")
@@ -170,8 +158,8 @@ def test_the_hud_and_the_frame_limit_change_the_running_game_alone(look, overlay
     QTest.keyClick(overlay, Qt.Key.Key_Right)
     until(lambda: fake.core.runtime()["fps_limit"] != was, "a step reaches the running game")
     QTest.keyClick(overlay, Qt.Key.Key_F)
-    target = panel.property("sub" if look.name == "reprise" else "row")
-    panel.setProperty("sub" if look.name == "reprise" else "row", target - 1)
+    target = panel.property(look.PANEL_CURSOR)
+    panel.setProperty(look.PANEL_CURSOR, target - 1)
     QTest.keyClick(overlay, Qt.Key.Key_Return)
     until(lambda: fake.core.runtime()["mangohud"] is True, "A shows the HUD")
     assert not scope.property("visible"), "no line saying the setting is this game's, no Y for every game"
@@ -179,7 +167,7 @@ def test_the_hud_and_the_frame_limit_change_the_running_game_alone(look, overlay
     assert own(fake, "mangohud", "mirrors-edge") is None and everyones(fake, "mangohud") is None
 
 
-@pytest.mark.parametrize("look", list(PANEL), indirect=True)
+@pytest.mark.parametrize("look", WITH_A_PANEL, indirect=True)
 def test_a_decks_control_set_in_a_game_is_its_own_until_y_makes_it_the_machines(monkeypatch, look, overlay, api, fake):
     monkeypatch.setenv("UNIVERSE_DECK", "oled")
     api.system.reload()
@@ -240,20 +228,17 @@ def test_alone_over_a_desktop_launch_home_opens_the_quick_settings_without_pause
     name = api.theme.current
     assert api.home.shown == "game" and not api.home.pausable
     home_press(api)
-    if name not in PANEL:
+    look = adapter(name)
+    if look.PANEL is None:
         until(lambda: fake.core.app_summons == 1, "no quick settings in this look: HOME brings up the app that launched")
         assert not api.home.open
         return
-    panel = overlay.findChild(QObject, PANEL[name])
+    panel = overlay.findChild(QObject, look.PANEL)
     until(lambda: panel.property("open") is True, "HOME opens them over the game")
-    if name == "reprise":
-        groups = {b["id"]: [c["id"] for c in b.get("children") or []] for b in read(panel, "buttons")}
-        rows = groups["perf"]
-    else:
-        panel.setProperty("icon", [i["id"] for i in read(panel, "icons")].index("game"))
-        rows = [r["id"] for r in read(panel, "panelRows")]
+    look.quick_group(panel, look.PAUSE_GROUP)
+    rows = look.quick_rows(panel)
     assert rows and "pause" not in rows, "no Pause on HOME: it would freeze the gamescope that paints them"
-    invoke(panel, "act", {"id": "home"} if name == "reprise" else "home")
+    look.quick_home(panel)
     until(lambda: fake.core.app_summons == 1 and not api.home.open, "Home closes them and brings up the app that launched")
     home_press(api)
     until(lambda: panel.property("open") is True)

@@ -1,0 +1,155 @@
+[[allow]]
+kind = "elided"
+item = 'Label "/'
+reason = "a file path stays on one line, and the console cuts it the same way"
+
+[[allow]]
+kind = "elided"
+screen = "settings:bluetooth"
+item = "Label"
+reason = "a device's own name is cut when it is wider than the row, as the Switch cuts a long controller name"
+
+[[allow]]
+kind = "elided"
+screen = "settings:doctor"
+item = "Label"
+reason = "a program's own name and path are cut when wider than the row"
+
+[[allow]]
+kind = "elided"
+screen = "settings:runners"
+item = "Label"
+reason = "a program's own name and its note are cut when wider than the row"
+
+[[allow]]
+kind = "elided"
+screen = "page:ArtworkSlotPage"
+item = "Label"
+reason = "a caption under a picture stops at its second line"
+
+[[allow]]
+kind = "elided"
+screen = "page:InstallPage"
+item = "Label"
+reason = "a game's title and download status are cut in a tile that cannot widen, as the Switch cuts a long title"
+
+[[allow]]
+kind = "elided"
+screen = "setup:empty"
+item = "Label"
+reason = "a choice's note stays on one line in the setup card, which keeps whole rows"
+
+[[allow]]
+kind = "elided"
+screen = "setup:games"
+item = "Label"
+reason = "a choice's note stays on one line in the setup card, which keeps whole rows"
+
+[[allow]]
+kind = "elided"
+screen = "page:GameSettingsPage"
+item = "Label"
+reason = "a display's mode and a setting's name stay on one line in their column"
+
+[[allow]]
+kind = "elided"
+screen = "page:GameSettingsPage"
+item = "sectionDetail"
+reason = "a display's mode and name stay on one line under the side list's label"
+
+[[allow]]
+kind = "shrunk"
+item = 'Label "/'
+reason = "a file path or a device's own name has no other way to show whole in a value column than shrinking"
+
+[[allow]]
+kind = "shrunk"
+item = "Label"
+screen = "settings:themes"
+reason = "a font's own name shrinks to fit the value column rather than lose characters"
+
+[[allow]]
+kind = "shrunk"
+item = "Label"
+screen = "page:GameSettingsPage"
+reason = "a mode's own name shrinks to fit the value column rather than lose characters"
+
+[[allow]]
+kind = "shrunk"
+item = "Label"
+screen = "settings:launch"
+reason = "a mode's own name shrinks to fit the value column rather than lose characters"
+
+[[allow]]
+kind = "shrunk"
+item = "Label"
+screen = "settings:updates"
+reason = "a version and date shrink to fit the value column rather than lose characters"
+
+[[allow]]
+kind = "shrunk"
+item = "Label"
+screen = "settings:doctor"
+reason = "a program's path shrinks to fit the value column rather than lose characters"
+
+[[allow]]
+kind = "shrunk"
+item = "Label"
+screen = "page:FormPage"
+reason = "a program's path shrinks to fit the value column rather than lose characters"
+
+[[allow]]
+kind = "on-the-rule"
+screen = "page:SettingsSearchPage"
+item = 'Label "ABC"'
+reason = "the keyboard's key caps sit between their own dividers, as the console's keyboard does"
+
+[[allow]]
+kind = "cut-by-frame"
+screen = "overlay:sheet"
+item = "⌫"
+reason = "the key's own hint badge sits in the corner of the backspace key"
+
+[[allow]]
+kind = "elided"
+screen = "page:ArtworkPage"
+item = "Label"
+reason = "a slot's note stops at its row's end, the picker shows the rest"
+
+[[allow]]
+kind = "elided"
+screen = "page:DataPage"
+item = "Label"
+reason = "a conflict's note stops at its row's second line"
+
+[[allow]]
+kind = "shrunk"
+screen = "page:DataPage"
+item = "Label"
+reason = "a size and a date share a value column and shrink to fit it"
+
+[[allow]]
+kind = "shrunk"
+screen = "page:StoragePage"
+item = "Label"
+reason = "a size and its free space share a value column and shrink to fit it"
+
+[[allow]]
+kind = "shrunk"
+screen = "page:SessionLogPage"
+item = "Label"
+reason = "a program's own name shrinks to fit its column"
+
+[[allow]]
+kind = "shrunk"
+screen = "page:UserPage"
+item = "Label"
+reason = "a duration and a game's own title shrink to fit their tiles"
+
+[[allow]]
+kind = "on-the-rule"
+screen = "overlay:sheet"
+item = 'Label "ABC"'
+reason = "the keyboard's mode keys sit on their own strip, a rule between them"
+
+# Held at larger text once the look cleared its own: what stays, and why.

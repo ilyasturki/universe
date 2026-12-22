@@ -1,8 +1,9 @@
 import pytest
-from looks import invoke
+from looks import LOOKS, invoke
 from uitest import until
 
 from universe_ui.screens.search import word_score
+from universe_ui.themes import THEMES
 
 SECTIONS = [
     {"id": "search", "label": "Search"},
@@ -31,7 +32,7 @@ def target(page, ident="", key="", module=""):
     return {"page": page, "id": ident, "key": key, "module": module}
 
 
-@pytest.mark.parametrize(("look", "found"), [("switch2", True), ("reprise", False), ("ps5", False)])
+@pytest.mark.parametrize(("look", "found"), [(t["id"], len(t["schemes"]) > 1) for t in THEMES])
 def test_the_color_mode_is_found_only_where_a_look_has_one(api, fake, look, found):
     api.theme.set(look)
     search = indexed(api)
@@ -40,7 +41,7 @@ def test_the_color_mode_is_found_only_where_a_look_has_one(api, fake, look, foun
         assert (target("themes", "", "color_mode") in targets(search)) is found, query
 
 
-@pytest.mark.parametrize("look", ["reprise", "switch2", "ps5"])
+@pytest.mark.parametrize("look", LOOKS)
 def test_text_size_and_high_contrast_are_found_in_every_look(api, fake, look):
     api.theme.set(look)
     search = indexed(api)

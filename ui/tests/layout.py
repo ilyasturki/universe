@@ -9,8 +9,9 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from looks import adapter
 from PySide6.QtCore import QElapsedTimer, QPointF, QRectF, Qt
-from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPen
+from PySide6.QtGui import QColor, QImage, QPainter, QPen
 from PySide6.QtQml import QQmlEngine, QQmlExpression
 from PySide6.QtQuick import QQuickItem
 from uitest import pump, type_name
@@ -81,8 +82,6 @@ KINDS = (
     "crowded",
     "on-the-rule",
 )
-# The weights a look draws its text in, by look: the PS5 is Light, with DemiBold or Bold for emphasis; the others are not held to one.
-WEIGHTS = {"ps5": {QFont.Weight.Light.value, QFont.Weight.DemiBold.value, QFont.Weight.Bold.value}}
 
 
 @dataclass
@@ -118,14 +117,12 @@ class Finding:
         return (self.kind, tuple(self.items))
 
 
-# Kinds added after the other looks were cleared: held only to the looks whose briefs have cleared them.
-HELD_TO = {"text-cramped": {"reprise", "switch2", "ps5"}, "past-the-rule": {"reprise", "switch2", "ps5"}, "touching": {"ps5"}}
-ALLOWED = tomllib.loads(Path(__file__).with_name("layout_allowlist.toml").read_text())
+ALLOWED = {p.stem: tomllib.loads(p.read_text())["allow"] for p in sorted((Path(__file__).parent / "layout_allowlist").glob("*.toml"))}
 
 
 def allowed(look, kind, names, screen=None):
-    """Whether layout_allowlist.toml keeps this finding: its kind, the screen when the entry names one, a piece of an item's name."""
-    if look not in HELD_TO.get(kind, {look}):
+    """Whether layout_allowlist/<look>.toml keeps this finding: its kind, the screen when the entry names one, a piece of an item's name."""
+    if kind in adapter(look).SPARED:
         return True
     return any(e["kind"] == kind and e.get("screen", screen) == screen and e["item"] in names for e in ALLOWED.get(look, []))
 

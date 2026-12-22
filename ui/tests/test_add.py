@@ -1,7 +1,7 @@
 import threading
 
 from looks import focus_names, held_notices, invoke
-from PySide6.QtCore import SIGNAL, QObject, Qt
+from PySide6.QtCore import SIGNAL, Qt
 from uitest import record, settle, until
 
 from universe_ui.errors import UniverseError
@@ -113,7 +113,7 @@ def test_a_lutris_import_reports_once_whether_its_page_stays_or_closes(api, fake
         form.previewLutris()
         settle(form)
         invoke(page, "importLutris")
-        dialog = look.dialog() if look.stacked else page.findChild(QObject, "dialog")
+        dialog = look.question(page)
         until(lambda: dialog.property("open") is True, "the import asks first")
         look.press(Qt.Key.Key_Return)
         until(lambda: form.busy, "Import starts it")

@@ -18,7 +18,7 @@ case "$level" in
 esac
 [[ "$new" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "bump: '$level' is not patch|minor|major|X.Y.Z" >&2; exit 1; }
 [[ "$new" != "$cur" ]] || { echo "bump: already at $cur" >&2; exit 1; }
-notes=(CHANGELOG.md README.md site/src/content/docs site/media/takes.toml)
+notes=(CHANGELOG.md README.md site/src/content/docs site/media)
 git diff --quiet -- . "${notes[@]/#/:!}" && git diff --cached --quiet -- . "${notes[@]/#/:!}" || { echo "bump: working tree is not clean beyond ${notes[*]}" >&2; exit 1; }
 tools/changelog check "$new" || { echo "bump: CHANGELOG.md's '## [$new] - YYYY-MM-DD' section is the release notes (/release writes it)" >&2; exit 1; }
 ! git rev-parse -q --verify "refs/tags/v$new" >/dev/null || { echo "bump: tag v$new exists" >&2; exit 1; }

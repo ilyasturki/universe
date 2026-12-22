@@ -17,7 +17,7 @@ just docs-media fetch   # the screenshots and clips, from the site-media branch 
 - `astro.config.ts`: the menu, written by hand, two levels and about 22 links.
 - `scripts/redirects.ts`: every address the site has had. A page that goes away gets a line there.
 - `changelog.md` is generated from `CHANGELOG.md` and gitignored.
-- `media/takes.toml`: every screenshot and clip, recorded by `just docs-media record` at each release.
+- `media/takes.toml`, and `media/takes/<look>.toml` for a look's own: every screenshot and clip, recorded by `just docs-media record` at each release.
 - `og/card.html`: the link-preview card. `just site og` renders it to `public/og.png`, which is committed (needs chromium).
 
 ## Writing a page

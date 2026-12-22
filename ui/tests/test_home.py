@@ -2,7 +2,7 @@ import os
 import threading
 
 import pytest
-from looks import FocusTrace, Look, call, focus_names, invoke, lit_fraction, read, settle
+from looks import LOOKS, FocusTrace, Look, call, focus_names, invoke, lit_fraction, looks_with, read, settle
 from PySide6.QtCore import QObject, Qt, QTimer
 from PySide6.QtGui import QImage
 from PySide6.QtTest import QTest
@@ -52,7 +52,7 @@ def home_row(page):
     return [row.get(i).id for i in range(row.count)]
 
 
-@pytest.fixture(params=["reprise", "switch2", "ps5"])
+@pytest.fixture(params=LOOKS)
 def fresh(request, fresh_api):
     shown = Look(fresh_api, request.param)
     yield shown
@@ -984,26 +984,19 @@ def test_the_docks_output_row_switches_once_the_cursor_rests(api, fake, reprise,
     stop(api)
 
 
-# Each look's dock, and the property and list its cursor takes the Sound group from.
-SOUND = {"reprise": ("dock", "index", "buttons"), "ps5": ("controlCenter", "icon", "icons")}
-
-
-@pytest.mark.parametrize("look", list(SOUND), indirect=True)
+@pytest.mark.parametrize("look", looks_with(lambda look: look.PANEL), indirect=True)
 def test_the_volume_row_keeps_the_level_dimmed_under_the_mute_and_up_unmutes(api, fake, look):
     overlay = host.create_overlay(look.engine, look.window.size())
     api.home.attachOverlay(overlay)
     overlay.show()
     settle(overlay)
-    name, cursor, buttons = SOUND[look.name]
     fake.launch("mirrors-edge", "")
     until(lambda: api.home.shown == "game")
     fake.core.level, fake.core.muted = 60, True
     api.home.openDock()
-    dock = until(lambda: overlay.findChild(QObject, name))
+    dock = until(lambda: overlay.findChild(QObject, look.PANEL))
     until(lambda: (api.home.volumePercent, api.home.muted) == (60, True), "the dock reads the level as it opens")
-    dock.setProperty(cursor, ids(read(dock, buttons)).index("sound"))
-    if look.name == "ps5":
-        dock.setProperty("zone", "panel")
+    look.quick_group(dock, "sound")
     level = until(lambda: descendant(overlay.contentItem(), "volumeLevel"))
     fill, glyph = descendant(level, "volumeFill"), descendant(overlay.contentItem(), "volumeGlyph")
     until(lambda: glyph.property("kind") == "mute" and level.property("opacity") < 1)

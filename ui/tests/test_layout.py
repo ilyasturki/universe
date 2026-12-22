@@ -1,7 +1,7 @@
 """Every screen of every look held to the layout checker (layout.py), at the sizes a player has.
 
-A finding passes only through layout_allowlist.toml: a section per look, each entry a kind, the screen (any when left out), a piece of an
-item's name and the reason it stays. The look briefs empty their sections.
+A finding passes only through layout_allowlist/<look>.toml: each entry a kind, the screen (any when left out), a piece of an
+item's name and the reason it stays. The look briefs empty their files.
 """
 
 import json
@@ -12,7 +12,7 @@ from pathlib import Path
 import layout
 import layout_screens as screens
 import pytest
-from looks import LOOKS, Look
+from looks import LOOKS, Look, folder, looks_with
 from test_stats import played_today
 
 OUT = os.environ.get("UNIVERSE_LAYOUT_OUT")
@@ -36,7 +36,7 @@ def look_at(look, name, variant, screen, size):
     if variant.apply:
         variant.apply(look)
     screens.show(look, screen)
-    found = layout.watch(screens.target(look), layout.WEIGHTS.get(name), variant.id.endswith(screens.ACCESSIBLE.id))
+    found = layout.watch(screens.target(look), look.WEIGHTS, variant.id.endswith(screens.ACCESSIBLE.id))
     if OUT:
         record(look, name, variant, screen, size, found)
     return found
@@ -51,15 +51,15 @@ def test_screen_has_no_layout_finding(api, fake, name, variant, screen, size):
     try:
         found = look_at(look, name, variant, screen, size)
     except screens.Unreachable as why:
-        if screen.id not in screens.ABSENT.get(name, {}):
+        if screen.id not in look.ABSENT:
             pytest.fail(f"{name} cannot show {screen.id}: {why}", pytrace=False)
         return
     except Exception:  # noqa: BLE001
         pytest.fail(traceback.format_exc(), pytrace=False)
     finally:
         screens.close(look)
-    if screen.id in screens.ABSENT.get(name, {}):
-        pytest.fail(f"{name} shows {screen.id}, which ABSENT says it does not: {screens.ABSENT[name][screen.id]}", pytrace=False)
+    if screen.id in look.ABSENT:
+        pytest.fail(f"{name} shows {screen.id}, which ABSENT says it does not: {look.ABSENT[screen.id]}", pytrace=False)
     loose = [f for f in found if not layout.allowed(name, f.kind, " | ".join(f.items), screen.id)]
     assert loose == [], "\n".join(f"{f.kind}: {' | '.join(f.items)} at {f.rect}: {f.detail}" for f in loose)
 
@@ -71,7 +71,7 @@ def test_the_ps5_settings_rows_read_their_whole_description_from_large_text_up(a
         api.theme.textSize = size
         screens.show(look, screens.Screen("settings:launch"))
         window = screens.target(look)
-        found = layout.watch(window, layout.WEIGHTS.get("ps5"), True)
+        found = layout.watch(window, look.WEIGHTS, True)
         described = [n for n in layout.Tree(window).texts() if n.item.parentItem() is not None and n.item.parentItem().objectName() == "rowExplanation"]
         cut = [f for f in found if f.kind == "elided" and "Column/Label" not in " ".join(f.items)]
         assert (len(described) > 1) == every_row, "one row reads whole at normal size, every row with a description from large up"
@@ -101,30 +101,26 @@ def record(look, name, variant, screen, size, found):
     )
 
 
-ARTLESS_TILES = {"switch2": ("switch2/ui", "Tile"), "ps5": ("ps5/ui", "TileArt")}
-
-
-@pytest.mark.parametrize("name", ARTLESS_TILES)
+@pytest.mark.parametrize("name", looks_with(lambda look: look.ARTLESS_TILE))
 def test_a_tile_without_art_sets_its_long_title_with_room_between_lines(api, fake, name):
     from PySide6.QtQml import QQmlComponent, qmlContext, qmlEngine
     from uitest import pump
 
     from universe_ui import host
 
-    folder, kind = ARTLESS_TILES[name]
     look = Look(api, name, 1280, 720)
     try:
         engine = qmlEngine(look.root)
         for size in (40, 120, 229, 384):
             component = QQmlComponent(engine)
-            source = f'import QtQuick\nimport "{(host.QML_DIR / folder).as_uri()}"\n'
-            source += f'{kind} {{ x: 100; y: 100; width: {size}; height: {size}; game: ({{title: "The Witcher 3: Wild Hunt", assets: {{square: "", boxFront: ""}}}}) }}'
+            source = f'import QtQuick\nimport "{(folder(name) / "ui").as_uri()}"\n'
+            source += f'{look.ARTLESS_TILE} {{ x: 100; y: 100; width: {size}; height: {size}; game: ({{title: "The Witcher 3: Wild Hunt", assets: {{square: "", boxFront: ""}}}}) }}'
             component.setData(source.encode(), host.QML_DIR.as_uri() + "/x.qml")
             tile = component.create(qmlContext(look.root))
             assert tile is not None, component.errorString()
             tile.setParentItem(look.window.contentItem())
             pump(200)
-            cramped = [f for f in layout.check(look.window, layout.WEIGHTS.get(name)) if f.kind == "text-cramped" and "tileTitle" in " ".join(f.items)]
+            cramped = [f for f in layout.check(look.window, look.WEIGHTS) if f.kind == "text-cramped" and "tileTitle" in " ".join(f.items)]
             assert cramped == [], f"{name} {size}px: {[f.detail for f in cramped]}"
             tile.setParentItem(None)
     finally:
@@ -150,7 +146,7 @@ def test_a_hub_card_with_a_long_body_stops_it_above_its_caption(api, fake):
             assert card is not None, component.errorString()
             card.setParentItem(look.window.contentItem())
             pump(200)
-            found = [f for f in layout.check(look.window, layout.WEIGHTS.get("ps5")) if f.kind in ("text-over-text", "touching", "text-overflow")]
+            found = [f for f in layout.check(look.window, look.WEIGHTS) if f.kind in ("text-over-text", "touching", "text-overflow")]
             assert found == [], f"{height}px: {[(f.kind, f.items) for f in found]}"
             card.setParentItem(None)
     finally:
@@ -170,7 +166,7 @@ def test_a_notice_over_the_top_bar_hides_what_is_under_it(api, fake, name):
         probe = probe_of(look.engine)
         call(probe, "show", "Removed The Technomancer from Favourites", "")
         pump(600)
-        found = [f for f in layout.check(look.window, layout.WEIGHTS.get(name)) if f.kind == "text-over-text" and any("notice" in i for i in f.items)]
+        found = [f for f in layout.check(look.window, look.WEIGHTS) if f.kind == "text-over-text" and any("notice" in i for i in f.items)]
         assert found == [], [f.items for f in found]
     finally:
         look.close()
@@ -190,7 +186,7 @@ def test_an_artwork_hit_marked_current_keeps_its_name_clear_of_its_id(api, fake)
         form.pin(form.hits[1]["id"])
         until(lambda: form.hits[1]["current"])
         pump(300)
-        crossed = [f for f in layout.check(look.window, layout.WEIGHTS.get("reprise")) if f.kind == "text-over-text"]
+        crossed = [f for f in layout.check(look.window, look.WEIGHTS) if f.kind == "text-over-text"]
         assert crossed == [], [f.items for f in crossed]
     finally:
         look.close()
@@ -241,7 +237,7 @@ def test_a_long_folder_path_wraps_on_the_ps5_storage_page_at_any_length(api, fak
     look = Look(api, "ps5", 1280, 720)
     try:
         look_at(look, "ps5", screens.ACCESSIBLE, screens.Screen("page:StoragePage"), (1280, 720))
-        cut = [f for f in layout.watch(look.window, layout.WEIGHTS.get("ps5"), True) if f.kind in ("elided", "text-overflow", "text-cut")]
+        cut = [f for f in layout.watch(look.window, look.WEIGHTS, True) if f.kind in ("elided", "text-overflow", "text-cut")]
         assert cut == [], [(f.kind, f.items, f.detail) for f in cut]
     finally:
         look.close()
@@ -251,7 +247,7 @@ def test_a_module_page_with_a_long_description_sets_its_lines_apart(api, fake):
     look = Look(api, "switch2", 1280, 720)
     try:
         screens.push(look, "pages/FormPage.qml", {"module": "journal"})
-        cramped = [f for f in layout.watch(look.window, layout.WEIGHTS.get("switch2")) if f.kind == "text-cramped"]
+        cramped = [f for f in layout.watch(look.window, look.WEIGHTS) if f.kind == "text-cramped"]
         assert cramped == [], [(f.items, f.detail) for f in cramped]
     finally:
         look.close()
@@ -274,7 +270,7 @@ def test_a_sign_in_card_sets_its_lines_apart(api, fake):
         assert card is not None, component.errorString()
         card.setParentItem(look.window.contentItem())
         pump(300)
-        cramped = [f for f in layout.check(look.window, layout.WEIGHTS.get("switch2")) if f.kind == "text-cramped"]
+        cramped = [f for f in layout.check(look.window, look.WEIGHTS) if f.kind == "text-cramped"]
         assert cramped == [], [(f.items, f.detail) for f in cramped]
     finally:
         look.close()

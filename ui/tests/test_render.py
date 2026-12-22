@@ -5,8 +5,8 @@ import layout
 import pytest
 from layout_screens import args_for
 from looks import (
+    CONSOLES,
     LOOKS,
-    MENU,
     FocusTrace,
     Look,
     activate,
@@ -19,6 +19,7 @@ from looks import (
     lit_fraction,
     lit_rows,
     loaded,
+    looks_with,
     notices,
     read,
     render,
@@ -78,8 +79,8 @@ def test_a_switch_lands_once_on_the_new_look_s_themes_section(api, name):
     rows = content["rows"] if isinstance(content, dict) else content
     keys = {r.get("key") for r in rows}
     assert "sound_dir" in keys
-    assert ("affiliation" in keys) == (name != "reprise"), "the console look-alikes alone say they are not the consoles'"
-    if name == "reprise":
+    assert ("affiliation" in keys) == any(t.get("owner") for t in THEMES if t["id"] == name), "the console look-alikes alone say they are not the consoles'"
+    if not shown.stacked:
         groups = {g["title"]: [rows[i]["key"] for i in g["rows"]] for g in content["groups"]}
         assert groups == {"Look": ["theme", "more"], "Sounds": ["sound_dir"], "Startup": ["boot_intro"]}
     assert api.theme.landing == "", "taken once"
@@ -88,7 +89,7 @@ def test_a_switch_lands_once_on_the_new_look_s_themes_section(api, name):
 
 reprise = pytest.mark.parametrize("look", ["reprise"], indirect=True)
 switch2 = pytest.mark.parametrize("look", ["switch2"], indirect=True)
-stacked = pytest.mark.parametrize("look", ["switch2", "ps5"], indirect=True)
+stacked = pytest.mark.parametrize("look", CONSOLES, indirect=True)
 
 
 @pytest.mark.slow
@@ -171,7 +172,7 @@ def test_the_intro_plays_then_leaves_home_the_focus_and_no_press(fake, tmp_path,
         QTest.keyClick(look.window, Qt.Key.Key_Right)
         until(lambda: game_id(home) != start, "the next press moves home")
         assert not boot.property("visible")
-        look.switch("ps5" if name != "ps5" else "reprise")
+        look.switch(next(other for other in LOOKS if other != name))
         assert not api.boot.running and not boot.property("visible"), "a switch does not replay it"
         look.close()
     finally:
@@ -274,14 +275,10 @@ def unreadable_media(request, fake, monkeypatch):
     return failing
 
 
-@pytest.mark.parametrize("look", ["reprise", "ps5"], indirect=True)
+@pytest.mark.parametrize("look", looks_with(lambda look: look.MEDIA_RETRIES), indirect=True)
 def test_a_media_tab_that_cannot_read_says_why_and_a_reads_again(unreadable_media, look, api):
     store = api.screens.media
-    if look.stacked:
-        page = look.open("pages/MediaGalleryPage.qml")
-    else:
-        look.root.goToTab(look.root.property("mediaTab"))
-        page = look.page("mediaPage")
+    page = look.media()
     until(lambda: store.error == "the recordings folder could not be read" and not store.loading, "the read fails, and stops loading")
     settle(look.window)
     assert read(page, "shown") == []
@@ -362,12 +359,7 @@ def test_trash_both_keeps_the_entry_and_its_page_when_the_recording_stays(look, 
     def trash_both():
         if look.stacked:
             top = look.root.property("topPage")
-            look.press(Qt.Key.Key_F1)
-            if look.name == "ps5":
-                menu = look.menu()
-                until(lambda: menu.property("open") is True)
-                look.press(Qt.Key.Key_Down, [i["act"] for i in read(menu, "items")].index("remove") - menu.property("index"))
-                look.press(Qt.Key.Key_Return)
+            look.ask_removal()
             dialog = look.dialog()
             until(lambda: dialog.property("open") is True, "Trash both asks first")
             look.press(Qt.Key.Key_Right, 2)
@@ -789,14 +781,14 @@ def test_removing_an_unwritten_session_s_recording_keeps_the_session_and_says_wh
     page = look.open("pages/NewsPage.qml")
     menu, dialog = look.menu(), look.dialog()
     shown = notices(look.engine)
-    rows = "articles" if look.name == "switch2" else "entries"
-    cursor = page.findChild(QObject, "newsGrid") if look.name == "switch2" else page
+    rows, removal = look.JOURNAL_ROWS, look.JOURNAL_REMOVAL
+    cursor = look.journal_cursor(page)
 
     def entry():
         return next((r for r in read(page, rows) if r["session"] == session), None)
 
     def acts():
-        return [a["act"] for a in read(page, "actions")] if look.name == "switch2" else [i["act"] for i in read(menu, "items")]
+        return look.journal_acts(page, menu)
 
     until(lambda: (r := entry()) and r["state"] == "none" and r["hasRecording"], "the session has a recording and no entry")
     cursor.setProperty("index", [r["session"] for r in read(page, rows)].index(session))
@@ -805,8 +797,7 @@ def test_removing_an_unwritten_session_s_recording_keeps_the_session_and_says_wh
     trace = FocusTrace(look.window)
     look.press(Qt.Key.Key_F1)
     until(lambda: menu.property("open") is True)
-    removal = {"switch2": "remove-recording", "ps5": "remove"}[look.name]
-    assert removal in acts() and not (look.name == "switch2" and "remove" in acts()), acts()
+    assert [act for act in acts() if act.startswith("remove")] == [removal], acts()
     look.press(Qt.Key.Key_Down, acts().index(removal) - menu.property("index"))
     look.press(Qt.Key.Key_Return)
     until(lambda: dialog.property("open") is True, "the recording's removal asks first")
@@ -815,7 +806,7 @@ def test_removing_an_unwritten_session_s_recording_keeps_the_session_and_says_wh
     until(lambda: dialog.property("open") is False and page.property("activeFocus") is True)
     until(lambda: (r := entry()) and not r["hasRecording"], "the recording goes")
     settle(look.window)
-    assert trace.stop().foreign("newsPage", MENU[look.name], "dialog") == [], "the focus stays on the page, its menu or its question"
+    assert trace.stop().foreign("newsPage", look.MENU, "dialog") == [], "the focus stays on the page, its menu or its question"
     assert errors == [], "nothing else is asked to go"
     assert entry()["state"] == "none", "the session stays"
     look.press(Qt.Key.Key_Return)
@@ -833,10 +824,7 @@ def test_trash_both_from_a_recording_keeps_both_and_the_cursor_when_the_trash_re
         raise UniverseError("Io", "the trash refused the file")
 
     game, session = "the-technomancer", "20260907-224100"
-    source, name, grid = {
-        "switch2": ("pages/AlbumPage.qml", "albumPage", "albumGrid"),
-        "ps5": ("pages/MediaGalleryPage.qml", "mediaGalleryPage", "galleryGrid"),
-    }[look.name]
+    source, name, grid, _ = look.ALBUM
     page = look.open(source, {"gameId": game})
     grid = page.findChild(QObject, grid)
     menu, dialog = look.menu(), look.dialog()
@@ -854,8 +842,7 @@ def test_trash_both_from_a_recording_keeps_both_and_the_cursor_when_the_trash_re
         trace = FocusTrace(look.window)
         look.press(Qt.Key.Key_F1)
         until(lambda: menu.property("open") is True, "Start opens the recording's options")
-        # Switch 2's picker holds labels alone; Remove closes its list.
-        at = [i["act"] for i in read(menu, "items")].index("remove") if look.name == "ps5" else len(read(menu, "choices")) - 1
+        at = look.album_removal(menu)
         look.press(Qt.Key.Key_Down, at - menu.property("index"))
         look.press(Qt.Key.Key_Return)
         until(lambda: dialog.property("open") is True, "Remove asks first")
@@ -871,7 +858,7 @@ def test_trash_both_from_a_recording_keeps_both_and_the_cursor_when_the_trash_re
     assert journaled() and recorded()
     monkeypatch.setattr(fake.core, "remove_recording", refused)
     trace = trash_both()
-    assert trace.foreign(name, MENU[look.name], "dialog") == [], "the focus stays on the page, its menu or its question"
+    assert trace.foreign(name, look.MENU, "dialog") == [], "the focus stays on the page, its menu or its question"
     assert journaled() and recorded(), "the recording stayed: so does its entry"
     current = read(page, "current")
     assert (current["kind"], current["session"]) == ("recording", session) and grid.property("index") == at(), "the cursor stays on the recording"
@@ -1199,10 +1186,7 @@ def test_a_thumbnail_landing_on_a_thousand_card_album_repaints_its_card_within_i
 
     monkeypatch.setattr(media.RecordingsList, "_extracted", timed)
 
-    source, grid, picture = {
-        "switch2": ("pages/AlbumPage.qml", "albumGrid", "albumPicture"),
-        "ps5": ("pages/MediaGalleryPage.qml", "galleryGrid", "galleryPicture"),
-    }[look.name]
+    source, _, grid, picture = look.ALBUM
     page = look.open(source)
     grid = page.findChild(QObject, grid)
     at = until(lambda: next((i for i, r in enumerate(read(page, "shown")) if r.get("session") == session), None), "the cold recording is listed")
@@ -1335,55 +1319,24 @@ def test_signals_end_the_loop_while_it_idles(app):
         notifier.deleteLater()
 
 
-def install_page(look):
-    """The look's install page: Reprise's is a Settings section, the others' a page of its own."""
-    if look.stacked:
-        return look.open("pages/InstallPage.qml")
-    return look.settings("install")
-
-
-def install_titles(look, page):
-    if look.name == "reprise":
-        content = read(page, "content")
-        return [r["label"] for r in content["rows"] if r.get("key") == "game"] if content else []
-    if look.name == "switch2":
-        return [c["game"]["title"] for c in read(page, "cells") or [] if not c.get("heading")]
-    rows = look.api.screens.sources.rows
-    return sorted({rows[int(i)]["title"] for c in read(page, "collections") or [] for i in c["items"]})
-
-
 def test_a_second_store_switches_the_install_page_to_its_games(look, api, fake):
     fake.core._source("epic").update(enabled=True, logged_in=True)
     fake.core._data["source_library"]["epic"] = [{"id": "Min", "title": "Hades", "owned": True, "installed": False}]
     sources = api.screens.sources
-    page = install_page(look)
-    until(lambda: sources.rows and install_titles(look, page), "the first store's games")
-    assert "Hades" not in install_titles(look, page)
+    page = look.install()
+    until(lambda: sources.rows and look.install_titles(page), "the first store's games")
+    assert "Hades" not in look.install_titles(page)
     sources.pick("epic")
-    until(lambda: [r["id"] for r in sources.rows] == ["Min"] and install_titles(look, page) == ["Hades"], "the second store's own")
+    until(lambda: [r["id"] for r in sources.rows] == ["Min"] and look.install_titles(page) == ["Hades"], "the second store's own")
 
 
 def test_an_installed_game_the_library_lacks_offers_to_add_it_or_delete_it(look, api):
     asylum = "Batman: Arkham Asylum Game of the Year Edition"
     sources = api.screens.sources
-    page = install_page(look)
+    page = look.install()
     until(lambda: any(r["title"] == asylum for r in sources.rows))
     at = next(i for i, r in enumerate(sources.rows) if r["title"] == asylum)
-    menu = page.findChild(QObject, "settingsMenu") if look.name == "reprise" else look.menu()
-    if look.name == "reprise":
-        until(lambda: any(r.get("key") == "game" and r["row"] == at for r in content_rows(page)))
-        until(lambda: any("/media/banner.png" in a.property("source").toString() for a in descendants(page, "rowArt")), "a library game's row draws its banner")
-        activate(page, content_rows(page), key="game", row=at)
-        until(lambda: menu.property("open") is True and [i["action"] for i in read(menu, "items")] == ["adopt", "trash"], "add it, or delete its files")
-    elif look.name == "ps5":
-        invoke(page, "openCard", sources.rows[at])
-        until(lambda: [i["act"] for i in read(page, "cardActions")] == ["adopt", "more"], "add it, or more")
-        page.setProperty("cardIndex", 1)
-        look.press(Qt.Key.Key_Return)
-        until(lambda: menu.property("open") is True and [i["act"] for i in read(menu, "items")] == ["trash"], "more: delete its files")
-    else:
-        invoke(page, "activate", sources.rows[at], at)
-        until(lambda: menu.property("open") is True and len(read(menu, "choices")) == 2, "add it, or delete its files")
+    menu = look.adopt_menu(page, sources.rows, at)
     look.press(Qt.Key.Key_Escape)
     until(lambda: menu.property("open") is False)
 
@@ -1393,7 +1346,6 @@ def test_the_component_bar_hides_and_the_job_goes_on(look, api, fake):
 
     from universe_ui import gamepad
 
-    hide = {"reprise": Qt.Key.Key_F, "switch2": Qt.Key.Key_I, "ps5": Qt.Key.Key_I}[look.name]
     form = api.screens.components
     finished = record(fake.jobFinished)
     page = look.settings("components")
@@ -1409,7 +1361,7 @@ def test_the_component_bar_hides_and_the_job_goes_on(look, api, fake):
         return form.job is None and page.property("componentsBar") is False
 
     install("wine")
-    look.press(hide)
+    look.press(look.HIDE_JOB)
     until(hidden, "its button hides it")
     until(lambda: len(finished) == 1, "the job goes on")
     install("umu-run")
@@ -1434,7 +1386,7 @@ def test_an_install_runs_one_at_a_time_and_x_cancels_it_keeping_its_files(look, 
     monkeypatch.setattr(fake_core, "STEP_S", 0.15)
     sources = api.screens.sources
     finished = record(fake.jobFinished)
-    page = install_page(look)
+    page = look.install()
     until(lambda: sources.rows)
     stardew = next(i for i, r in enumerate(sources.rows) if r["title"] == "Stardew Valley")
     witcher = next(i for i, r in enumerate(sources.rows) if r["title"] == "The Witcher 3: Wild Hunt")
@@ -1475,7 +1427,7 @@ def test_a_refused_install_shows_the_stores_words_whole(look, api, fake, tmp_pat
     assert result.returncode == 1 and title in result.stderr, "the store refuses the long-titled game's missing files"
     refusal = result.stderr.splitlines()[-1].removeprefix("steam: ")
     sources = api.screens.sources
-    install_page(look)
+    look.install()
     until(lambda: sources.rows)
     witcher = next(i for i, r in enumerate(sources.rows) if r["title"] == "The Witcher 3: Wild Hunt")
     look.window.resize(1280, 800)
@@ -1862,19 +1814,12 @@ def nine_games(api, fake):
     until(lambda: api.allGames.count == 9)
 
 
-def library(look):
-    if look.stacked:
-        return look.open({"switch2": "pages/AllSoftwarePage.qml", "ps5": "pages/LibraryPage.qml"}[look.name])
-    look.root.goToTab(look.root.property("libraryTab"))
-    return look.page("libraryPage")
-
-
 @reprise
 def test_a_long_title_on_a_cover_without_art_keeps_its_lines_apart(look, api, fake):
     nine_games(api, fake)
     fake.set("cyberpunk-2077", "title", "Batman: Arkham Asylum Game of the Year Edition")
     api.universe.libraryChanged.emit([])
-    library(look)
+    look.library()
     until(lambda: any("Batman: Arkham Asylum" in n.name for n in layout.Tree(look.window).texts()), "the title drawn on a cover without art")
     settle(look.window)
     assert [f for f in layout.check(look.window) if f.kind == "text-cramped"] == []
@@ -1922,7 +1867,7 @@ def test_the_right_stick_pages_the_library_from_a_clamp_at_its_top(look, api, fa
 
     warnings = record(look.engine.warnings)
     nine_games(api, fake)
-    page = library(look)
+    page = look.library()
     grid = page.findChild(QObject, "grid")
     first = until(cursor)
     look.press(Qt.Key.Key_BracketLeft)
@@ -1937,7 +1882,7 @@ def test_the_right_stick_pages_the_library_from_a_clamp_at_its_top(look, api, fa
 @reprise
 def test_down_past_the_last_reprise_library_row_lands_on_the_add_tile_and_back_on_its_column(look, api, fake):
     nine_games(api, fake)
-    page = library(look)
+    page = look.library()
     first = until(lambda: game_id(page))
     look.press(Qt.Key.Key_Right, 3)
     look.press(Qt.Key.Key_BracketRight)
@@ -2064,9 +2009,6 @@ def slot_kind(store, game, slot):
     return next((s["kind"] for r in store.rows if r["id"] == game for s in r["slots"] if s["slot"] == slot), None)
 
 
-POWER_MENU = {"reprise": "confirm", "switch2": "picker", "ps5": "popup"}
-
-
 def test_b_held_opens_the_power_menu_and_power_off_asks_again_cancel_first(look, api):
     def hold(ms=0, until_shown=None):
         QTest.keyPress(look.window, Qt.Key.Key_Escape)
@@ -2077,7 +2019,7 @@ def test_b_held_opens_the_power_menu_and_power_off_asks_again_cancel_first(look,
         QTest.keyRelease(look.window, Qt.Key.Key_Escape)
 
     until(lambda: api.system.actions)
-    menu = look.find(POWER_MENU[look.name])
+    menu = look.power_menu()
     dialog = look.dialog()
     keys = [i.get("action", i.get("act")) for i in call(look.root, "powerItems")]
     hold(100)
@@ -2092,7 +2034,7 @@ def test_b_held_opens_the_power_menu_and_power_off_asks_again_cancel_first(look,
         lambda: dialog.property("open") is True and dialog.property("index") == 0 and not (dialog is not menu and menu.property("open")),
         "power off asks again, Cancel under the cursor",
     )
-    look.press(Qt.Key.Key_Right if look.stacked else Qt.Key.Key_Down)
+    look.press(look.SECOND)
     look.press(Qt.Key.Key_Return)
     assert until(lambda: api.universe.core.powered) == ["power_off"]
 
@@ -2736,10 +2678,9 @@ def test_a_runner_pages_builds_card_installs_after_asking(look, api, fake):
     settle(look.window)
     finished = record(fake.jobFinished)
     invoke(page, "activate", index, form.rows[index])
-    owner = page if look.name == "reprise" else look.root
-    until(lambda: owner.findChild(QObject, "menu" if look.name == "reprise" else MENU[look.name]).property("open") is True, "A opens the build's options")
+    until(lambda: look.form_menu(page).property("open") is True, "A opens the build's options")
     look.press(Qt.Key.Key_Return)
-    until(lambda: owner.findChild(QObject, "dialog").property("open") is True, "the install asks first: its size, the room left")
+    until(lambda: look.question(page).property("open") is True, "the install asks first: its size, the room left")
     assert components.job is None
     look.press(Qt.Key.Key_Return)
     until(lambda: components.job is not None and components.job["component"] == "rpcs3", "Install is the default")
@@ -2817,7 +2758,7 @@ def test_a_game_page_offers_the_stores_update_and_leaves_one_by_hand_to_the_upda
     assert offered == {"mini-metro": {"update"}, "dishonored": set(), "control": set(), "the-technomancer": set(), "dead-cells": set()}, (
         "GOG refuses control; one updated by hand is marked current from the updates list"
     )
-    if look.name != "ps5":
+    if set(marks.values()) != {None}:
         assert marks == {"mini-metro": "update", "dishonored": "update", "control": "update", "the-technomancer": "", "dead-cells": ""}, (
             "one mark while upstream is ahead, none when it can't tell"
         )
@@ -2855,7 +2796,7 @@ def test_game_updates_lists_the_games_behind_and_behind_y_the_ones_to_confirm(lo
     until(lambda: "the-technomancer" not in shown(), "confirmed, it leaves the list")
 
 
-@pytest.mark.parametrize("look", ["switch2", "ps5"], indirect=True)
+@pytest.mark.parametrize("look", CONSOLES, indirect=True)
 def test_the_consoles_updates_list_the_games_updated_by_hand_and_behind_a_switch_the_ones_to_confirm(look, api, fake):
     fake.core._game("the-technomancer")["version"] = dict(UNSURE)
     api.library.refresh("the-technomancer")

@@ -1,6 +1,6 @@
 import pytest
 from looks import FocusTrace, call, invoke, lit_rows, read, settle, theme_rows
-from PySide6.QtCore import QObject, Qt
+from PySide6.QtCore import Qt
 from uitest import until
 
 KINDS = {"module": "modules", "source": "sources"}
@@ -21,33 +21,22 @@ def opened(look, page, kind, loaded=True):
     """The "Get more…" row picked: the add-ons of `kind`, in the look's menu."""
     index, row = more_row(look.api, kind, loaded)
     invoke(page, "activate", index, {"key": "more", "addons": row["addons"]})
-    menu = page.findChild(QObject, "settingsMenu") if not look.stacked else look.menu()
+    menu = look.settings_menu(page)
     until(lambda: menu.property("open") is True, "the add-ons list opens")
     return menu
 
 
-def dialog_of(look, page):
-    return page.findChild(QObject, "dialog") if not look.stacked else look.dialog()
-
-
 def answered(look, page, ask):
     """The confirmation `ask` is shown, then accepted."""
-    dialog = dialog_of(look, page)
+    dialog = look.question(page)
     until(lambda: dialog.property("open") is True, "a confirmation first")
-    assert read(dialog, "message" if look.stacked else "title") == ask["message"]
+    assert read(dialog, look.DIALOG_TEXT) == ask["message"]
     look.press(Qt.Key.Key_Return)
     until(lambda: dialog.property("open") is False)
 
 
-def labels(menu):
-    """The rows the look's menu shows: the Switch 2 picker's choices carry a row's detail after its label."""
-    if menu.objectName() == "picker":
-        return [c.partition(" · ")[0] for c in read(menu, "choices")]
-    return [i["label"] for i in read(menu, "items")]
-
-
-def shown(menu):
-    return len(labels(menu))
+def shown(look, menu):
+    return len(look.labels(menu))
 
 
 @pytest.mark.slow
@@ -57,7 +46,7 @@ def test_get_more_lists_the_index_installs_after_a_confirmation_and_the_list_tak
     page = look.settings(KINDS[kind])
     menu = opened(look, page, kind)
     listed = [r for r in addons.listing["extensions"] if r["kind"] == kind]
-    assert shown(menu) == len(listed), "a row per add-on of the kind"
+    assert shown(look, menu) == len(listed), "a row per add-on of the kind"
     at, first = next((i, r["id"]) for i, r in enumerate(listed) if not r["incompatible"])
     ask = addons.confirm(first, "install")
     assert (ask["kind"], ask["origin"], ask["runsAsYou"]) == (kind, "registry", True)
@@ -87,11 +76,11 @@ def test_an_open_add_ons_list_takes_the_index_in_place_when_it_lands(look, api, 
     addons._listing = None
     addons.load()
     menu = opened(look, page, "module", loaded=False)
-    assert [i["state"] for i in addons.items("module")] == ["loading"] and labels(menu) == [i["label"] for i in addons.items("module")]
+    assert [i["state"] for i in addons.items("module")] == ["loading"] and look.labels(menu) == [i["label"] for i in addons.items("module")]
     gate.set()
     states = ["addon", "addon"] if lands == "listing" else ["error"]
     until(lambda: [i["state"] for i in addons.items("module")] == states, "the index lands")
-    until(lambda: labels(menu) == [i["label"] for i in addons.items("module")], "the open list takes it")
+    until(lambda: look.labels(menu) == [i["label"] for i in addons.items("module")], "the open list takes it")
     assert menu.property("open") is True, "in place, without reopening"
     if lands == "listing":
         look.press(Qt.Key.Key_Down)
@@ -101,7 +90,7 @@ def test_an_open_add_ons_list_takes_the_index_in_place_when_it_lands(look, api, 
         addons._listing = None
         addons.load()
         until(lambda: [i["state"] for i in addons.items("module")] == ["error"], "the index goes")
-        until(lambda: labels(menu) == [i["label"] for i in addons.items("module")], "a shorter list in place too")
+        until(lambda: look.labels(menu) == [i["label"] for i in addons.items("module")], "a shorter list in place too")
         settle(look.window)
         assert menu.property("index") == 0 and lit_rows(menu) == [0], "the cursor past its end comes back onto the list"
         assert trace.stop().most_lit() <= 1, "no frame lights a second row"
@@ -132,10 +121,10 @@ def test_themes_get_more_lists_the_index_themes_and_an_install_joins_the_looks(l
     assert more["addons"] == "theme"
     until(lambda: addons.listing is not None, "the section loads the index")
     invoke(page, "activate", at, more)
-    menu = page.findChild(QObject, "settingsMenu") if not look.stacked else look.menu()
+    menu = look.settings_menu(page)
     until(lambda: menu.property("open") is True, "the add-ons list opens")
     listed = [r["id"] for r in addons.listing["extensions"] if r["kind"] == "theme"]
-    assert listed == ["midnight"] and shown(menu) == 1
+    assert listed == ["midnight"] and shown(look, menu) == 1
     ask = addons.confirm("midnight", "install")
     assert (ask["kind"], ask["origin"], ask["runsAsYou"]) == ("theme", "registry", True)
     look.press(Qt.Key.Key_Return)

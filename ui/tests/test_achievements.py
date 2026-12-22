@@ -2,7 +2,6 @@ import json
 import os
 import tempfile
 
-from looks import invoke
 from PySide6.QtCore import QObject, Qt
 from uitest import record, until
 
@@ -106,8 +105,7 @@ def test_an_unlock_mid_session_reaches_home_once_and_a_replay_shows_the_stamped_
 
 
 def test_each_looks_page_ends_on_the_folded_row_and_home_end_reach_either_end(api, look):
-    invoke(look.root, "push" if look.stacked else "openSub", "pages/AchievementsPage.qml", look.game("batman-arkham-origins"))
-    page = look.page("achievements" if look.name == "ps5" else "achievementsPage")
+    page = look.open("pages/AchievementsPage.qml", look.game("batman-arkham-origins"))
     cursor = page.findChild(QObject, "achievements") or page
     store = api.screens.achievements
     until(lambda: not store.loading and store.count == 6)

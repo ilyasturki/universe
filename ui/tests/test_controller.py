@@ -2,7 +2,7 @@ import threading
 from pathlib import Path
 
 import pytest
-from looks import LOOKS, settle
+from looks import LOOKS, adapter, settle
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtTest import QTest
 from uitest import record, rows_by_key, until
@@ -507,11 +507,12 @@ def test_watcher_without_a_binary(api, monkeypatch):
     assert not api.screens.controller.connected
 
 
-POWER_MENU = {"reprise": "confirm", "switch2": "picker", "ps5": "popup"}
-
-
-# Start on Switch 2's Home opens a page, not a menu.
-COVERS = [(name, cover) for name in LOOKS for cover in ("power menu", "game menu", "launch", "game") if (name, cover) != ("switch2", "game menu")]
+COVERS = [
+    (name, cover)
+    for name in LOOKS
+    for cover in ("power menu", "game menu", "launch", "game")
+    if cover != "game menu" or adapter(name).START_ON_HOME_OPENS_A_MENU
+]
 
 
 @pytest.mark.parametrize(("look", "cover"), COVERS, indirect=["look"])
@@ -536,7 +537,7 @@ def test_a_new_controller_waits_until_what_covers_home_closes(look, api, fake, m
         until(lambda: menu.property("open"), "Start opens the game's menu")
         covering = lambda: menu.property("open")
     else:
-        menu = look.find(POWER_MENU[look.name])
+        menu = look.power_menu()
         QTest.keyPress(look.window, Qt.Key.Key_Escape)
         until(lambda: menu.property("open"), "B held opens the power menu")
         QTest.keyRelease(look.window, Qt.Key.Key_Escape)

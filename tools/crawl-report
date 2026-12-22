@@ -7,11 +7,14 @@ import shutil
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "ui"))
+
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QGuiApplication, QImage, QPainter
 
-LOOKS = ["reprise", "switch2", "ps5"]
-NAMES = {"reprise": "Universe", "switch2": "Switch 2", "ps5": "PS5"}
+from universe_ui.themes import THEMES
+
+NAMES = {t["id"]: t["name"] for t in THEMES}
 # Compared at this size, smoothed: a shift of a pixel or a glyph's antialiasing is not a change.
 COMPARED = (320, 180)
 # A pixel changed past this luma difference, out of 255.
@@ -82,7 +85,7 @@ def report(before: Path, after: Path) -> Path:
     out = after / "report"
     shutil.rmtree(out, ignore_errors=True)
     blocks, totals = [], []
-    for look in LOOKS:
+    for look, title in NAMES.items():
         was, now = states(before, look), states(after, look)
         if not now:
             continue
@@ -123,9 +126,9 @@ def report(before: Path, after: Path) -> Path:
             f"<li><b>{html.escape(f['kind'])}</b> {html.escape(f['page'])} <span>{html.escape(path_words(f['path']))}</span> {html.escape(f['detail'])}</li>"
             for f in found
         )
-        totals.append(f"<li><b>{NAMES[look]}</b>: {len(moved)} changed, {len(new)} new, {len(gone)} gone, {same} the same, {len(found)} findings</li>")
+        totals.append(f"<li><b>{title}</b>: {len(moved)} changed, {len(new)} new, {len(gone)} gone, {same} the same, {len(found)} findings</li>")
         blocks.append(
-            f"<h2>{NAMES[look]}</h2>"
+            f"<h2>{title}</h2>"
             + (f"<details><summary>What the explorer found <small>{len(found)}</small></summary><ul class=found>{problems}</ul></details>" if found else "")
             + section("Changed", [c for _, c in moved], True)
             + section("New screens", new, False)

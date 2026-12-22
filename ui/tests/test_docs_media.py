@@ -264,6 +264,8 @@ def test_bump_holds_a_release_to_its_recorded_media_and_lets_its_pages_ride_alon
     (tmp_path / "tools").mkdir()
     for name in ("bump", "changelog", "docs-media"):
         shutil.copy2(REPO / "tools" / name, tmp_path / "tools" / name)
+    (tmp_path / "ui/universe_ui").mkdir(parents=True)
+    shutil.copy2(REPO / "ui/universe_ui/themes.py", tmp_path / "ui/universe_ui/themes.py")
     (tmp_path / "Cargo.toml").write_text('[workspace.package]\nversion = "0.0.11"\n')
     (tmp_path / "CHANGELOG.md").write_text(
         "# Changelog\n\n## [0.0.12] - 2026-10-10\n\n### Fixed\n\n- A fix.\n\n[0.0.12]: https://github.com/ilyasturki/universe/compare/v0.0.11...v0.0.12\n"

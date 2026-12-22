@@ -132,7 +132,7 @@ def test_b_while_the_clip_opens_closes_whats_new(held_open, look):
 
     changelog = look.api.screens.changelog
     page = look.page("changelogPage")
-    if look.name == "reprise":
+    if not look.stacked:
         under(look, "homePage")
     clip = until(lambda: next((c for c in named(page, "releaseClip") if c.property("player") is not None), None), "the clip lands")
     player = clip.property("player")
@@ -151,7 +151,7 @@ def test_an_update_opens_whats_new_once_and_about_opens_the_changelog(look):
     page = look.page("changelogPage")
     until(lambda: page.property("fresh") is True, "the start opens what's new")
     assert versions(read(page, "releases")) == ["0.0.3", "0.0.2"]
-    if look.name == "reprise":
+    if not look.stacked:
         under(look, "homePage")
     shown = until(lambda: len(m := [i for i in named(page, "releaseMedia") if i.property("file")]) == 2 and m, "the highlights' media download")
     assert sorted(m.property("media")["kind"] for m in shown) == ["clip", "still"]
@@ -159,7 +159,7 @@ def test_an_update_opens_whats_new_once_and_about_opens_the_changelog(look):
     clip = playing(page)
     files = changelog.files
     assert {still.property("source").toString(), clip.property("source").toString()} == set(files.values())
-    if look.name == "reprise":
+    if not look.stacked:
         over_the_page(look, "homePage")
         cover = look.root.property("activePage").property("menuAnchor")
         QTest.mouseClick(look.window, Qt.MouseButton.RightButton, Qt.KeyboardModifier.NoModifier, cover.mapToScene(cover.boundingRect().center()).toPoint())
@@ -182,11 +182,11 @@ def test_an_update_opens_whats_new_once_and_about_opens_the_changelog(look):
     page = until(lambda: (p := look.page("changelogPage")).property("fresh") is False and p, "About › What's new opens it")
     assert versions(read(page, "releases")) == ["0.0.3", "0.0.2", "0.0.1"]
     playing(page)
-    if look.name == "reprise":
+    if not look.stacked:
         over_the_page(look, "settingsPage")
         assert opening.stop().foreign("settingsPage", "whatsNew") == [], "every frame of the way in: the focus on the page or in the dialog"
     look.press(Qt.Key.Key_Escape)
-    if look.name == "reprise":
+    if not look.stacked:
         back_on_the_page(look, "settingsPage")
 
     about = look.settings("about")
@@ -198,7 +198,7 @@ def test_an_update_opens_whats_new_once_and_about_opens_the_changelog(look):
     until(lambda: changelog.opensAfterUpdate is False, "and turns it off")
     version = next(r for r in rows if r.get("key") == "version")
     invoke(about, "activate", rows.index(version), version)
-    if look.name == "reprise":
+    if not look.stacked:
         until(lambda: look.find("whatsNew").property("open") is True, "A on the version opens it too")
     page = until(lambda: (p := look.page("changelogPage")).property("fresh") is False and p, "A on the version opens it too")
     playing(page)
