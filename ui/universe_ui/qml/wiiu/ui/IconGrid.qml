@@ -51,16 +51,25 @@ Item {
         jump(last);
     }
 
+    // Further than the next page there is no slide: it would build every page on the way.
     function go(to) {
-        index = to;
+        if (Math.abs(Math.floor(to / perPage) - page) > 1)
+            jump(to);
+        else
+            index = to;
         moved();
     }
+
+    // Pages built each side of the current one. A jump builds where it lands first: three pages at once stall.
+    property int reach: 1
 
     // To a slot of other entries, with no page to turn.
     function jump(to) {
         jumping = true;
         turn.stop();
         land.stop();
+        reach = 0;
+        widen.restart();
         index = to;
         slide = page * pitchPage;
         settled = true;
@@ -119,6 +128,11 @@ Item {
         easing.bezierCurve: [0.333, 0.47, 0.667, 0.98, 1, 1]
         onFinished: land.restart()
     }
+    Timer {
+        id: widen
+        interval: 50
+        onTriggered: grid.reach = 1
+    }
     // The cursor shows two frames after the page lands.
     Timer {
         id: land
@@ -153,7 +167,9 @@ Item {
             id: sheet
 
             required property int index
-            readonly property bool near: Math.abs(index - grid.page) <= 1 || !grid.settled
+            // The destination's neighbours, and what the slide crosses on its way there: never the whole library.
+            readonly property real at: grid.slide / grid.pitchPage
+            readonly property bool near: Math.abs(index - grid.page) <= grid.reach || !grid.settled && index >= Math.floor(at) - 1 && index <= Math.ceil(at) + 1
             x: grid.originX + index * grid.pitchPage - grid.slide
             z: index === grid.page ? 1 : 0
             visible: x > -grid.pitchPage - Theme.dp(285) && x < grid.width
@@ -163,6 +179,7 @@ Item {
 
                 Icon {
                     required property int index
+                    objectName: "gridIcon"
                     readonly property int slot: sheet.index * grid.perPage + index
                     x: Theme.dp(285) + (index % grid.cols) * grid.pitchX
                     // Only what meets the screen's edge fades, as the peeking columns do.

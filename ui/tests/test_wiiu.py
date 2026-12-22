@@ -2,8 +2,8 @@ import json
 import time
 
 import pytest
-from looks import Look, focus_names, read, settle
-from PySide6.QtCore import QCoreApplication, QEvent, QObject, QPointF, QRectF, Qt
+from looks import Look, focus_names, invoke, read, settle
+from PySide6.QtCore import QCoreApplication, QEvent, QObject, QPointF, QRectF, Qt, QTimer
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtTest import QTest
 from uitest import descendants, pump, until
@@ -212,6 +212,72 @@ def test_a_held_direction_walks_the_grid_to_its_end_at_the_consoles_pace(api, fa
     assert grid.property("row") == 2 and home.property("zone") == "grid", "held, it stops at the bottom row"
     hold(Qt.Key.Key_Up, 6)
     assert grid.property("row") == 0 and home.property("zone") == "grid"
+
+
+def thousand_game_grid(fake, request):
+    games = fake.core._data["games"]
+    templates = [g for g in games if not g.get("hidden")]
+    games += [{**templates[n % len(templates)], "id": f"copy-{n}", "title": f"Copy {n}"} for n in range(len(games), 1044)]
+    # The api reads the library as it is built: after the thousand are in it.
+    look = request.getfixturevalue("looks")(1920, 1080)
+    look.home()
+    grid = look.find("homeGrid")
+    until(lambda: grid.property("pages") >= 70, timeout_ms=30000)
+    grid.setProperty("index", 4)
+    until(lambda: grid.property("settled"))
+    pump(500)
+    return grid
+
+
+def turned(grid, to):
+    invoke(grid, "go", to)
+    until(lambda: grid.property("settled") and abs(grid.property("slide") - grid.property("page") * grid.property("pitchPage")) < 1)
+    pump(150)
+
+
+# Across a page's edge, back, and the long jump to the last page.
+TURNS = (15, 4, 1040)
+
+
+@pytest.mark.slow
+def test_a_page_turn_on_a_thousand_games_builds_only_the_pages_it_meets(fake, request):
+    grid = thousand_game_grid(fake, request)
+    built = []
+    grid.slideChanged.connect(lambda: built.append(len(descendants(grid, "gridIcon"))))
+    for to in TURNS:
+        turned(grid, to)
+        assert grid.property("page") == to // 15
+        art = until(lambda: landed_art(grid), "the page it lands on shows its pictures")
+        until(lambda: all(a.property("progress") == 1 for a in art), "and they are drawn")
+    assert built and max(built) <= 4 * 15, "never the whole library's icons"
+
+
+@pytest.mark.slow
+@pytest.mark.speed
+def test_a_page_turn_on_a_thousand_games_keeps_each_frame_within_its_budget(fake, request, speed_limit):
+    grid = thousand_game_grid(fake, request)
+    # Offscreen draws on the GUI thread: a tick that comes late is a frame that did.
+    ticks = []
+    timer = QTimer(timerType=Qt.TimerType.PreciseTimer, interval=2)
+    timer.timeout.connect(lambda: ticks.append(time.monotonic()))
+    timer.start()
+    worst = []
+    for to in TURNS:
+        ticks.clear()
+        pump(20)
+        turned(grid, to)
+        worst.append(max(b - a for a, b in zip(ticks, ticks[1:], strict=False)))
+    timer.stop()
+    assert max(worst) < speed_limit(0.05, 1), f"a frame took {max(worst) * 1000:.0f} ms"
+
+
+def landed_art(grid):
+    """The pictures the icons of the page on screen show."""
+    out = []
+    for icon in descendants(grid, "gridIcon"):
+        if icon.property("slot") // 15 == grid.property("page"):
+            out += [i for i in descendants(icon, "iconArt") if str(i.property("source").toString()) and i.property("visible")]
+    return out
 
 
 def test_the_art_makes_room_for_the_word_as_the_icon_swells(looks):
