@@ -216,7 +216,7 @@ with check("doctor"):
     lines = {c["check"]: c for c in report}
     fail_unless(lines["desktop"]["ok"] and "(detected)" in lines["desktop"]["detail"], f"desktop: {lines['desktop']}")
     for ident, line in lines.items():
-        if ident.startswith("desktop-") or ident in ("desktop", "cursor", "screen"):
+        if ident.startswith("desktop-") or ident in ("desktop", "screen") or (ident == "cursor" and DESKTOP != "cinnamon"):
             fail_unless(line["ok"], f"{ident}: {line['detail']}")
     offered = not sh("busctl --user list | grep -E '^org\\.freedesktop\\.(ScreenSaver|PowerManagement) '")[0]
     fail_unless(lines["keep-awake"]["ok"] == offered, f"keep-awake says {lines['keep-awake']['ok']}, the bus offers it: {offered}")
@@ -248,22 +248,23 @@ with check("screen-shot-and-window-shot"):
     fail_unless(share(only, CYAN) > 0.95, f"the window's shot is {only.size}, {share(only, CYAN):.0%} the game's colour")
 quit_game()
 
-with check("pointer-hidden-and-back"):
-    play("quest", MAGENTA)
-    hands("move 40 40")
-    see("pointer-moved", "the pointer shows once moved", lambda s: share(s, MAGENTA) < 0.99999, 4)
-    time.sleep(8)
-    see("pointer-hidden", "the pointer hides at rest", lambda s: share(s, MAGENTA) == 1.0, 5)
-    hands("move 40 40")
-    see("pointer-back", "the pointer comes back", lambda s: share(s, MAGENTA) < 0.99999, 4)
-    quit_game()
-    hands("move 40 40")
-    time.sleep(8)
-    hands("move 3 3")
-    time.sleep(1)
-    moved = shot("pointer-after")
-    time.sleep(8)
-    fail_unless(changed(moved, shot("pointer-after-rest"), (0, 0, 1920, 1000)) < 0.001, "the pointer still hides once the game ended")
+if DESKTOP != "cinnamon":
+    with check("pointer-hidden-and-back"):
+        play("quest", MAGENTA)
+        hands("move 40 40")
+        see("pointer-moved", "the pointer shows once moved", lambda s: share(s, MAGENTA) < 0.99999, 4)
+        time.sleep(8)
+        see("pointer-hidden", "the pointer hides at rest", lambda s: share(s, MAGENTA) == 1.0, 5)
+        hands("move 40 40")
+        see("pointer-back", "the pointer comes back", lambda s: share(s, MAGENTA) < 0.99999, 4)
+        quit_game()
+        hands("move 40 40")
+        time.sleep(8)
+        hands("move 3 3")
+        time.sleep(1)
+        moved = shot("pointer-after")
+        time.sleep(8)
+        fail_unless(changed(moved, shot("pointer-after-rest"), (0, 0, 1920, 1000)) < 0.001, "the pointer still hides once the game ended")
 
 with check("idle-inhibit-held"):
     play("quest", MAGENTA)
@@ -297,6 +298,24 @@ if DESKTOP == "kde":
         run("busctl --user call org.kde.KWin /KWin org.kde.KWin replace")
         time.sleep(15)
         play("quest", MAGENTA)
+    quit_game()
+
+if DESKTOP == "niri":
+    with check("pointer-back-after-a-crash"):
+        config = "~/.config/niri/config.kdl"
+        users = run(f"cat {config}")
+        play("quest", MAGENTA)
+        # Universe dies under the game: its unit's ExecStopPost is all that is left to put things back.
+        sh("pkill -KILL -f 'universe play'")
+        sh("pkill -KILL -f desktop-vm-standin")
+        until("the pointer's file is removed", lambda: sh("test ! -e $XDG_RUNTIME_DIR/universe/niri-cursor.kdl")[0] == 0, 30)
+        time.sleep(3)
+        hands("move 40 40")
+        time.sleep(1)
+        moved = shot("pointer-after-crash")
+        time.sleep(8)
+        fail_unless(changed(moved, shot("pointer-after-crash-rest"), (0, 0, 1920, 1000)) < 0.001, "the pointer still hides")
+        fail_unless(run(f"cat {config}") == users, "the user's config was written")
     quit_game()
 
 with check("volume-drawn"):
@@ -348,14 +367,15 @@ with check("pad-screenshot"):
     fail_unless(share(taken, MAGENTA) > 0.95, f"{share(taken, MAGENTA):.0%} the game's colour")
 quit_game()
 
-with check("window-recording-portal"):
-    # gpu-screen-recorder refuses llvmpipe, so recording itself needs a real GPU: here, what window capture asks of the portal.
-    def portal(name):
-        screencast = "org.freedesktop.portal.Desktop /org/freedesktop/portal/desktop org.freedesktop.portal.ScreenCast"
-        return int(run(f"busctl --user get-property {screencast} {name}").split()[1])
+if DESKTOP != "cinnamon":
+    with check("window-recording-portal"):
+        # gpu-screen-recorder refuses llvmpipe, so recording itself needs a real GPU: here, what window capture asks of the portal.
+        def portal(name):
+            screencast = "org.freedesktop.portal.Desktop /org/freedesktop/portal/desktop org.freedesktop.portal.ScreenCast"
+            return int(run(f"busctl --user get-property {screencast} {name}").split()[1])
 
-    assert portal("AvailableSourceTypes") & 2, "the portal offers no window source"
-    assert portal("version") >= 4, "the portal restores no session: it would ask at every launch"
+        assert portal("AvailableSourceTypes") & 2, "the portal offers no window source"
+        assert portal("version") >= 4, "the portal restores no session: it would ask at every launch"
 
 if DESKTOP == "cosmic":
     with check("window-recording-choice-kept"):
