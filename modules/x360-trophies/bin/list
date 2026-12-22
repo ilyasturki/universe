@@ -129,6 +129,8 @@ def profiles(storage):
         try:
             dashboard = xdbf(gpds / f"{DASHBOARD:08X}.gpd")
         except Damaged:
+            # No titles from it, its lists may still read.
+            found.append((gpds, {}))
             continue
         for (section, ident), data in dashboard.items():
             if section == TITLE and len(data) >= 0x28:
@@ -201,6 +203,9 @@ def main():
         if entries:
             achievements(entries, f"{title:08X}")
             break
+    else:
+        if not all(titles for _, titles in found):
+            sys.exit(f"{DASHBOARD:08X}.gpd is cut short")
     return 0
 
 

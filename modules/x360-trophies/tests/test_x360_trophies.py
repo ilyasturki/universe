@@ -121,7 +121,16 @@ def test_a_container_without_a_title_takes_the_one_its_latest_session_played(rig
 def test_a_list_cut_short_fails_so_the_one_already_filed_stands(rig):
     env, windows, xenia = rig
     gpd = next(xenia.rglob(f"{TITLE:08X}.gpd"))
-    gpd.write_bytes(gpd.read_bytes()[:-40])
+    whole = gpd.read_bytes()
+    gpd.write_bytes(whole[:-40])
+    with pytest.raises(subprocess.CalledProcessError):
+        hook(env, effective=windows)
+
+    gpd.write_bytes(whole)
+    dashboard = next(xenia.rglob("FFFE07D1.gpd"))
+    dashboard.write_bytes(dashboard.read_bytes()[:-40])
+    assert len(hook(env, effective=windows)) == 3, "the file names its title: the list still reads"
+    gpd.unlink()
     with pytest.raises(subprocess.CalledProcessError):
         hook(env, effective=windows)
 

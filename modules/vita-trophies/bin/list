@@ -90,7 +90,7 @@ def trophies(trophy, name, lang, prefix):
     if root is None:
         root = read_sfm(conf / "TROP.SFM")
     if root is None:
-        return
+        return False
     unlocked = read_usr(trophy / "data" / name / "TROPUSR.DAT")
     for node in root.findall("trophy"):
         tid = int(node.get("id") or 0)
@@ -103,6 +103,7 @@ def trophies(trophy, name, lang, prefix):
             icon=cached_icon(conf / f"TROP{tid:03d}.PNG", name),
             grade=TTYPES.get((node.get("ttype") or "")[:1]),
         )
+    return True
 
 
 def main():
@@ -119,8 +120,10 @@ def main():
         sets = [s for s in sets if (trophy / "conf" / s / "TROP.SFM").is_file()]
         if sets:
             lang = config_value(config, "sys-lang")
-            for n, name in enumerate(sets):
-                trophies(trophy, name, int(lang) if lang.isdigit() else 1, f"{name}:" if n else "")
+            read = [trophies(trophy, name, int(lang) if lang.isdigit() else 1, f"{name}:" if n else "") for n, name in enumerate(sets)]
+            if not any(read):
+                # Failing keeps the list already filed.
+                sys.exit(f"{title}: no trophy list reads")
             break
     return 0
 

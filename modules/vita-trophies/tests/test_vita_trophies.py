@@ -103,6 +103,9 @@ def test_a_list_rewritten_over_a_longer_one_or_broken_does_not_fail_the_others(r
     shutil.copytree(conf, conf.parent / "NPWR00999_00")
     (conf / "TROP.SFM").write_bytes(b"<")
     assert [i["key"].split(":")[0] for i in hook(env)] == ["NPWR00999_00"] * 4
+    shutil.rmtree(conf.parent / "NPWR00999_00")
+    with pytest.raises(subprocess.CalledProcessError):
+        hook(env)
 
 
 @pytest.mark.skipif(not os.path.isfile(CLI), reason="UNIVERSE_BIN names no built CLI")
