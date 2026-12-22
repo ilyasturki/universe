@@ -148,7 +148,11 @@ CONFIG = {
     "system": {"tdp": "", "gpu": "", "refresh": "", "fan": ""},
     "saves": {"auto_backup": True, "keep": 5},
     "voice": {"input": ""},
-    "paths": {"saves_root": "~/.local/share/universe/saves", "recordings_root": "~/Videos/universe"},
+    "paths": {
+        "saves_root": "~/.local/share/universe/saves",
+        "recordings_root": "~/Videos/universe",
+        "rom_folders": ["~/Games/ROMs"],
+    },
 }
 REFRESH_RATES = [240, 165, 144, 120, 100, 90, 75, 60, 50, 48, 40, 30]
 RESOLUTION_HEIGHTS = [2160, 1800, 1440, 1080, 720]
