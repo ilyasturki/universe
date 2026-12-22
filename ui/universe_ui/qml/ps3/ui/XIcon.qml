@@ -1,4 +1,6 @@
 import QtQuick
+import QtQuick.Effects
+import QtQuick.Shapes
 import "../core"
 import "Icons.js" as Icons
 
@@ -15,70 +17,83 @@ Item {
     property color flat: "transparent"
     property real glow: 0
     readonly property bool framed: picture.toString() !== "" && art.status !== Image.Error
+    readonly property var path: Icons.of(kind)
+    readonly property real side: Math.min(width, height)
 
-    component Glyph: Canvas {
-        property bool halo: false
+    // Shapes, not a canvas: a software repaint on each new glyph stalls the cross's slides.
+    component Glyph: Shape {
+        id: glyph
 
-        anchors.fill: parent
-        anchors.margins: halo ? -Math.round(parent.width * 0.3) : 0
-        onPaint: {
-            var ctx = getContext("2d");
-            ctx.reset();
-            var p = Icons.of(icon.kind);
-            if (!p)
-                return;
-            var pad = halo ? Math.round(icon.width * 0.3) : 0;
-            var side = Math.min(width, height) - 2 * pad;
-            if (side <= 0)
-                return;
-            ctx.translate((width - side) / 2, (height - side) / 2);
-            ctx.scale(side / 100, side / 100);
-            var size = p.size || 1;
-            ctx.translate(50 * (1 - size), 50 * (1 - size));
-            ctx.scale(size, size);
-            ctx.path = p.d;
-            ctx.fillRule = p.odd ? Qt.OddEvenFill : Qt.WindingFill;
-            if (halo) {
-                ctx.shadowColor = "rgba(255, 255, 255, 1)";
-                ctx.shadowBlur = side * 0.22;
-                ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
-                ctx.fill();
-                return;
+        property alias color: fill.fillColor
+        property alias gradient: fill.fillGradient
+
+        width: 100
+        height: 100
+        x: (icon.width - width) / 2
+        y: (icon.height - height) / 2
+        scale: icon.path ? icon.side * (icon.path.size || 1) / 100 : 0
+        preferredRendererType: Shape.CurveRenderer
+
+        ShapePath {
+            id: fill
+
+            strokeColor: "transparent"
+            strokeWidth: -1
+            fillRule: icon.path && icon.path.odd ? ShapePath.OddEvenFill : ShapePath.WindingFill
+
+            PathSvg {
+                path: icon.path ? icon.path.d : ""
             }
-            ctx.shadowColor = "rgba(0, 0, 0, 0.35)";
-            ctx.shadowOffsetY = 3 * icon.width / 128;
-            ctx.shadowBlur = 6 * icon.width / 128;
-            var gloss = ctx.createLinearGradient(0, 0, 0, 100);
-            gloss.addColorStop(0, Qt.tint("#ffffff", Theme.alpha(icon.tint, 0.1)));
-            gloss.addColorStop(0.45, Qt.tint("#e8e8f2", Theme.alpha(icon.tint, 0.35)));
-            gloss.addColorStop(1, Qt.tint("#c4c4d6", Theme.alpha(icon.tint, 0.55)));
-            ctx.fillStyle = icon.flat.a > 0 ? icon.flat : gloss;
-            ctx.fill();
         }
-        onWidthChanged: requestPaint()
-        onHeightChanged: requestPaint()
+    }
 
-        Connections {
-            target: icon
-            function onKindChanged() {
-                requestPaint();
-            }
-            function onFlatChanged() {
-                requestPaint();
-            }
-            function onTintChanged() {
-                requestPaint();
-            }
+    LinearGradient {
+        id: gloss
+
+        x1: 0
+        y1: 0
+        x2: 0
+        y2: 100
+
+        GradientStop {
+            position: 0
+            color: Qt.tint("#ffffff", Theme.alpha(icon.tint, 0.1))
+        }
+        GradientStop {
+            position: 0.45
+            color: Qt.tint("#e8e8f2", Theme.alpha(icon.tint, 0.35))
+        }
+        GradientStop {
+            position: 1
+            color: Qt.tint("#c4c4d6", Theme.alpha(icon.tint, 0.55))
         }
     }
 
     Loader {
         anchors.fill: parent
-        active: icon.glow > 0 && !icon.framed
+        active: icon.glow > 0 && !icon.framed && !Theme.software
         opacity: icon.glow
         sourceComponent: Item {
-            Glyph {
-                halo: true
+            Item {
+                id: lit
+
+                anchors.fill: parent
+                visible: false
+                layer.enabled: true
+
+                Glyph {
+                    color: "white"
+                }
+            }
+
+            MultiEffect {
+                anchors.fill: lit
+                source: lit
+                blurEnabled: true
+                blur: 1
+                blurMax: 32
+                brightness: 0.2
+                opacity: 0.8
             }
         }
     }
@@ -87,7 +102,14 @@ Item {
         anchors.fill: parent
         active: !icon.framed
         sourceComponent: Item {
-            Glyph {}
+            Glyph {
+                y: (icon.height - height) / 2 + 3 * icon.side / 128
+                color: "#40000000"
+            }
+            Glyph {
+                color: icon.flat
+                gradient: icon.flat.a > 0 ? null : gloss
+            }
         }
     }
 
