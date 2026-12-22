@@ -23,7 +23,7 @@ GAME = "the-technomancer"
 NOT_OPENED = {"HomePage", "OnboardingPage"}
 ONBOARDING = "screens/onboarding.py"
 # The arguments a page shows its own content without.
-OPTIONAL_ARGS = {"anchor", "fresh", "key", "pads", "path", "period", "section", "settingModule", "shot", "start", "tab", "walk"}
+OPTIONAL_ARGS = {"anchor", "fresh", "key", "pads", "path", "period", "search", "section", "settingModule", "shot", "start", "tab", "walk"}
 DISK = {"kind": "sd", "label": "SD", "dir": "/run/media/player/SD", "free": 400 << 30, "total": 512 << 30}
 
 

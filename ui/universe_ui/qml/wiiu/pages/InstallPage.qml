@@ -491,7 +491,6 @@ FocusScope {
         anchors.left: parent.left
         anchors.right: parent.right
         icon: "shop"
-        iconColor: Theme.barOrange
         title: page.sourceName
         trailing: page.libraryLine
     }
