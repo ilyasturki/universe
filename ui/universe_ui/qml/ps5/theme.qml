@@ -6,7 +6,7 @@ import "ui"
 import "pages"
 import "pages/Sections.js" as Sections
 import "pages/Home.js" as Home
-import "pages/Radio.js" as Radio
+import "../kit/Radio.js" as Radio
 import "../kit" as Kit
 
 Kit.Shell {

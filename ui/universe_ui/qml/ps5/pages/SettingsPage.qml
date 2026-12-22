@@ -7,7 +7,7 @@ import "../../ui/Controls.js" as Controls
 import "../../core/Format.js" as Format
 import "../../kit/Details.js" as Details
 import "../../kit/Forms.js" as Forms
-import "Radio.js" as Radio
+import "../../kit/Radio.js" as Radio
 import "Sections.js" as Sections
 
 // The console's Settings: a list of sections, each opening on two columns, its sub-sections left and their rows right.
