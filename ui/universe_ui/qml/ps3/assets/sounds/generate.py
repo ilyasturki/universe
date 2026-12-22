@@ -58,26 +58,27 @@ def write(name, samples, peak=0.85):
         w.writeframes(pcm.tobytes())
 
 
-GLASS = ((1, 1.0), (2.76, 0.35), (5.4, 0.12))
 SOFT = ((1, 1.0), (2, 0.18))
 
-write("tick", room(mix((0, tone(1760, 34, 0.30, 0.001, 5.0, GLASS)), (0, air(12, 0.25, 6000)))), 0.34)
-write("edge", tone(392, 70, 0.3, 0.002, 4.0, SOFT), 0.25)
-write("ok", room(mix((0, tone(1175, 150, 0.4, 0.002, 4.5, GLASS)), (55, tone(1760, 260, 0.35, 0.002, 4.5, GLASS)))), 0.55)
-write("select", room(mix((0, tone(1319, 110, 0.4, 0.002, 4.5, GLASS)), (30, tone(1976, 120, 0.2, 0.002, 4.5)))), 0.45)
-write("back", room(mix((0, tone(1175, 110, 0.35, 0.002, 4.5, GLASS)), (50, tone(784, 200, 0.35, 0.002, 4.5, GLASS)))), 0.45)
-write("open", room(mix((0, air(160, 0.5, 2500)), (20, tone(880, 200, 0.2, 0.02, 3.5, SOFT, 0.5)))), 0.4)
-write("panel", room(mix((0, air(180, 0.5, 1800, 9)), (0, tone(660, 180, 0.15, 0.03, 3.5, SOFT, 0.3)))), 0.35)
-write("home", room(mix((0, tone(988, 160, 0.35, 0.004, 4.0, SOFT)), (60, tone(1319, 260, 0.3, 0.004, 4.0, SOFT)))), 0.45)
-write("type", tone(2093, 24, 0.25, 0.001, 5.0, GLASS), 0.3)
-write(
-    "launch",
-    room(mix((0, air(900, 0.6, 1400, 11)), (0, tone(392, 1100, 0.2, 0.05, 2.5, SOFT)), (90, tone(587, 1000, 0.2, 0.05, 2.5, SOFT)),
-             (180, tone(880, 1200, 0.18, 0.08, 2.5, SOFT)))),
-    0.6,
-)
-boot = [
-    (0, tone(f, 4200, g, 1.4, 1.6, ((1, 1.0), (2, 0.25), (3, 0.08))))
-    for f, g in ((130.8, 0.3), (196.0, 0.25), (261.6, 0.2), (329.6, 0.16), (392.0, 0.14), (523.3, 0.08))
-]
-write("boot", room(mix(*boot, (0, air(3800, 0.25, 900, 17)), (1600, tone(1568, 1800, 0.08, 0.2, 2.5, GLASS)))), 0.7)
+
+# The cursor click as measured on the console (research/motion-ps3.md): pitch, envelope and level, synthesised.
+def click(freq):
+    out = []
+    for i in range(int(RATE * 0.030)):
+        t = i / RATE
+        env = t / 0.003 if t < 0.003 else math.exp(-(t - 0.003) / 0.0027) + 0.12 * math.exp(-(t - 0.003) / 0.03)
+        env *= min(1.0, (0.030 - t) / 0.004)
+        partials = ((1.0, 1.0), (1.30, 0.16), (0.713, 0.14), (0.419, 0.12), (0.914, 0.12))
+        out.append(env * sum(g * math.sin(2 * math.pi * freq * k * t) for k, g in partials))
+    return out
+
+
+for name in ("tick", "ok", "select", "open", "panel", "home"):
+    write(name, click(6837), 0.154)
+write("back", click(6453), 0.074)
+write("type", click(6837), 0.09)
+# The gameboot sound starts 630 ms after the press, with the logo.
+write("launch", mix((0, [0.0] * int(RATE * 0.63)), (630, room(tone(2341, 900, 0.3, 0.06, 3.0, SOFT)))), 0.2)
+thumps = [(at, tone(70, 160, 0.5, 0.004, 5.0, SOFT)) for at in (0, 180, 420)]
+chord = [(600, tone(f, 7000, g, 2.8, 2.2, ((1, 1.0),))) for f, g in ((420, 0.3), (840, 0.18), (1270, 0.1), (210, 0.12))]
+write("boot", room(mix(*thumps, *chord)), 0.5)

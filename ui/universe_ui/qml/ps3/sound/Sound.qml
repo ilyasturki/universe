@@ -9,7 +9,6 @@ Base.SoundPool {
     poolSizes: ({
             tick: 4,
             type: 4,
-            edge: 3,
             ok: 2,
             back: 2,
             select: 2,
