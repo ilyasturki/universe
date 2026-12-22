@@ -473,6 +473,8 @@ FocusScope {
                         text: row.entry.secondary || ""
                         color: row.disabled || row.entry.dim === true ? Theme.textDisabled : Theme.textSecondary
                         elide: /^[\/~]/.test(text) ? Text.ElideMiddle : Text.ElideRight
+                        wrapMode: /^[\/~]/.test(text) ? Text.NoWrap : Text.WordWrap
+                        maximumLineCount: Theme.textScale > 1 && row.entry.type === "static" ? 2 : 1
                         font.pixelSize: Theme.sp(Theme.fontSmall)
                     }
 

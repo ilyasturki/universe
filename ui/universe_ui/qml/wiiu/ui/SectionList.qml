@@ -18,7 +18,7 @@ FocusScope {
 
     // A row holds a label of two lines and a detail line at the largest text, so rows and group labels grow with the text size.
     readonly property real grown: Math.max(1, Theme.textScale)
-    readonly property real rowHeight: Theme.dp(123) * grown
+    readonly property real rowHeight: Theme.dp(123) * grown + (grown > 1 ? Theme.dp(30) : 0)
     readonly property real labelHeight: Theme.dp(44) * grown
     readonly property real room: Theme.dp(Theme.ringRoom)
 

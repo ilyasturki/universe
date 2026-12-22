@@ -827,6 +827,8 @@ FocusScope {
 
                 Row {
                     anchors.horizontalCenter: parent.horizontalCenter
+                    // Clear of the back corner at the foot's left.
+                    anchors.horizontalCenterOffset: Theme.dp(70)
                     y: Math.max(Theme.dp(778), sliders.y + sliders.height + Theme.dp(8))
 
                     Repeater {
@@ -843,7 +845,7 @@ FocusScope {
                             visible: modelData.kind !== "range" && modelData.id !== "controller" && !qs.isButton(modelData.id)
                             objectName: visible ? "quickRow-" + modelData.id : ""
                             // Seven side by side are wider than a 16:10 screen.
-                            width: Math.min(Theme.dp(270), (qs.width - Theme.dp(40)) / 7)
+                            width: Math.min(Theme.dp(270), (qs.width - Theme.dp(160)) / 7)
                             height: Theme.dp(234)
 
                             Item {

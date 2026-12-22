@@ -11,7 +11,7 @@ Item {
     Rectangle {
         y: Theme.dp(6)
         width: parent.width
-        height: parent.height
+        height: parent.height - y
         radius: slab.radius
         color: Qt.rgba(0.1, 0.15, 0.15, 0.2)
     }
@@ -20,6 +20,7 @@ Item {
         id: slab
 
         anchors.fill: parent
+        anchors.bottomMargin: Theme.dp(6)
         radius: Math.min(Theme.dp(34), height / 2)
         border.width: Theme.dp(2)
         border.color: Theme.hairline

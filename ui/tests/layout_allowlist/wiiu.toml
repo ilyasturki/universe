@@ -50,3 +50,15 @@ kind = "elided"
 screen = "addons:list"
 item = 'Label "Extraordinarily'
 reason = "an add-on's own long name stops at the row's width; its page has it whole"
+
+[[allow]]
+kind = "shrunk"
+screen = "page:SessionLogPage"
+item = "Label"
+reason = "a program's own name shrinks to fit its column"
+
+[[allow]]
+kind = "shrunk"
+screen = "page:DataPage"
+item = "Label"
+reason = "a size and a date share a value column and shrink to fit it"
