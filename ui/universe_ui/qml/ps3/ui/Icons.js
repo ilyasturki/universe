@@ -57,7 +57,6 @@ var paths = {
     "caret": { d: "M80 8L12 50l68 42z" }
 };
 
-// What the kit and the core name their glyphs, in the cross's own.
 var aliases = {
     "gear": "tools", "settings": "tools", "gamepad": "pad", "controller": "pad", "trophy": "cup", "store": "bag", "library": "folder",
     "capture": "shot", "screenshot": "shot", "video": "clip", "recording": "clip", "photo": "camera", "download": "down", "storage": "disk",

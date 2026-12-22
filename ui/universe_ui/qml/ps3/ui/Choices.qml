@@ -2,7 +2,6 @@ import QtQuick
 import "../core"
 import "../../kit" as Kit
 
-// The console's answers side by side, the one under the cursor underlined.
 Row {
     id: choices
 

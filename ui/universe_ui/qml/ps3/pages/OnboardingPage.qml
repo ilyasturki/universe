@@ -7,7 +7,6 @@ import "../../ui/Hints.js" as Hints
 import "../../kit/Forms.js" as Forms
 import "../../kit/Radio.js" as Radio
 
-// First-run setup over the wave, as the console's initial settings: a title, the step's rows, Back and Next below.
 FocusScope {
     id: page
 
@@ -23,7 +22,6 @@ FocusScope {
     readonly property var form: api.screens.onboarding
     readonly property var login: api.screens.login
     property string source: ""
-    // A store's sign-in card is up: the list keeps that store's rows alone.
     readonly property bool signing: qrCard.visible
 
     readonly property string backLabel: form.step > 0 ? "Back" : form.added || form.again ? "Close" : "Skip Setup"
@@ -107,7 +105,6 @@ FocusScope {
         form.next();
     }
 
-    // B on the first step asks before the setup is skipped, unless games came in or it runs again: then it only closes.
     function retreat() {
         if (form.step > 0 || form.added || form.again) {
             Sound.play("back");
@@ -129,7 +126,6 @@ FocusScope {
         rows.reset();
         nav.index = 1;
         var target = picking ? looks : form.idle || form.defaultsFit ? nav : rows;
-        // The shell gives the page its focus back once the question over it closes.
         shell.modal ? target.focus = true : target.forceActiveFocus();
     }
 
@@ -164,7 +160,6 @@ FocusScope {
         function onStepChanged() {
             settling.restart();
         }
-        // Nothing left to do on the step: Next takes the focus.
         function onIdleChanged() {
             if (page.form.idle && rows.activeFocus) {
                 nav.index = 1;

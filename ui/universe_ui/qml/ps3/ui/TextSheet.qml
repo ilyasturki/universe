@@ -2,7 +2,6 @@ import QtQuick
 import "../core"
 import "../sound"
 
-// Text entry: the field over the keyboard, on the darkened screen.
 Modal {
     id: sheet
 
@@ -14,7 +13,6 @@ Modal {
     property var values: ["", ""]
     property int typing: 0
     readonly property bool pair: labels.length === 2
-    // A password (`spec.secret`): dots on the TV until R shows it.
     property bool secret: false
     property bool revealed: false
     readonly property string masked: secret && !revealed ? "•".repeat(text.length) : text
@@ -94,7 +92,6 @@ Modal {
         text = values[k];
     }
 
-    // The first of a pair names the entry: it cannot be left empty.
     function accept() {
         if (pair && typing === 0) {
             if (text === "")

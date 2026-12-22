@@ -5,7 +5,6 @@ import "../ui"
 import "Entries.js" as Entries
 import "../../kit/Artwork.js" as Artwork
 
-// A game's artwork as a column of the cross: one item per slot with what shows there now and where it came from.
 FocusScope {
     id: page
 

@@ -93,7 +93,6 @@ Kit.Shell {
 
     readonly property var hints: dialog.open ? dialog.hints : sheet.open ? sheet.hints : popup.open ? popup.hints : folder.open ? folder.hints : launching ? [] : !onHome && topPage ? topPage.hints : home.hints
 
-    // The console's power items, under Users.
     function powerItems() {
         var session = api.universe.currentSession;
         var can = api.system.actions;
@@ -173,7 +172,6 @@ Kit.Shell {
         });
     }
 
-    // △ on a game: its options, then `after`'s own rows such as the library's sorting.
     function gameMenu(id, more, picked) {
         var g = api.allGames.byId(id);
         if (!g || g.installing) {
@@ -230,7 +228,6 @@ Kit.Shell {
             });
     }
 
-    // Cross on an entry of the home that is not a game.
     function run(act, entry) {
         if (act === "power")
             askPower();

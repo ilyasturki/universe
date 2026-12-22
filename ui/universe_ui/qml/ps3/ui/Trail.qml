@@ -1,7 +1,6 @@
 import QtQuick
 import "../core"
 
-// Left of a column entered from another: the icon it was entered from, and the arrow back.
 Item {
     id: trail
 
@@ -11,7 +10,6 @@ Item {
 
     anchors.fill: parent
 
-    // The folder's icon leaves its column for the left on the cross's curve.
     property real entered: 0
     Behavior on entered {
         NumberAnimation {

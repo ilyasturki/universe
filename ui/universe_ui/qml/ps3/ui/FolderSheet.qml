@@ -3,7 +3,6 @@ import "../core"
 import "../sound"
 import "../../kit" as Kit
 
-// A folder or a file of this machine, as a plain list on the darkened screen.
 Modal {
     id: sheet
 

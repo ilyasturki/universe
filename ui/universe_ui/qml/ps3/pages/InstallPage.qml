@@ -293,7 +293,6 @@ FocusScope {
     onStoreEntriesChanged: store.fill(storeEntries)
     onDownloadEntriesChanged: downloads.fill(downloadEntries)
 
-    // From the cross by name, from a game's Information screen by index.
     onArgsChanged: if (args && args.tab !== undefined)
         tab = args.tab === 1 || args.tab === "downloads" ? 1 : 0
 
@@ -715,7 +714,6 @@ FocusScope {
     }
 
     component Drill: XColumn {
-        // The key the cursor was left on, kept across the listing's reloads; empty until it moves.
         property string kept: ""
         property bool filling: false
 

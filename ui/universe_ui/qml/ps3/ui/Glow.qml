@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Effects
 import "../core"
 
-// The console's soft breathing light around the selected text; nothing under the software scenegraph.
 MultiEffect {
     id: glow
 

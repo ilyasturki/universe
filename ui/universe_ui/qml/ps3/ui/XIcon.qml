@@ -4,17 +4,14 @@ import QtQuick.Shapes
 import "../core"
 import "Icons.js" as Icons
 
-// An icon of the cross: the console's glossy white glyph, or a picture (a game's art) in a plate of the shape given.
 Item {
     id: icon
 
     property string kind: ""
     property url picture
     property string pictureName: ""
-    // The picture is a mark shown whole, not a game's art on a plate.
     property bool logo: false
     property color tint: "#ffffff"
-    // A plain fill in place of the gloss.
     property color flat: "transparent"
     property real glow: 0
     readonly property bool framed: picture.toString() !== "" && art.status !== Image.Error

@@ -2,7 +2,6 @@ import QtQuick
 import "../core"
 import "../../kit" as Kit
 
-// A job under way, at the top left: clear of the column, whose items pass above and below the cursor.
 Kit.JobLine {
     id: line
 

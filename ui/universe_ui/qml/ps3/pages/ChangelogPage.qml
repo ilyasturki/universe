@@ -5,7 +5,6 @@ import "../ui"
 import "../../ui" as Base
 import "../../kit" as Kit
 
-// The release notes on the console's full screen.
 FocusScope {
     id: page
 

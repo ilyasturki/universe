@@ -2,7 +2,6 @@ import QtQuick
 import "../core"
 import "../../ui" as Base
 
-// The date and time in their glass strip, top right, running off the screen's edge.
 Item {
     id: clock
 

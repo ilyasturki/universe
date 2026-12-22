@@ -29,7 +29,6 @@ float spine(float u)
 vec3 sheet(float u, float v)
 {
     float k = sheetIndex;
-    // Near 0 the three sheets gather into the knot that travels along the ribbon.
     float open = pow(abs(sin(3.14159265 * (0.75 * u - 0.050 * time) + k * 0.2 + 0.9)), 1.3);
     float off = (8.0 + 19.0 * open) * sin(TAU * (0.85 * u - 0.059 * time) + k * 2.1);
     float r = (24.0 + 60.0 * open + 16.0 * (1.0 - u) * (1.0 - u)) * (1.0 + 0.3 * evening);

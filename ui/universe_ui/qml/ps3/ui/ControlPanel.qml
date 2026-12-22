@@ -3,7 +3,6 @@ import "../core"
 import "../sound"
 import "../../kit" as Kit
 
-// △ on a video or a picture: the console's control panel, a row of small controls with the name of the one picked.
 FocusScope {
     id: panel
 

@@ -2,7 +2,6 @@ import QtQuick
 import "../core"
 import "../sound"
 
-// A store screenshot at full screen: Left and Right step through them, ○ or × closes.
 FocusScope {
     id: viewer
 

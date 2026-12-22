@@ -5,7 +5,6 @@ import "../ui"
 import "Entries.js" as Entries
 import "../../kit/Removal.js" as Removal
 
-// The console's Photo and Video columns drilled into: a folder per game, then the captures with their thumbnails as icons.
 FocusScope {
     id: page
 
@@ -24,7 +23,6 @@ FocusScope {
     // The folder entered, "" for every game's.
     property string groupId: ""
     property bool inRows: false
-    // What args named to open: { path, session }, held until the rows hold it.
     property var landing: null
 
     readonly property var matching: {
@@ -175,7 +173,6 @@ FocusScope {
     onActiveFocusChanged: if (activeFocus)
         Qt.callLater(focusLevel)
 
-    // A capture named by args: its row focused, then opened as Cross would.
     function land() {
         if (!landing || store.loading || rows.length === 0)
             return;

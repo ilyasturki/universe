@@ -176,7 +176,6 @@ FocusScope {
         games = out;
     }
 
-    // A reload keeps the cursor on its row; a row that went leaves it on its neighbour.
     function refill() {
         var key = column.current ? column.current.key : "";
         column.entries = shown;

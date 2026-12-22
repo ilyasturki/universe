@@ -2,7 +2,6 @@ import QtQuick
 import "../../core" as Base
 import "../core"
 
-// The console's notification: a dark box top right, an icon and one line.
 Item {
     id: toast
 

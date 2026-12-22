@@ -7,7 +7,6 @@ import "../../ui" as Base
 import "../../core" as Base
 import "../../kit/Removal.js" as Removal
 
-// The console's video player: the recording full screen, its status over it for a moment, △ the control panel.
 FocusScope {
     id: page
 
@@ -25,7 +24,6 @@ FocusScope {
             return r.session === session;
         })[0] || null;
     }
-    // The same game's recordings, oldest first, for Previous and Next.
     readonly property var siblings: {
         var mine = row;
         return mine ? store.rows.filter(function (r) {
@@ -75,7 +73,6 @@ FocusScope {
         }
     ]
 
-    // Pushed cold (from the gallery, an entry): the album is asked for the game's rows once.
     property bool asked: false
     function ensure() {
         if (row || asked || !session)
@@ -254,7 +251,6 @@ FocusScope {
         color: "#000000"
     }
 
-    // Stopped: the session as its sixteen frames.
     Grid {
         id: mosaic
         anchors.fill: parent
@@ -463,7 +459,6 @@ FocusScope {
                     }
                 }
 
-                // While seeking: the frame under the play head.
                 Image {
                     readonly property int frame: Math.max(0, Math.min(15, Math.floor(page.fraction * 16)))
 

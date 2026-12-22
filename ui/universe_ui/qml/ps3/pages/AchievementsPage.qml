@@ -5,7 +5,6 @@ import "../ui"
 import "Entries.js" as Entries
 import "../ui/Medals.js" as Medals
 
-// The console's Trophy Collection: a folder a game with the player's level above, then the game's trophies.
 FocusScope {
     id: page
 
@@ -21,7 +20,6 @@ FocusScope {
     property string openId: ""
     readonly property var game: openId !== "" ? api.gameIncludingHidden(openId) : null
     readonly property bool listed: openId !== ""
-    // Opened on one game: B leaves the page, not for the collection.
     readonly property bool direct: !!(args && args.gameId)
 
     // Game id to its tally, with the unlock count it was read at.
@@ -102,7 +100,6 @@ FocusScope {
         walkSoon.restart();
     }
 
-    // The level and the counts need every game's list: one at a time, from the core's cache.
     function walk() {
         if (listed || walking !== "")
             return;

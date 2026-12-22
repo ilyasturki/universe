@@ -1,7 +1,6 @@
 import QtQuick
 import "../core"
 
-// The categories' row of the cross, slid by `pos`; `xAt` places the columns under it too.
 Item {
     id: row
 

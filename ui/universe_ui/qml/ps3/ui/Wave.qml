@@ -2,7 +2,6 @@ import QtQuick
 import "../core"
 import "Months.js" as Months
 
-// The XMB's background: the colour's backdrop, three lit sheets of silk and their flakes.
 Item {
     id: wave
 

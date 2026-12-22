@@ -53,7 +53,6 @@ FocusScope {
 
     Component.onCompleted: store.load()
 
-    // Back from a game's page: its sizes may have moved.
     onActiveFocusChanged: if (activeFocus && store.count > 0)
         store.load()
 

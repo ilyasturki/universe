@@ -3,7 +3,6 @@ import "../core"
 import "../sound"
 import "../../kit" as Kit
 
-// The console's question: the screen dimmed between two hairlines, the words in the middle, the answers under them.
 Modal {
     id: dialog
 

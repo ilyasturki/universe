@@ -1,7 +1,6 @@
 import QtQuick
 import "../core"
 
-// A drilled column of the cross whose cursor stays on its key when the rows reload.
 XColumn {
     id: column
 

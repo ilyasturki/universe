@@ -11,7 +11,6 @@ import "../../kit/Radio.js" as Radio
 import "Sections.js" as Sections
 import "../ui/WaveSettings.js" as WaveSettings
 
-// The console's Settings, entered from the cross: a section's sub-sections in a column, their rows in the next.
 FocusScope {
     id: page
 
@@ -73,7 +72,6 @@ FocusScope {
     property int section: 1
     readonly property var current: sections[Math.max(0, Math.min(section, sections.length - 1))]
     readonly property string sectionId: current.id
-    // Network and Accessories come and go with the radios: the cursor keeps to its section.
     property string kept: ""
     onSectionIdChanged: kept = sectionId
     onSectionsChanged: {
@@ -198,7 +196,6 @@ FocusScope {
 
     readonly property var partList: view.list
     readonly property var rows: view.rows
-    // Entered from the cross, which is what Back returns to.
     property bool fromCross: false
     readonly property bool single: parts.length === 1
 
@@ -250,7 +247,6 @@ FocusScope {
         roots.forceActiveFocus();
     }
 
-    // The sub-section holding the first row that passes, open, the cursor on that row.
     function focusWhere(test) {
         for (var p = 0; p < parts.length; p++) {
             var at = parts[p].rows.findIndex(test);
@@ -841,7 +837,6 @@ FocusScope {
         });
     }
 
-    // The wave behind the panel shows each choice as the cursor reaches it.
     function pickWave(c) {
         var was = Math.max(0, c.values.indexOf(Theme[c.prop]));
         Sound.play("ok");

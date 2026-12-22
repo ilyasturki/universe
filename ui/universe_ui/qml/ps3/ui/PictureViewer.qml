@@ -2,7 +2,6 @@ import QtQuick
 import "../core"
 import "../sound"
 
-// The console's photo viewer: one picture full screen, Left and Right through the others, △ its control panel.
 FocusScope {
     id: viewer
 

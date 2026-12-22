@@ -5,7 +5,6 @@ import "../ui"
 import "Entries.js" as Entries
 import "../../core/Stats.js" as Stats
 
-// One game's all-time records as the console's Information screen.
 FocusScope {
     id: page
 

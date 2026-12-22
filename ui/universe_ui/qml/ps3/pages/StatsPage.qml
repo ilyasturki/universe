@@ -5,7 +5,6 @@ import "../ui"
 import "Entries.js" as Entries
 import "../../core/Stats.js" as Stats
 
-// Play time as one column of the cross: the period, the games played in it, then its days or months.
 FocusScope {
     id: page
 

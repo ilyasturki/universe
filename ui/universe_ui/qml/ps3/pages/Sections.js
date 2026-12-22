@@ -1,6 +1,6 @@
 .pragma library
 
-// Settings' sections in order: the Settings column of the cross, and what the searches index. `page`: a section that is one page.
+// `page`: a section that is one page.
 var list = [
     { id: "search", label: "Search Settings", icon: "search", detail: "Finds any setting by name" },
     { id: "sources", label: "Store Settings", icon: "cloud", detail: "Accounts and game sources" },

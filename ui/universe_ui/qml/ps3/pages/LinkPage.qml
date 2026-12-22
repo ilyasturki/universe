@@ -3,7 +3,6 @@ import "../core"
 import "../ui"
 import "../../ui" as Base
 
-// A search no browser here can open: its address as a QR code, on the console's full screen.
 FocusScope {
     id: page
 

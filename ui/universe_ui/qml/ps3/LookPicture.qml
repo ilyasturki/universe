@@ -1,6 +1,5 @@
 import QtQuick
 
-// The PS3 look drawn small, in its own colours whatever look is running.
 Rectangle {
     id: root
 

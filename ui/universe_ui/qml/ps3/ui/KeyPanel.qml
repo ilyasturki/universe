@@ -3,7 +3,6 @@ import "../core"
 import "../sound"
 import "../../kit" as Kit
 
-// The on-screen keyboard: eleven columns of keys, a row of wide keys under them. Emits what it types; the owner keeps the text.
 Rectangle {
     id: panel
 
@@ -19,7 +18,6 @@ Rectangle {
     signal typed(string value)
     signal backspaced
     signal accepted
-    // Up from the top row: the owner may move on to what sits above the panel.
     signal escapedUp
 
     readonly property int columns: 11
@@ -112,7 +110,6 @@ Rectangle {
         return u;
     }
 
-    // What a key types: its shift level while ⇧ is on, for a key that has one.
     function valueOf(key) {
         return shift && key.shift !== undefined ? key.shift : key.value;
     }

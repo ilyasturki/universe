@@ -7,8 +7,6 @@ from . import OWN_CONTROLS, OWN_PAGE, Look, focus_names, invoke, read
 
 
 class Adapter(Look):
-    """The PS3 look: everything is a column of the cross, the quick settings the cross over the game."""
-
     NAMES = {"achievementsPage": "achievements"}
     NEXT_GAME = Qt.Key.Key_Down
     OFF_KEYPAD = ("All Games", "Statistics")
@@ -55,7 +53,6 @@ class Adapter(Look):
 
     @classmethod
     def quick_group(cls, panel, group):
-        # Every group is the one Settings column here.
         invoke(panel, "goTo", "settings")
         invoke(panel, "focusColumn")
 

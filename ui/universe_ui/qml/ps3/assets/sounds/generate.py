@@ -61,7 +61,7 @@ def write(name, samples, peak=0.85):
 SOFT = ((1, 1.0), (2, 0.18))
 
 
-# The cursor click as measured on the console (research/motion-ps3.md): pitch, envelope and level, synthesised.
+# Pitch, envelope and level measured on the console.
 def click(freq):
     out = []
     for i in range(int(RATE * 0.030)):

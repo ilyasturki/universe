@@ -3,7 +3,6 @@ import "../core"
 import "../sound"
 import "../../kit" as Kit
 
-// The options panel △ slides in from the right: menus, drop-downs and the power choices.
 // Items: { label, detail, glyph, icon, check, toggle, danger, gap }.
 Modal {
     id: menu
@@ -11,9 +10,7 @@ Modal {
     property string title: ""
     property var items: []
     property int index: 0
-    // △ picks for all the games a game's setting reaches.
     property string alt: ""
-    // What each choice would look like, called as the cursor reaches it.
     property var preview: null
     onIndexChanged: if (open && preview)
         preview(index)

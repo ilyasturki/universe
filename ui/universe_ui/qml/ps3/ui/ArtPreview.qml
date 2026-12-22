@@ -1,7 +1,6 @@
 import QtQuick
 import "../core"
 
-// The picked picture whole, right of a column of pictures.
 Item {
     id: preview
 

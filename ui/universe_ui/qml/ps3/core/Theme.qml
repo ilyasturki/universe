@@ -12,7 +12,6 @@ QtObject {
     property real hscale: 1.0
     readonly property bool covered: Base.Theme.covered
     readonly property bool software: Base.Theme.software
-    // Theme Settings' wave. "Still" holds one frame, as the software renderer does.
     property string waveStyle: kept("ps3Wave", "original")
     property int waveColour: kept("ps3Colour", 0)
     property int waveBrightness: kept("ps3Brightness", 0)
@@ -33,7 +32,6 @@ QtObject {
     function dp(v) {
         return Math.round(v * t.vscale);
     }
-    // A horizontal measure that may give room up on a 16:10 screen.
     function hp(v) {
         return Math.round(v * t.hscale);
     }
@@ -43,7 +41,6 @@ QtObject {
         return Math.round(v * t.vscale * t.textScale);
     }
 
-    // Larger text takes two lines in a row of the cross.
     function rowStep(v) {
         return t.textScale > 1 ? Math.max(t.dp(v), Math.round(t.sp(t.fontTitle) * 2.9)) : t.dp(v);
     }
@@ -101,7 +98,6 @@ QtObject {
     readonly property real titleX: 681
     readonly property real drillX: 303
     readonly property real childX: 625
-    // The options and information panels' left edges.
     readonly property real optionsX: 1323
     readonly property real infoX: 760
 
@@ -114,7 +110,7 @@ QtObject {
     readonly property real fontTiny: 19
     readonly property real fontHead: 40
 
-    // Timed on the console's frames (research/motion-ps3.md). Every slide is its exponential approach, 1 - 0.762^frames.
+    // Timed on the console's frames. Every slide is its exponential approach, 1 - 0.762^frames.
     readonly property var slide: [0.16, 1.04, 0.38, 0.98, 1, 1]
     readonly property int durSlide: 400
     readonly property int durPanel: 260

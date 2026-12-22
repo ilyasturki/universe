@@ -4,7 +4,6 @@ import "../sound"
 import "../ui"
 import "../../kit" as Kit
 
-// What the game and its runner wrote during one session, on the console's full screen.
 Kit.SessionLogPage {
     id: page
 

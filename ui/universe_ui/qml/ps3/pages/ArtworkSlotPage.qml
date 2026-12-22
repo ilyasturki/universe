@@ -5,7 +5,6 @@ import "../ui"
 import "Entries.js" as Entries
 import "../../kit" as Kit
 
-// One slot's choices as a column of the cross, the picked one whole at the right.
 Kit.ArtworkSlotPage {
     id: page
 

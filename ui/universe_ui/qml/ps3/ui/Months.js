@@ -20,7 +20,6 @@ var night = [
 // Original at midnight as the console drew it, late August.
 var seen = ["000004", "00000e", "0b0e36", "00001d", "000006"];
 var names = ["Original", "Grey", "Yellow", "Green", "Pink", "Dark Green", "Lavender", "Turquoise", "Blue", "Purple", "Gold", "Brown", "Red"];
-// The picker's swatches as the console draws them.
 var swatches = ["", "#b6beca", "#cbb818", "#72aa20", "#df6d80", "#1b7b19", "#906dbd", "#22b8a9", "#0636a6", "#8d329c", "#bf900c", "#634214", "#c8261c"];
 
 function channels(hex) {
@@ -29,7 +28,6 @@ function channels(hex) {
     });
 }
 
-// How far into the night `hour` (0 to 24) is.
 function nightAt(hour) {
     if (hour < 5.17)
         return 0.75 * (1 - hour / 5.17);
@@ -78,7 +76,6 @@ function backdrop(colour, mode, now) {
     // Night comes down from the top: how dark each point is, fitted on the console at 19:30 and midnight.
     var fall = [0.75, 1.9, 3.5, 2.5, 3.2];
     var nightGain = [0.06, 0.1, 0.42, 0.15, 0.06];
-    // The next month wipes up from the bottom.
     var lag = [0.2, 0.2, 0, 0.2, 0.2];
     function late(month, i) {
         if (original && (month === 7 || month === 8))

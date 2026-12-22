@@ -5,7 +5,6 @@ import "../ui"
 import "../../kit" as Kit
 import "../../kit/Removal.js" as Removal
 
-// A journal entry on the console's information screen: its title, the text, what comes next, the session's recording and pictures.
 FocusScope {
     id: page
 
@@ -71,7 +70,6 @@ FocusScope {
         return out;
     }
 
-    // Pushed cold (from the gallery, the player): the journal is asked for the game's rows once.
     property bool asked: false
     function ensure() {
         if (row || asked || !args.session)
@@ -373,7 +371,6 @@ FocusScope {
             }
 
             Repeater {
-                // A row with no entry says its piece above; its one paragraph is that same reason.
                 model: page.row && !page.blank ? page.row.blocks : []
 
                 Label {

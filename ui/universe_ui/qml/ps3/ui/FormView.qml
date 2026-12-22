@@ -2,7 +2,6 @@ import QtQuick
 import "../core"
 import "../sound"
 
-// A Kit.FormColumns form as the cross draws it: its cards, then their rows.
 Levels {
     id: view
 
@@ -17,7 +16,6 @@ Levels {
         list.forceActiveFocus();
     }
 
-    // One card: straight to its rows.
     function settle() {
         if (view.single && form.zone === "list" && form.activeFocus)
             form.toRows();

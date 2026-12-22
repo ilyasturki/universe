@@ -1,7 +1,6 @@
 import QtQuick
 import "../core"
 
-// The console's full screen: its name over a hairline at the top, another at the foot, the content between.
 Item {
     id: frame
 

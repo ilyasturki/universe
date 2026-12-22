@@ -1,7 +1,6 @@
 import QtQuick
 import "../core"
 
-// Top left of a drilled column, clear of the items passing above the cursor.
 Column {
     id: caption
 

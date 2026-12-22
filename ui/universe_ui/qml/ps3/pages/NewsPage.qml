@@ -5,7 +5,6 @@ import "../ui"
 import "Entries.js" as Entries
 import "../../kit/Removal.js" as Removal
 
-// The journal as a column of the cross: every session, newest first; Cross reads its entry, or asks for one.
 FocusScope {
     id: page
 
@@ -117,7 +116,6 @@ FocusScope {
         });
     }
 
-    // Hands the session to the journal module: a first entry, another try, or a fresh one over what is there.
     function write(row, again) {
         if (!row || row.state === "pending") {
             Sound.play("edge");

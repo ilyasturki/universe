@@ -1,6 +1,5 @@
 .pragma library
 
-// A game's options wherever △ opens them, and the page each leads to.
 var PAGES = {
     info: "pages/SoftwareInfoPage.qml",
     trophies: "pages/AchievementsPage.qml",

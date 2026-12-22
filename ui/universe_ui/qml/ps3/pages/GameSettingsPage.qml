@@ -4,7 +4,6 @@ import "../ui"
 import "../../kit" as Kit
 import "Entries.js" as Entries
 
-// One game's own settings, entered in the cross: the game's cards, then the modules'.
 Kit.GameSettingsPage {
     id: page
 

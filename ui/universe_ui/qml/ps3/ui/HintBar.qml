@@ -1,7 +1,6 @@
 import QtQuick
 import "../core"
 
-// The console names its buttons in a line at the bottom right, only on the screens that need it.
 Item {
     id: bar
 

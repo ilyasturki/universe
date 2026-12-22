@@ -1,8 +1,6 @@
 import QtQuick
 import "../core"
 
-// Two levels of the cross entered from its column: sub-sections, then the rows of the one picked, each with the icon left
-// behind and the arrow back. A page with one sub-section shows its rows alone.
 Item {
     id: levels
 

@@ -6,7 +6,6 @@ import "../../core/Format.js" as Format
 import "../../ui/Controls.js" as Controls
 import "../pages/Entries.js" as Entries
 
-// The same cross over the darkened game (the overlay window's look).
 FocusScope {
     id: xmb
     objectName: "inGameXmb"
@@ -24,7 +23,6 @@ FocusScope {
     property var vals: ({})
     property var nextUp: null
     property real elapsed: 0
-    // The key of the value row Cross picked up: Left and Right step it.
     property string picked: ""
     property int cursor: 0
     onCursorChanged: if (column && column.index !== cursor)
@@ -130,7 +128,6 @@ FocusScope {
         return o ? o.label : "None";
     }
 
-    // A value Left and Right step once Cross has picked its row up.
     function stepped(entry, held) {
         entry.steps = true;
         if (held === entry.key) {
@@ -412,7 +409,6 @@ FocusScope {
         });
     }
 
-    // A game's own setting: △ gives the value to every game without its own.
     function setControl(entry) {
         var control = api.system.control(entry.sys);
         var values = Controls.values(control);
@@ -478,7 +474,6 @@ FocusScope {
         patch(key, to);
     }
 
-    // A setting of the game's own: what changes here is this game's, △ gives its value to every game.
     function scoped(entry) {
         return !!entry && (entry.key === "pause" || (!!entry.sys && !!session && !!session.id));
     }

@@ -4,7 +4,6 @@ import "../sound"
 import "../ui"
 import "Entries.js" as Entries
 
-// Every session of one game, newest first; Cross reads what the game wrote.
 FocusScope {
     id: page
 
@@ -18,7 +17,6 @@ FocusScope {
     readonly property var game: args && args.gameId ? api.gameIncludingHidden(args.gameId) : null
     readonly property var store: api.screens.sessions
     readonly property var rows: store.rows
-    // A session to land on, as the dock's "sessions" asks; once.
     property string landing: ""
 
     readonly property var entries: rows.length === 0 ? [

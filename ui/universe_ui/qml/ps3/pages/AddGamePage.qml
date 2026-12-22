@@ -4,7 +4,6 @@ import "../sound"
 import "../ui"
 import "../../kit" as Kit
 
-// Add a Game as a column of the cross: a file on this machine, a store, or what Lutris already has.
 Kit.AddGamePage {
     id: page
 

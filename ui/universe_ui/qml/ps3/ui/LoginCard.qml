@@ -2,7 +2,6 @@ import QtQuick
 import "../core"
 import "../../ui" as Base
 
-// A source's sign-in link as a QR code, the URL and the flow's status, right of the column.
 Column {
     id: card
 

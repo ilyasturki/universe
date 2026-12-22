@@ -32,7 +32,6 @@ float spine(float x)
         + 60.0 * (u - 0.5) * sin(0.045 * time + 3.9);
 }
 
-// One layer of flakes: each cell's dot lives a few seconds, twinkles, then is born again elsewhere.
 float flakes(vec2 px, float cell, vec2 drift, float seed, float size, float blur)
 {
     vec2 q = px - drift * time;
@@ -49,7 +48,6 @@ float flakes(vec2 px, float cell, vec2 drift, float seed, float size, float blur
         return 0.0;
     float dy = px.y - spine(px.x);
     float near = exp(-dy * dy / (dy > 0.0 ? 9000.0 : 7000.0));
-    // As on the console: a cloud at the left end, a few along the ribbon, hardly any elsewhere.
     float left = exp(-px.x * px.x / 40000.0);
     float here = 0.002 + near * (0.07 + 0.75 * left);
     if (hash(gen + 19.0) > here)
@@ -70,7 +68,6 @@ void main()
     float off = uv.x - 0.45;
     vec3 side = off < 0.0 ? leftColour.rgb : rightColour.rgb;
     col = mix(col, side, smoothstep(0.0, 0.55, abs(off)) * band);
-    // The console's soft glow from above, drifting slowly.
     vec2 from = (uv - vec2(0.42 + 0.08 * sin(time * 0.02), -0.08)) * vec2(1.5, 2.4);
     col = mix(col, min(vec3(1.0), col * 1.7 + 0.015), 0.6 * exp(-dot(from, from)));
     if (sparkle > 0.0) {

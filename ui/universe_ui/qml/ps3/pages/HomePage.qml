@@ -6,7 +6,6 @@ import "../ui"
 import "Entries.js" as Entries
 import "Sections.js" as Sections
 
-// The cross: the categories in a row, the column of the one picked under and above it.
 FocusScope {
     id: home
 
@@ -59,7 +58,6 @@ FocusScope {
         }
     }
 
-    // The key of the item each category was left on.
     property var memory: ({})
     property var games: []
 
@@ -142,7 +140,6 @@ FocusScope {
             network: Entries.network(api)
         })
 
-    // Where a category's column starts: the key it was left on, else its own first pick (the latest game).
     function startOf(key) {
         var list = entries[key];
         var want = memory[key];
@@ -199,7 +196,6 @@ FocusScope {
         Qt.callLater(focusColumn);
     }
 
-    // The shell's HOME: the latest game.
     function reset() {
         memory = {};
         land("game", "", false);
@@ -215,7 +211,6 @@ FocusScope {
         land("game", "game:" + id, false);
     }
 
-    // Back from a game: the cross comes in over the wave.
     function blank() {
         cross.opacity = 0;
         remember();

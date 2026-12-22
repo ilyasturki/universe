@@ -3,7 +3,6 @@ import "../core"
 import "../ui"
 import "../../kit" as Kit
 
-// A runner's, a module's or a source's settings, entered in the cross.
 Kit.FormPage {
     id: page
 

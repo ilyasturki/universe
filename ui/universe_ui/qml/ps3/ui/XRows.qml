@@ -3,7 +3,6 @@ import "../core"
 import "../sound"
 import "../../kit/Forms.js" as Forms
 
-// A form's rows as a column of the cross: each value at the right of its row, its choices in the options panel.
 XColumn {
     id: rows
 
@@ -13,7 +12,6 @@ XColumn {
     property var shell: null
     property bool cursorShown: activeFocus
     readonly property var currentRow: index >= 0 && index < model.length ? model[index] : null
-    // The wrench or the glyph a row shows without one of its own.
     property string mark: "wrench"
 
     signal activatedRow(int index, var row)
@@ -83,7 +81,6 @@ XColumn {
             index = i;
     }
 
-    // The cursor's row just went: the row above it takes the cursor, the first when there is none.
     function land() {
         var above = stops().filter(function (i) {
             return i < index;
@@ -94,7 +91,6 @@ XColumn {
             reset();
     }
 
-    // Where a row's choices open: the options panel, at the right edge whatever the row.
     function anchorFor(i) {
         return null;
     }
