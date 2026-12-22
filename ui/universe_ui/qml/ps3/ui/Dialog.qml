@@ -105,7 +105,7 @@ Modal {
                 width: parent.width
                 text: dialog.message
                 horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.WordWrap
+                wrapMode: Text.Wrap
                 lineHeight: 1.2
                 font.pixelSize: Theme.sp(Theme.fontTitle)
             }
@@ -117,7 +117,7 @@ Modal {
                 color: Theme.textSecondary
                 horizontalAlignment: Text.AlignHCenter
                 font.pixelSize: Theme.sp(Theme.fontBody)
-                wrapMode: Text.WordWrap
+                wrapMode: Text.Wrap
                 lineHeight: 1.25
             }
         }
