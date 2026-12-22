@@ -139,6 +139,7 @@ FocusScope {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.left: icon.right
                         anchors.leftMargin: Theme.dp(16)
                         anchors.right: badgePill.visible ? badgePill.left : changedDot.visible ? changedDot.left : parent.right
@@ -177,6 +178,7 @@ FocusScope {
 
                         Text {
                             id: badgeText
+                            textFormat: Text.PlainText
                             anchors.centerIn: parent
                             text: badge
                             color: Theme.text

@@ -42,16 +42,16 @@ pub fn actions(row: &Value, changed: bool) -> Vec<&'static str> {
     let from = text(row, "from");
     let checkable = text(row, "origin") == "unlisted" && from.contains("://") && !from.starts_with("file:");
     let update = match () {
-        _ if !text(row, "update").is_empty() => Some("update"),
         _ if changed => Some("replace"),
+        _ if !text(row, "update").is_empty() => Some("update"),
         _ if checkable => Some("check"),
         _ => None,
     };
     update.into_iter().chain(["remove"]).collect()
 }
 
-/// The confirmation before `action` (`install`, `update`, `replace`, `remove`): who wrote it, that it runs with your
-/// rights and where it comes from.
+/// The confirmation before `action` (`install`, `update`, `replace`, `remove`): that it runs with your rights, on a line
+/// nothing of the add-on shares, who wrote it, where it comes from and what it replaces.
 pub fn ask(row: &Value, action: &str, index: &str, found: &Value) -> Ask {
     let name = text(row, "name");
     if action == "remove" {
@@ -64,11 +64,17 @@ pub fn ask(row: &Value, action: &str, index: &str, found: &Value) -> Ask {
     } else {
         gettext("Unlisted, from {}").replace("{}", &universe::extensions::host(&text(row, "from")))
     };
-    let mut body = format!("{}\n\n{origin}", text(row, "trust"));
+    let by = Some(text(found, "by")).filter(|by| !by.is_empty()).unwrap_or_else(|| text(row, "by"));
+    let mut body = format!("{}\n\n{by}\n{origin}", text(row, "trust"));
+    let installed = text(row, "installed_version");
     let (heading, yes) = match action {
-        "update" => (gettext("Update {} to {}?").replacen("{}", &name, 1).replacen("{}", &text(row, "update"), 1), gettext("_Update")),
+        "update" => {
+            body += &format!("\n{}", gettext("Replaces {}, installed now").replace("{}", &installed));
+            (gettext("Update {} to {}?").replacen("{}", &name, 1).replacen("{}", &text(row, "update"), 1), gettext("_Update"))
+        }
         "replace" => {
-            body = format!("{}\n\n{body}", gettext("The file at its link changed: version {}.").replace("{}", &text(found, "version")));
+            let line = gettext("Replaces {installed} with {version}, a new file at its address");
+            body += &format!("\n{}", line.replace("{installed}", &installed).replace("{version}", &text(found, "version")));
             (gettext("Replace {}?").replace("{}", &name), gettext("_Replace"))
         }
         _ => (gettext("Install {}?").replace("{}", &name), gettext("_Install")),
@@ -217,7 +223,7 @@ fn list(store: &Rc<Store>) {
                 fetch(&store);
             }
         });
-        let row = crate::rows::marked(adw::ActionRow::new(), gettext("Couldn’t load add-ons"), &error);
+        let row = crate::rows::plain(adw::ActionRow::new(), gettext("Couldn’t load add-ons"), &error);
         row.add_suffix(&retry);
         group.add(&row);
     }
@@ -227,7 +233,7 @@ fn list(store: &Rc<Store>) {
         for entry in listing["extensions"].as_array().into_iter().flatten().filter(|r| text(r, "kind") == *wanted) {
             none = false;
             let line = [text(entry, "author"), text(entry, "description")].into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(" · ");
-            let row = crate::rows::marked(adw::ActionRow::builder().activatable(true).build(), text(entry, "name"), line);
+            let row = crate::rows::plain(adw::ActionRow::builder().activatable(true).build(), text(entry, "name"), line);
             row.set_subtitle_lines(1);
             let picture = text(entry, "screenshot");
             if !picture.is_empty() {
@@ -241,7 +247,7 @@ fn list(store: &Rc<Store>) {
         }
     }
     if none && error.is_empty() {
-        group.add(&crate::rows::marked(adw::ActionRow::new(), gettext("No add-ons of this kind yet"), String::new()));
+        group.add(&crate::rows::plain(adw::ActionRow::new(), gettext("No add-ons of this kind yet"), String::new()));
     }
 }
 
@@ -258,7 +264,7 @@ fn open(store: &Rc<Store>, id: &str) {
 }
 
 fn fact(title: String, value: String) -> adw::ActionRow {
-    let row = crate::rows::marked(adw::ActionRow::new(), title, value);
+    let row = crate::rows::plain(adw::ActionRow::new(), title, value);
     row.add_css_class("property");
     row.set_subtitle_selectable(true);
     row
@@ -293,7 +299,7 @@ fn detail(store: &Rc<Store>) {
         for action in actions(&row, found.is_some()) {
             let label = match action {
                 "install" => gettext("_Install"),
-                "update" => gettext("_Update to {}").replace("{}", &text(&row, "update")),
+                "update" => gettext("_Update to {}").replace("{}", &text(&row, "update").replace('_', "__")),
                 "replace" => gettext("_Replace With the New File…"),
                 "check" => gettext("_Check for a New Version"),
                 _ => gettext("Re_move…"),
@@ -322,7 +328,8 @@ fn detail(store: &Rc<Store>) {
         let license = text(&row, "license");
         let installed = text(&row, "installed_version");
         for (title, value) in [
-            (gettext("Who wrote it"), text(&row, "trust")),
+            (gettext("Who wrote it"), text(&row, "by")),
+            (gettext("What it can reach"), text(&row, "trust")),
             (gettext("What it does"), does(&kind)),
             (gettext("Licence"), if license.is_empty() { gettext("Not stated") } else { license }),
             (gettext("Version"), Some(text(&row, "version")).filter(|v| *v != installed).unwrap_or_default()),
@@ -334,18 +341,16 @@ fn detail(store: &Rc<Store>) {
             }
         }
         let source = text(&row, "source");
-        if !source.is_empty() {
-            let line = fact(gettext("Source"), source.clone());
-            if source.starts_with("https://") {
-                line.set_activatable(true);
-                line.add_suffix(&gtk::Image::from_icon_name("adw-external-link-symbolic"));
-                line.connect_activated(move |line| {
-                    let window = line.root().and_downcast::<gtk::Window>();
-                    gtk::UriLauncher::new(&source).launch(window.as_ref(), gtk::gio::Cancellable::NONE, |_| {});
-                });
-            }
-            about.add(&line);
+        let line = fact(gettext("Source"), if source.is_empty() { gettext("Not stated") } else { source.clone() });
+        if source.starts_with("https://") {
+            line.set_activatable(true);
+            line.add_suffix(&gtk::Image::from_icon_name("adw-external-link-symbolic"));
+            line.connect_activated(move |line| {
+                let window = line.root().and_downcast::<gtk::Window>();
+                gtk::UriLauncher::new(&source).launch(window.as_ref(), gtk::gio::Cancellable::NONE, |_| {});
+            });
         }
+        about.add(&line);
         groups.push(about);
     } else {
         groups.push(adw::PreferencesGroup::builder().description(gettext("No longer listed")).build());
@@ -371,12 +376,12 @@ fn act(store: &Rc<Store>, anchor: &gtk::Widget, id: &str, action: &str) {
     let no = if keeps { gettext("_Keep It") } else { gettext("_Not Now") };
     dialog.add_responses(&[("no", &no), ("yes", &question.yes)]);
     dialog.set_response_appearance("yes", if question.destructive { adw::ResponseAppearance::Destructive } else { adw::ResponseAppearance::Suggested });
-    dialog.set_default_response(Some(if keeps { "no" } else { "yes" }));
+    dialog.set_default_response(Some("no"));
     dialog.set_close_response("no");
-    let (weak, weak_anchor, accept) = (Rc::downgrade(store), anchor.downgrade(), text(&found, "sha256"));
+    let (weak, weak_anchor, accept) = (Rc::downgrade(store), anchor.downgrade(), text(if action == "replace" { &found } else { &row }, "sha256"));
     dialog.connect_response(Some("yes"), move |_, _| {
         if let (Some(store), Some(anchor)) = (weak.upgrade(), weak_anchor.upgrade()) {
-            run(&store, &anchor, &row, action, if action == "replace" { accept.clone() } else { String::new() });
+            run(&store, &anchor, &row, action, accept.clone());
         }
     });
     dialog.present(Some(anchor));
@@ -403,12 +408,12 @@ fn run(store: &Rc<Store>, anchor: &gtk::Widget, row: &Value, action: &'static st
             }
         })
         .await;
-        let new_file = result.as_ref().ok().filter(|_| action == "check").and_then(|v| v.as_array()?.iter().find(|u| u["changed"] == true).cloned());
+        let new_file = result.as_ref().ok().and_then(|v| v.as_array()?.iter().find(|u| u["changed"] == true).cloned());
         let said = match (&result, action) {
             (Err(e), _) => e.to_string(),
             (Ok(_), "remove") => gettext("Removed {}").replace("{}", &name),
             (Ok(_), "install") => gettext("Installed {}").replace("{}", &name),
-            (Ok(_), "check") if new_file.is_some() => gettext("{} has a new file at its link").replace("{}", &name),
+            (Ok(_), _) if new_file.is_some() => gettext("{} has a new file at its address").replace("{}", &name),
             (Ok(_), "check") => gettext("{} is up to date").replace("{}", &name),
             (Ok(_), _) => gettext("Updated {}").replace("{}", &name),
         };
@@ -435,7 +440,7 @@ mod tests {
     use serde_json::json;
 
     fn row(installed: bool, origin: &str, update: &str) -> Value {
-        json!({"id": "now-playing", "kind": "module", "name": "Now Playing", "trust": "Ada wrote it, and it runs with your rights.",
+        json!({"id": "now-playing", "kind": "module", "name": "Now Playing", "trust": "It runs with your rights.", "by": "By Ada",
             "version": "1.2.0", "size": 48000, "listed": true, "installed": installed, "installed_version": "", "origin": origin,
             "from": "https://example.org/now-playing.tar.gz", "update": update, "incompatible": "", "withdrawn": ""})
     }
@@ -444,15 +449,25 @@ mod tests {
     fn a_page_offers_by_state_and_each_confirmation_says_who_wrote_it_and_its_origin() {
         let index = "https://raw.githubusercontent.com/ilyasturki/universe-extensions/index/index.json";
         let install = ask(&row(false, "", ""), "install", index, &Value::Null);
-        assert!(!install.destructive && install.body.contains("Ada wrote it") && install.body.contains("raw.githubusercontent.com"), "{}", install.body);
-        let replace = ask(&row(true, "unlisted", ""), "replace", index, &json!({"version": "2.0.0"}));
-        assert!(replace.body.contains("2.0.0") && replace.body.contains("example.org") && !replace.body.contains("raw.githubusercontent.com"));
+        assert!(
+            !install.destructive && install.body.starts_with("It runs with your rights.\n\nBy Ada\n") && install.body.contains("raw.githubusercontent.com"),
+            "{}",
+            install.body
+        );
+        let replace = ask(&row(true, "unlisted", ""), "replace", index, &json!({"version": "2.0.0", "by": "Its author changed: Eve, before Ada"}));
+        assert!(
+            replace.body.contains("Eve")
+                && replace.body.contains("2.0.0")
+                && replace.body.contains("example.org")
+                && !replace.body.contains("raw.githubusercontent.com")
+        );
         assert!(ask(&row(true, "registry", ""), "remove", index, &Value::Null).destructive);
 
         assert_eq!(actions(&row(false, "", ""), false), ["install"]);
         assert_eq!(actions(&row(true, "registry", "1.3.0"), false), ["update", "remove"]);
         assert_eq!(actions(&row(true, "unlisted", ""), false), ["check", "remove"]);
         assert_eq!(actions(&row(true, "unlisted", ""), true), ["replace", "remove"]);
+        assert_eq!(actions(&row(true, "registry", "1.3.0"), true), ["replace", "remove"], "an update that asks again");
         assert_eq!(state(&row(true, "registry", "1.3.0")), "Update 1.3.0");
         assert_eq!(state(&row(true, "unlisted", "")), "Installed · Unlisted");
     }

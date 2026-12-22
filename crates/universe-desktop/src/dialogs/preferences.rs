@@ -504,7 +504,7 @@ fn load_list(dialog: &adw::PreferencesDialog, page: &Rc<ListPage>, connector: &s
 /// `reload` also hears a sign-in that lands after the page is gone.
 fn open_store(dialog: &adw::PreferencesDialog, source: &Value, connector: &str, reload: signin::Say) -> adw::NavigationPage {
     let view = FormView::new(Form::Source(text(source, "id")), dialog, connector.to_string());
-    view.page.set_description(&text(source, "description"));
+    view.page.set_description(&glib::markup_escape_text(&text(source, "description")));
     if source["enabled"].as_bool() == Some(true) {
         let weak = dialog.downgrade();
         let say: signin::Say = Rc::new(move |text: &str| {
@@ -519,7 +519,7 @@ fn open_store(dialog: &adw::PreferencesDialog, source: &Value, connector: &str, 
 
 fn open_module(dialog: &adw::PreferencesDialog, module: &Value, connector: &str) -> adw::NavigationPage {
     let view = FormView::new(Form::Module(text(module, "id")), dialog, connector.to_string());
-    view.page.set_description(&text(module, "description").replace('`', ""));
+    view.page.set_description(&glib::markup_escape_text(&text(module, "description").replace('`', "")));
     push_form(dialog, &text(module, "name"), view)
 }
 

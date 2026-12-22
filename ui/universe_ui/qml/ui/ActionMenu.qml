@@ -304,6 +304,7 @@ FocusScope {
 
             Text {
                 id: heading
+                textFormat: Text.PlainText
 
                 width: parent.width
                 topPadding: menu.centered ? 0 : Theme.dp(9)
@@ -321,6 +322,7 @@ FocusScope {
 
             Text {
                 id: noteText
+                textFormat: Text.PlainText
 
                 readonly property real room: panel.room - Math.min(scroller.contentHeight, panel.room / 2) - scroller.anchors.topMargin - scroller.bottomMargin - head.anchors.topMargin - heading.height - head.spacing - bottomPadding
 
@@ -338,6 +340,7 @@ FocusScope {
 
                 Text {
                     id: noteLine
+                    textFormat: Text.PlainText
                     visible: false
                     text: "X"
                     font: noteText.font

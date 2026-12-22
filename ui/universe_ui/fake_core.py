@@ -34,6 +34,7 @@ COMPONENTS = Path(__file__).parent / "fixtures" / "components.json"
 EXTENSIONS = Path(__file__).parent / "fixtures" / "extensions.json"
 EXTENSION_INDEX = "https://raw.githubusercontent.com/ilyasturki/universe-extensions/index/index.json"
 EXTENSION_API = 2
+RIGHTS = "It runs with your rights: your files and your accounts."
 THEME_ENTRY = "theme.qml"
 THEME_OVERLAY = "overlay.qml"
 # What an index theme installs here, where no archive exists to unpack.
@@ -2114,7 +2115,12 @@ class FakeCore:
             raise UniverseError("Invalid", f"{ident} is a module, not a source")
         raise UniverseError("NotFound", f"no source '{ident}'")
 
+    def _refuse_withdrawn(self, ident, enabled):
+        if enabled and (reason := (self._extensions.get(ident) or {}).get("withdrawn")):
+            raise UniverseError("Invalid", f"{ident} was withdrawn from the registry: {reason}: it stays off")
+
     def enable_source(self, ident, enabled):
+        self._refuse_withdrawn(ident, enabled)
         self._source(ident)["enabled"] = bool(enabled)
 
     def source_settings(self, ident, game_id=""):
@@ -2634,6 +2640,7 @@ class FakeCore:
         raise UniverseError("NotFound", f"no module '{ident}'")
 
     def enable_module(self, ident, enabled):
+        self._refuse_withdrawn(ident, enabled)
         self._module(ident)["enabled"] = bool(enabled)
 
     def module_settings(self, module_id, game_id):
@@ -2886,12 +2893,17 @@ class FakeCore:
         update = listed["version"] if newer else ""
         enabled = any(e["id"] == either["id"] and e.get("enabled") for e in self._data.get(either["kind"] + "s", []))
         said = {k: (listed or {}).get(k) or (mine or {}).get(k, "") for k in ("author", "license", "homepage", "screenshot")}
-        who = f"{said['author']} wrote it" if said["author"] else "Its author is not named"
+        was = mine["author"] if update else said["author"]
+        by = f"By {said['author']}" if said["author"] else "Its author is not named"
+        if was != said["author"]:
+            by = f"Its author changed: {said['author'] or 'nobody named'}, before {was or 'nobody named'}"
         return {
             **{k: either[k] for k in ("id", "kind", "name", "description")},
             "version": (listed or mine)["version"],
             **said,
-            "trust": f"{who}, and it runs with your rights: your files and your accounts.",
+            "trust": RIGHTS,
+            "by": by,
+            "sha256": f"sha-{listed['version']}" if listed else "",
             "source": said["homepage"] or (mine or {}).get("from", ""),
             "withdrawn": (mine or {}).get("withdrawn", ""),
             "size": (listed or {}).get("size", 0),
@@ -3003,7 +3015,7 @@ class FakeCore:
     def _place_extension(self, listed, origin, source, folder=None):
         kind = listed["kind"] + "s"
         mine = {**{k: listed[k] for k in ("id", "kind", "name", "version", "description", "api")}, "origin": origin, "from": source}
-        mine.update({k: listed[k] for k in ("author", "license", "homepage") if listed.get(k)})
+        mine.update({k: listed.get(k) or "" for k in ("author", "license", "homepage")})
         self._extensions[listed["id"]] = mine
         if listed["kind"] == "theme":
             self._place_theme(listed, folder)
@@ -3025,7 +3037,17 @@ class FakeCore:
             mine, version = self._extensions[ident], self.changed_links[ident]
             found = {"id": ident, "kind": mine["kind"], "name": mine["name"], "version": version}
             if accept != f"sha-{version}":
-                return [{**found, "installed_version": mine["version"], "changed": True, "sha256": f"sha-{version}", "from": mine["from"]}]
+                return [
+                    {
+                        **found,
+                        "installed_version": mine["version"],
+                        "changed": True,
+                        "sha256": f"sha-{version}",
+                        "from": mine["from"],
+                        "trust": RIGHTS,
+                        "by": f"By {mine['author']}",
+                    }
+                ]
             with self._lock:
                 self._place_extension({**mine, "version": version}, mine["origin"], mine["from"])
             del self.changed_links[ident]
@@ -3034,6 +3056,15 @@ class FakeCore:
             if (ident and row["id"] != ident) or not row["update"]:
                 continue
             listed = next(e for e in self._index if e["id"] == row["id"])
+            if row["by"].startswith("Its author changed") and accept not in ("*", row["sha256"]):
+                out.append(
+                    {
+                        **{k: row[k] for k in ("id", "kind", "name", "sha256", "from", "trust", "by", "installed_version")},
+                        "version": row["update"],
+                        "changed": True,
+                    }
+                )
+                continue
             if progress is not None:
                 progress(1, 1, f"Downloading {listed['name']}")
             with self._lock:
@@ -3075,7 +3106,7 @@ class FakeCore:
                 path = folder / rel
                 return str(path) if rel and not Path(rel).is_absolute() and ".." not in Path(rel).parts and path.is_file() else ""
 
-            api = m.get("api", 0)
+            api, gone = m.get("api", 0), (self._extensions.get(ident) or {}).get("withdrawn")
             fields = {k: m.get(k) or "" for k in ("name", "version", "description", "author", "license")}
             out[ident] = {
                 "id": ident,
@@ -3086,7 +3117,11 @@ class FakeCore:
                 "entry": inside(THEME_ENTRY),
                 "overlay": inside(THEME_OVERLAY),
                 "screenshot": inside(m.get("screenshot") or ""),
-                "incompatible": "" if api == EXTENSION_API else f"written for extension api {api}: this Universe reads api {EXTENSION_API}",
+                "incompatible": f"withdrawn from the registry: {gone}"
+                if gone
+                else ""
+                if api == EXTENSION_API
+                else f"written for extension api {api}: this Universe reads api {EXTENSION_API}",
             }
         return sorted(out.values(), key=lambda t: t["id"])
 

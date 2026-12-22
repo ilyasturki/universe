@@ -1077,8 +1077,9 @@ fn picture_of(listed: Option<&Listed>, mine: Option<&Installed>) -> String {
 
 fn row(listed: Option<&Listed>, mine: Option<&Installed>, enabled: bool) -> serde_json::Value {
     let pick = |l: fn(&Listed) -> &String, i: fn(&Installed) -> &String| mine.map(i).or(listed.map(l)).cloned().unwrap_or_default();
-    // The registry checked what its entry says; the installed manifest stands where it says nothing.
-    let said = |l: fn(&Listed) -> &String, i: fn(&Installed) -> &String| listed.map(l).filter(|v| !v.is_empty()).or(mine.map(i)).cloned().unwrap_or_default();
+    // The registry checked what its entry says; the installed manifest stands where it says nothing, or came from elsewhere.
+    let known = listed.filter(|_| mine.is_none_or(|i| i.origin == "registry"));
+    let said = |l: fn(&Listed) -> &String, i: fn(&Installed) -> &String| known.map(l).filter(|v| !v.is_empty()).or(mine.map(i)).cloned().unwrap_or_default();
     let api = mine.map(|i| i.api).or(listed.map(|l| l.api)).unwrap_or_default();
     let update = match (listed, mine) {
         (Some(l), Some(i)) if i.origin == "registry" && newer(&l.version, &i.version) && unsupported(l.api).is_none() => l.version.clone(),

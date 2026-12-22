@@ -23,7 +23,10 @@ my-theme/
 ```
 
 Every manifest starts with the same fields: `api`, `id`, `name`, `version`, `description`, and
-optionally `author`, `license` and `screenshot` (a picture inside the folder, by its path there).
+optionally `author`, `license`, `homepage` (an https:// address) and `screenshot` (a PNG or JPEG
+inside the folder, by its path there). What they say is shown as one plain line each: control,
+bidirectional and invisible characters are dropped, `<` and `>` are drawn as `‹` and `›`, and a text
+is cut at 60 characters for `name`, `author` and `license`, 40 for `version`, 300 for `description`.
 `examples/theme/` is a theme of a few files to start from:
 
 ```toml
@@ -34,6 +37,7 @@ version = "1.0.0"
 description = "The smallest theme: the library as a row of covers, and every look a Start away."
 author = "Ilyas Turki"
 license = "MIT"
+homepage = "https://github.com/YOU/REPO"
 screenshot = "screenshot.png"
 ```
 
@@ -96,10 +100,11 @@ universe extension remove now-playing
 universe extension pack ~/src/now-playing   # the archive and the entry to propose (below, Sharing)
 ```
 
-An install asks first. It names the extension's kind, says it runs programs as you, and says where
-it comes from: the index, or Unlisted for a URL, an archive or a folder. `--yes` accepts without
-asking. An archive is a tar (plain, gzip or xz) or a zip, holding the folder at its root or in its
-one folder, as a release archive does, 50 MB at most. URLs are https:// only, or http:// on this
+An install asks first, before anything is unpacked. It says on a line of its own that the extension
+runs with your rights, then who wrote it, where it comes from (the index, or Unlisted for a URL, an
+archive or a folder) and what it replaces. `--yes` accepts without asking, and still prints it. An archive is a tar (plain, gzip or xz) or a zip, holding the folder at its root or in its
+one folder, as a release archive does, 50 MB at most, a local one too. It is refused past 500 MB or
+20,000 files unpacked, counted while unpacking, and for a link that leads out of its folder. URLs are https:// only, or http:// on this
 machine (`127.0.0.1`, `localhost`). A path holds a `/` (`./now-playing`):
 a bare word is always an id of the index. Replacing an installed extension waits until no game
 runs.
@@ -109,7 +114,8 @@ Installing does not switch an extension on: `universe module enable <id>` or
 Settings › Appearance. An update replaces the folder in place. An index install takes the index's
 version when it is newer: X.Y.Z compared as numbers, so an index that goes back offers nothing (a
 version that is not X.Y.Z offers any other). Any other install is fetched again from its URL, archive or folder. When a
-link's file is no longer the one installed, `update` asks before replacing it (`--yes` accepts). Removing
+link's file is no longer the one installed, or the author changed, `update` asks before replacing it
+(`--yes` accepts). Removing
 switches a module or a source off, then
 deletes its folder; removing the theme in use puts the default look back. What it saved under
 `$XDG_DATA_HOME/universe/{modules,sources}/<id>/` stays. A theme in your own folder is not removed
@@ -123,16 +129,18 @@ back with the same notice, and no longer remembers the theme as the look to star
 In the UI, the Features and Stores pages of every look end on a "Get more…" row, Settings ›
 Appearance has one after the looks, and Universe Desktop has one in Stores and in Features. It opens
 the list of add-ons, and each one's page: what it does, its author, licence and source, then Install
-after a confirmation that names the author and says it runs with your rights. The UI installs from the
+after a confirmation that opens on its no, says it runs with your rights and names the author. The UI installs from the
 index only. An unlisted extension installed from the CLI shows an Unlisted tag in the lists; its page
 checks its link for a new file, asks before replacing it, and removes it.
 
 ## Sharing
 
 `universe extension pack <folder>` checks the folder (the manifest's fields, its `api`, an id no
-shipped one holds, programs that are executable, a `screenshot` inside it), then writes
+shipped one holds, programs that are executable, a `screenshot` inside it, nothing left of the
+starter's address or picture), lists what it packs and the hidden files it leaves out, and refuses a
+file that looks like a secret (`.env`, a private key). It then writes
 `<id>-<version>.tar.gz`, the screenshot, and `<id>.toml`, the registry entry. Attach the archive (and
-the screenshot) to a release, then propose the entry on the page it opens. The archive's address is
+the screenshot) to a release tagged `v<version>`, then propose the entry on the page it opens. The archive's address is
 guessed from a GitHub `homepage`; `--url` sets it, `--out` says where the files go (the current
 folder), `--no-open` keeps the browser closed. `examples/` has one folder of each kind to start from.
 
@@ -181,14 +189,16 @@ When empty it is the one the registry (below) publishes,
 ```
 
 `kind` is `module`, `source` or `theme`. `url` is the archive and `sha256` its digest: an archive
-whose digest differs is refused, and so is one whose manifest holds another id, kind or version than
-its entry. A `url` that names a file is only read from an index that is a file itself. An update that
+whose digest differs is refused, and so is one whose manifest holds another id, kind, name or version
+than its entry. A `url` that names a file is only read from an index that is a file itself. An update that
 the index lists for another `api` is not offered. The index is HTTPS plus these pins, with no
 signature. Universe reads schema 1 and refuses a newer one. `author`, `license`, `screenshot` (an
 https:// picture) and `removed` are optional.
 
 An installed add-on of this index that `removed` names is turned off, with a notice carrying the
-reason. Nothing is deleted: its page removes it. This is checked when Universe starts and when the
+reason. Nothing is deleted: its page removes it. It cannot be switched on while
+withdrawn, and stays off if the withdrawal is lifted. A theme in use gives way to the default look before
+its QML runs. This is checked when Universe starts and when the
 list is read.
 
 Universe keeps the last index it read in its cache folder. When the index cannot be reached, that

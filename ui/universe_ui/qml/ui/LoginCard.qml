@@ -4,6 +4,7 @@ import "../core"
 // A source's sign-in link as a QR code, the URL and the flow's status; shown while `api.screens.login` runs for `source`.
 Item {
     id: card
+    objectName: "loginCard"
 
     property string source: ""
     // An add-on's { url, picture }, shown in place of the sign-in.
@@ -17,7 +18,7 @@ Item {
     visible: link ? url !== "" || picture !== "" : source !== "" && login.source === source && (login.url !== "" || login.status !== "")
 
     Accessible.role: Accessible.Pane
-    Accessible.name: card.link ? "Source link" : "Sign-in link"
+    Accessible.name: card.link ? (card.url !== "" ? "Source link" : "Picture") : "Sign-in link"
     Accessible.description: [card.link ? "" : card.login.status, card.url].filter(Boolean).join(". ")
 
     Rectangle {
@@ -30,11 +31,12 @@ Item {
 
     Text {
         id: head
+        textFormat: Text.PlainText
         x: Theme.dp(8) + 1 + Theme.dp(18)
         y: Theme.dp(8) + 1
         height: Theme.dp(74)
         verticalAlignment: Text.AlignVCenter
-        text: card.link ? "Source" : "Sign-in link"
+        text: !card.link ? "Sign-in link" : card.url !== "" ? "Source" : "Picture"
         color: Theme.text
         font.family: Theme.sans
         font.weight: Font.Bold
@@ -47,7 +49,7 @@ Item {
         x: Theme.dp(8) + 1 + Theme.dp(16)
         y: head.y + head.height
         width: parent.width - x * 2
-        height: Math.max(qr.visible ? qr.height : 0, text.height) + Theme.dp(36)
+        height: Math.max(qr.visible ? qr.height : 0, shot.visible ? shot.height : 0, text.height) + Theme.dp(36)
         spacing: Theme.dp(28)
 
         Image {
@@ -55,7 +57,7 @@ Item {
             objectName: "addonPicture"
             y: Theme.dp(18)
             height: card.qrSize
-            width: visible ? Math.round(height * 16 / 9) : 0
+            width: visible ? Math.min(Math.round(height * 16 / 9), body.width - (qr.visible ? qr.width + body.spacing : 0)) : 0
             visible: card.picture !== ""
             source: card.picture
             fillMode: Image.PreserveAspectFit
@@ -81,7 +83,10 @@ Item {
             spacing: Theme.dp(14)
 
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
+                objectName: "scanLine"
+                visible: card.url !== "" || !card.link
                 text: card.link ? "Scan to read its source on your phone" : "Scan to sign in on your phone"
                 lineHeight: 1.2
                 wrapMode: Text.WordWrap
@@ -92,6 +97,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
                 visible: !card.link
                 text: card.url
@@ -105,6 +111,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
                 visible: !card.link
                 text: card.login.status

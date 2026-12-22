@@ -235,6 +235,7 @@ Item {
 
     Text {
         id: secondaryText
+        textFormat: Text.PlainText
 
         objectName: "rowSecondary"
         anchors.left: parent.left
@@ -334,6 +335,7 @@ Item {
 
             // A game's size, in figures of one width so a column of them lines up.
             Text {
+                textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 visible: text !== ""
                 text: row.entry.size || ""
@@ -378,6 +380,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 visible: text !== "" && row.entry.switch !== true
                 text: row.value
@@ -421,6 +424,7 @@ Item {
             spacing: Theme.dp(14)
 
             Text {
+                textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 visible: text !== "" && !row.explains
                 text: row.entry.detail || ""
@@ -454,6 +458,7 @@ Item {
         spacing: Theme.dp(8)
 
         Text {
+            textFormat: Text.PlainText
             width: parent.width
             text: row.entry.detail || ""
             wrapMode: Text.Wrap

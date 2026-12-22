@@ -370,7 +370,7 @@ class CoreClient(QObject):
     def extensionInstall(self, ident):
         return self._job("extension", ident, lambda progress: self._core.extension_install(ident, True, progress), text=lambda r: f"{r['name']} {r['version']}")
 
-    # `accept`: the sha256 of the changed file a link's extension may be replaced with. The job's result is the rows.
+    # `accept`: the sha256 of the file the player was asked about. The job's result is the rows.
     def extensionUpdate(self, ident, accept=""):
         def text(done):
             said = [f"{u['name']} {u['version']}" + (f" failed: {u['error']}" if u.get("error") else "") for u in done if not u.get("changed")]
@@ -378,8 +378,18 @@ class CoreClient(QObject):
 
         return self._job("extension", ident, lambda progress: self._core.extension_update(ident, accept, progress), text=text)
 
+    # Returns an event set once what the registry withdrew is turned off, or could not be asked.
     def extensionSweep(self, on_withdrawn):
-        self._call_async(self._core.extension_sweep, on_withdrawn, lambda e: log.warning("extension sweep: %s", e.message))
+        swept = threading.Event()
+
+        def sweep():
+            try:
+                return self._core.extension_sweep()
+            finally:
+                swept.set()
+
+        self._call_async(sweep, on_withdrawn, lambda e: log.warning("extension sweep: %s", e.message))
+        return swept
 
     def extensionPicture(self, url, on_file, on_error=None):
         self._call_async(lambda: self._core.extension_picture(url), on_file, on_error or (lambda e: log.warning("picture: %s", e.message)))

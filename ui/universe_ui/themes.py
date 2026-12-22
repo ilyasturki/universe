@@ -244,7 +244,7 @@ class ThemeSelector(QObject):
             self.listChanged.emit()
         now = self._by_id(self._current["id"])
         if now is None or now["unavailable"]:
-            self._fall_back(f"{self._current['name']} is no longer installed" if now is None else f"{now['name']} can't be used")
+            self._fall_back(f"{self._current['name']} is no longer installed" if now is None else f"{now['name']} can't be used: {now['unavailable']}")
         else:
             self._current = now
 

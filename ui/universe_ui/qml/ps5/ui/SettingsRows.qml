@@ -14,6 +14,8 @@ FocusScope {
     property int index: 0
     property var shell: null
     property bool cursorShown: activeFocus
+    // A row only part way into the list's edge is hidden rather than shown cut.
+    property bool wholeRows: false
     readonly property var currentRow: index >= 0 && index < model.length ? model[index] : null
 
     signal activated(int index, var row)
@@ -292,6 +294,7 @@ FocusScope {
                 y: rows.yOf(index)
                 width: view.width - rows.inset * 2
                 height: rows.heightOf(index)
+                opacity: !rows.wholeRows || focused || (y >= view.contentY - 1 && y + height <= view.contentY + view.height + 1) ? 1 : 0
 
                 Item {
                     visible: row.heading

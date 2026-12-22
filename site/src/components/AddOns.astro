@@ -36,6 +36,7 @@ function item(entry: Entry) {
     const shot = https(entry.screenshot);
     if (shot) {
         const image = el('img');
+        image.onerror = () => image.remove();
         image.src = shot;
         image.alt = '';
         image.loading = 'lazy';

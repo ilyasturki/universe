@@ -3,6 +3,7 @@ import "../core"
 
 // The console sets Latin text in two weights only, SST Light and SST Bold.
 Text {
+    textFormat: Text.PlainText
     property bool bold: false
 
     color: Theme.text

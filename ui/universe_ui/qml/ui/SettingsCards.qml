@@ -1,6 +1,7 @@
 import QtQuick
 import "../core"
 import "../sound"
+import "../kit/Details.js" as Details
 
 // groups: { title, meta, warning, caps, control, off, unavailable, rows, icon, wide, divider, dividers }; `rows` and `control` index the flat
 // list; a `wide` card spans the columns; the rows from `divider` on are the card's advanced ones, each folded card ruled off
@@ -427,6 +428,7 @@ FocusScope {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     visible: card.group.caps !== true
                     width: parent.width
                     text: card.group.title || ""
@@ -440,7 +442,7 @@ FocusScope {
                 Text {
                     visible: text !== ""
                     width: parent.width
-                    text: (card.group.meta || "") + (card.group.warning ? (card.group.meta ? " · " : "") + "<font color=\"#e0655a\">" + card.group.warning + "</font>" : "")
+                    text: Details.metaLine(card.group, "#e0655a")
                     textFormat: Text.StyledText
                     color: card.headerFocused ? card.onFocus : Theme.textMuted
                     font.family: Theme.sans
@@ -529,6 +531,7 @@ FocusScope {
     }
 
     Text {
+        textFormat: Text.PlainText
         anchors.centerIn: parent
         visible: cards.rows.length === 0
         text: "Nothing here yet."
@@ -538,6 +541,7 @@ FocusScope {
     }
 
     Text {
+        textFormat: Text.PlainText
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom

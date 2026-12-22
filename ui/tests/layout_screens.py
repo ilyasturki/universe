@@ -9,9 +9,11 @@ import os
 import re
 import threading
 from dataclasses import dataclass
+from pathlib import Path
 
 from looks import adapter, folder, invoke, loaded, page_name, read, settle
 from PySide6.QtCore import QObject, Qt
+from PySide6.QtGui import QImage
 from PySide6.QtQml import QQmlEngine, QQmlExpression
 from uitest import pump, until
 
@@ -273,6 +275,16 @@ def _addons(look, what):
     theme["description"] = "A dark shelf of covers, one row per platform, with its own sounds and a clock in the corner. " * 3
     long = {**theme, "id": "long", "kind": "module", "name": "Extraordinarily Long Add-on Name That Goes On And On", "screenshot": ""}
     index.append(long)
+    if what == "nolink":
+        theme["homepage"] = ""
+    elif what == "nopicture":
+        theme["screenshot"] = ""
+    elif what == "tall":
+        tall = QImage(300, 2400, QImage.Format.Format_RGB32)
+        tall.fill(0xA03050)
+        path = str(Path(look.api.universe.core.data_home()) / "tall.png")
+        assert tall.save(path)
+        look.api.universe.core.extension_picture = lambda url: path
     args = {"addons": ""} if what == "list" else {"addon": "midnight"}
     page = arrived(look, push(look, "pages/FormPage.qml", args) if look.stacked else look.open("pages/FormPage.qml", args))
     form = look.api.screens.store if what == "list" else look.api.screens.addon
@@ -292,7 +304,7 @@ def catalog(name):
     out += [Screen(f"page:{stem}") for stem in pages(name)]
     out += [Screen(f"setup:{step}") for step in setup_steps()]
     out.append(Screen("window:overlay"))
-    out += [Screen("addons:list"), Screen("addons:page")]
+    out += [Screen("addons:list"), Screen("addons:page")] + [Screen(f"addons:{what}") for what in ("nolink", "nopicture", "tall")]
     out += [Screen(f"window:ask-{what}") for what in ("bubble", "panel", "failure")]
     out += [Screen(f"settings:{s}") for s in sections(name)]
     out += [Screen("search"), Screen("game:menu")]

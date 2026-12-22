@@ -58,6 +58,7 @@ FormColumns {
             message: ask.message,
             detail: ask.detail,
             buttons: [ask.no, ask.yes],
+            index: 0,
             danger: ask.danger === true ? 1 : -1
         }, function (i) {
             if (i === 1)

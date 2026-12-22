@@ -133,6 +133,7 @@ FocusScope {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     anchors.top: picture.bottom
                     anchors.topMargin: root.unit * 20
                     width: parent.width

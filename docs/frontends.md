@@ -1198,12 +1198,14 @@ then its actions as rows (`do`: `install`, `update`, `remove`, `check` for a lin
 again when the index lands (`listingChanged`), and B on the add-on's page goes back to the list.
 `api.screens.addons` (`AddonsForm`, over the core's `extensions()`, fetched again when a list loads,
 or at once after a job, once a minute at most) holds what they share. `confirm(id, action)` is the
-question each action but `check` asks first: its `detail` is the row's `trust` sentence (who wrote it,
-and that it runs with your rights) and its origin (`kind`, `origin`, `runsAsYou` say the same to a
+question each action but `check` asks first: its `detail` is the row's `trust` line (it runs with
+your rights), then `by`, its origin and what it replaces, and it opens on its no (`kind`, `origin`, `runsAsYou` say the same to a
 test). `act(id, action)` runs it as a client job, or removes off the UI thread; each ends in a
 notice, a `modulesChanged` plus `sourcesChanged` that reloads both lists, and `settled`, on which
-`api.theme` reads the installed themes again. `sweep()`, run at start and after each fetch, turns off
-what the index withdrew and says so in a notice. The UI
+`api.theme` reads the installed themes again. What the index withdrew is turned off at start
+and after each fetch, and `withdrawn(rows)` says so in a notice with the reason; a start on an installed
+look waits for it, a second at most. These texts are a stranger's: a look draws them with
+`textFormat: Text.PlainText`, and `Details.esc()` in a line it styles. The UI
 installs from the index only: `universe extension install` takes a URL, an archive or a folder.
 `pages/FormPage.qml` with `{ module }` or `{ source }` (`theme.qml` `openSub`;
 `switch2/pages/FormPage.qml` on the stack; both lay the form out as the game settings page does, a
@@ -1770,8 +1772,8 @@ rescans, the art fetched again, the store's catalogue search and the GNOME Shell
   on "Get more…": a subpage (`addons.rs`) of the index's add-ons, filtered to that kind by a toggle
   group (All, Features, Stores, Looks), with a banner when the list is the last one seen. A row opens
   the add-on's own page (`addons.open`): description, author, licence, source, what it does, and its
-  actions (`addons.act`), each but the check asking first in an `AdwAlertDialog` that says who wrote it,
-  that it runs with your rights and where it comes from. `app.preferences-page` takes `addons-module`
+  actions (`addons.act`), each but the check asking first in an `AdwAlertDialog` that opens on its no and
+  says that it runs with your rights, who wrote it and where it comes from. `app.preferences-page` takes `addons-module`
   and `addons-source` to open there. What was not a preference left it for a dialog of
   its own, each an `AdwPreferencesDialog` of one page so a toast lands on it: Library Artwork
   (`dialogs/library_artwork.rs`), System Check (`dialogs/system_check.rs`, `universe doctor`'s checks;

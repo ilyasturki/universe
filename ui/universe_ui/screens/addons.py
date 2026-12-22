@@ -1,3 +1,4 @@
+import re
 import time
 
 from PySide6.QtCore import Signal, Slot
@@ -23,7 +24,7 @@ FRESH_S = 60
 
 def host(url):
     scheme, _, rest = str(url or "").partition("://")
-    return rest.partition("/")[0] if scheme in ("https", "http") else rest or scheme
+    return re.split(r"[/?#\\]", rest)[0].rpartition("@")[2] if scheme in ("https", "http") else rest or scheme
 
 
 def state(row, busy=False):
@@ -56,7 +57,7 @@ class AddonsForm(AsyncScreen):
         self._listing = None
         self._fetched = 0.0
         self._job = None
-        # A link's changed file, offered until it is accepted.
+        # A file that is not the one last asked about, offered until it is accepted.
         self._changed = {}
         self._pictures = {}
         client.jobFinished.connect(self._on_job_finished)
@@ -76,13 +77,12 @@ class AddonsForm(AsyncScreen):
             return
         self._fetch()
 
-    def sweep(self):
-        self._client.extensionSweep(self.withdrawn)
-
     def withdrawn(self, rows):
         if not rows:
             return
-        self._client.notice.emit(", ".join(r["name"] for r in rows) + (" was" if len(rows) == 1 else " were") + " withdrawn from the registry and turned off")
+        why = f": {rows[0]['reason']}" if len(rows) == 1 and rows[0]["reason"] else ""
+        names = ", ".join(r["name"] for r in rows) + (" was" if len(rows) == 1 else " were")
+        self._client.notice.emit(f"{names} withdrawn from the registry and turned off{why}")
         self._client.modulesChanged.emit()
         self._client.sourcesChanged.emit()
         self.settled.emit()
@@ -123,10 +123,10 @@ class AddonsForm(AsyncScreen):
         if not r["installed"]:
             return [] if r["incompatible"] else [("install", "Install")]
         out = []
-        if r["update"]:
-            out.append(("update", f"Update to {r['update']}"))
-        elif ident in self._changed:
+        if ident in self._changed:
             out.append(("replace", "Replace with the new file…"))
+        elif r["update"]:
+            out.append(("update", f"Update to {r['update']}"))
         elif r["origin"] == "unlisted" and "://" in r["from"] and not r["from"].startswith("file:"):
             out.append(("check", "Check for a new version"))
         return [*out, ("remove", "Remove")]
@@ -144,13 +144,14 @@ class AddonsForm(AsyncScreen):
             return _ask(f"Remove {r['name']}?", detail, "Remove", "Keep it", kind=r["kind"], danger=True)
         listed = r["listed"] and r["origin"] != "unlisted"
         origin = f"From the index at {host(self.index.get('url'))}" if listed else f"Unlisted, from {host(r['from'])}"
-        detail = f"{r['trust']}\n\n{origin}"
+        found = self._changed.get(ident) or {}
+        detail = f"{r['trust']}\n\n{found.get('by') or r['by']}\n{origin}"
         extra = {"kind": r["kind"], "origin": "registry" if listed else "unlisted", "runsAsYou": True}
         if action == "replace":
-            found = self._changed.get(ident) or {}
-            detail = f"The file at its link changed: version {found.get('version', '?')}.\n\n{detail}"
+            detail += f"\nReplaces {r['installed_version']} with {found.get('version', '?')}, a new file at its address"
             return _ask(f"Replace {r['name']}?", detail, "Replace", "Keep it", **extra)
         if action == "update":
+            detail += f"\nReplaces {r['installed_version']}, installed now"
             return _ask(f"Update {r['name']} to {r['update']}?", detail, "Update", **extra)
         return _ask(f"Install {r['name']}?", detail, "Install", **extra)
 
@@ -170,7 +171,8 @@ class AddonsForm(AsyncScreen):
         if action == "install":
             job = self._client.extensionInstall(ident)
         else:
-            job = self._client.extensionUpdate(ident, (self._changed.get(ident) or {}).get("sha256", "") if action == "replace" else "")
+            asked = {"replace": (self._changed.get(ident) or {}).get("sha256", ""), "update": r["sha256"]}
+            job = self._client.extensionUpdate(ident, asked.get(action, ""))
         self._job = {"job": job, "id": ident, "action": action, "label": label, "name": r["name"]}
         self._client.notice.emit(f"{label}…")
         self.listingChanged.emit()
@@ -191,12 +193,11 @@ class AddonsForm(AsyncScreen):
             self._settled(text)
             return
         self._changed.pop(job["id"], None)
-        changed = (
-            next((u for u in self._client.jobResult(job_id) or [] if isinstance(u, dict) and u.get("changed")), None) if job["action"] == "check" else None
-        )
+        result = self._client.jobResult(job_id)
+        changed = next((u for u in result if isinstance(u, dict) and u.get("changed")), None) if isinstance(result, list) else None
         if changed:
             self._changed[job["id"]] = changed
-            self._settled(f"{job['name']} has a new file at its link")
+            self._settled(f"{job['name']} has a new file at its address")
         elif job["action"] == "check":
             self._settled(f"{job['name']} is up to date")
         else:
@@ -300,15 +301,23 @@ class AddonForm(_AddonRows):
             return
         one = KINDS[r["kind"]][0]
         warning = f"Withdrawn from the registry: {r['withdrawn']}" if r["withdrawn"] else r["incompatible"]
-        by = f"By {r['author']}" if r["author"] else "Author not named"
-        meta = " · ".join(p for p in (by, one, r["installed_version"] or r["version"], OFFLINE if self._addons.index.get("stale") else "") if p)
+        meta = " · ".join(
+            p
+            for p in (
+                f"By {r['author']}" if r["author"] else "Author not named",
+                one,
+                r["installed_version"] or r["version"],
+                OFFLINE if self._addons.index.get("stale") else "",
+            )
+            if p
+        )
         source = str(r["source"] or "")
         self._info = {
             "name": r["name"],
             "meta": meta,
             "warning": warning,
             "picture": self._addons.picture(r) if r["kind"] == "theme" else "",
-            "link": source if source.startswith(("https://", "http://")) else "",
+            "link": source if source.startswith("https://") else "",
         }
         rows = [
             {**_row(one, "addon_" + action, label, "action", ""), "addon": r["id"], "do": action, "display": "", "action": label}
@@ -321,7 +330,8 @@ class AddonForm(_AddonRows):
         if r["description"]:
             rows.append(_info_row(one, "about", "About", detail=r["description"]))
         rows += [
-            _info_row(one, "trust", "Who wrote it", detail=r["trust"]),
+            _info_row(one, "by", "Who wrote it", detail=r["by"]),
+            _info_row(one, "trust", "What it can reach", detail=r["trust"]),
             _info_row(one, "does", "What it does", detail=DOES[r["kind"]]),
             _info_row(one, "license", "Licence", r["license"] or "Not stated"),
         ]

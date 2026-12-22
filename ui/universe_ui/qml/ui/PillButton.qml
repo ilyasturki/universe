@@ -82,6 +82,7 @@ Rectangle {
         }
 
         Text {
+            textFormat: Text.PlainText
             text: root.label
             color: root.ink
             font.family: Theme.sans

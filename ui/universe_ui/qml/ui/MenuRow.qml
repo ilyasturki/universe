@@ -92,6 +92,7 @@ Rectangle {
         spacing: Theme.dp(2)
 
         Text {
+            textFormat: Text.PlainText
             width: parent.width
             text: row.item.label || ""
             color: row.ink
@@ -105,6 +106,7 @@ Rectangle {
         }
 
         Text {
+            textFormat: Text.PlainText
             width: parent.width
             visible: row.detailUnder
             text: row.item.detail || ""
@@ -128,6 +130,7 @@ Rectangle {
         spacing: Theme.dp(8)
 
         Text {
+            textFormat: Text.PlainText
             anchors.verticalCenter: parent.verticalCenter
             visible: row.hasDetail && !row.detailUnder
             text: row.item.detail || ""

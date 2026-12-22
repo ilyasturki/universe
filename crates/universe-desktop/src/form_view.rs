@@ -316,7 +316,10 @@ impl FormView {
         self.syncing.set(true);
         for field in fields {
             let group = if field.kind == "map" {
-                let group = adw::PreferencesGroup::builder().title(field.label.clone()).description(field.description.clone()).build();
+                let group = adw::PreferencesGroup::builder()
+                    .title(glib::markup_escape_text(&field.label))
+                    .description(glib::markup_escape_text(&field.description))
+                    .build();
                 groups.push((format!("map:{}", field.key), field.advanced, group.clone()));
                 group
             } else {
@@ -326,7 +329,7 @@ impl FormView {
                         let group = adw::PreferencesGroup::new();
                         let title = self.section_name(&field.section);
                         if !title.is_empty() {
-                            group.set_title(&title);
+                            group.set_title(&glib::markup_escape_text(&title));
                         }
                         groups.push((field.section.clone(), field.advanced, group.clone()));
                         group

@@ -18,6 +18,8 @@ fn invisible(c: char) -> bool {
 
 /// One line without control, bidirectional or invisible characters nor markup, cut at `max` characters.
 pub fn line(text: &str, max: usize) -> String {
+    // Qt reads a text holding this entity as rich.
+    let text = text.replace("&lt;", "‹");
     let mut out = String::new();
     let (mut count, mut marks, mut space) = (0, 0, false);
     for c in text.chars() {

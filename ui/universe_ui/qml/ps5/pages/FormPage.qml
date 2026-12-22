@@ -2,6 +2,7 @@ import QtQuick
 import "../core"
 import "../ui"
 import "../../kit" as Kit
+import "../../kit/Details.js" as Details
 
 // A runner's, a module's or a source's settings, on the console's two columns: its cards left, their rows right.
 Kit.FormPage {
@@ -60,7 +61,7 @@ Kit.FormPage {
             id: metaLine
             width: parent.width
             visible: text !== ""
-            text: (page.info.meta || "") + (page.info.warning ? (page.info.meta ? " · " : "") + "<font color=\"" + Theme.danger + "\">" + page.info.warning + "</font>" : "")
+            text: Details.metaLine(page.info, Theme.danger)
             textFormat: Text.StyledText
             color: Theme.textSecondary
             elide: Text.ElideRight
@@ -96,6 +97,7 @@ Kit.FormPage {
         width: parent.width - x - Theme.dp(Theme.columnRight + 16)
         height: page.floor - y
         model: page.content
+        wholeRows: page.addon
         focus: page.zone === "rows"
 
         onActivated: function (index, row) {

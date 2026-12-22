@@ -21,6 +21,16 @@ function withDetail(row, module, own) {
     return out;
 }
 
+function esc(text) {
+    return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+// A form's or a group's meta, its warning in `danger`, for a StyledText.
+function metaLine(info, danger) {
+    var warning = info.warning ? "<font color=\"" + danger + "\">" + esc(info.warning) + "</font>" : "";
+    return [esc(info.meta || ""), warning].filter(Boolean).join(" · ");
+}
+
 function enabledSentence(name, source) {
     if (source)
         return "Games from " + name + " can be installed and updated.";

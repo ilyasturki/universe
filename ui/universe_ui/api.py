@@ -19,7 +19,7 @@ from .screens import Screens
 from .screens.network import Network
 from .screens.paths import universe_home
 from .screens.power import SYSFS, Power
-from .themes import ThemeSelector
+from .themes import MEMORY_KEY, ThemeSelector
 
 KEYS = {
     "Accept": (Qt.Key.Key_Return, Qt.Key.Key_Enter),
@@ -584,6 +584,10 @@ class System(QObject):
     deck = Property(str, lambda self: self._deck, constant=True)
 
 
+# How long a start waits on the registry before an installed look of its may run.
+SWEEP_WAIT_S = 1.0
+
+
 class Api(QObject):
     # boot: whether this start may open on the startup animation; Settings › Themes can still turn it off. notice: what the first look shows once.
     def __init__(
@@ -593,6 +597,11 @@ class Api(QObject):
         self._client = client
         self._notice = notice
         self._memory = Memory(memory_path, self)
+        if not overlay_only:
+            swept = client.extensionSweep(lambda rows: self._screens.addons.withdrawn(rows))  # noqa: PLW0108
+            chosen = (theme, self._memory.get(MEMORY_KEY))
+            if any(t["id"] in chosen and t.get("origin") == "registry" for t in client.themes()):
+                swept.wait(SWEEP_WAIT_S)
         self._theme = ThemeSelector(self._memory, theme, self, installed=client.themes)
         self._boot = Boot(boot and self._theme.bootIntro, self)
         self._lock = Lock(client, active=not overlay_only, parent=self)
@@ -619,8 +628,6 @@ class Api(QObject):
         for radio in radios:
             radio.changed.connect(lambda: self._system.setRadios(*(r.available for r in radios)))
         self._screens.addons.settled.connect(self._theme.rescan)
-        if not overlay_only:
-            self._screens.addons.sweep()
         controller = self._screens.controller
         self._keys.seedMode(controller.seen)
         controller.devicesChanged.connect(lambda: self._keys.seedMode(controller.seen))

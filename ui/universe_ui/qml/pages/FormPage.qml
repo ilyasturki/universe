@@ -2,6 +2,7 @@ import QtQuick
 import "../core"
 import "../sound"
 import "../ui"
+import "../kit/Details.js" as Details
 
 FocusScope {
     id: page
@@ -164,7 +165,9 @@ FocusScope {
             addons.act(row.addon, row["do"]) ? Sound.enter() : Sound.edge();
             return;
         }
-        dialog.ask(ask, function (yes) {
+        dialog.ask(Object.assign({
+            index: 0
+        }, ask), function (yes) {
             if (yes)
                 addons.act(row.addon, row["do"]) ? Sound.enter() : Sound.edge();
             body.cards.forceActiveFocus();
@@ -272,7 +275,9 @@ FocusScope {
         }
         var ask = components.confirm(ident, action);
         if (ask) {
-            dialog.ask(ask, function (yes) {
+            dialog.ask(Object.assign({
+                index: 0
+            }, ask), function (yes) {
                 if (yes)
                     components.act(ident, action) ? Sound.enter() : Sound.edge();
                 body.cards.forceActiveFocus();
@@ -413,6 +418,7 @@ FocusScope {
             }
 
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
                 text: page.info ? page.info.name || "" : ""
                 color: Theme.text
@@ -427,7 +433,7 @@ FocusScope {
             Text {
                 width: parent.width
                 visible: text !== ""
-                text: page.info ? (page.info.meta || "") + (page.info.warning ? (page.info.meta ? " · " : "") + "<font color=\"#e0655a\">" + page.info.warning + "</font>" : "") : ""
+                text: page.info ? Details.metaLine(page.info, "#e0655a") : ""
                 textFormat: Text.StyledText
                 color: Theme.textMuted
                 font.family: Theme.sans
@@ -438,6 +444,7 @@ FocusScope {
             }
 
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
                 visible: text !== ""
                 text: page.info ? page.info.description || "" : ""
