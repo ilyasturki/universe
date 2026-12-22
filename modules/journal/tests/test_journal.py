@@ -1,4 +1,5 @@
 import base64
+import contextlib
 import json
 import locale
 import os
@@ -1012,9 +1013,10 @@ def test_a_stopped_run_leaves_the_session_deferred_soon(tmp_path, fakebin):
     assert res.returncode == 75
     codex = Path(f"/proc/{pid_file.read_text().strip()}/stat")
     deadline = time.monotonic() + 5
-    while codex.exists() and codex.read_text().rpartition(") ")[2][0] != "Z":
-        assert time.monotonic() < deadline, "codex outlives the run that started it"
-        time.sleep(0.01)
+    with contextlib.suppress(FileNotFoundError, ProcessLookupError):
+        while codex.read_text().rpartition(") ")[2][0] != "Z":
+            assert time.monotonic() < deadline, "codex outlives the run that started it"
+            time.sleep(0.01)
     entry = deferred_file(journal_dir)
     assert entry["attempts"] == 0 and "signal 15" in entry["reason"]
     waits = datetime.fromisoformat(entry["until"]) - datetime.now().astimezone()
