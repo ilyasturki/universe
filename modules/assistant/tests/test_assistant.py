@@ -1,0 +1,370 @@
+import json
+import os
+import signal
+import subprocess
+import sys
+import threading
+import time
+import tomllib
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+import pytest
+
+MODULES = Path(__file__).resolve().parents[2]
+CLI = os.environ.get("UNIVERSE_BIN", "")
+PNG = bytes.fromhex(
+    "89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082"
+)
+PAGE = {"title": "A guide", "url": "https://guide.example/temple"}
+
+pytestmark = pytest.mark.skipif(not os.path.isfile(CLI), reason="UNIVERSE_BIN names no built CLI")
+
+CLAUDE = """
+import json, os, sys, time
+asked = json.loads(sys.stdin.readline())
+json.dump({"args": sys.argv[1:], "content": asked["message"]["content"]}, open(os.environ["ASKED"], "w"))
+says = os.environ.get("SAYS", "")
+def out(**e): print(json.dumps(e), flush=True)
+def piece(**e): out(type="stream_event", event=e)
+out(type="system", subtype="init", model="claude-sonnet-5-6")
+if says == "hang":
+    if os.fork() == 0:
+        open(os.environ["ASKED"] + ".child", "w").write(str(os.getpid()))
+        time.sleep(60)
+    time.sleep(60)
+if says:
+    if says == "quota": out(type="rate_limit_event", rate_limit_info={"status": "rejected", "resetsAt": 4102444800})
+    message = {"quota": "limit reached", "signed_out": "Not logged in", "network": "Unable to connect: ECONNREFUSED"}.get(says, "overloaded")
+    out(type="result", is_error=True, result=message)
+    sys.exit(1)
+if "WebSearch" in sys.argv:
+    out(type="assistant", message={"content": [{"type": "tool_use", "input": {"query": "temple"}}]})
+    links = 'Links: [{"title": "A guide", "url": "https://guide.example/temple"}, {"title": "Unread", "url": "https://other.example"}]'
+    out(type="user", message={"content": [{"type": "tool_result", "content": links}]})
+piece(type="content_block_start", content_block={"type": "text"})
+for text in ("At the temple, ", "says [a guide](https://guide.example/temple)."):
+    piece(type="content_block_delta", delta={"type": "text_delta", "text": text})
+out(type="result", is_error=False, result="")
+"""
+
+CODEX = """
+import json, os, sys
+says, log = os.environ.get("SAYS", ""), {}
+def out(**e): print(json.dumps(e), flush=True)
+for line in sys.stdin:
+    m = json.loads(line)
+    method, params = m["method"], m.get("params")
+    log[method] = params
+    json.dump(log, open(os.environ["ASKED"], "w"))
+    if method == "config/read": out(id=m["id"], result={"config": {"mcp_servers": {"mine": {}}}})
+    elif method == "model/list": out(id=m["id"], result={"data": [{"model": "gpt-9-sol"}, {"model": "gpt-9-luna"}, {"model": "gpt-9-terra"}]})
+    elif method == "thread/start": out(id=m["id"], result={"thread": {"id": "t"}, "model": params.get("model", "gpt-9-sol")})
+    elif method == "turn/start":
+        out(id=m["id"], result={})
+        if says:
+            info = {"signed_out": "unauthorized", "network": {"responseStreamDisconnected": {}}}[says]
+            out(method="turn/completed", params={"turn": {"status": "failed", "error": {"message": "no", "codexErrorInfo": info}}})
+            continue
+        out(method="item/completed", params={"item": {"type": "webSearch", "query": "temple", "results": [{"title": "A guide", "url": "https://guide.example/temple"}]}})
+        for text in ("At the ", "temple."): out(method="item/agentMessage/delta", params={"delta": text})
+        out(method="turn/completed", params={"turn": {"status": "completed"}})
+    elif "id" in m: out(id=m["id"], result={})
+"""
+
+LUDUSAVI = """
+import json, os
+saves = os.environ["SAVES"]
+files = {os.path.join(saves, n): {"bytes": 1} for n in os.listdir(saves)}
+print(json.dumps({"overall": {}, "games": {"Quest": {"decision": "Processed", "change": "New", "files": files, "registry": {}}}}))
+"""
+
+MANIFEST = """Quest:
+  files:
+    "<base>/progress.json":
+      tags:
+        - save
+    "<base>/video.json":
+      tags:
+        - config
+    "<base>/slot.dat":
+      tags:
+        - save
+  steam:
+    id: 1
+Quest 2:
+  files:
+    "<base>/progress.json":
+      tags:
+        - config
+"""
+
+
+class Desk:
+    """A game, its journal and achievements in a profile of their own, and the providers' CLIs as shims."""
+
+    def __init__(self, root):
+        self.root, self.asked, self.saves = root, root / "asked.json", root / "saves"
+        for sub in ("data", "config", "state", "cache", "sources", "run", "bin", "saves"):
+            (root / sub).mkdir()
+        for name, code in {"claude": CLAUDE, "codex": CODEX, "ludusavi": LUDUSAVI}.items():
+            self.shim(name, code)
+        (root / "config" / "config.toml").write_text('schema = 1\n[desktop]\nprofile = "none"\n[modules]\nenabled = ["assistant"]\n[sources]\nenabled = []\n')
+        self.game = root / "data" / "games" / "quest"
+        self.write(
+            "data/games/quest/game.toml",
+            f'schema = 1\nid = "quest"\ntitle = "Quest"\n[launch]\nrunner = "linux"\nexe = "{root}/quest.sh"\n[saves]\nname = "Quest"\n',
+        )
+        self.write("data/ludusavi/manifest.yaml", MANIFEST)
+        self.picture = root / "now.png"
+        self.picture.write_bytes(PNG)
+        self.env = {
+            **{k: v for k, v in os.environ.items() if k not in ("GAMESCOPE_WAYLAND_DISPLAY", "UNIVERSE_SESSION", "RUST_LOG")},
+            "PATH": f"{root / 'bin'}:{os.environ['PATH']}",
+            "HOME": str(root),
+            "UNIVERSE_MODULES_PATH": str(MODULES),
+            "UNIVERSE_SOURCES_PATH": str(root / "sources"),
+            "XDG_RUNTIME_DIR": str(root / "run"),
+            "DBUS_SESSION_BUS_ADDRESS": "unix:path=/dev/null/bus",
+            "ASKED": str(self.asked),
+            "SAVES": str(self.saves),
+            **{f"UNIVERSE_{kind.upper()}_HOME": str(root / kind) for kind in ("data", "config", "state", "cache")},
+        }
+
+    def shim(self, name, code):
+        path = self.root / "bin" / name
+        path.write_text(f"#!{sys.executable}\n{code}")
+        path.chmod(0o755)
+
+    def write(self, name, content):
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content if isinstance(content, str) else json.dumps(content))
+
+    def cli(self, *args, **env):
+        return subprocess.run([CLI, *args], env={**self.env, **env}, capture_output=True, text=True, check=False)
+
+    def set(self, module="assistant", **settings):
+        done = self.cli("module", "set", module, *(f"{k}={v}" for k, v in settings.items()))
+        assert done.returncode == 0, done.stderr
+
+    def ask(self, *args, question="Where am I?", says=""):
+        done = self.cli("ask", "quest", question, "--json", *args, SAYS=says)
+        events = [json.loads(line) for line in done.stdout.splitlines()]
+        assert [e["event"] in ("done", "error") for e in events] == [False] * (len(events) - 1) + [True], done.stderr
+        assert (done.returncode == 0) == (events[-1]["event"] == "done")
+        return events
+
+    def sent(self):
+        return json.loads(self.asked.read_text())
+
+
+@pytest.fixture
+def desk(tmp_path):
+    return Desk(tmp_path)
+
+
+def test_claude_answers_as_it_writes_with_the_picture_and_the_pages_it_links(desk):
+    desk.set(provider="claude")
+    events = desk.ask("--picture", str(desk.picture))
+    assert [e["event"] for e in events] == ["start", "status", "status", "delta", "delta", "sources", "done"]
+    assert events[0]["model"] == "claude-sonnet-5-6" and events[0]["sees"] is True and "picture" in events[0]["sent"]
+    assert (events[2]["doing"], events[2]["detail"]) == ("searching", "temple")
+    assert events[-1]["text"] == "".join(e["text"] for e in events if e["event"] == "delta")
+    assert events[-2]["sources"] == [PAGE]
+    asked = desk.sent()
+    image, text = asked["content"]
+    assert image["source"]["media_type"] == "image/jpeg" and text["text"].endswith("Where am I?")
+    args = asked["args"]
+    assert args[args.index("--model") + 1] == "sonnet" and args[args.index("--effort") + 1] == "low"
+
+    desk.set(web_search="false")
+    assert "sources" not in [e["event"] for e in desk.ask("--no-picture")]
+    assert [c["type"] for c in desk.sent()["content"]] == ["text"] and "WebSearch" not in desk.sent()["args"]
+
+
+def test_codex_answers_with_the_journals_account_and_none_of_the_users_tools(desk):
+    desk.set("journal", provider="codex")
+    events = desk.ask("--picture", str(desk.picture))
+    assert events[0]["provider"] == "codex" and events[0]["model"] == "gpt-9-terra"
+    assert events[-1] == {"event": "done", "text": "At the temple."} and events[-2]["sources"] == [PAGE]
+    asked = desk.sent()
+    thread = asked["thread/start"]
+    assert thread["config"]["mcp_servers"] == {"mine": {"enabled": False}} and thread["config"]["web_search"] == "live"
+    assert thread["ephemeral"] is True and thread["sandbox"] == "read-only"
+    assert [c["type"] for c in asked["turn/start"]["input"]] == ["localImage", "text"] and asked["turn/start"]["effort"] == "low"
+    assert not list((desk.root / "state" / "ask" / "asking").iterdir()), "what was sent does not stay behind"
+
+
+@pytest.mark.parametrize(
+    ("provider", "says"),
+    [("claude", "signed_out"), ("claude", "quota"), ("claude", "network"), ("claude", "failed"), ("codex", "signed_out"), ("codex", "network")],
+)
+def test_a_provider_that_refuses_says_which_way(desk, provider, says):
+    desk.set(provider=provider)
+    end = desk.ask("--no-picture", says=says)[-1]
+    assert end["kind"] == says and end["message"]
+    assert end["retry_at"].startswith("2100-01-01" if says == "quota" else "")
+
+
+def test_without_a_module_a_provider_or_its_program_the_question_goes_nowhere(desk):
+    assert desk.ask("--no-picture")[-1]["kind"] == "setup", "the journal has no provider either"
+    desk.set(provider="grok")
+    assert desk.ask("--no-picture")[-1]["kind"] == "setup"
+    assert desk.cli("module", "disable", "assistant").returncode == 0
+    assert desk.ask("--no-picture")[-1]["kind"] == "off"
+    assert not desk.asked.exists()
+
+
+def test_a_dry_run_prints_what_would_be_sent_and_reaches_nobody(desk):
+    started = "2026-10-26T23:09:00+01:00"
+    row = {"session": "20261026-230900", "game": "quest", "started_at": started, "ended_at": "2026-10-27T01:09:00+01:00", "duration_s": 7200, "exit": 0}
+    desk.write("data/games/quest/sessions.jsonl", json.dumps(row) + "\n")
+    entry = {
+        "session": "20261026-230900",
+        "game": "quest",
+        "written_at": started,
+        "title": "The cave",
+        "paragraphs": ["Reached [the cave](https://a.example/cave)."],
+    }
+    desk.write("data/games/quest/journal/20261026-230900.json", entry)
+    desk.write("data/modules/journal/memory/quest.json", {"synopsis": "Left the castle.", "entities": {"places": ["Castle"]}})
+    trophies = [{"id": "1", "name": "First step", "unlocked_at": started}, {"id": "2", "name": "Secret", "hidden": True, "description": "Kill the king"}]
+    desk.write("data/games/quest/achievements.json", {"provider": "steam", "items": trophies})
+    desk.write("saves/progress.json", {"level": 14})
+    desk.write("saves/video.json", {"vsync": True})
+    (desk.saves / "slot.dat").write_bytes(b"\0\1\2")
+    desk.set(provider="claude")
+
+    events = desk.ask("--dry-run", "--picture", str(desk.picture))
+    assert [e["event"] for e in events] == ["prompt", "done"] and not desk.asked.exists()
+    prompt = events[0]
+    for told in ("Quest", "2 h 00", "The cave", "Reached the cave.", "Left the castle.", "Castle", "First step", "Secret", '"level": 14', "Where am I?"):
+        assert told in prompt["text"], told
+    for kept in ("Kill the king", "vsync", "slot.dat", "a.example"):
+        assert kept not in prompt["text"], kept
+    assert prompt["picture"] == str(desk.picture) and prompt["web_search"] is True
+
+    default = tomllib.loads((MODULES / "assistant" / "module.toml").read_text())
+    default = next(s["default"] for s in default["settings"] if s["key"] == "system_prompt")
+    assert prompt["system"] == default
+    desk.set(system_prompt="Answer in rhymes.")
+    assert desk.ask("--dry-run")[0]["system"] == "Answer in rhymes."
+    desk.set(system_prompt="")
+    assert desk.ask("--dry-run")[0]["system"] == default
+
+    desk.ask("--picture", str(desk.picture))
+    said = desk.sent()["content"][1]["text"]
+    assert said.splitlines()[1:] == prompt["text"].splitlines()[1:], "but for the time, what the dry run showed"
+
+
+def test_a_follow_up_goes_with_what_was_said_before(desk):
+    pack = {"question": "And then?", "game": {"title": "Quest"}, "history": [{"question": "Where am I?", "answer": "At the temple."}]}
+    desk.write("ask.json", pack)
+    env = {**desk.env, "ASK_FILE": f"{desk.root}/ask.json", "ASK_DIR": str(desk.root), "MODULE_SETTINGS_JSON": '{"provider": "claude"}'}
+    done = subprocess.run([MODULES / "assistant" / "bin" / "ask"], env=env, capture_output=True, text=True, check=True)
+    assert "history" in json.loads(done.stdout.splitlines()[0])["sent"]
+    text = desk.sent()["content"][0]["text"]
+    assert text.index("Where am I?") < text.index("At the temple.") < text.index("And then?")
+
+
+def test_a_long_save_is_cut_and_the_answer_still_comes_without_one(desk):
+    desk.set(provider="claude")
+    desk.write("saves/progress.json", {f"flag {n}": n for n in range(20_000)})
+    text = desk.ask("--dry-run")[0]["text"]
+    assert "progress.json" in text and len(text) < 60_000
+    desk.shim("ludusavi", "raise SystemExit(1)")
+    (desk.root / "state" / "ask" / "saves.json").unlink()
+    assert desk.ask("--no-picture")[-1]["event"] == "done" and "save" not in desk.ask("--no-picture")[0]["sent"]
+
+
+@pytest.fixture
+def endpoint():
+    class Chat(BaseHTTPRequestHandler):
+        asked, blind = [], False
+
+        def log_message(self, *_):
+            pass
+
+        def do_POST(self):
+            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            Chat.asked.append(body)
+            pictured = len(body["messages"][1]["content"]) > 1
+            if "reasoning_effort" in body or (pictured and Chat.blind):
+                what = "Unsupported parameter: 'reasoning_effort'" if "reasoning_effort" in body else "this model takes no image input"
+                self.send_response(400)
+                self.end_headers()
+                self.wfile.write(json.dumps({"error": {"message": what}}).encode())
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.end_headers()
+            for delta in ({"reasoning": "hm"}, {"content": "At the "}, {"content": "temple.", "annotations": [{"url_citation": PAGE}]}):
+                self.wfile.write(f"data: {json.dumps({'choices': [{'delta': delta}]})}\n\n".encode())
+            self.wfile.write(b"data: [DONE]\n\n")
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Chat)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield Chat, f"http://127.0.0.1:{server.server_port}/v1"
+    server.shutdown()
+    server.server_close()
+
+
+def test_an_endpoint_without_images_answers_from_the_text_and_says_so(desk, endpoint):
+    chat, url = endpoint
+    desk.set(provider="openai", base_url=url, model="big")
+    events = desk.ask("--picture", str(desk.picture))
+    assert events[0]["sees"] is True and events[-1]["text"] == "At the temple." and events[-2]["sources"] == [PAGE]
+    assert "web_search_options" not in chat.asked[-1]
+    chat.blind = True
+    events = desk.ask("--picture", str(desk.picture))
+    assert events[0]["sees"] is False and "picture" not in events[0]["sent"] and events[-1]["event"] == "done"
+    assert len(chat.asked[-1]["messages"][1]["content"]) == 1
+
+    desk.set(model="big-search")
+    desk.ask("--no-picture")
+    assert "web_search_options" in chat.asked[-1]
+    desk.set(provider="ollama", ollama_url=url)
+    assert desk.ask("--no-picture")[0]["provider"] == "ollama" and "web_search_options" not in chat.asked[-1]
+    desk.set(ollama_url="http://127.0.0.1:9/v1")
+    assert desk.ask("--no-picture")[-1]["kind"] == "network"
+
+
+def test_a_cli_that_takes_no_picture_is_told_so(desk):
+    desk.shim("vibe", "import sys\nprint('Blind, ' + str('cannot be shown' in sys.argv[2]))")
+    desk.set(provider="vibe")
+    events = desk.ask("--picture", str(desk.picture))
+    assert events[0]["sees"] is False and "picture" not in events[0]["sent"] and events[-1]["text"] == "Blind, True"
+
+
+@pytest.mark.skipif(bool(os.environ.get("UNIVERSE_TEST_PACKAGER")), reason="the CLI is called off mid-way")
+@pytest.mark.parametrize("sig", [signal.SIGINT, signal.SIGTERM, signal.SIGKILL])
+def test_a_question_called_off_leaves_no_process(desk, sig):
+    desk.set(provider="claude")
+    child = Path(f"{desk.asked}.child")
+    cli = subprocess.Popen([CLI, "ask", "quest", "Where?", "--json", "--no-picture"], env={**desk.env, "SAYS": "hang"}, stdout=subprocess.PIPE, text=True)
+    until(lambda: child.exists() and child.read_text())
+    cli.send_signal(sig)
+    out, _ = cli.communicate(timeout=10)
+    if sig != signal.SIGKILL:
+        assert cli.returncode == 130 and json.loads(out.splitlines()[-1])["kind"] == "cancelled"
+    until(lambda: not running(desk.asked))
+
+
+def until(true):
+    end = time.monotonic() + 10 * float(os.environ.get("UNIVERSE_TEST_WAIT_SCALE", "1"))
+    while not true():
+        assert time.monotonic() < end
+        time.sleep(0.01)
+
+
+def running(asked):
+    """The processes this test's question started, by the environment they were given."""
+    out = []
+    for environ in Path("/proc").glob("[0-9]*/environ"):
+        try:
+            if f"ASKED={asked}".encode() in environ.read_bytes():
+                out.append(environ.parent.name)
+        except OSError:
+            continue
+    return out

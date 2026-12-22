@@ -1,0 +1,106 @@
+api = 2
+id = "assistant"
+name = "Assistant"
+version = "0.0.21"
+description = "Ask a model about the game you are playing. It sees the game's picture, your play time, your journal, your achievements and a save it can read, and only when you ask."
+
+[hooks]
+ask       = "bin/ask"
+check     = "bin/check"
+timeout_s = 180
+
+[[settings]]
+key = "provider"
+type = "enum"
+default = "journal"
+label = "Answering model"
+description = "The provider that answers. The journal's is the one Play journal writes with."
+keywords = ["openai", "codex", "claude", "gemini", "google", "antigravity", "grok", "xai", "copilot", "mistral", "ollama", "model", "ai", "chat"]
+choice_labels = { journal = "Same as the journal", codex = "Codex", claude = "Claude", antigravity = "Google AI (Antigravity)", grok = "Grok", copilot = "GitHub Copilot", vibe = "Mistral Vibe", openai = "OpenAI-compatible API", ollama = "Ollama (on this computer)" }
+scope = "global"
+choices = ["journal", "codex", "claude", "antigravity", "grok", "copilot", "vibe", "openai", "ollama"]
+requires_bins = { codex = ["codex"], claude = ["claude"], antigravity = ["agy"], grok = ["grok"], copilot = ["copilot"], vibe = ["vibe"] }
+
+[[settings]]
+key = "model"
+type = "string"
+default = "fast"
+label = "Model"
+description = "Fast is the one that answers soonest without losing much, with Codex or Claude, and the provider's own default elsewhere. An API or Ollama needs a model picked by name, or the journal's."
+keywords = ["gpt", "claude", "llm", "ai", "latest", "speed"]
+choice_labels = { fast = "Fast", journal = "Same as the journal", latest = "Latest" }
+scope = "global"
+choices = ["fast", "journal", "latest"]
+choices_exec = "bin/choices"
+
+[[settings]]
+key = "system_prompt"
+type = "string"
+default = "You help a player in the middle of a game. Answer their question briefly and precisely, in its language."
+label = "Instructions"
+description = "What the model is told before each question. Emptied, they go back to the default."
+keywords = ["system prompt", "spoilers", "hints", "tone", "language"]
+scope = "global"
+
+[[settings]]
+key = "web_search"
+type = "bool"
+default = true
+label = "Let the model search the web"
+description = "It does when it needs to; an answer that does takes a few seconds more. With an API, only a search model can."
+scope = "global"
+
+[[settings]]
+key = "effort"
+type = "string"
+default = "low"
+label = "Reasoning effort"
+description = "More makes the first words come later. The choices come from the model."
+choice_labels = { low = "Low", medium = "Medium", high = "High", xhigh = "Extra high", max = "Max", ultra = "Ultra" }
+scope = "global"
+advanced = true
+choices = ["low", "medium", "high", "xhigh", "max", "ultra"]
+choices_exec = "bin/choices"
+
+[[settings]]
+key = "base_url"
+type = "string"
+default = "https://api.openai.com/v1"
+label = "API endpoint"
+description = "For the OpenAI-compatible API."
+scope = "global"
+
+[[settings]]
+key = "ollama_url"
+type = "string"
+default = "http://localhost:11434/v1"
+label = "Ollama address"
+description = "Where Ollama listens. It needs no key."
+scope = "global"
+advanced = true
+
+[[settings]]
+key = "api_key"
+type = "string"
+default = ""
+label = "API key"
+description = "For the OpenAI-compatible API. A local endpoint needs none."
+scope = "global"
+
+[[settings]]
+key = "api_key_file"
+type = "path"
+default = ""
+label = "API key file"
+description = "Read in place of the API key."
+scope = "global"
+
+[[settings]]
+key = "test_signin"
+type = "bool"
+default = false
+label = "Test the sign-in with a request"
+description = "Grok, Copilot and Vibe cannot say whether you are signed in: the only way is a one-word request, which counts against a metered plan each time the checks run."
+keywords = ["doctor", "check", "quota"]
+scope = "global"
+advanced = true

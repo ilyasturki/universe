@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.environ.get("UNIVERSE_LIB") or os.path.join(sys.path[0], "..", "..", "_lib"))
+import accounts
+import pictures
+import stream
+from _options import load_settings, options, setting_str
+from _pack import build
+
+
+def emit(event, **fields):
+    print(json.dumps({"event": event, **fields}, ensure_ascii=False), flush=True)
+
+
+def fail(kind, message, retry_at=""):
+    emit("error", kind=kind, message=str(message), retry_at=retry_at)
+
+
+class Printed(stream.Events):
+    def __init__(self, provider, sent, sees):
+        super().__init__()
+        self.provider, self.sent, self.sees = provider, sent, sees
+
+    def emit(self, event, **fields):
+        if event == "start":
+            sees = fields["sees"] and self.sees
+            sent = self.sent if sees else [x for x in self.sent if x != "picture"]
+            fields = {"provider": self.provider, "model": fields["model"], "sent": sent, "sees": sees}
+        emit(event, **fields)
+
+
+def main():
+    with open(os.environ["ASK_FILE"], encoding="utf-8") as f:
+        pack = json.load(f)
+    opts = options()
+    if not opts.provider:
+        return fail("setup", "no provider: pick one in the assistant's settings, or in the play journal's")
+    folder = os.environ["ASK_DIR"]
+    sees = stream.shows_pictures(opts.provider)
+    picture = pack.get("picture") or ""
+    shown = pictures.as_jpeg(picture, os.path.join(folder, "picture.jpg")) if picture and sees else None
+    text, sent = build(pack, shown, opts.web_search, stream.NO_PICTURE if picture and not sees else "")
+    system = setting_str(load_settings(), "system_prompt")
+    if pack.get("dry_run"):
+        shape = {"provider": opts.provider, "model": opts.model, "effort": opts.effort, "web_search": opts.web_search}
+        emit("prompt", system=system, text=text, picture=picture if shown else "", **shape)
+        return emit("done", text="")
+    work = os.path.join(folder, "work")
+    os.makedirs(work, exist_ok=True)
+    events = Printed(opts.provider, sent, sees)
+    try:
+        answer = stream.answer(opts, system, text, shown, work, events)
+    except accounts.QuotaExceeded as e:
+        return fail("quota", e, e.until.astimezone().isoformat(timespec="seconds"))
+    except accounts.SignedOut as e:
+        return fail("signed_out", e)
+    except accounts.Unreachable as e:
+        return fail("network", e)
+    except accounts.Permanent as e:
+        return fail("setup", e)
+    except accounts.Transient as e:
+        return fail("failed", e)
+    if sources := events.sources():
+        emit("sources", sources=sources)
+    return emit("done", text=answer)
+
+
+if __name__ == "__main__":
+    stream.ends_with_its_group()
+    main()

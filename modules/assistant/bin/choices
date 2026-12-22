@@ -1,0 +1,26 @@
+#!/usr/bin/env python3
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.environ.get("UNIVERSE_LIB") or os.path.join(sys.path[0], "..", "..", "_lib"))
+import accounts
+from _options import FAST, JOURNAL, log, options
+
+
+def main(argv):
+    opts = options()
+    if argv[:1] == ["model"]:
+        ours = [JOURNAL] if opts.provider in ("openai", "ollama") else [FAST, JOURNAL]
+        print(json.dumps(ours + accounts.models(opts, os.environ.get("MODULE_DATA_DIR", ""))))
+    elif argv[:1] == ["effort"]:
+        print(json.dumps(accounts.efforts(opts)))
+    else:
+        log(f"usage: choices model|effort (got {argv})")
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
