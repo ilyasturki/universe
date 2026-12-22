@@ -1,0 +1,409 @@
+import QtQuick
+import "../core" as Base
+import "core"
+import "sound"
+import "ui"
+import "pages"
+import "pages/Sections.js" as Sections
+import "../kit" as Kit
+
+Kit.Shell {
+    id: root
+
+    homePage: home
+    pages: pages
+    dialog: dialog
+    sheet: sheet
+    folder: folder
+    chooser: popup
+    splash: splash
+    machine: "system"
+    restMode: "standby"
+    restNotice: "Turning the system to standby…"
+    playLog: "play log"
+    controllersPlace: "Settings › Accessory Settings"
+    settingsName: "Settings"
+    titled: true
+
+    function play(sound) {
+        Sound.play(sound === "deselect" ? "select" : sound);
+    }
+
+    function choose(title, items, done) {
+        showMenu({
+            title: title,
+            items: items
+        }, done);
+    }
+    function rechoose(items) {
+        popup.refresh(items);
+    }
+
+    function closeQuestion(title) {
+        return {
+            message: "Do you want to quit " + title + "?",
+            detail: "Unsaved progress will be lost.",
+            close: "Quit Game"
+        };
+    }
+
+    function pairingTitle(request) {
+        return request.title + " · " + request.detail;
+    }
+    function pairingDetail(request) {
+        return request.detail + (request.entered > 0 ? "\n\n" + request.entered + " typed" : "");
+    }
+
+    function resetHome() {
+        home.reset();
+    }
+    function homeBack() {
+        return home.back();
+    }
+
+    Component.onCompleted: {
+        Sound.preload();
+        api.screens.search.sections = Sections.forSearch(api.system);
+        if (api.boot.running)
+            home.blank();
+        else
+            start();
+    }
+
+    Connections {
+        target: api.boot
+        function onLanded(skipped) {
+            home.rebuild();
+            if (skipped)
+                home.finishRebuild();
+            root.start();
+        }
+    }
+
+    Binding {
+        target: Theme
+        property: "vscale"
+        value: root.height / 1080
+    }
+    Binding {
+        target: Theme
+        property: "hscale"
+        value: root.width / 1920
+    }
+
+    readonly property var hints: dialog.open ? dialog.hints : sheet.open ? sheet.hints : popup.open ? popup.hints : folder.open ? folder.hints : launching ? [] : !onHome && topPage ? topPage.hints : home.hints
+
+    // The console's power items, under Users.
+    function powerItems() {
+        var session = api.universe.currentSession;
+        var can = api.system.actions;
+        var playing = session && session.title ? session.title : "";
+        return [
+            {
+                label: "Turn Off System",
+                glyph: "power",
+                act: "power_off"
+            },
+            {
+                label: "Restart System",
+                glyph: "refresh",
+                act: "reboot"
+            },
+            {
+                label: "Standby",
+                glyph: "power",
+                act: "suspend",
+                detail: playing !== "" ? playing + " waits where it is." : ""
+            }
+        ].filter(function (i) {
+            return can.indexOf(i.act) >= 0;
+        }).concat(api.lock.available ? [
+            {
+                label: "Lock",
+                glyph: "lock",
+                act: "lock"
+            }
+        ] : []).concat([
+            {
+                label: api.system.session ? "Log Out" : "Quit Universe",
+                glyph: "back",
+                act: api.system.session ? "logout" : "quit",
+                detail: api.system.steam ? "Back to Steam, whose menu has the power options." : "",
+                gap: can.length > 0
+            }
+        ]);
+    }
+
+    // { title, choices, icons, index, alt }: `done(i, all)`, -1 when cancelled; the value in force is ticked. `alt` names
+    // what △ does instead: the pick for all the games a game's setting reaches, `all` then true.
+    function pick(spec, done) {
+        var icons = spec.icons || [];
+        var current = spec.index !== undefined ? spec.index : -1;
+        showMenu({
+            title: spec.title,
+            items: (spec.choices || []).map(function (c, i) {
+                return {
+                    label: c,
+                    check: i === current,
+                    icon: icons[i] || ""
+                };
+            }),
+            index: Math.max(0, current),
+            alt: spec.alt || ""
+        }, done);
+    }
+    function showMenu(spec, done) {
+        popup.show(spec, after(done));
+    }
+
+    function openGame(id) {
+        if (!api.allGames.byId(id)) {
+            Sound.play("edge");
+            return;
+        }
+        Sound.play("ok");
+        stack.clear();
+        home.focusGame(id);
+        Qt.callLater(focusTop);
+    }
+
+    function openInfo(id) {
+        push("pages/SoftwareInfoPage.qml", {
+            gameId: id
+        });
+    }
+
+    function gameMenu(id) {
+    }
+
+    // Cross on an entry of the home that is not a game.
+    function run(act, entry) {
+        if (act === "power")
+            askPower();
+        else if (act === "lock")
+            api.lock.lock();
+        else if (act === "stats")
+            push("pages/StatsPage.qml", {});
+        else if (act === "section")
+            push(entry.page !== undefined && entry.page !== "" ? entry.page : "pages/SettingsPage.qml", {
+                section: entry.section
+            });
+        else if (act === "trophies")
+            push("pages/AchievementsPage.qml", {});
+        else if (act === "library")
+            push("pages/LibraryPage.qml", {});
+        else if (act === "add")
+            push("pages/AddGamePage.qml", {});
+        else if (act === "gallery")
+            push("pages/MediaGalleryPage.qml", {
+                tab: entry.tab
+            });
+        else if (act === "store" || act === "downloads")
+            push("pages/InstallPage.qml", {
+                tab: act
+            });
+        else if (act === "news" || act === "journal")
+            push("pages/NewsPage.qml", {});
+    }
+
+    Connections {
+        target: api.system
+        function onRadiosChanged() {
+            api.screens.search.sections = Sections.forSearch(api.system);
+        }
+    }
+
+    Wave {
+        anchors.fill: parent
+    }
+
+    Item {
+        id: homeLayer
+
+        anchors.fill: parent
+        opacity: root.onHome && !root.launching ? 1.0 : 0.0
+        visible: opacity > 0.01
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Theme.durDrill
+                easing.type: Easing.OutCubic
+            }
+        }
+
+        HomePage {
+            id: home
+            objectName: "homePage"
+            anchors.fill: parent
+            shell: root
+            focus: root.onHome
+        }
+    }
+
+    Repeater {
+        id: pages
+        model: root.stack
+
+        Loader {
+            id: pageLoader
+
+            required property int index
+            required property string source
+            required property string argsJson
+            readonly property bool isTop: index === root.depth - 1
+
+            property bool entered: false
+
+            anchors.fill: parent
+            opacity: entered && isTop && !root.launching ? 1.0 : 0.0
+            visible: opacity > 0.01
+            focus: isTop
+
+            Behavior on opacity {
+                enabled: !api.screens.onboarding.resuming
+
+                NumberAnimation {
+                    duration: Theme.durDrill
+                    easing.type: Easing.OutCubic
+                }
+            }
+
+            Component.onCompleted: {
+                setSource(Qt.resolvedUrl(source));
+                entered = true;
+            }
+
+            onLoaded: {
+                item.shell = root;
+                if ("args" in item)
+                    item.args = JSON.parse(argsJson);
+                if (isTop && !root.modal)
+                    item.forceActiveFocus();
+            }
+
+            Connections {
+                target: pageLoader.item
+                ignoreUnknownSignals: true
+                function onCloseRequested() {
+                    Sound.play("back");
+                    root.pop();
+                }
+            }
+        }
+    }
+
+    HintBar {
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        z: 11.5
+        hints: root.hints
+        visible: root.hints.length > 0
+    }
+
+    TextSheet {
+        id: sheet
+        objectName: "textSheet"
+        anchors.fill: parent
+        z: 10
+    }
+
+    OptionsPanel {
+        id: popup
+        objectName: "popup"
+        z: 11
+    }
+
+    FolderSheet {
+        id: folder
+        objectName: "folder"
+        shell: root
+        z: 11
+    }
+
+    Dialog {
+        id: dialog
+        objectName: "dialog"
+        z: 11
+    }
+
+    LaunchSplash {
+        id: splash
+        anchors.fill: parent
+        z: 12
+    }
+
+    Toast {
+        z: 13
+    }
+
+    Connections {
+        target: api.home
+        function onPressed() {
+            if (root.launching || splash.running) {
+                if (!splash.waiting)
+                    return;
+                if (api.home.open)
+                    api.home.closeDock();
+                else
+                    api.home.openDock();
+                return;
+            }
+            if (!root.sessionRunning) {
+                if (!root.modal)
+                    root.goHome();
+                return;
+            }
+            if (api.home.shown !== "game") {
+                if (!root.modal)
+                    root.resume();
+            } else if (api.home.open)
+                api.home.closeDock();
+            else
+                api.home.openDock();
+        }
+        function onChanged() {
+            var shown = api.home.shown;
+            if (shown === "game" && root.lastShown !== "game")
+                home.blank();
+            else if (shown === "launcher" && root.lastShown === "game")
+                root.landHome();
+            root.lastShown = shown;
+        }
+    }
+
+    property string lastShown: api.home.shown
+
+    function landHome() {
+        var landing = api.home.takeLanding();
+        stack.clear();
+        home.rebuild();
+        Qt.callLater(focusTop);
+        openLanding(landing);
+    }
+
+    function openLanding(landing) {
+        if (landing === "controller") {
+            push("pages/ControllersPage.qml", {});
+            return;
+        }
+        var id = playingId;
+        if (landing === "" || id === "")
+            return;
+        if (landing === "details") {
+            openInfo(id);
+            return;
+        }
+        var page = {
+            achievements: "AchievementsPage",
+            journal: "NewsPage",
+            recordings: "MediaGalleryPage",
+            screenshots: "MediaGalleryPage",
+            sessions: "PlayLogPage"
+        }[landing];
+        if (page)
+            push("pages/" + page + ".qml", {
+                gameId: id
+            });
+    }
+}

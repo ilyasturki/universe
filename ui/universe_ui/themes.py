@@ -95,6 +95,21 @@ THEMES = [
         "owner": "Valve",
         "trademark": "Steam and Big Picture are trademarks of Valve Corporation",
     },
+    {
+        "id": "ps3",
+        "name": "PS3",
+        "entry": "ps3/theme.qml",
+        "overlay": "ps3/ui/InGameXmb.qml",
+        "osd": "ui/VolumePill.qml",
+        "frame": False,
+        "ground": "#1b1830",
+        "accent": "#8fc6ff",
+        "detail": "The PS3 menu: a cross of icons over a moving wave.",
+        "unlocked": "TROPHY EARNED",
+        "schemes": ["dark"],
+        "owner": "Sony",
+        "trademark": "PS3 is a trademark of Sony Interactive Entertainment",
+    },
 ]
 DEFAULT = "reprise"
 # --theme takes either id; no installed theme takes one.

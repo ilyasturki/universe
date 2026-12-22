@@ -1,0 +1,325 @@
+import QtQuick
+import "../core"
+import "../sound"
+import "../../kit" as Kit
+
+// A column of the cross: the item picked at `selectedY`, the next ones below, the ones passed stacked above, all placed from one
+// animated position. Entries: { key, title, desc, value, icon, picture, wide, dim, badge, bar, heading, tint }.
+FocusScope {
+    id: column
+
+    property var entries: []
+    property int index: 0
+    property real anchorX: Theme.dp(Theme.catX)
+    property real selectedY: Theme.dp(Theme.itemY)
+    property real belowY: Theme.dp(Theme.itemBelow)
+    property real aboveY: Theme.dp(Theme.itemAbove)
+    property real stepY: Theme.dp(Theme.itemStep)
+    // Where titles and values end.
+    property real titleRight: width - Theme.dp(60)
+    property real valueRight: width - Theme.dp(560)
+    // Titles of the items not picked: settings columns keep them, a column of pictures hides them.
+    property bool restTitles: true
+    // A parent column left behind shows its icons alone.
+    property bool titles: true
+    property bool lit: true
+    property string empty: ""
+    readonly property int count: entries.length
+    readonly property var current: index >= 0 && index < count ? entries[index] : null
+
+    signal activated(int index, var entry)
+    signal options(int index, var entry)
+    signal info(int index, var entry)
+    signal escapedLeft
+    signal escapedRight
+    signal letterRequested(int direction)
+    signal pointed
+
+    property int stepMs: Theme.durItem
+    property real pos: index
+    Behavior on pos {
+        id: ease
+        NumberAnimation {
+            duration: column.stepMs
+            easing.type: column.stepMs === Theme.durHeld ? Easing.Linear : Easing.OutCubic
+        }
+    }
+
+    readonly property int slots: 18
+    readonly property int first: Math.floor(pos) - 7
+
+    function yAt(d) {
+        if (d >= 1)
+            return belowY + (d - 1) * stepY;
+        if (d >= 0)
+            return selectedY + (belowY - selectedY) * d;
+        if (d >= -1)
+            return selectedY + (selectedY - aboveY) * d;
+        return aboveY + (d + 1) * stepY;
+    }
+
+    function selectable(i) {
+        return i >= 0 && i < count && !entries[i].heading;
+    }
+
+    // The next item `d` away that takes the cursor, or the one here.
+    function stepFrom(i, d) {
+        for (var k = i + d; k >= 0 && k < count; k += d)
+            if (!entries[k].heading)
+                return k;
+        return i;
+    }
+
+    function step(d, held) {
+        var next = stepFrom(index, d);
+        if (next === index) {
+            if (!held)
+                Sound.play("edge");
+            return;
+        }
+        stepMs = held ? Theme.durHeld : Theme.durItem;
+        Sound.play("tick");
+        index = next;
+    }
+
+    // A move too long to watch lands at once.
+    function jumpTo(i) {
+        var next = Math.max(0, Math.min(count - 1, i));
+        while (next < count - 1 && entries[next] && entries[next].heading)
+            next++;
+        var far = Math.abs(next - index) > 6;
+        ease.enabled = !far;
+        index = next;
+        ease.enabled = true;
+    }
+
+    function page(d) {
+        var next = Math.max(0, Math.min(count - 1, index + d * 5));
+        if (next === index) {
+            Sound.play("edge");
+            return;
+        }
+        Sound.play("tick");
+        stepMs = Theme.durItem;
+        jumpTo(next);
+    }
+
+    onEntriesChanged: {
+        if (count > 0 && !selectable(index))
+            jumpTo(Math.min(index, count - 1));
+    }
+
+    Keys.onPressed: function (event) {
+        var held = event.isAutoRepeat;
+        event.accepted = true;
+        if (event.key === Qt.Key_Up)
+            step(-1, held);
+        else if (event.key === Qt.Key_Down)
+            step(1, held);
+        else if (api.keys.isScreenUp(event) || api.keys.isScreenDown(event))
+            page(api.keys.isScreenUp(event) ? -1 : 1);
+        else if (api.keys.isPageUp(event) || api.keys.isPageDown(event))
+            page(api.keys.isPageUp(event) ? -1 : 1);
+        else if (event.key === Qt.Key_Left)
+            column.escapedLeft();
+        else if (event.key === Qt.Key_Right)
+            column.escapedRight();
+        else if (held)
+            event.accepted = false;
+        else if (api.keys.isAccept(event)) {
+            if (current && !current.dim)
+                column.activated(index, current);
+            else
+                Sound.play("edge");
+        } else if (api.keys.isFilters(event) || api.keys.isMenu(event))
+            column.options(index, current);
+        else if (api.keys.isDetails(event))
+            column.info(index, current);
+        else if (api.keys.isPrevPage(event) || api.keys.isNextPage(event))
+            column.letterRequested(api.keys.isPrevPage(event) ? -1 : 1);
+        else
+            event.accepted = false;
+    }
+
+    WheelHandler {
+        property real turned: 0
+        onWheel: function (event) {
+            turned += event.angleDelta.y;
+            while (Math.abs(turned) >= 120) {
+                var d = turned > 0 ? -1 : 1;
+                turned += d * 120;
+                column.step(d, false);
+            }
+        }
+    }
+
+    DragHandler {
+        property int from: 0
+        target: null
+        acceptedDevices: PointerDevice.TouchScreen | PointerDevice.Mouse
+        xAxis.enabled: false
+        onActiveChanged: if (active)
+            from = column.index
+        onTranslationChanged: if (active)
+            column.jumpTo(from - Math.round(translation.y / column.stepY))
+    }
+
+    Label {
+        visible: column.count === 0 && column.empty !== ""
+        x: Theme.dp(Theme.titleX) + column.anchorX - Theme.dp(Theme.catX)
+        y: column.selectedY - height / 2
+        width: column.titleRight - x
+        text: column.empty
+        color: Theme.textSecondary
+        wrapMode: Text.WordWrap
+        font.pixelSize: Theme.sp(Theme.fontRow)
+    }
+
+    Repeater {
+        model: column.slots
+
+        Item {
+            id: row
+
+            required property int index
+            readonly property int at: column.first + (((index - column.first) % column.slots) + column.slots) % column.slots
+            readonly property var entry: at >= 0 && at < column.count ? column.entries[at] : null
+            readonly property real d: at - column.pos
+            readonly property real weight: Math.max(0, 1 - Math.abs(d))
+            readonly property bool picked: at === column.index
+            readonly property bool wide: entry !== null && entry.wide === true
+            readonly property bool framed: icon.framed
+            readonly property real restW: Theme.dp(wide ? Theme.gameWOff : Theme.itemIcon)
+            readonly property real restH: Theme.dp(wide ? Theme.gameHOff : Theme.itemIcon)
+            readonly property real onW: Theme.dp(wide ? Theme.gameW : Theme.itemIconOn)
+            readonly property real onH: Theme.dp(wide ? Theme.gameH : Theme.itemIconOn)
+            readonly property real titleX: column.anchorX + Math.max(Theme.dp(Theme.titleX - Theme.catX), onW / 2 + Theme.dp(30))
+            readonly property bool heading: entry !== null && entry.heading === true
+
+            objectName: entry !== null && picked ? "crossCurrent" : ""
+            visible: entry !== null && y > -Theme.dp(120) && y < column.height + Theme.dp(120)
+            y: column.yAt(d)
+            z: weight
+
+            XIcon {
+                id: icon
+
+                x: column.anchorX - width / 2
+                width: row.restW + (row.onW - row.restW) * row.weight
+                height: row.restH + (row.onH - row.restH) * row.weight
+                y: -height / 2
+                visible: !row.heading
+                kind: row.entry === null ? "" : row.entry.icon || ""
+                picture: row.entry === null ? "" : row.entry.picture || ""
+                tint: row.entry !== null && row.entry.tint ? row.entry.tint : "#ffffff"
+                opacity: row.entry !== null && row.entry.dim ? 0.4 : 0.8 + 0.2 * row.weight
+                glow: column.lit && row.picked ? row.weight * 0.6 : 0
+            }
+
+            Rectangle {
+                readonly property string kindShown: row.entry === null ? "" : row.entry.badge || ""
+                visible: kindShown !== "" && !row.heading
+                x: icon.x - width * 0.35
+                y: icon.y - height * 0.2
+                width: icon.width * 0.44
+                height: width
+                radius: width / 2
+                color: "#c6c4d8"
+
+                XIcon {
+                    anchors.fill: parent
+                    anchors.margins: parent.width * 0.16
+                    kind: parent.kindShown
+                    flat: "#5d577c"
+                }
+            }
+
+            Item {
+                id: words
+
+                x: row.titleX
+                width: (valueText.visible ? Math.min(column.titleRight, valueText.x - Theme.dp(30) + row.titleX) : column.titleRight) - row.titleX
+                height: title.height
+                y: -height / 2
+                visible: column.titles && opacity > 0.01
+                opacity: row.heading ? 0.9 : Math.max(row.weight, column.restTitles || !row.framed ? (row.entry !== null && row.entry.dim ? 0.28 : 0.45) : 0)
+
+                Label {
+                    id: title
+
+                    width: parent.width
+                    text: row.entry === null ? "" : row.entry.title || ""
+                    color: row.heading ? Theme.textSecondary : Theme.text
+                    font.pixelSize: Theme.sp(row.heading ? Theme.fontSmall : Theme.fontTitle)
+                }
+
+                Loader {
+                    anchors.fill: title
+                    z: -1
+                    active: row.picked && column.lit && !row.heading
+                    sourceComponent: Glow {
+                        source: title
+                        level: 0.9 * row.weight
+                    }
+                }
+
+                Label {
+                    anchors.top: title.bottom
+                    anchors.topMargin: -Theme.dp(4)
+                    width: parent.width
+                    visible: opacity > 0 && text !== ""
+                    opacity: Math.max(0, row.weight * 2 - 1)
+                    text: row.entry === null ? "" : row.entry.desc || ""
+                    font.pixelSize: Theme.sp(Theme.fontDesc)
+                }
+
+                Rectangle {
+                    anchors.top: title.bottom
+                    anchors.topMargin: Theme.dp(row.picked && row.entry && row.entry.desc ? 30 : 4)
+                    width: Math.min(Theme.dp(420), parent.width)
+                    height: Theme.dp(8)
+                    radius: height / 2
+                    visible: row.entry !== null && row.entry.bar !== undefined
+                    color: Theme.well
+
+                    Rectangle {
+                        width: parent.width * Math.max(0, Math.min(1, row.entry && row.entry.bar !== undefined ? row.entry.bar : 0))
+                        height: parent.height
+                        radius: height / 2
+                        color: Theme.textSecondary
+                    }
+                }
+            }
+
+            Label {
+                id: valueText
+
+                visible: column.titles && text !== "" && !row.heading
+                x: column.valueRight - width - row.x
+                width: Math.min(implicitWidth, Theme.dp(520))
+                y: -height / 2
+                opacity: 0.45 + 0.55 * row.weight
+                text: row.entry === null ? "" : row.entry.value || ""
+                font.pixelSize: Theme.sp(Theme.fontRow)
+            }
+
+            Kit.Touch {
+                x: column.anchorX - row.onW / 2
+                y: -column.stepY / 2
+                width: Math.max(row.onW, title.width + row.titleX - x)
+                height: column.stepY
+                anchors.fill: undefined
+                visible: row.entry !== null && !row.heading
+                current: row.picked && column.activeFocus
+                onPicked: {
+                    column.stepMs = Theme.durItem;
+                    column.jumpTo(row.at);
+                    if (!column.activeFocus) {
+                        column.forceActiveFocus();
+                        column.pointed();
+                    }
+                }
+            }
+        }
+    }
+}
