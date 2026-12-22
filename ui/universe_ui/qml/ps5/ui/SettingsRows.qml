@@ -3,6 +3,7 @@ import "../core"
 import "../sound"
 import "../../ui" as Base
 import "../../kit" as Kit
+import "../../kit/Forms.js" as Forms
 
 // A two-column page's right column: rows with the value, a switch or a mark at their right end, captions between them.
 FocusScope {
@@ -80,75 +81,9 @@ FocusScope {
     // `all` ({ apply, label }), on a game's row that reaches other games: △ in a picker gives the value to all of them, and a
     // typed or browsed value asks which games it is for, ✕ this one, △ all.
     function edit(row, apply, all) {
-        var choices = row.choices || [];
-        var at = anchorFor(index);
-        var alt = all ? all.label : "";
-        var settle = function (v) {
-            if (v === null)
-                return;
-            if (!all) {
-                apply(v);
-                return;
-            }
-            shell.pick({
-                title: row.label,
-                choices: ["This Game", alt],
-                index: 0,
-                at: at,
-                alt: alt
-            }, function (i, toAll) {
-                if (i >= 0)
-                    (toAll || i === 1 ? all.apply : apply)(v);
-            });
-        };
-        if (row.type === "enum" || ((row.type === "int" || row.type === "string") && choices.length > 0)) {
-            var opts = choices.map(function (c) {
-                return String(c);
-            });
-            if (row.type !== "enum")
-                opts.push("Type a value…");
-            var current = opts.indexOf(String(row.value));
-            shell.pick({
-                title: row.label,
-                choices: opts,
-                icons: row.icons || [],
-                index: current,
-                at: at,
-                alt: alt
-            }, function (i, toAll) {
-                if (i < 0)
-                    return;
-                if (i < choices.length) {
-                    Sound.play("select");
-                    (toAll ? all.apply : apply)(choices[i]);
-                } else {
-                    shell.prompt({
-                        title: row.label,
-                        value: row.value,
-                        numeric: row.type === "int"
-                    }, function (v) {
-                        if (v !== null && toAll)
-                            all.apply(v);
-                        else
-                            settle(v);
-                    });
-                }
-            });
-            return;
-        }
-        if (row.type === "path") {
-            shell.browse({
-                title: row.label,
-                path: row.value,
-                files: /(_path|_file|file|exe)$/.test(String(row.key || ""))
-            }, settle);
-            return;
-        }
-        shell.prompt({
-            title: row.label,
-            value: row.value,
-            numeric: row.type === "int"
-        }, settle);
+        Forms.edit(shell, row, apply, all, {
+            at: anchorFor(index)
+        });
     }
 
     function reset() {

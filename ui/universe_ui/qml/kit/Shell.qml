@@ -24,8 +24,14 @@ FocusScope {
     property string restNotice: ""
     property string playLog: "Play Log"
     property string controllersPlace: "Controllers"
+    property string settingsName: "Settings"
     // Its buttons in title case: "Not Now".
     property bool titled: false
+
+    // `title` as the look writes its buttons and menus; its proper names must be on its first word.
+    function cased(title) {
+        return titled ? title : title.charAt(0) + title.slice(1).toLowerCase();
+    }
 
     function play(sound) {
     }
@@ -617,11 +623,11 @@ FocusScope {
                 return;
             var ask = api.screens.components.question(component);
             var game = api.allGames.byId(gameId);
-            var install = root.titled ? "Install and Play" : "Install and play";
+            var install = root.cased("Install and Play");
             root.dialogAsk({
                 message: gameId ? "Install " + name + " " + version + " to play" + (game ? " " + game.title : "") + "?" : ask.message,
                 detail: ask ? ask.detail : "",
-                buttons: [root.titled ? "Not Now" : "Not now", gameId ? install : "Install"]
+                buttons: [root.cased("Not Now"), gameId ? install : "Install"]
             }, function (i) {
                 if (i === 1)
                     api.screens.components.installFor(gameId, component);
@@ -647,7 +653,7 @@ FocusScope {
             root.dialogAsk({
                 message: "Set up the buttons of " + name + "?",
                 detail: "Universe already knows this controller. Pressing each button in turn makes sure every one is where it should be. You can also do it later, from " + root.controllersPlace + ".",
-                buttons: root.titled ? ["Not Now", "Set Up"] : ["Not now", "Set up"]
+                buttons: [root.cased("Not Now"), root.cased("Set Up")]
             }, function (i) {
                 if (i !== 1) {
                     api.screens.controller.declineWalk(family);

@@ -27,8 +27,9 @@ Kit.Shell {
     controllersPlace: "Settings › Controllers"
     titled: true
 
+    // One sound for a switch, on or off.
     function play(sound) {
-        Sound.play(sound);
+        Sound.play(sound === "deselect" ? "select" : sound);
     }
 
     function choose(title, items, done) {

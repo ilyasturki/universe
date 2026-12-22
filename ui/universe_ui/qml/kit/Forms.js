@@ -70,6 +70,50 @@ function allGames(row, apply, titled) {
     return { label: words.join(" "), here: titled ? "This Game" : "This game", apply: apply };
 }
 
+// A row's value changed the way its type asks: a list, the keyboard, a folder. `place`: where
+// the list opens, as the look's `pick` takes it; `closed` is called as it goes; `all` as in `addEntry`.
+function edit(shell, row, apply, all, place, closed) {
+    var choices = row.choices || [];
+    var alt = all ? all.label : "";
+    var settle = function(v) {
+        if (v === null)
+            return;
+        if (!all) {
+            apply(v);
+            return;
+        }
+        shell.pick({ title: row.label, choices: [all.here, alt], index: 0, alt: alt, at: place.at }, function(i, toAll) {
+            if (i >= 0)
+                (toAll || i === 1 ? all.apply : apply)(v);
+        });
+    };
+    if (row.type === "enum" || ((row.type === "int" || row.type === "string") && choices.length > 0)) {
+        var opts = choices.map(String);
+        if (row.type !== "enum")
+            opts.push("Type a value…");
+        shell.pick(Object.assign({ title: row.label, choices: opts, icons: row.icons || [], index: opts.indexOf(String(row.value)), alt: alt }, place), function(i, toAll) {
+            if (closed)
+                closed();
+            if (i < 0)
+                return;
+            if (i < choices.length) {
+                shell.play("select");
+                (toAll ? all.apply : apply)(choices[i]);
+                return;
+            }
+            shell.prompt({ title: row.label, value: row.value, numeric: row.type === "int" }, function(v) {
+                if (v !== null && toAll)
+                    all.apply(v);
+                else
+                    settle(v);
+            });
+        });
+    } else if (row.type === "path")
+        shell.browse({ title: row.label, path: row.value, files: /(_path|_file|file|exe)$/.test(String(row.key || "")) }, settle);
+    else
+        shell.prompt({ title: row.label, value: row.value, numeric: row.type === "int" }, settle);
+}
+
 // The first row after `index` that is not a heading, else the first row folded under an Advanced heading above:
 // where the cursor goes once the Advanced row opens.
 function firstAfter(model, index) {

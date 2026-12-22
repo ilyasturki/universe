@@ -16,6 +16,7 @@ Kit.Shell {
     folder: folder
     chooser: picker
     splash: launchScreen
+    settingsName: "System Settings"
     focusTarget: !onHome ? topPage : homeFocus === "bar" ? bottomBar : homeFocus === "user" ? topBar : home
 
     function play(sound) {

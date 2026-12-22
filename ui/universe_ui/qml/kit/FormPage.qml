@@ -1,0 +1,154 @@
+import QtQuick
+import "Details.js" as Details
+import "Forms.js" as Forms
+
+// A runner's, a module's or a source's settings. The look draws the two columns, `info`'s name, meta, warning and description,
+// and the sign-in card of a source.
+FormColumns {
+    id: page
+
+    objectName: "formPage"
+
+    readonly property bool runner: args.runner !== undefined
+    readonly property bool source: args.source !== undefined
+    readonly property var info: form.info
+    readonly property var login: api.screens.login
+    readonly property string kind: runner ? "Runner" : source ? "Source" : "Module"
+
+    form: runner ? api.screens.runner : source ? api.screens.source : api.screens.module
+    resets: runner
+
+    Component.onDestruction: if (page.runner)
+        api.screens.runner.load("")
+
+    function load() {
+        (args.runner ? api.screens.runner : args.source ? api.screens.source : api.screens.module).load(args.runner || args.source || args.module);
+    }
+
+    function row(i) {
+        var src = form.rows[i];
+        var r = Object.assign({}, runner ? src : Details.withDetail(src, src.module), {
+            form: i
+        });
+        if (runner && src.key === "exe")
+            r.detail = "";
+        else if (src.key === "component")
+            r.display = src.tag && src.tag !== "Updated" ? src.tag : src.display;
+        else if (src.key === "game")
+            r.icon = src.image, r.iconSlot = true;
+        else if (src.key === "enabled")
+            r.detail = info.warning ? "Cannot be enabled: " + info.warning.replace(/^unavailable:?\s*/, "") : Details.enabledSentence(info.name, info.source === true);
+        else if (src.key === "logged_in") {
+            r.display = src.detail;
+            r.detail = "";
+        } else if (src.key === "link")
+            r.display = login.source === args.source && login.url ? "Ready" : "";
+        return r;
+    }
+
+    function gameMenu(row) {
+        var items = [], gameId = row.gameId, title = row.label;
+        if (api.allGames.byId(gameId))
+            items.push({
+                label: "Game Settings",
+                glyph: "sliders",
+                act: "settings"
+            });
+        if (row.installed && !api.universe.isPlaying(gameId))
+            items.push({
+                label: "Uninstall…",
+                glyph: "trash",
+                act: "uninstall"
+            });
+        items.push({
+            label: shell.titled ? "Remove from Library…" : "Remove from library…",
+            glyph: "eye-off",
+            act: "remove",
+            gap: items.length > 0
+        });
+        shell.menu(title, items, function (a) {
+            if (a === "settings") {
+                shell.play("ok");
+                shell.push("pages/GameSettingsPage.qml", {
+                    gameId: gameId
+                });
+            } else if (a === "uninstall") {
+                var via = api.universe.uninstallVia(gameId);
+                shell.dialogAsk({
+                    message: "Uninstall " + title + "?",
+                    detail: (via ? via + " removes the files" : "The install folder goes to the trash") + "; the hours and the journal stay.",
+                    buttons: ["Cancel", "Uninstall"],
+                    danger: 1
+                }, function (k) {
+                    if (k === 1)
+                        form.uninstall(gameId);
+                });
+            } else if (a === "remove") {
+                shell.dialogAsk({
+                    message: "Remove " + title + " from the library?",
+                    detail: "The entry is archived; the files are left where they are.",
+                    buttons: ["Cancel", "Remove"],
+                    danger: 1
+                }, function (k) {
+                    if (k === 1)
+                        form.remove(gameId);
+                });
+            }
+        });
+    }
+
+    function activate(index, row) {
+        if (row.map === true) {
+            shell.play("ok");
+            Forms.addEntry(shell, row, function (name, value) {
+                form.setMapEntry(row.form, name, value);
+            });
+        } else if (row.type === "bool") {
+            toggleRow(row);
+        } else if (row.key === "link" && source) {
+            shell.play("ok");
+            login.begin(args.source);
+        } else if (row.key === "code" && source) {
+            shell.prompt({
+                title: row.prompt,
+                value: ""
+            }, function (value) {
+                if (value !== null && value !== "")
+                    login.submit(value);
+            });
+        } else if (row.key === "game") {
+            shell.play("ok");
+            gameMenu(row);
+        } else if (row.key === "component") {
+            shell.componentOptions(row.component, row.label);
+        } else if (row.key === "add_file") {
+            shell.play("ok");
+            shell.browse({
+                title: "Game file for " + info.name,
+                path: "",
+                files: true
+            }, function (path) {
+                if (path === null || !form.setValue(row.form, path))
+                    return;
+                shell.prompt({
+                    title: "Title of the game",
+                    value: form.pendingTitle()
+                }, function (title) {
+                    if (title !== null)
+                        shell.play(form.addGame(title) !== "" ? "ok" : "edge");
+                });
+            });
+        } else {
+            rows.edit(row, function (value) {
+                form.setValue(row.form, value);
+            });
+        }
+    }
+
+    Connections {
+        target: page.login
+        function onFinished(ok, text) {
+            page.shell.showToast(text);
+        }
+    }
+}
