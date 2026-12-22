@@ -1,0 +1,350 @@
+# The NixOS test driver's script of nix/vm-desktop.nix: DESKTOP is the file of nix/desktops, `machine` the VM.
+# ruff: noqa: F821  (the test driver defines `machine`, vm-desktop.nix `DESKTOP`)
+# Each check is judged on the picture or the state it leaves; screenshots and verdicts.md land in the output folder.
+import json
+import shlex
+import time
+import traceback
+from contextlib import contextmanager
+
+from PIL import Image, ImageChops
+
+OUT = machine.out_dir
+ENV = "/run/user/1000/desktop-vm.env"
+GUEST = "/etc/desktop-vm"
+MAGENTA, GREEN, CYAN = (255, 0, 255), (0, 255, 0), (0, 255, 255)
+verdicts = []
+
+
+def sh(cmd, timeout=60):
+    """`cmd` as the player's desktop session would run it: its status and what it printed."""
+    return machine.execute(f"su alice -c {shlex.quote('. ' + ENV + '; ' + cmd)} 2>&1", timeout=timeout)
+
+
+def run(cmd, timeout=60):
+    status, out = sh(cmd, timeout)
+    if status:
+        raise AssertionError(f"{cmd} ended in {status}: {out.strip()[-2000:]}")
+    return out
+
+
+def spawn(name, cmd):
+    """`cmd` left running in the session, its output in /tmp/<name>.log."""
+    run(f"setsid -f sh -c {shlex.quote(cmd)} </dev/null >/tmp/{name}.log 2>&1")
+
+
+def shot(name):
+    machine.screenshot(name)
+    return Image.open(OUT / f"{name}.png").convert("RGB")
+
+
+def share(image, colour, box=None):
+    """How much of the picture, or of `box`, is `colour`."""
+    image = image.crop(box) if box else image
+    near = ImageChops.difference(image, Image.new("RGB", image.size, colour)).convert("L").point(lambda v: 255 if v < 8 else 0)
+    return near.histogram()[255] / (image.width * image.height)
+
+
+def changed(a, b, box=None):
+    """How much of the picture differs between two screenshots."""
+    a, b = (a.crop(box), b.crop(box)) if box else (a, b)
+    diff = ImageChops.difference(a, b).convert("L").point(lambda v: 255 if v > 24 else 0)
+    return diff.histogram()[255] / (a.width * a.height)
+
+
+def until(what, predicate, timeout=30):
+    deadline = time.monotonic() + timeout
+    while True:
+        value = predicate()
+        if value:
+            return value
+        if time.monotonic() > deadline:
+            raise AssertionError(f"not within {timeout} s: {what}")
+        time.sleep(0.5)
+
+
+def see(name, what, predicate, timeout=30):
+    """The screenshot `name` once `predicate` holds of what is on screen; the last one stays for reading either way."""
+    seen = []
+
+    def look():
+        seen[:] = [shot(name)]
+        return predicate(seen[0])
+
+    until(what, look, timeout)
+    return seen[0]
+
+
+def fail_unless(condition, why):
+    if not condition:
+        raise AssertionError(why)
+
+
+@contextmanager
+def check(name):
+    started = time.monotonic()
+    try:
+        yield
+    except Exception as e:  # noqa: BLE001
+        traceback.print_exc()
+        verdicts.append({"check": name, "ok": False, "why": str(e)[-600:], "seconds": round(time.monotonic() - started, 1)})
+        try:
+            shot(f"fail-{name}")
+        except Exception:  # noqa: BLE001
+            traceback.print_exc()
+    else:
+        verdicts.append({"check": name, "ok": True, "why": "", "seconds": round(time.monotonic() - started, 1)})
+
+
+class Hands:
+    """tools/desktop-vm/input.py in the guest: a pad and a mouse."""
+
+    def __init__(self):
+        machine.succeed("mkfifo /tmp/hands && chmod 666 /tmp/hands")
+        machine.succeed(
+            f"setsid -f sh -c 'exec 3<>/tmp/hands; {GUEST}/python/bin/python3 {GUEST}/tools/desktop-vm/input.py <&3 >/tmp/hands.log 2>&1' </dev/null >/dev/null 2>&1"
+        )
+        self.sent = 0
+        time.sleep(3)
+
+    def __call__(self, line):
+        self.sent += 1
+        waited = f"echo {line} >/tmp/hands; until [ $(grep -c ^done /tmp/hands.log) -ge {self.sent} ]; do sleep 0.1; done"
+        if machine.execute(f"timeout 10 sh -c {shlex.quote(waited)}")[0]:
+            raise AssertionError(f"the pad helper is gone: {machine.execute('cat /tmp/hands.log')[1][-600:]}")
+        time.sleep(0.4)
+
+
+def session():
+    """The running session's status, else None."""
+    status, out = sh("universe status --json")
+    return json.loads(out)["current"] if not status else None
+
+
+def quit_game():
+    sh("universe stop")
+    until("the session ends", lambda: not session(), 30)
+
+
+def play(ident, colour, full=True):
+    spawn("play", f"universe play {ident}")
+    until(f"{ident}'s session starts", session, 40)
+    window = json.loads(run("universe session-window --wait 30 --json", 40))
+    fail_unless(window, f"{ident}: no window found")
+    if full:
+        see(f"game-{ident}", f"{ident} fills the screen", lambda s: share(s, colour) > 0.95)
+    return window
+
+
+def add_stand_in(title, colour, extra="", env=""):
+    script = f"#!/bin/sh\n{env}exec desktop-vm-standin --title {title} --colour {bytes(colour).hex()} --log /tmp/{title.lower()}.log {extra}\n"
+    run(f"mkdir -p ~/stand-ins && printf %s {shlex.quote(script)} > ~/stand-ins/{title}.sh && chmod +x ~/stand-ins/{title}.sh")
+    run(f"universe add ~/stand-ins/{title}.sh --runner linux --title {title}")
+    return title.lower()
+
+
+def covers_desktop(picture):
+    return changed(picture, desktop_picture) > 0.7
+
+
+machine.wait_until_succeeds(f"test -e {ENV}", timeout=400)
+time.sleep(20)
+desktop_picture = shot("desktop")
+hands = Hands()
+
+with check("ui-starts-full-screen"):
+    spawn("ui", "universe-ui --no-boot")
+    see("first-run", "the UI covers the screen", covers_desktop, 90)
+
+time.sleep(3)
+first = shot("first-run")
+
+with check("ui-takes-keys"):
+    for key in ["ret", "down"]:
+        machine.send_key(key)
+        time.sleep(2)
+    fail_unless(changed(first, shot("first-run-keys")) > 0.01, "Return and Down changed nothing on screen")
+
+with check("first-run"):
+    onboarded = "test -e ~/.local/state/universe/onboarded"
+    for step in range(5):
+        hands("tap west")
+        time.sleep(2)
+        shot(f"first-run-{step}")
+        if not sh(onboarded)[0]:
+            break
+    run(onboarded)
+    # The setup of the new pad's buttons is offered next: not now.
+    hands("tap east")
+    time.sleep(2)
+    shot("first-run-home")
+
+sh("pkill -f universe-ui; universe config set launch.gamescope false")
+time.sleep(3)
+
+with check("games-added"):
+    quest = add_stand_in("Quest", MAGENTA)
+    legacy = add_stand_in("Legacy", GREEN, env="export SDL_VIDEO_DRIVER=x11\n")
+    window = add_stand_in("Window", CYAN, extra="--size 640x360")
+
+with check("doctor"):
+    report = json.loads(sh("universe doctor --json", 120)[1])
+    lines = {c["check"]: c for c in report}
+    fail_unless(lines["desktop"]["ok"] and "(detected)" in lines["desktop"]["detail"], f"desktop: {lines['desktop']}")
+    for ident, line in lines.items():
+        if ident.startswith("desktop-") or ident in ("desktop", "cursor", "screen"):
+            fail_unless(line["ok"], f"{ident}: {line['detail']}")
+    offered = not sh("busctl --user list | grep -E '^org\\.freedesktop\\.(ScreenSaver|PowerManagement) '")[0]
+    fail_unless(lines["keep-awake"]["ok"] == offered, f"keep-awake says {lines['keep-awake']['ok']}, the bus offers it: {offered}")
+    fail_unless(not lines["gamescope"]["ok"] or "off" in lines["gamescope"]["detail"], f"gamescope is not installed: {lines['gamescope']}")
+
+with check("keyboard-layout"):
+    said = run(f"{GUEST}/python/bin/python3 -c 'import json, universe_core; print(json.dumps(universe_core.Core().keyboard_layout()))'")
+    layout = json.loads(said.strip().splitlines()[-1])
+    fail_unless(layout["layout"] == "fr", f"the desktop is set to fr, read {layout}")
+
+for name, ident, colour, driver in [("native", "quest", MAGENTA, "wayland"), ("x11", "legacy", GREEN, "x11")]:
+    with check(f"window-found-{name}"):
+        found = play(ident, colour)
+        fail_unless(found["title"] == ident.title(), f"found {found}")
+        log = run(f"cat /tmp/{ident}.log")
+        fail_unless(f"driver {driver}" in log, log)
+    quit_game()
+
+with check("screen-shot-and-window-shot"):
+    play("window", CYAN, full=False)
+    time.sleep(3)
+    whole = shot("window-game")
+    fail_unless(share(whole, CYAN) > 0.05, "the windowed game is not on screen")
+    run("universe desktop-shot /tmp/screen.png && universe desktop-shot /tmp/window.png --window")
+    for name in ("screen", "window"):
+        machine.copy_from_vm(f"/tmp/{name}.png", "")
+    screen, only = (Image.open(OUT / f"{n}.png").convert("RGB") for n in ("screen", "window"))
+    fail_unless(screen.size == (1920, 1080) and changed(screen, whole) < 0.02, f"the screen's shot is not the screen: {screen.size}")
+    fail_unless(share(only, CYAN) > 0.95, f"the window's shot is {only.size}, {share(only, CYAN):.0%} the game's colour")
+quit_game()
+
+with check("pointer-hidden-and-back"):
+    play("quest", MAGENTA)
+    hands("move 40 40")
+    see("pointer-moved", "the pointer shows once moved", lambda s: share(s, MAGENTA) < 0.99999, 4)
+    time.sleep(8)
+    see("pointer-hidden", "the pointer hides at rest", lambda s: share(s, MAGENTA) == 1.0, 5)
+    hands("move 40 40")
+    see("pointer-back", "the pointer comes back", lambda s: share(s, MAGENTA) < 0.99999, 4)
+    quit_game()
+    hands("move 40 40")
+    time.sleep(8)
+    hands("move 3 3")
+    time.sleep(1)
+    moved = shot("pointer-after")
+    time.sleep(8)
+    fail_unless(changed(moved, shot("pointer-after-rest"), (0, 0, 1920, 1000)) < 0.001, "the pointer still hides once the game ended")
+
+with check("idle-inhibit-held"):
+    play("quest", MAGENTA)
+    held = "systemd-inhibit --list --no-pager --no-legend | grep -q Universe"
+    until("logind's idle lock is held", lambda: not sh(held)[0], 10)
+    if DESKTOP == "kde":
+        asked = run(
+            "busctl --user call org.freedesktop.PowerManagement /org/freedesktop/PowerManagement/Inhibit org.freedesktop.PowerManagement.Inhibit HasInhibit"
+        )
+        fail_unless("true" in asked, f"the power manager holds no inhibitor: {asked}")
+    quit_game()
+    until("the lock is released", lambda: sh(held)[0], 10)
+quit_game()
+
+if DESKTOP == "hyprland":
+    with check("window-shot-scaled-with-two-outputs"):
+        monitor = 'hyprctl eval \'hl.monitor({ output = "", mode = "preferred", position = "auto", scale = %s })\''
+        run("hyprctl output create headless && " + monitor % 1.25)
+        time.sleep(3)
+        play("window", CYAN, full=False)
+        time.sleep(3)
+        shot("scaled-window-game")
+        run("universe desktop-shot /tmp/scaled.png --window")
+        machine.copy_from_vm("/tmp/scaled.png", "")
+        only = Image.open(OUT / "scaled.png").convert("RGB")
+        fail_unless(share(only, CYAN) > 0.95 and only.width >= 640, f"the window's shot is {only.size}, {share(only, CYAN):.0%} the game's colour")
+    quit_game()
+    sh(monitor % 1 + "; hyprctl -j monitors | grep -o 'HEADLESS-[0-9]*' | xargs -n1 hyprctl output remove")
+
+if DESKTOP == "kde":
+    with check("window-found-after-kwin-restart"):
+        run("busctl --user call org.kde.KWin /KWin org.kde.KWin replace")
+        time.sleep(15)
+        play("quest", MAGENTA)
+    quit_game()
+
+with check("volume-drawn"):
+    play("quest", MAGENTA)
+    time.sleep(2)
+    before = run("wpctl get-volume @DEFAULT_AUDIO_SINK@")
+    hands("tap paddle_p4")
+    low = see("volume-down", "the level is drawn over the game", lambda s: share(s, MAGENTA) < 0.997, 8)
+    fail_unless(run("wpctl get-volume @DEFAULT_AUDIO_SINK@") != before, "the volume did not move")
+    for _ in range(12):
+        hands("tap paddle_p4")
+    time.sleep(1)
+    fail_unless(changed(low, shot("volume-lower")) > 0.0001, "two levels draw the same picture")
+    run("wpctl set-volume @DEFAULT_AUDIO_SINK@ 1.0")
+quit_game()
+
+with check("pad-screenshot"):
+    run("universe module enable screenshot")
+    play("quest", MAGENTA)
+    time.sleep(2)
+    run("touch /tmp/before-shot")
+    hands("tap paddle_p3")
+
+    def landed():
+        return sh("find ~/.local/share/universe ~/Pictures -name '*.png' -newer /tmp/before-shot 2>/dev/null")[1].strip()
+
+    path = until("a screenshot lands", landed, 30)
+    time.sleep(1)
+    machine.copy_from_vm(path.splitlines()[0], "")
+    taken = Image.open(OUT / path.splitlines()[0].rsplit("/", 1)[1]).convert("RGB")
+    fail_unless(share(taken, MAGENTA) > 0.95, f"{share(taken, MAGENTA):.0%} the game's colour")
+quit_game()
+
+with check("window-recording-portal"):
+    # gpu-screen-recorder refuses llvmpipe, so recording itself needs a real GPU: here, what window capture asks of the portal.
+    def portal(name):
+        screencast = "org.freedesktop.portal.Desktop /org/freedesktop/portal/desktop org.freedesktop.portal.ScreenCast"
+        return int(run(f"busctl --user get-property {screencast} {name}").split()[1])
+
+    assert portal("AvailableSourceTypes") & 2, "the portal offers no window source"
+    assert portal("version") >= 4, "the portal restores no session: it would ask at every launch"
+
+with check("home-launcher-and-game"):
+    spawn("ui", "universe-ui --no-boot")
+    home = see("home", "the UI covers the screen", covers_desktop, 90)
+    play("quest", MAGENTA)
+    time.sleep(3)
+    hands("tap guide")
+    see("home-to-launcher", "HOME raises the launcher", lambda s: share(s, MAGENTA) < 0.3, 10)
+    time.sleep(2)
+    hands("tap guide")
+    see("home-to-game", "HOME raises the game again", lambda s: share(s, MAGENTA) > 0.95, 10)
+quit_game()
+sh("pkill -f universe-ui")
+
+with check("universe-desktop-opens"):
+    time.sleep(3)
+    before = shot("before-universe-desktop")
+    spawn("universe-desktop", "universe-desktop")
+    see("universe-desktop", "Universe Desktop draws its window", lambda s: changed(before, s) > 0.2, 90)
+    time.sleep(5)
+    shot("universe-desktop")
+sh("pkill -f universe-desktop")
+
+sh("cp /tmp/*.log /tmp/shared/ 2>/dev/null")
+machine.execute("mkdir -p /tmp/logs && cp /tmp/*.log /tmp/logs/ ; journalctl -b --no-pager > /tmp/logs/journal.log; tar -C /tmp -cf /tmp/logs.tar logs")
+machine.copy_from_vm("/tmp/logs.tar", "")
+
+(OUT / "verdicts.json").write_text(json.dumps(verdicts, indent=2))
+table = "".join(f"| {v['check']} | {'ok' if v['ok'] else 'FAIL'} | {v['seconds']} | {' '.join(v['why'].split())} |\n" for v in verdicts)
+(OUT / "verdicts.md").write_text(f"# {DESKTOP}\n\n| check | verdict | s | why |\n|---|---|---|---|\n{table}")
+print((OUT / "verdicts.md").read_text())
+failed = [v["check"] for v in verdicts if not v["ok"]]
+assert not failed, f"{DESKTOP}: {', '.join(failed)}"

@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# `just desktop-vm <desktop>`: the test driver run outside the sandbox, so screenshots and verdicts stay when a check fails.
+set -euo pipefail
+desktop=${1:?usage: tools/desktop-vm/run <desktop> [folder]}
+root=$(cd "$(dirname "$0")/../.." && pwd)
+out=${2:-$root/.dev/desktop-vm/$desktop}
+mkdir -p "$out"
+rm -f "$out"/*.png "$out"/verdicts.*
+driver=$(nix build --no-link --print-out-paths "$root#vmChecks.x86_64-linux.desktop-$desktop.driver")
+state=$(mktemp -d)
+trap 'rm -rf "$state"' EXIT
+status=0
+env -u DISPLAY -u WAYLAND_DISPLAY TMPDIR="$state" XDG_RUNTIME_DIR="$state" \
+    "$driver/bin/nixos-test-driver" -o "$out" >"$out/driver.log" 2>&1 || status=$?
+cat "$out/verdicts.md" 2>/dev/null || tail -30 "$out/driver.log"
+echo "$out"
+exit "$status"

@@ -832,6 +832,7 @@
               "modules/pads/bin"
               "modules/pads/bin/_uhid.py"
             ]
+            || under "tools/desktop-vm" rel
             || under "tools/padsim" rel
             || under "tests/pads" rel
           );
@@ -979,11 +980,35 @@
       };
 
       # Out of `checks`, so `nix flake check` needs no KVM: `just test vm` and the nightly workflow build it.
-      vmChecks.${system}.pads = import ./nix/vm-pads.nix {
-        inherit pkgs universe ui;
-        module = self.nixosModules.default;
-        src = vmSrc;
-      };
+      vmChecks.${system} = {
+        pads = import ./nix/vm-pads.nix {
+          inherit pkgs universe ui;
+          module = self.nixosModules.default;
+          src = vmSrc;
+        };
+      }
+      # One `desktop-<name>` per file of nix/desktops: `just desktop-vm <name>`.
+      // lib.mapAttrs' (
+        file: _:
+        let
+          name = lib.removeSuffix ".nix" file;
+        in
+        lib.nameValuePair "desktop-${name}" (
+          import ./nix/vm-desktop.nix {
+            inherit
+              pkgs
+              universe
+              ui
+              name
+              ;
+            desktopApp = desktop;
+            inherit corePy;
+            desktop = import (./nix/desktops + "/${file}");
+            module = self.nixosModules.default;
+            src = vmSrc;
+          }
+        )
+      ) (builtins.readDir ./nix/desktops);
 
       nixosModules.default = import ./nix/nixos.nix {
         gsrPkg = pkgs.gpu-screen-recorder;

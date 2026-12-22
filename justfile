@@ -211,6 +211,10 @@ lint *args:
 # Every local gate, lint then every suite: what the pre-push hook runs (`just check` is the sandboxed version)
 verify: lint test
 
+# Universe in one real desktop's VM (a file of nix/desktops), its screenshots and verdicts in .dev/desktop-vm/<desktop>: about 5 min a run and 4 GB of memory, after the release build
+desktop-vm desktop out="":
+    tools/desktop-vm/run {{ desktop }} {{ out }}
+
 # Each recorded pad of tests/pads as a uinput pad on this desktop (Steam and other apps see it for a moment, under a name of its own), read by `controller ls`, the watcher and the launcher, then taken away: just test-pads [pad…]
 test-pads *pads: build develop
     #!/usr/bin/env -S nix develop --quiet --command bash
