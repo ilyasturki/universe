@@ -1,5 +1,6 @@
 import QtQuick
 import "../core"
+import "Shade.js" as Shade
 
 // The white wedge beside the grid: a hollow back, a crease across it, lifted off the peeking page.
 Canvas {
@@ -35,14 +36,11 @@ Canvas {
         var face = c.createLinearGradient(0, 20, 0, 310);
         face.addColorStop(0, "#ffffff");
         face.addColorStop(1, "#eef1f1");
+        // Offsets are in the path's own units, mirrored with it.
+        Shade.cast(c, wedge, "rgba(35, 60, 60, 0.024)", 22, -5, 8);
         wedge();
-        c.shadowColor = "rgba(35, 60, 60, 0.34)";
-        c.shadowBlur = 18 * u;
-        c.shadowOffsetX = (pointsLeft ? 5 : -5) * u;
-        c.shadowOffsetY = 8 * u;
         c.fillStyle = face;
         c.fill();
-        c.shadowColor = "transparent";
         c.save();
         wedge();
         c.clip();

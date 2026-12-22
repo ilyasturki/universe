@@ -1,5 +1,6 @@
 import QtQuick
 import "../core"
+import "Shade.js" as Shade
 
 // The focused icon's name: under it on the top row, over it below, held on screen.
 Item {
@@ -56,26 +57,27 @@ Item {
             var at = Math.max(r + half, Math.min(w - r - half, bubble.tail));
             c.reset();
             c.translate(room, room);
-            c.beginPath();
-            c.moveTo(r, top);
-            if (bubble.below) {
-                c.lineTo(at - half, top);
-                c.lineTo(at, 0);
-                c.lineTo(at + half, top);
+            function outline() {
+                c.beginPath();
+                c.moveTo(r, top);
+                if (bubble.below) {
+                    c.lineTo(at - half, top);
+                    c.lineTo(at, 0);
+                    c.lineTo(at + half, top);
+                }
+                c.arcTo(w, top, w, bottom, r);
+                c.arcTo(w, bottom, 0, bottom, r);
+                if (!bubble.below) {
+                    c.lineTo(at + half, bottom);
+                    c.lineTo(at, bottom + p);
+                    c.lineTo(at - half, bottom);
+                }
+                c.arcTo(0, bottom, 0, top, r);
+                c.arcTo(0, top, w, top, r);
+                c.closePath();
             }
-            c.arcTo(w, top, w, bottom, r);
-            c.arcTo(w, bottom, 0, bottom, r);
-            if (!bubble.below) {
-                c.lineTo(at + half, bottom);
-                c.lineTo(at, bottom + p);
-                c.lineTo(at - half, bottom);
-            }
-            c.arcTo(0, bottom, 0, top, r);
-            c.arcTo(0, top, w, top, r);
-            c.closePath();
-            c.shadowColor = "rgba(30, 55, 55, 0.34)";
-            c.shadowBlur = Theme.dp(24);
-            c.shadowOffsetY = Theme.dp(7);
+            Shade.cast(c, outline, "rgba(30, 55, 55, 0.024)", Theme.dp(28), 0, Theme.dp(7));
+            outline();
             c.fillStyle = "rgba(249, 251, 251, 0.96)";
             c.fill();
         }

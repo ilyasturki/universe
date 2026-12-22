@@ -1,10 +1,12 @@
 import json
+import time
 
 import pytest
 from looks import Look, read, settle
 from PySide6.QtCore import QObject, QPointF, QRectF, Qt
 from PySide6.QtTest import QTest
 from uitest import descendants, pump, until
+
 from universe_ui import host
 
 
@@ -12,8 +14,8 @@ from universe_ui import host
 def looks(api):
     shown = []
 
-    def open_look():
-        look = Look(api, "wiiu")
+    def open_look(*size):
+        look = Look(api, "wiiu", *size)
         shown.append(look)
         return look
 
@@ -51,6 +53,19 @@ def test_x_exchanges_the_grid_for_the_plaza_and_the_choice_is_remembered(api, lo
     assert api.memory.get("wiiu.view") == "plaza"
     look.close()
     assert looks().shown_home().property("view") == "plaza"
+
+
+@pytest.mark.slow
+def test_a_cursor_move_at_4k_draws_within_its_budget(looks, speed_limit):
+    look = looks(3840, 2160)
+    look.home()
+    look.window.grabWindow()
+    start = time.monotonic()
+    look.send(Qt.Key.Key_Right)
+    pump(50)
+    look.window.grabWindow()
+    took = time.monotonic() - start
+    assert took < speed_limit(1, 6), f"the move took {took:.2f} s"
 
 
 @pytest.mark.slow
