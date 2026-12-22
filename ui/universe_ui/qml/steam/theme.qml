@@ -762,9 +762,9 @@ Kit.Shell {
         anchors.left: parent.left
         anchors.right: parent.right
         passive: true
-        // Above the shade while a side menu is open: the header stays lit.
-        z: root.drawerShade > 0 ? 9.5 : 0
-        visible: root.onHome ? root.drawerShade > 0 : root.topPage !== null && root.topPage.bare !== true && root.topPage.ownHeader !== true
+        // Above the shade of a side menu and over the launch screen: the header stays lit.
+        z: root.launching ? 12.5 : root.drawerShade > 0 ? 9.5 : 0
+        visible: root.launching || (root.onHome ? root.drawerShade > 0 : root.topPage !== null && root.topPage.bare !== true && root.topPage.ownHeader !== true)
         onActivated: function (id) {
             root.statusAction(id);
         }

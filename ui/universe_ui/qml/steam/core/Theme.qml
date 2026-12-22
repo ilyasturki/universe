@@ -105,6 +105,7 @@ QtObject {
     readonly property color onArtDim: "#67707b"
     readonly property color onArtGlyphInk: "#000000"
     readonly property color stage: "#000000"
+    readonly property color launchGround: "#1b2838"
     readonly property color stagePanel: "#0e141b"
     readonly property color stageCard: "#23262e"
     readonly property color stageShot: "#23262e"

@@ -96,7 +96,7 @@ Item {
 
         Rectangle {
             anchors.fill: parent
-            color: Theme.stage
+            color: Theme.launchGround
         }
 
         Image {
@@ -113,47 +113,105 @@ Item {
             clip: true
         }
 
-        Column {
+        // The logo, a rule and what the launch waits for, dropping in together.
+        Item {
             id: block
 
             property real drop: 0
+            readonly property real middle: parent.height / 2
+            readonly property real textGrow: Math.max(1, Theme.textScale)
 
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: (parent.height - height) / 2 + drop
-            width: parent.width * 0.6
-            spacing: Theme.dp(40)
+            width: parent.width
+            height: parent.height
+            y: drop
 
             Image {
                 id: logo
 
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: Math.min(parent.width, Theme.dp(720))
-                height: status === Image.Ready ? Theme.dp(320) : 0
+                y: block.middle - Theme.dp(195) - height / 2
+                width: Theme.dp(420)
+                height: Theme.dp(160)
                 source: screen.game ? screen.game.assets.logo : ""
                 fillMode: Image.PreserveAspectFit
                 asynchronous: true
-                sourceSize.width: 1440
+                sourceSize.width: 840
             }
 
             Label {
-                width: parent.width
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: Theme.dp(80)
+                width: parent.width * 0.6
+                height: block.middle - Theme.dp(120) - y
+                fontSizeMode: Text.Fit
+                minimumPixelSize: Theme.sp(Theme.fontBody)
                 visible: logo.status !== Image.Ready
                 text: screen.game ? screen.game.title : ""
                 horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignBottom
                 wrapMode: Text.WordWrap
-                maximumLineCount: 3
                 elide: Text.ElideRight
-                font.pixelSize: Theme.sp(64)
+                font.pixelSize: Theme.sp(48)
                 font.weight: Font.ExtraBold
             }
 
-            Label {
-                objectName: "launchStatus"
-                width: parent.width
-                text: "Starting launch…"
-                horizontalAlignment: Text.AlignHCenter
-                color: Theme.textSecondary
-                font.pixelSize: Theme.sp(Theme.fontBody)
+            Rectangle {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: block.middle - Theme.dp(90)
+                width: parent.width / 2
+                height: 1
+                color: Theme.hairline
+            }
+
+            Row {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: block.middle + Theme.dp(109) - height / 2
+                spacing: Theme.dp(16)
+
+                Item {
+                    id: spinner
+
+                    property int step: 0
+
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Theme.dp(32) * block.textGrow
+                    height: width
+
+                    Repeater {
+                        model: 8
+
+                        Item {
+                            required property int index
+
+                            anchors.fill: parent
+                            rotation: index * 45
+                            opacity: 0.25 + 0.75 * ((index - spinner.step + 8) % 8) / 7
+
+                            Rectangle {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: parent.width * 0.12
+                                height: parent.height * 0.28
+                                radius: width / 2
+                                color: Theme.text
+                            }
+                        }
+                    }
+
+                    Timer {
+                        interval: 100
+                        running: frame.visible
+                        repeat: true
+                        onTriggered: spinner.step = (spinner.step + 1) % 8
+                    }
+                }
+
+                Label {
+                    objectName: "launchStatus"
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Starting launch…"
+                    font.pixelSize: Theme.sp(Theme.fontBody)
+                    font.weight: Font.DemiBold
+                }
             }
         }
     }
