@@ -23,7 +23,7 @@ Item {
     Rectangle {
         anchors.left: parent.left
         anchors.right: parent.right
-        y: bar.needed ? bar.height * bar.flickable.contentY / bar.span : 0
+        y: bar.needed ? (bar.height - height) * bar.flickable.contentY / (bar.span - bar.flickable.height) : 0
         height: bar.needed ? Math.max(bar.shortest, bar.height * bar.flickable.height / bar.span) : 0
         radius: width / 2
         color: bar.color

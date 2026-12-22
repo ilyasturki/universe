@@ -1,6 +1,7 @@
 import QtQuick
 import "../core"
 import "../sound"
+import "../../kit" as Kit
 import "../../kit/Typed.js" as Typed
 
 Modal {
@@ -164,7 +165,9 @@ Modal {
             cancel();
         if (typed !== "" || event.isAutoRepeat)
             return;
-        if (api.keys.isAccept(event))
+        if (api.keys.isPageUp(event) || api.keys.isPageDown(event))
+            longText.scroll(api.keys.isPageUp(event) ? -1 : 1);
+        else if (api.keys.isAccept(event))
             panel.press();
         else if (api.keys.isCancel(event) && text === "")
             cancel();
@@ -192,14 +195,11 @@ Modal {
         width: parent.width - x * 2
         // The lines of the field grow with the text, so a big value keeps clear of its rule.
         readonly property real g: Math.max(1, Theme.textScale)
-        height: Theme.dp(280) * g
-        readonly property bool long: !sheet.pair && ruler.advanceWidth(valueText.text) > valueText.width
-
-        FontMetrics {
-            id: ruler
-            font.family: valueText.font.family
-            font.pixelSize: Theme.sp(48) * 0.7
-        }
+        height: Theme.dp(280) * g + drop
+        // Two lines hold between the title and the rule; for more, the rule goes down, as far as the keys leave room for the count.
+        readonly property real room: sheet.height - panel.height - y - valueText.y - Theme.dp(150) * g
+        readonly property real drop: sheet.pair ? 0 : Math.max(0, longText.shownLines - 2) * longText.line
+        readonly property real lineY: valueText.y + drop
 
         Label {
             y: Theme.dp(10)
@@ -225,9 +225,9 @@ Modal {
             x: Theme.dp(8)
             y: sheet.pair ? Theme.dp(90) * field.g : Theme.dp(185) * field.g
             width: parent.width - Theme.dp(140)
-            visible: !field.long
-            text: sheet.pair ? (sheet.typing === 0 ? sheet.text : sheet.values[0]) : sheet.masked
-            color: !sheet.pair || sheet.typing === 0 ? sheet.ink : sheet.inkIdle
+            visible: sheet.pair
+            text: sheet.typing === 0 ? sheet.text : sheet.values[0]
+            color: sheet.typing === 0 ? sheet.ink : sheet.inkIdle
             elide: Text.ElideLeft
             fontSizeMode: Text.HorizontalFit
             minimumPixelSize: Theme.dp(14)
@@ -235,19 +235,28 @@ Modal {
             font.letterSpacing: Theme.dp(1)
         }
 
-        // A text past its line is read over the last lines of it, up from the rule.
-        Label {
-            anchors.left: valueText.left
-            anchors.right: parent.right
-            y: valueText.y + Theme.dp(60) * field.g - height
-            height: Math.min(implicitHeight, Math.ceil(implicitHeight / Math.max(1, lineCount) * 4))
-            visible: field.long
-            text: visible ? valueText.text + (caret.on ? "▏" : " ") : ""
+        Kit.LongText {
+            id: longText
+            objectName: "longText"
+            x: valueText.x
+            y: field.lineY + line - height
+            width: sheet.secret ? valueText.width : parent.width - x - Theme.dp(24)
+            visible: !sheet.pair
+            text: sheet.pair ? "" : sheet.masked
+            lines: 2 + Math.max(0, Math.floor(field.room / line))
             color: sheet.ink
-            wrapMode: Text.Wrap
-            verticalAlignment: Text.AlignBottom
-            clip: true
-            font.pixelSize: Theme.sp(Theme.fontSmall)
+            font: valueText.font
+            caretColor: Theme.ringDeep
+            caretWidth: Theme.dp(4)
+            caretOn: caret.on
+        }
+
+        Scrollbar {
+            anchors.right: parent.right
+            anchors.top: longText.top
+            anchors.bottom: longText.bottom
+            visible: longText.visible && needed
+            flickable: longText
         }
 
         Rectangle {
@@ -256,11 +265,11 @@ Modal {
             width: Theme.dp(4)
             height: Theme.dp(54) * field.g
             color: Theme.ringDeep
-            visible: caret.on && !field.long && (!sheet.pair || sheet.typing === 0)
+            visible: caret.on && sheet.pair && sheet.typing === 0
         }
 
         Rectangle {
-            y: valueText.y + Theme.dp(72) * field.g
+            y: field.lineY + Theme.dp(72) * field.g
             width: parent.width
             height: Theme.dp(3)
             color: !sheet.pair || sheet.typing === 0 ? sheet.ink : sheet.inkIdle
@@ -312,7 +321,7 @@ Modal {
         Label {
             anchors.right: parent.right
             // Larger text grows the field down over the keys: the count moves up to the title's line.
-            y: field.g > 1 ? Theme.dp(10) : (sheet.pair ? secondText.y : valueText.y) + Theme.dp(84)
+            y: field.g > 1 ? Theme.dp(10) : (sheet.pair ? secondText.y : field.lineY) + Theme.dp(84)
             text: sheet.text.length + "/" + sheet.max
             color: sheet.ink
             font.pixelSize: Theme.sp(30)
@@ -322,13 +331,14 @@ Modal {
             id: revealButton
             objectName: "revealButton"
             anchors.right: parent.right
-            y: valueText.y + Theme.dp(10)
+            y: field.lineY + Theme.dp(10)
             visible: sheet.secret
             spacing: Theme.dp(10)
 
             HintGlyph {
                 anchors.verticalCenter: parent.verticalCenter
                 glyph: api.keys.mode === "pad" ? "RB" : "Start"
+                fill: api.keys.mode === "pad" ? Theme.glyphFill : sheet.ink
             }
 
             Label {

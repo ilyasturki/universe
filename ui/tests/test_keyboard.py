@@ -4,6 +4,7 @@ from PySide6.QtCore import QCoreApplication, QPoint, Qt
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtTest import QTest
 from uitest import pump, until
+
 from universe_ui.api import GLYPH_ACTIONS, KEYS
 from universe_ui.gamepad import post_key
 
@@ -145,7 +146,10 @@ def test_each_key_a_text_editor_shows_does_what_it_says(look, api, fake):
                 QTest.mouseMove(look.window, QPoint(3, 3))
                 QTest.mouseMove(look.window, QPoint(5, 5))
                 until(lambda: api.keys.mode == "mouse")
-            until(lambda wanted=wanted: sorted(offered(look, drawn_on)) == wanted, f"{key}: one glyph for each key that does something, not {offered(look, drawn_on)}")
+            until(
+                lambda wanted=wanted: sorted(offered(look, drawn_on)) == wanted,
+                f"{key}: one glyph for each key that does something, not {offered(look, drawn_on)}",
+            )
             typed = sheet.property("text")
             assert typed == before + "fie x"
             QTest.keyClick(look.window, KEYS[GLYPH_ACTIONS["B" if seen == "mouse" else seen]][0])
@@ -218,3 +222,26 @@ def test_an_accent_typed_before_its_letter_joins_it(look, api, fake):
     sheet = look.find("textSheet")
     until(lambda: sheet.property("open") is True)
     type_accents(look, lambda: sheet.property("text"))
+
+
+@pytest.mark.parametrize("look", ["steam", "switch2", "wiiu"], indirect=True)
+def test_a_long_text_keeps_its_size_and_scrolls(look):
+    invoke(look.root, "prompt", {"title": "Name", "value": "short", "max": 4000}, None)
+    sheet, text = look.find("textSheet"), look.find("longText")
+    until(lambda: sheet.property("open") is True)
+    line = text.property("line")
+    look.press(Qt.Key.Key_Escape)
+    until(lambda: sheet.property("open") is False)
+    invoke(look.root, "prompt", {"title": "Name", "value": "Name the place first. " * 100, "max": 4000}, None)
+    until(lambda: sheet.property("open") is True and text.property("contentHeight") > 2 * text.property("height"))
+    assert text.property("line") == pytest.approx(line) and text.property("shownLines") >= 3
+
+    def left():
+        return text.property("contentHeight") - text.property("height") - text.property("contentY")
+
+    until(lambda: abs(left()) < 1, "it opens where one types")
+    pump(50)
+    look.press(Qt.Key.Key_PageUp)
+    assert left() > line
+    type_keys(look, "x")
+    until(lambda: abs(left()) < 1, "typing comes back to the end")

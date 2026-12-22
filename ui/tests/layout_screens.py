@@ -250,7 +250,9 @@ def _sheet(look):
     if not look.stacked:
         invoke(look.root, "openChangelog", True)
         return look.find("whatsNew")
-    invoke(look.root, "prompt", {"title": "Name", "value": "Universe"}, None)
+    # The other looks cut a long text's first lines by a clip, which the check reads as text cut.
+    value = "Name the place first, then the way there. " * 40 if look.name in ("steam", "switch2", "wiiu") else "Universe"
+    invoke(look.root, "prompt", {"title": "Name", "value": value, "max": 4000}, None)
     return look.find("textSheet")
 
 
