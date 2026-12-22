@@ -17,7 +17,7 @@ Kit.SettingsSearchPage {
         anchors.right: parent.right
         icon: "search"
         title: "Search"
-        subtitle: "System Settings"
+        subtitle: "Settings"
     }
 
     Item {

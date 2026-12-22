@@ -112,7 +112,7 @@ FocusScope {
         },
         {
             id: "data",
-            label: "Data Management",
+            label: "Storage",
             group: 3,
             groupLabel: "System"
         },
@@ -501,7 +501,7 @@ FocusScope {
             return [
                 {
                     key: "storage",
-                    label: "Data Management",
+                    label: "Storage",
                     type: "action",
                     display: api.screens.storage.free !== "" ? api.screens.storage.free + " free" : "",
                     detail: "Each folder's size and free space, the games by size, and what no game uses any more. Save backups are set in Launch › Saves."
@@ -608,7 +608,7 @@ FocusScope {
                     action: "font",
                     value: api.theme.fontPath,
                     display: api.theme.fontPath ? api.theme.fontPath.split("/").pop() : "Bundled (BIZ UDPGothic)",
-                    detail: "A .ttf you own, such as the Switch's own; applies at once."
+                    detail: "A .ttf you own; applies at once."
                 },
                 {
                     heading: true,

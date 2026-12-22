@@ -83,7 +83,7 @@ FocusScope {
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        title: "Data Management"
+        title: "Storage"
         subtitle: page.store.free !== "" ? page.store.free + " free where games install" : ""
         trailing: page.store.used !== "" ? page.store.used + " used" : ""
     }

@@ -152,7 +152,7 @@ FocusScope {
         visible: grid.count === 0
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.WordWrap
-        text: grid.groups ? "Groups gather your games: your favourites, each platform, each tag you give a game." : grid.addTile && api.allGames.count === 0 ? "Nothing in the library yet. Add a file on this machine, a store's games, or your Lutris library." : "No software matches."
+        text: grid.groups ? "Collections gather your games: your favourites, each platform, each tag you give a game." : grid.addTile && api.allGames.count === 0 ? "Nothing in the library yet. Add a file on this machine, a store's games, or your Lutris library." : "No games match."
         lineHeight: 1.3
     }
 

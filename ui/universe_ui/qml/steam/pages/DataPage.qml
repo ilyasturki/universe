@@ -23,7 +23,7 @@ Kit.DataPage {
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        title: "Data Management"
+        title: "Manage files"
         subtitle: page.game ? page.game.title : ""
         trailing: page.store.total
     }

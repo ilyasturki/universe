@@ -19,7 +19,6 @@ Kit.ControllersPage {
             icon: "bluetooth"
         }
     ] : []
-    // Each pad reconnected by A, then a look for pads missed: from the HOME menu while a game runs too.
     rowsAfter: controller.devices.map(function (d) {
         return {
             key: "reconnect:" + d.id,

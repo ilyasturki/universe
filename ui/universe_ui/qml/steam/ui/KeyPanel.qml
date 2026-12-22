@@ -2,7 +2,7 @@ import QtQuick
 import "../core"
 import "../sound"
 
-// The Switch's keyboard panel: rows of keys with a side column (⌫, Done). Emits what it types; the owner keeps the text.
+// Emits what it types; the owner keeps the text.
 Item {
     id: panel
 

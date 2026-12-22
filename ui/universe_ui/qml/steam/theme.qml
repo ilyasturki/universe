@@ -16,7 +16,7 @@ Kit.Shell {
     folder: folder
     chooser: picker
     splash: launchScreen
-    settingsName: "System Settings"
+    settingsName: "Settings"
     focusTarget: drawer === "menu" ? mainMenu : drawer === "quick" ? quick : !onHome ? topPage : homeFocus === "user" ? topBar : home
 
     function play(sound) {
@@ -53,7 +53,7 @@ Kit.Shell {
                 act: "lock"
             },
             {
-                label: "Sleep Mode",
+                label: "Sleep",
                 act: "suspend"
             },
             {

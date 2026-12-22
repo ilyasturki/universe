@@ -217,7 +217,7 @@ FocusScope {
         anchors.left: parent.left
         anchors.right: parent.right
         icon: "album"
-        title: "Album"
+        title: "Media"
         trailing: (page.oldestFirst ? "Oldest First" : "Newest First") + " | " + (page.kindFilter === "" ? "Everything" : page.kindFilter === "shot" ? "Screenshots" : "Videos") + " | " + page.filterName + " (" + page.shown.length + ")"
     }
 
