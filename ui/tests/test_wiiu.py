@@ -2,7 +2,7 @@ import json
 import time
 
 import pytest
-from looks import Look, read, settle
+from looks import Look, focus_names, read, settle
 from PySide6.QtCore import QObject, QPointF, QRectF, Qt
 from PySide6.QtTest import QTest
 from uitest import descendants, pump, until
@@ -120,6 +120,63 @@ def test_a_folder_made_on_an_empty_slot_takes_the_game_put_on_it(api, looks):
     look.press(Qt.Key.Key_Return)
     folder = until(lambda: next((s for s in kept(api) if s and s.get("folder") == name and s["items"]), None))
     assert [i["game"] for i in folder["items"]] == [first]
+
+
+@pytest.mark.slow
+def test_a_opens_every_dock_icon_the_user_button_and_every_plaza_game(api, looks):
+    look = looks()
+    home = look.home()
+
+    def closes():
+        look.press(Qt.Key.Key_Escape)
+        # Search opens its keyboard over its page: one B more.
+        if look.root.property("depth"):
+            look.press(Qt.Key.Key_Escape)
+        until(
+            lambda: look.root.property("depth") == 0 and home.property("activeFocus"),
+            f"B does not come home: {look.root.property('topPage')}, {focus_names(look.window)}",
+        )
+
+    look.press(Qt.Key.Key_Down, 3)
+    assert home.property("zone") == "dock"
+    look.press(Qt.Key.Key_Left, 6)
+    pages = ["achievementsPage", "albumPage", "installPage", "allSoftwarePage", "userPage", "installPage"]
+    for n, name in enumerate(pages):
+        assert home.property("dockIndex") == n
+        look.press(Qt.Key.Key_Return)
+        look.page(name)
+        closes()
+        look.press(Qt.Key.Key_Right)
+
+    dock = look.find("homePage")
+    [icon] = descendants(dock, "dock-album")
+    middle = icon.mapToScene(QPointF(icon.property("width") / 2, icon.property("height") / 2)).toPoint()
+    QTest.mouseClick(look.window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, middle)
+    assert home.property("dockIndex") == 1 and look.root.property("depth") == 0, "the first tap picks"
+    QTest.mouseClick(look.window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, middle)
+    look.page("albumPage")
+    closes()
+
+    look.press(Qt.Key.Key_Up, 4)
+    assert home.property("zone") == "user"
+    look.press(Qt.Key.Key_Return)
+    look.page("userPage")
+    closes()
+
+    look.press(Qt.Key.Key_Down)
+    look.press(Qt.Key.Key_I)
+    until(lambda: home.property("screen") == "plaza" and not home.property("moving"))
+    standing = [g.property("id") for g in read(home, "plazaGames")]
+    assert len(standing) > 1
+    plaza = look.find("plaza")
+    for _ in standing:
+        ident = until(lambda: home.property("activeFocus") and plaza.property("current")).property("id")
+        look.press(Qt.Key.Key_Return)
+        until(lambda: api.universe.currentSession is not None, f"A does not start {ident}")
+        assert api.universe.currentSession["id"] == ident
+        api.home.stop()
+        until(lambda: api.universe.currentSession is None and home.property("activeFocus"))
+        look.press(Qt.Key.Key_Right)
 
 
 def test_the_art_makes_room_for_the_word_as_the_icon_swells(looks):

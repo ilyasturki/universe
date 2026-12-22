@@ -596,7 +596,7 @@ FocusScope {
     }
 
     Keys.onPressed: function (event) {
-        var accept = api.keys.isAccept(event);
+        var isAccept = api.keys.isAccept(event);
         var dx = event.key === Qt.Key_Left ? -1 : event.key === Qt.Key_Right ? 1 : 0;
         var dy = event.key === Qt.Key_Up ? -1 : event.key === Qt.Key_Down ? 1 : 0;
         if (moving) {
@@ -632,10 +632,10 @@ FocusScope {
             return;
         }
         if (event.isAutoRepeat) {
-            event.accepted = accept;
+            event.accepted = isAccept;
             return;
         }
-        if (accept) {
+        if (isAccept) {
             event.accepted = true;
             if (carrying)
                 place();
