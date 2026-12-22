@@ -364,7 +364,7 @@ FocusScope {
     }
 
     function focusColumn() {
-        if (column && !panel.open && !confirm.open && !viewer.open)
+        if (open && column && !panel.open && !confirm.open && !viewer.open)
             column.forceActiveFocus();
     }
 
