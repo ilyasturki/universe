@@ -98,22 +98,7 @@ FocusScope {
         });
     }
 
-    readonly property var hints: (column.count > 1 ? [
-            {
-                glyph: "LB RB",
-                label: "Jump"
-            }
-        ] : []).concat([
-        {
-            glyph: "Y",
-            label: "Options"
-        },
-        {
-            glyph: "B",
-            label: folder !== "" || query === "" ? "Back" : "Clear Search"
-        }
-    ])
-
+    readonly property var hints: []
     function kept(key, count) {
         var v = Number(api.memory.get(key));
         return v >= 0 && v < count ? Math.floor(v) : 0;
@@ -452,6 +437,9 @@ FocusScope {
 
     Trail {
         icon: "folder"
+        category: "pad"
+        siblings: ["cup", "chart"]
+        menued: column.menued
     }
 
     Label {
@@ -463,14 +451,7 @@ FocusScope {
         maximumLineCount: 4
         color: Theme.textSecondary
         font.pixelSize: Theme.sp(Theme.fontSmall)
-        text: {
-            var lines = [page.folder !== "" && page.openedFolder ? page.openedFolder.name : "All Games"];
-            if (!page.empty)
-                lines.push("By " + page.sorts[page.sortMode].label);
-            if (page.query !== "")
-                lines.push("“" + page.query + "”");
-            return lines.join("\n");
-        }
+        text: [page.folder !== "" && page.openedFolder ? page.openedFolder.name : "", page.query !== "" ? "“" + page.query + "”" : ""].filter(Boolean).join("\n")
     }
 
     XColumn {
@@ -484,6 +465,7 @@ FocusScope {
         aboveY: Theme.dp(330)
         restTitles: page.inFolders
         menued: page.shell !== null && page.shell.menuUp
+        lifted: page.shell !== null && page.shell.topPage !== null && page.shell.topPage.objectName === "softwareInfoPage"
         empty: page.query !== "" ? "No game matches “" + page.query + "”." : "Nothing here yet."
 
         onActivated: (i, entry) => page.activate(entry)

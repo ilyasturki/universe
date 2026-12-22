@@ -81,8 +81,8 @@ QtObject {
     readonly property real catY: 290
     readonly property real catNear: 210
     readonly property real catStep: 200
-    readonly property real catIconOn: 120
-    readonly property real catIcon: 86
+    readonly property real catIconOn: 100
+    readonly property real catIcon: 80
     readonly property real catLabelY: 350
     readonly property real itemY: 505
     readonly property real itemBelow: 680

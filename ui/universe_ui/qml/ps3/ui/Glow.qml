@@ -11,7 +11,7 @@ MultiEffect {
     shadowEnabled: true
     shadowColor: "#ffffff"
     shadowBlur: 1.0
-    blurMax: 24
+    blurMax: 20
     shadowOpacity: level
     shadowHorizontalOffset: 0
     shadowVerticalOffset: 0
@@ -21,7 +21,7 @@ MultiEffect {
         running: glow.visible && glow.breathing && !Theme.still && !Theme.covered
         loops: Animation.Infinite
         NumberAnimation {
-            to: 0.45
+            to: 0.75
             duration: Theme.breathe / 2
             easing.type: Easing.InOutSine
         }

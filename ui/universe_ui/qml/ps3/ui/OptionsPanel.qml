@@ -29,7 +29,7 @@ Modal {
             label: "This Game"
         }
     ]
-    readonly property real rowHeight: Theme.dp(62)
+    readonly property real rowHeight: Theme.dp(48)
 
     carded: false
     openMs: Theme.durPanel
@@ -97,11 +97,11 @@ Modal {
                 orientation: Gradient.Horizontal
                 GradientStop {
                     position: 0
-                    color: Theme.alpha(Theme.panel, 0.88)
+                    color: Theme.alpha(Theme.panel, 0.8)
                 }
                 GradientStop {
                     position: 1
-                    color: Theme.alpha(Theme.panel, 0.97)
+                    color: Theme.alpha(Theme.panel, 0.9)
                 }
             }
         }
@@ -173,37 +173,27 @@ Modal {
                 Accessible.focused: focused
                 Accessible.onPressAction: menu.finish(index)
 
-                Rectangle {
-                    visible: row.modelData.gap === true
-                    x: Theme.dp(44)
-                    y: Theme.dp(12)
-                    width: parent.width - Theme.dp(88)
-                    height: 1
-                    color: Theme.hairline
-                }
-
                 Item {
                     id: body
 
                     y: row.modelData.gap ? Theme.dp(26) : 0
                     width: parent.width
-                    height: Math.max(menu.rowHeight, words.height + Theme.dp(20))
+                    height: Math.max(menu.rowHeight, words.height + Theme.dp(8))
 
-                    Rectangle {
+                    Item {
                         objectName: "menuRow"
                         anchors.fill: parent
                         anchors.leftMargin: Theme.dp(20)
-                        visible: row.focused
-                        gradient: Gradient {
-                            orientation: Gradient.Horizontal
-                            GradientStop {
-                                position: 0
-                                color: Qt.rgba(1, 1, 1, 0.22)
-                            }
-                            GradientStop {
-                                position: 1
-                                color: Qt.rgba(1, 1, 1, 0.02)
-                            }
+                    }
+
+                    Loader {
+                        x: words.x + label.x
+                        y: words.y + label.y
+                        width: label.width
+                        height: label.height
+                        active: row.focused
+                        sourceComponent: Glow {
+                            source: label
                         }
                     }
 
@@ -226,6 +216,8 @@ Modal {
                         spacing: Theme.dp(4)
 
                         Label {
+                            id: label
+
                             width: parent.width
                             text: row.modelData.label || ""
                             color: row.modelData.danger ? Theme.danger : row.focused ? Theme.text : Theme.textSecondary
