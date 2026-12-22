@@ -346,6 +346,8 @@ def _text_boxes(tree):
         w, h = item.width(), item.height()
         if elide == ELIDE_NONE and wrap == 0 and cw > w + SLACK and w > 0:
             out.append(Finding("text-overflow", [n.name], _tuple(n.ink), f"content {cw:.0f} px wide in a box {w:.0f} px wide"))
+        elif wrap != 0 and cw > w + SLACK and w > 0:
+            out.append(Finding("text-overflow", [n.name], _tuple(n.ink), f"a word {cw:.0f} px wide in a box {w:.0f} px wide"))
         elif elide == ELIDE_NONE and wrap != 0 and need > h + SLACK and h > 0:
             out.append(Finding("text-overflow", [n.name], _tuple(n.ink), f"content {need:.0f} px tall in a box {h:.0f} px tall"))
         if wrap != 0 and lines > 1 and ch / lines < CRAMPED * size:

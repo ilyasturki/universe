@@ -78,7 +78,9 @@ Item {
         }
 
         Label {
+            width: Math.min(implicitWidth, header.width - titles.x - Theme.dp(120))
             text: header.title
+            elide: Text.ElideRight
             color: "white"
             font.weight: Font.Medium
             font.pixelSize: Theme.sp(Theme.fontTitle)

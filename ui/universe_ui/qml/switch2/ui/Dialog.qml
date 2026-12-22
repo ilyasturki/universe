@@ -97,7 +97,7 @@ Modal {
             Label {
                 width: parent.width
                 text: dialog.message
-                wrapMode: Text.WordWrap
+                wrapMode: Text.Wrap
                 lineHeight: 1.25
             }
 
@@ -107,7 +107,7 @@ Modal {
                 text: dialog.detail
                 color: Theme.textSecondary
                 font.pixelSize: Theme.sp(Theme.fontSmall)
-                wrapMode: Text.WordWrap
+                wrapMode: Text.Wrap
                 lineHeight: 1.25
             }
         }

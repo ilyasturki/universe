@@ -53,7 +53,9 @@ Item {
         }
 
         Label {
+            width: Math.min(implicitWidth, header.width - titles.x - Theme.dp(120))
             text: header.title
+            elide: Text.ElideRight
             font.pixelSize: Theme.sp(Theme.fontTitle)
         }
     }

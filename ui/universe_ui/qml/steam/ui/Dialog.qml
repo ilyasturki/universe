@@ -100,7 +100,7 @@ Modal {
             Label {
                 width: parent.width
                 text: dialog.message
-                wrapMode: Text.WordWrap
+                wrapMode: Text.Wrap
                 font.pixelSize: Theme.sp(34)
                 font.weight: Font.Bold
             }
@@ -110,7 +110,7 @@ Modal {
                 visible: dialog.detail !== ""
                 text: dialog.detail
                 color: Theme.textSecondary
-                wrapMode: Text.WordWrap
+                wrapMode: Text.Wrap
                 horizontalAlignment: Text.AlignHCenter
                 lineHeight: 1.3
             }
