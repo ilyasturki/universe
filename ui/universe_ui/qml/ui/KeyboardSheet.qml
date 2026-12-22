@@ -64,7 +64,7 @@ Sheet {
     readonly property real fieldHeight: Theme.dp(66)
     readonly property real fieldGap: Theme.dp(14)
 
-    contentHeight: Theme.dp(18) + fieldHeight + (pair ? fieldHeight + fieldGap : 0) + Theme.dp(22) + keyboard.height
+    contentHeight: Theme.dp(18) + firstField.height + (pair ? fieldHeight + fieldGap : 0) + Theme.dp(22) + keyboard.height
 
     // mode: "text", "path" (adds the path symbols), "number" (a keypad) or "secret" (a password).
     function show(label, value, mode) {
@@ -180,10 +180,18 @@ Sheet {
         readonly property bool active: !sheet.pair || sheet.typing === slot
         readonly property string shown: active ? sheet.text : sheet.values[slot]
         readonly property string name: sheet.pair ? sheet.labels[slot] : ""
+        readonly property bool long: !sheet.pair && ruler.advanceWidth(valueText.text) > valueText.width
+
+        FontMetrics {
+            id: ruler
+            font.family: Theme.sans
+            font.weight: Font.Medium
+            font.pixelSize: Theme.sp(27) * 0.7
+        }
 
         anchors.horizontalCenter: parent.horizontalCenter
         width: sheet.inner
-        height: sheet.fieldHeight
+        height: long ? told.height + Theme.dp(30) : sheet.fieldHeight
         radius: Theme.dp(16)
         color: Theme.surface
         border.width: sheet.pair && active ? 1 : 0
@@ -217,6 +225,7 @@ Sheet {
             anchors.right: browseButton.visible ? browseButton.left : revealButton.visible ? revealButton.left : parent.right
             anchors.rightMargin: Theme.dp(26)
             anchors.verticalCenter: parent.verticalCenter
+            visible: !box.long
             text: box.active ? sheet.masked : box.shown
             color: box.active ? Theme.text : Theme.textMuted
             font.family: Theme.sans
@@ -227,6 +236,24 @@ Sheet {
             minimumPixelSize: Theme.dp(14)
         }
 
+        // A text past its line is read over the last lines of it.
+        Text {
+            id: told
+            anchors.left: valueText.left
+            anchors.right: valueText.right
+            anchors.verticalCenter: parent.verticalCenter
+            height: Math.min(implicitHeight, Math.ceil(implicitHeight / Math.max(1, lineCount) * 4))
+            visible: box.long
+            text: visible ? valueText.text + (caret.on ? "▏" : " ") : ""
+            color: valueText.color
+            font.family: Theme.sans
+            font.weight: Font.Medium
+            font.pixelSize: Theme.sp(20)
+            wrapMode: Text.Wrap
+            verticalAlignment: Text.AlignBottom
+            clip: true
+        }
+
         Rectangle {
             anchors.left: valueText.left
             anchors.leftMargin: Math.min(valueText.implicitWidth, valueText.width)
@@ -234,7 +261,7 @@ Sheet {
             width: Theme.dp(3)
             height: Theme.dp(30)
             color: Theme.text
-            visible: sheet.open && box.active && caret.on
+            visible: sheet.open && box.active && caret.on && !box.long
         }
 
         Rectangle {

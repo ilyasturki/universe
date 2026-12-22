@@ -12,6 +12,7 @@
 import json
 import os
 import re
+import textwrap
 from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -41,7 +42,8 @@ def _display(kind, value):
         return "—"
     if isinstance(value, list):
         return ", ".join(str(v) for v in value)
-    return str(value)
+    # A text of several sentences is named by its first words.
+    return textwrap.shorten(str(value), 30, placeholder=" …") if kind == "string" and " " in str(value) else str(value)
 
 
 def _row(section, key, label, kind, value, choices=None, module="", detail="", inherited=False, advanced=False, origin=""):

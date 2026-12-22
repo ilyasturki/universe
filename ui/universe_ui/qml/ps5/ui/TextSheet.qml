@@ -180,9 +180,17 @@ Modal {
         property string name: ""
         property string value: ""
         property bool active: true
+        readonly property bool long: ruler.advanceWidth(value) > shown.width
 
         width: parent ? parent.width : 0
-        height: Theme.dp(106)
+        height: bar.height + Theme.dp(36)
+
+        FontMetrics {
+            id: ruler
+            font.family: shown.font.family
+            font.weight: shown.font.weight
+            font.pixelSize: Theme.sp(Theme.fontTitle) * 0.7
+        }
 
         Label {
             visible: field.name !== ""
@@ -195,7 +203,7 @@ Modal {
             id: bar
             y: field.name !== "" ? Theme.dp(32) : 0
             width: parent.width
-            height: Theme.dp(70)
+            height: field.long ? told.height + Theme.dp(30) : Theme.dp(70)
             color: Qt.rgba(0, 0, 0, field.active ? 0.42 : 0.25)
 
             Glyph {
@@ -213,6 +221,7 @@ Modal {
                 x: lens.visible ? lens.x + lens.width + Theme.dp(16) : Theme.dp(22)
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - x - Theme.dp(140)
+                visible: !field.long
                 text: field.value
                 color: field.active ? Theme.text : Theme.textSecondary
                 elide: Text.ElideLeft
@@ -222,13 +231,29 @@ Modal {
                 font.pixelSize: Theme.sp(Theme.fontTitle)
             }
 
+            // A text past its line is read over the last lines of it.
+            Label {
+                id: told
+                x: shown.x
+                anchors.verticalCenter: parent.verticalCenter
+                width: bar.width - x - Theme.dp(22)
+                height: Math.min(implicitHeight, Math.ceil(implicitHeight / Math.max(1, lineCount) * 4))
+                visible: field.long
+                text: visible ? field.value + (caret.on && field.active ? "▏" : " ") : ""
+                color: shown.color
+                wrapMode: Text.Wrap
+                verticalAlignment: Text.AlignBottom
+                clip: true
+                font.pixelSize: Theme.sp(Theme.fontSmall)
+            }
+
             Rectangle {
                 x: shown.x + Math.min(shown.implicitWidth, shown.width) + Theme.dp(2)
                 anchors.verticalCenter: parent.verticalCenter
                 width: Theme.dp(2)
                 height: Theme.dp(38)
                 color: Theme.text
-                visible: caret.on && field.active
+                visible: caret.on && field.active && !field.long
             }
 
             Rectangle {
