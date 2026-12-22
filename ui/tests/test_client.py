@@ -383,3 +383,40 @@ def test_a_launch_speaks_the_words_either_hyprland_takes(words, user_systemd, tm
     until(lambda: core.current() is None, "the stop ends the session")
     said = (tmp_path / "calls").read_text().splitlines()
     assert [line for line in said if line in taken] == taken
+
+
+def test_kwin_rereads_the_cursor_delay_before_hiding(user_systemd, tmp_path, monkeypatch):
+    universe_core = pytest.importorskip("universe_core")
+    import dbus
+    import dbusmock
+    from dbusmock import BusType, SpawnedMock
+
+    for tool in ("kreadconfig6", "kwriteconfig6"):
+        (tmp_path / tool).write_text("#!/bin/sh\n")
+        (tmp_path / tool).chmod(0o755)
+    game = tmp_path / "sleeper"
+    game.write_text("#!/bin/sh\nexec sleep 600\n")
+    game.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ['PATH']}")
+    for home in ("config", "data", "state"):
+        monkeypatch.setenv(f"UNIVERSE_{home.upper()}_HOME", str(tmp_path / home))
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config" / "config.toml").write_text('schema = 1\n[desktop]\nprofile = "kde"\nkeep_awake = false\n[launch]\ngamescope = false\n')
+    monkeypatch.delenv("DISPLAY", raising=False)
+    monkeypatch.delenv("WAYLAND_DISPLAY", raising=False)
+    with SpawnedMock.spawn_for_name("org.kde.KWin", "/Effects", "org.kde.kwin.Effects", BusType.SESSION) as kwin:
+        mock = dbus.Interface(kwin.obj, dbusmock.MOCK_IFACE)
+        mock.AddProperty("org.kde.kwin.Effects", "listOfEffects", dbus.Array(["hidecursor"], signature="s"))
+        for name, out, code in (
+            ("isEffectLoaded", "b", "ret = False"),
+            ("loadEffect", "b", "ret = True"),
+            ("reconfigureEffect", "", ""),
+            ("unloadEffect", "", ""),
+        ):
+            mock.AddMethod("org.kde.kwin.Effects", name, "s", out, code)
+        core = universe_core.Core()
+        session = core.launch(core.add_game({"runner": "linux", "exe": str(game), "title": "Sleeper"}), "")
+        core.stop(session)
+        until(lambda: core.current() is None, "the stop ends the session")
+        called = [str(call[1]) for call in mock.GetCalls()]
+    assert [name for name in called if name.endswith("Effect")] == ["loadEffect", "reconfigureEffect", "unloadEffect"]

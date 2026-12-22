@@ -233,8 +233,11 @@ pub async fn hide_cursor() -> Result<CursorUndo, String> {
         return Ok(CursorUndo::Nothing);
     }
     run("kwriteconfig6", &kwinrc(&[&CURSOR_IDLE_S.to_string()])).await?;
-    let method = if loaded { "reconfigureEffect" } else { "loadEffect" };
-    effects.call_method(method, &("hidecursor",)).await.map_err(|e| format!("KWin {method}: {e}"))?;
+    if !loaded {
+        effects.call_method("loadEffect", &("hidecursor",)).await.map_err(|e| format!("KWin loadEffect: {e}"))?;
+    }
+    // loadEffect reads KWin's cached kwinrc; only reconfigureEffect rereads the file.
+    effects.call_method("reconfigureEffect", &("hidecursor",)).await.map_err(|e| format!("KWin reconfigureEffect: {e}"))?;
     Ok(CursorUndo::Kde { duration: Some(duration).filter(|d| !d.is_empty()), loaded })
 }
 
