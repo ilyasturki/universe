@@ -32,6 +32,7 @@ extend-exclude = ["modules/capture/bin/thaw", "modules/pads/bin/thaw"]
 # The hooks run on the system's python3, 3.10 on Ubuntu 22.04; vermin holds them to it (tools/lint)
 [tool.ruff.per-file-target-version]
 "modules/*/bin/*" = "py310"
+"modules/_lib/*" = "py310"
 "sources/*/bin/*" = "py310"
 
 [tool.ruff.lint]
@@ -49,6 +50,8 @@ known-first-party = ["universe_ui", "universe_core"]
 include = [
   "conftest.py",
   "ui/universe_ui",
+  "modules/_lib",
+  "modules/assistant/bin",
   "modules/capture/bin",
   "modules/screenshot/bin",
   "modules/journal/bin",
@@ -66,6 +69,7 @@ include = [
   "tools/promo",
 ]
 exclude = ["**/__pycache__"]
+extraPaths = ["modules/_lib"]
 stubPath = "crates/universe-py/typings"
 pythonVersion = "3.11"
 typeCheckingMode = "basic"

@@ -33,7 +33,7 @@ lint_rust() {
 # The hooks run on the system's python3, Ubuntu 22.04's 3.10 the oldest: vermin rejects newer syntax and stdlib names
 lint_hook_floor() {
     local hooks
-    mapfile -t hooks < <(grep -ls '^#!.*python' modules/*/bin/* sources/*/bin/* || true; printf '%s\n' modules/*/bin/*.py)
+    mapfile -t hooks < <(grep -ls '^#!.*python' modules/*/bin/* sources/*/bin/* || true; printf '%s\n' modules/*/bin/*.py modules/_lib/*.py)
     vermin --no-config-file --no-tips --violations --eval-annotations -t=3.10- "${hooks[@]}"
 }
 lint_python() {
