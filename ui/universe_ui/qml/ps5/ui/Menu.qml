@@ -6,7 +6,7 @@ import "../../kit" as Kit
 // The console's pop-up list: the tile menu beside a tile, the Power panel, a setting's drop-down.
 // Items: { label, detail, glyph, check, toggle, danger, gap }; `check` marks the value in force, `toggle` draws a switch.
 Modal {
-    id: menu
+    id: popup
 
     property string title: ""
     property var items: []
@@ -113,23 +113,23 @@ Modal {
 
         readonly property real listHeight: {
             var h = 0;
-            for (var i = 0; i < menu.items.length; i++)
-                h += menu.heightOf(i) + (menu.items[i].gap ? Theme.dp(18) : 0);
-            return Math.min(h, menu.height - Theme.dp(240));
+            for (var i = 0; i < popup.items.length; i++)
+                h += popup.heightOf(i) + (popup.items[i].gap ? Theme.dp(18) : 0);
+            return Math.min(h, popup.height - Theme.dp(240));
         }
 
-        width: menu.panelWidth
+        width: popup.panelWidth
         height: heading.height + panel.listHeight + Theme.dp(20)
-        x: menu.at ? Math.max(Theme.dp(40), Math.min(menu.at.x, menu.width - width - Theme.dp(40))) : menu.width - width - Theme.dp(88)
-        y: menu.at ? Math.max(Theme.dp(40), Math.min(menu.at.y, menu.height - height - Theme.dp(40))) : (menu.height - height) / 2 + Theme.dp(40)
+        x: popup.at ? Math.max(Theme.dp(40), Math.min(popup.at.x, popup.width - width - Theme.dp(40))) : popup.width - width - Theme.dp(88)
+        y: popup.at ? Math.max(Theme.dp(40), Math.min(popup.at.y, popup.height - height - Theme.dp(40))) : (popup.height - height) / 2 + Theme.dp(40)
         radius: Theme.dp(Theme.radiusCard)
         color: Qt.rgba(0.1, 0.11, 0.14, 1.0)
         border.width: 1
         border.color: Theme.glassEdge
-        opacity: menu.open ? 1.0 : 0.0
-        scale: menu.open ? 1.0 : 0.98
+        opacity: popup.open ? 1.0 : 0.0
+        scale: popup.open ? 1.0 : 0.98
         transformOrigin: Item.TopLeft
-        enabled: menu.open
+        enabled: popup.open
 
         Behavior on opacity {
             NumberAnimation {
@@ -150,10 +150,10 @@ Modal {
             id: heading
             x: Theme.dp(26)
             width: parent.width - x * 2
-            height: menu.title !== "" ? Theme.dp(78) : Theme.dp(10)
+            height: popup.title !== "" ? Theme.dp(78) : Theme.dp(10)
             verticalAlignment: Text.AlignVCenter
-            visible: menu.title !== ""
-            text: menu.title
+            visible: popup.title !== ""
+            text: popup.title
             elide: Text.ElideRight
             fontSizeMode: Text.HorizontalFit
             minimumPixelSize: Theme.dp(14)
@@ -167,8 +167,8 @@ Modal {
             y: heading.height
             width: parent.width
             height: panel.listHeight
-            model: menu.items
-            currentIndex: menu.index
+            model: popup.items
+            currentIndex: popup.index
             interactive: false
             clip: true
             highlightFollowsCurrentItem: false
@@ -195,11 +195,11 @@ Modal {
             delegate: Item {
                 id: row
 
-                readonly property bool focused: menu.open && index === menu.index
+                readonly property bool focused: popup.open && index === popup.index
                 readonly property var item: modelData
 
                 width: list.width
-                height: menu.heightOf(index) + (item.gap ? Theme.dp(18) : 0)
+                height: popup.heightOf(index) + (item.gap ? Theme.dp(18) : 0)
 
                 Rectangle {
                     visible: row.item.gap === true
@@ -214,7 +214,7 @@ Modal {
                     id: body
                     y: row.item.gap ? Theme.dp(18) : 0
                     width: parent.width
-                    height: menu.heightOf(index)
+                    height: popup.heightOf(index)
 
                     Rectangle {
                         objectName: "menuRow"
@@ -237,9 +237,9 @@ Modal {
                         id: mark
                         x: Theme.dp(28)
                         y: row.item.detail ? Theme.dp(22) : (parent.height - height) / 2
-                        width: Theme.dp(menu.glyphs ? 38 : 26)
+                        width: Theme.dp(popup.glyphs ? 38 : 26)
                         height: width
-                        visible: menu.glyphs || menu.marks
+                        visible: popup.glyphs || popup.marks
 
                         Glyph {
                             anchors.fill: parent
@@ -269,7 +269,7 @@ Modal {
 
                         function report() {
                             if (row.item.detail)
-                                menu.measured(index, height + Theme.dp(40));
+                                popup.measured(index, height + Theme.dp(40));
                         }
 
                         onHeightChanged: report()
@@ -308,7 +308,7 @@ Modal {
 
                     Kit.Touch {
                         direct: true
-                        onPicked: menu.index = index
+                        onPicked: popup.index = index
                     }
                 }
             }

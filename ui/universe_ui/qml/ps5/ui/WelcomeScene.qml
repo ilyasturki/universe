@@ -4,6 +4,7 @@ import "../core"
 // The Welcome hub's own background: deep blue, the four face-button shapes drifting slowly through it.
 Item {
     id: scene
+    objectName: "welcomeScene"
 
     property bool running: true
 

@@ -4,7 +4,7 @@ import pytest
 from looks import Look, call, invoke, page_name, read
 from PySide6.QtCore import QObject, Qt, QUrl
 from PySide6.QtTest import QTest
-from uitest import record, until
+from uitest import descendants, record, until
 
 QML = Path(__file__).resolve().parents[1] / "universe_ui" / "qml"
 
@@ -139,6 +139,7 @@ def test_left_of_the_first_game_is_the_welcome_hub_whose_latest_recording_shows_
     latest = read(hub, "latest")
     assert latest["kind"] == "recording" and api.screens.media.image(latest["session"]) == "", "no frame extracted yet"
     assert hub.property("latestImage") != ""
+    until(lambda: any(scene.property("running") for scene in descendants(window.contentItem(), "welcomeScene")), "the welcome hub's shapes drift")
     QTest.keyClick(window, Qt.Key.Key_Down)
     until(lambda: home.property("zone") == "welcome")
     QTest.keyClick(window, Qt.Key.Key_Escape)

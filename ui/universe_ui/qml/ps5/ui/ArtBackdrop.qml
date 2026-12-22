@@ -38,7 +38,7 @@ Item {
     }
 
     component Layer: Item {
-        id: layer
+        id: slide
 
         property var spec: ({
                 scene: ""
@@ -61,32 +61,32 @@ Item {
 
         Backdrop {
             anchors.fill: parent
-            visible: layer.scene === "system" || (layer.scene === "" && (String(layer.source) === "" || picture.status === Image.Error))
+            visible: slide.scene === "system" || (slide.scene === "" && (String(slide.source) === "" || picture.status === Image.Error))
         }
 
         Loader {
             anchors.fill: parent
-            active: layer.scene === "welcome"
+            active: slide.scene === "welcome"
             sourceComponent: WelcomeScene {
-                running: root.live && layer.opacity > 0.5
+                running: root.live && slide.opacity > 0.5
             }
         }
 
         Image {
             id: picture
             anchors.fill: parent
-            source: layer.source
+            source: slide.source
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             smooth: true
             cache: true
             sourceSize.width: 1920
-            visible: layer.scene === "" && status === Image.Ready
+            visible: slide.scene === "" && status === Image.Ready
         }
 
         Rectangle {
             anchors.fill: parent
-            visible: layer.spec && layer.spec.cropped === true
+            visible: slide.spec && slide.spec.cropped === true
             color: Qt.rgba(0.03, 0.035, 0.05, 0.5)
         }
     }
