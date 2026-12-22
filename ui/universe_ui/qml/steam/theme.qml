@@ -565,27 +565,6 @@ Kit.Shell {
             }
             onPointed: root.homeFocus = "home"
         }
-
-        TopBar {
-            id: topBar
-            objectName: "topBar"
-            focus: root.onHome && root.homeFocus === "user"
-            onActivated: function (id) {
-                root.statusAction(id);
-            }
-            onEscapedDown: {
-                root.homeFocus = "home";
-                home.forceActiveFocus();
-            }
-            onPointed: root.homeFocus = "user"
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            opacity: root.chromeReveal
-            transform: Translate {
-                y: -(1 - root.chromeReveal) * Theme.dp(24)
-            }
-        }
     }
 
     Repeater {
@@ -799,18 +778,47 @@ Kit.Shell {
         }
     }
 
+    // One header for every screen, still while what is under it moves.
     TopBar {
-        objectName: "statusBar"
+        id: topBar
+        objectName: "topBar"
+
+        readonly property bool bare: root.topPage !== null && root.topPage.bare === true
+        readonly property bool shown: root.launching || dialog.open && !bare || root.onHome || root.topPage !== null && !bare && root.topPage.ownHeader !== true
+        property real presence: shown ? 1 : 0
+
+        Behavior on presence {
+            id: headerFade
+
+            // Back at once: only a page without the header fades it, with the screen it leaves.
+            NumberAnimation {
+                duration: headerFade.targetValue > 0.5 ? 0 : Theme.durPageOut
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.curvePageOut
+            }
+        }
+
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        passive: true
         // Above the shade of a side menu and over the launch screen: the header stays lit.
         z: root.launching ? 12.5 : dialog.open ? 11.2 : root.drawerShade > 0 ? 9.5 : 0
-        visible: root.launching || dialog.open && !(root.topPage && root.topPage.bare === true) || (root.onHome ? root.drawerShade > 0 || homeLayer.opacity < 0.99 : root.topPage !== null && root.topPage.bare !== true && root.topPage.ownHeader !== true)
+        opacity: presence * root.chromeReveal
+        visible: opacity > 0.01
+        transform: Translate {
+            y: -(1 - root.chromeReveal) * Theme.dp(24)
+        }
+        passive: !root.onHome
+        searching: !root.onHome && root.topPage !== null && root.topPage.searchField === true
+        focus: root.onHome && root.homeFocus === "user"
         onActivated: function (id) {
             root.statusAction(id);
         }
+        onEscapedDown: {
+            root.homeFocus = "home";
+            home.forceActiveFocus();
+        }
+        onPointed: root.homeFocus = "user"
     }
 
     HintBar {

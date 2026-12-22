@@ -10,7 +10,7 @@ FocusScope {
     id: page
 
     objectName: "allSoftwarePage"
-    readonly property bool ownHeader: true
+    readonly property bool searchField: true
     property var shell: null
 
     signal closeRequested
@@ -159,7 +159,8 @@ FocusScope {
         Label {
             x: Theme.dp(62)
             anchors.verticalCenter: parent.verticalCenter
-            width: parent.width - x * 2
+            // The header's network, clock and account sit at the right end.
+            width: parent.width - x - Theme.dp(400)
             text: page.query !== "" ? page.query : "Search your library…"
             color: page.query !== "" ? Theme.text : Theme.textMuted
             elide: Text.ElideRight

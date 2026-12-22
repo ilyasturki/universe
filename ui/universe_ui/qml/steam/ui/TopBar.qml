@@ -15,6 +15,8 @@ FocusScope {
 
     // Over an inner page: shown and clickable, never taking the focus from the page.
     property bool passive: false
+    // The page under it has the search field on the left: the magnifier gives its place up, the rest holds still.
+    property bool searching: false
     property int index: 0
     readonly property var stops: ["search", "quick", "account"]
 
@@ -124,6 +126,8 @@ FocusScope {
             stopId: "search"
             name: "Search"
             width: height
+            opacity: bar.searching ? 0 : 1
+            enabled: !bar.searching
 
             Icon {
                 anchors.centerIn: parent
