@@ -31,6 +31,9 @@ Item {
 
     Text {
         anchors.centerIn: parent
+        width: parent.width - 2 * list.sideMargin
+        horizontalAlignment: Text.AlignHCenter
+        wrapMode: Text.Wrap
         visible: list.rows.length === 0
         text: list.store.loading ? "Asking the store…" : list.store.error !== "" ? list.store.error : "This game lists no achievements."
         color: Theme.textMuted
