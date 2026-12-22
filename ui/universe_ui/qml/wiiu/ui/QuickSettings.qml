@@ -55,7 +55,7 @@ FocusScope {
                 label: "Sound output"
             });
         if (!loading)
-            out.push(act("shot", "Screenshot"), {
+            out.push(act("ask", "Ask about the game"), act("shot", "Screenshot"), {
                 id: "hud",
                 kind: "toggle",
                 label: "Performance overlay"
@@ -259,6 +259,9 @@ FocusScope {
         case "pause":
             Sound.play("ok");
             api.home.setPauseOnHome(!vals.pause);
+            break;
+        case "ask":
+            api.ask.openPanel();
             break;
         case "shot":
             Sound.play("ok");
@@ -839,7 +842,8 @@ FocusScope {
 
                             visible: modelData.kind !== "range" && modelData.id !== "controller" && !qs.isButton(modelData.id)
                             objectName: visible ? "quickRow-" + modelData.id : ""
-                            width: Theme.dp(270)
+                            // Seven side by side are wider than a 16:10 screen.
+                            width: Math.min(Theme.dp(270), (qs.width - Theme.dp(40)) / 7)
                             height: Theme.dp(234)
 
                             Item {
@@ -852,6 +856,7 @@ FocusScope {
                                 Image {
                                     anchors.fill: parent
                                     source: round.visible ? Qt.resolvedUrl("../assets/icons/" + ({
+                                            ask: "ask",
                                             shot: "camera",
                                             output: "sound",
                                             hud: "chart",

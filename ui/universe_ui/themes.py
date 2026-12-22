@@ -65,6 +65,7 @@ THEMES = [
         "overlay": "wiiu/ui/QuickSettings.qml",
         "hold_ms": 1000,
         "osd": "ui/VolumePill.qml",
+        "ask": "wiiu/ui/AskSkin.qml",
         "frame": False,
         "ground": "#e9efee",
         "accent": "#0b7f99",

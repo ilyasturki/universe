@@ -582,6 +582,16 @@ FocusScope {
                             tint: Theme.textSecondary
                         }
 
+                        Kit.AskWave {
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: row.entry.meter === true
+                            ink: Theme.text
+                            tall: Theme.dp(40)
+                            level: visible ? api.screens.module.level : 0
+                            hearing: visible
+                        }
+
                         Label {
                             id: valueText
                             visible: row.entry.type !== "bool" && row.entry.type !== "radio" && !row.info && !toggle.visible
