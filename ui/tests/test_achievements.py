@@ -1,6 +1,7 @@
 import json
 import os
 import tempfile
+import time
 
 from PySide6.QtCore import QObject, Qt
 from uitest import record, until
@@ -24,6 +25,26 @@ def test_the_store_orders_unlocks_first_and_folds_the_hidden_ones(api, fake):
     assert store.loading
     until(lambda: not store.loading)
     assert store.fetchedText != fetched, "asked the store again"
+
+
+def test_an_unlock_filed_in_utc_is_shown_in_local_time(monkeypatch):
+    from universe_ui.screens.achievements import _row
+
+    monkeypatch.setenv("TZ", "Asia/Tokyo")
+    time.tzset()
+    try:
+        assert "06:18" in _row({"key": "a", "unlocked_at": "2026-10-03T21:18:00+00:00"})["dateText"]
+    finally:
+        monkeypatch.undo()
+        time.tzset()
+
+
+def test_a_game_added_by_hand_is_asked_for_its_achievements_once(api, monkeypatch):
+    asked = []
+    monkeypatch.setattr(api._client, "achievementsAsync", lambda ident, *rest: asked.append(ident))
+    for _ in range(2):
+        api.screens.achievements.prime("super-mario-strikers", "manual", 0)
+    assert asked == ["super-mario-strikers"]
 
 
 def test_every_hidden_locked_one_folds_into_one_last_row():
@@ -123,3 +144,4 @@ def test_a_list_with_only_a_note_is_offered_and_says_it_in_each_look(api, look):
     look.open("pages/AchievementsPage.qml", look.game("batman-arkham-origins"))
     store = api.screens.achievements
     until(lambda: not store.loading and store.error == "No key yet." and store.count == 0)
+    assert not store.failed, "a note is muted, not an error"

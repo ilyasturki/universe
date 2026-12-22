@@ -239,7 +239,7 @@ FocusScope {
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.WordWrap
         text: page.store.loading ? "Asking the store…" : page.store.error !== "" ? page.store.error : "This game lists no trophies."
-        color: page.store.error !== "" ? Theme.danger : Theme.textMuted
+        color: page.store.failed ? Theme.danger : Theme.textMuted
     }
 
     ListView {

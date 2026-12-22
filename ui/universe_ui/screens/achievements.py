@@ -89,6 +89,7 @@ class AchievementsList(QObject):
         self._fetched_at = ""
         self._loading = False
         self._error = ""
+        self._failed = False
         self._generation = 0
         self._primed = set()
         client.libraryChanged.connect(self._changed)
@@ -96,7 +97,7 @@ class AchievementsList(QObject):
     # Once a run, for a game with no list yet: the first look fills the cache, and the game's menu offers the page from then on.
     @Slot(str, str, int)
     def prime(self, game_id, source, total):
-        if not game_id or source in ("", "manual") or total > 0 or game_id in self._primed:
+        if not game_id or not source or total > 0 or game_id in self._primed:
             return
         self._primed.add(game_id)
         self._client.achievementsAsync(game_id, False, lambda listing: None, lambda e: None)
@@ -131,7 +132,7 @@ class AchievementsList(QObject):
     def _fetch(self, refresh):
         self._generation += 1
         generation = self._generation
-        self._loading, self._error = True, ""
+        self._loading, self._error, self._failed = True, "", False
         self.stateChanged.emit()
 
         def landed(listing):
@@ -150,7 +151,7 @@ class AchievementsList(QObject):
         def missed(e):
             if generation != self._generation:
                 return
-            self._loading, self._error = False, e.message or e.kind
+            self._loading, self._error, self._failed = False, e.message or e.kind, True
             self.stateChanged.emit()
 
         self._client.achievementsAsync(self._game_id, refresh, landed, missed)
@@ -163,6 +164,8 @@ class AchievementsList(QObject):
     gameId = Property(str, lambda self: self._game_id, notify=gameIdChanged)
     loading = Property(bool, lambda self: self._loading, notify=stateChanged)
     error = Property(str, lambda self: self._error, notify=stateChanged)
+    # `error` also carries a provider's note, which is nothing gone wrong.
+    failed = Property(bool, lambda self: self._failed, notify=stateChanged)
 
 
 class UnlockWatch(QObject):

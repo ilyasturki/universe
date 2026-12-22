@@ -20,6 +20,8 @@ def _when(value):
         when = datetime.fromisoformat(str(value))
     except (TypeError, ValueError):
         return str(value or "")
+    if when.tzinfo is not None:
+        when = when.astimezone()
     return f"{when.day} {_month(when)} {when:%Y · %H:%M}"
 
 
