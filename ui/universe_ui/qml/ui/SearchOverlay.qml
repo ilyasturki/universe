@@ -53,7 +53,7 @@ FocusScope {
     readonly property var currentGame: zone === "games" && results.currentIndex >= 0 && matches.count > 0 ? matches.get(results.currentIndex) : null
     readonly property Item menuAnchor: zone !== "games" || !results.currentItem ? null : results.currentItem.artItem
 
-    readonly property var hints: typing ? (api.keys.mode === "keyboard" ? [
+    readonly property var hints: typing ? (api.keys.mode !== "pad" ? [
             {
                 glyph: "A",
                 label: "To the results"

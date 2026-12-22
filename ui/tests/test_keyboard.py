@@ -1,15 +1,24 @@
 import pytest
-from looks import invoke, read
-from PySide6.QtCore import Qt
+from looks import LOOKS, activate, invoke, items, read
+from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest
-from uitest import until
+from uitest import pump, until
+from universe_ui.api import GLYPH_ACTIONS, KEYS
+from universe_ui.gamepad import post_key
 
-stacked = pytest.mark.parametrize("look", ["ps5", "steam", "switch2", "wiiu"], indirect=True)
+stacked = pytest.mark.parametrize("look", ["ps5", "steam", "switch2", "wiiu", "ps3"], indirect=True)
 
 
 def type_keys(look, text):
     for ch in text:
         QTest.keyClick(look.window, ch)
+
+
+def offered(look, page=None, keyed=True):
+    """The glyphs the hints and the on-screen keys wear: under a keyboard or a mouse a key's name each, under a pad its buttons."""
+    drawn = [i for i in items(page or look.window.contentItem()) if i.property("glyph") and i.property("keyed") is not None and i.isVisible()]
+    assert {i.property("keyed") for i in drawn} == {keyed}
+    return [i.property("glyph") for i in drawn]
 
 
 def values(layout, row):
@@ -98,6 +107,8 @@ def test_the_searches_take_what_a_keyboard_types(look, api):
         look.press(Qt.Key.Key_Backspace, 2)
         assert api.screens.search.query == "theme"
         until(lambda: api.screens.search.count > 0)
+        shown = ["A", "B", "Tab"] if name == "SearchPage" else ["A", "B"]
+        until(lambda shown=shown: sorted(offered(look)) == shown, "a key for the hits and one to leave, none on the letters")
         if name == "SearchPage":
             look.press(Qt.Key.Key_Tab)
             until(lambda page=page: read(page, "tab") == 1, "Tab goes to the other tab while the letters type")
@@ -108,3 +119,60 @@ def test_the_searches_take_what_a_keyboard_types(look, api):
             until(lambda page=page: read(page, "typing") is True)
         look.press(Qt.Key.Key_Escape)
         until(lambda name=name: (top := look.root.property("topPage")) is None or top.objectName() != name[0].lower() + name[1:], "Esc leaves")
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("look", LOOKS, indirect=True)
+def test_each_key_a_text_editor_shows_does_what_it_says(look, api, fake):
+    fake.core.enable_module("assistant", True)
+    page = look.open("pages/FormPage.qml", {"module": "assistant"})
+    form = api.screens.module
+    until(lambda: any(r["key"] == "api_key" for r in form.rows))
+    drawn_on = None if look.stacked else page
+
+    def value(key):
+        return next(r["value"] for r in form.rows if r["key"] == key)
+
+    for key, wanted in (("api_key", ["A", "B", "Start"]), ("base_url", ["A", "B"])):
+        for seen in (*wanted, "mouse"):
+            before = value(key)
+            activate(page, form.rows, key=key)
+            sheet = look.find("textSheet")
+            until(lambda sheet=sheet: sheet.property("open") is True)
+            type_keys(look, "fie x")
+            if seen == "mouse":
+                QTest.mouseMove(look.window, QPoint(3, 3))
+                QTest.mouseMove(look.window, QPoint(5, 5))
+                until(lambda: api.keys.mode == "mouse")
+            until(lambda wanted=wanted: sorted(offered(look, drawn_on)) == wanted, f"{key}: one glyph for each key that does something, not {offered(look, drawn_on)}")
+            typed = sheet.property("text")
+            assert typed == before + "fie x"
+            QTest.keyClick(look.window, KEYS[GLYPH_ACTIONS["B" if seen == "mouse" else seen]][0])
+            if seen == "Start":
+                assert sheet.property("open") is True and sheet.property("revealed") is True and sheet.property("masked") == typed
+                look.press(Qt.Key.Key_Escape)
+            until(lambda sheet=sheet: sheet.property("open") is False)
+            pump(50)
+            assert value(key) == (typed if seen == "A" else before)
+    assert next(r["display"] for r in form.rows if r["key"] == "api_key") == "Set"
+
+    activate(page, form.rows, key="api_key")
+    until(lambda: sheet.property("open") is True)
+    reveals = "RB" if look.stacked else "Start"
+    post_key(KEYS[GLYPH_ACTIONS[reveals]][0], True, window=look.window)
+    until(lambda: sheet.property("revealed") is True)
+    until(lambda: {reveals, "X"} <= set(offered(look, drawn_on, keyed=False)), "a pad has its own buttons back")
+
+
+@pytest.mark.parametrize("look", ["reprise"], indirect=True)
+def test_each_key_the_universe_looks_search_shows_does_what_it_says(look):
+    look.root.openSearch()
+    overlay = look.find("searchOverlay")
+    type_keys(look, "theme fx")
+    look.press(Qt.Key.Key_Backspace, 3)
+    until(lambda: overlay.property("hasSettings") is True)
+    until(lambda: sorted(offered(look)) == ["A", "B"])
+    look.press(Qt.Key.Key_Return)
+    assert overlay.property("typing") is False, "Enter goes to the hits"
+    look.press(Qt.Key.Key_Escape)
+    assert look.root.property("searchOpen") is False

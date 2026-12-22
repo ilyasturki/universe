@@ -26,7 +26,7 @@ Sheet {
     signal browseRequested(string path)
     signal dismissed
 
-    readonly property var hints: (api.keys.mode === "keyboard" ? [
+    readonly property var hints: (api.keys.mode !== "pad" ? [
             {
                 glyph: "A",
                 label: doneLabel

@@ -11,6 +11,7 @@ Item {
     property bool shift: false
     property bool built: false
     property bool cursorShown: true
+    readonly property bool byPad: api.keys.mode === "pad"
     property real scale: 1.0
     property string doneLabel: "Done"
 
@@ -299,7 +300,7 @@ Item {
                             }
 
                             Badge {
-                                visible: key.spec.badge !== undefined
+                                visible: panel.byPad && key.spec.badge !== undefined
                                 glyph: key.spec.badge || "Y"
                             }
                         }
@@ -356,6 +357,7 @@ Item {
                     anchors.right: parent.right
                     anchors.top: parent.top
                     anchors.margins: Theme.dp(8 * panel.scale)
+                    visible: panel.byPad
                     glyph: modelData.badge
                 }
             }

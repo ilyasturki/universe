@@ -25,7 +25,7 @@ FocusScope {
     // In the hits' place while there are none.
     readonly property string about: blank ? "Every page, every runner, module and game: by name, by what a setting does, by its value. A game's title narrows to it." : search.count === 0 ? "Nothing matches that." : ""
 
-    readonly property var hints: typing && api.keys.mode === "keyboard" ? (search.count > 0 ? [
+    readonly property var hints: typing && api.keys.mode !== "pad" ? (search.count > 0 ? [
             {
                 glyph: "A",
                 label: "Hits"

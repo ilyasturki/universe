@@ -23,7 +23,13 @@ Modal {
     readonly property alias rowIndex: panel.rowIndex
     readonly property alias colIndex: panel.colIndex
 
-    readonly property var hints: api.keys.mode === "keyboard" ? [
+    readonly property bool byPad: api.keys.mode === "pad"
+    readonly property var hints: (secret ? [
+            {
+                glyph: byPad ? "RB" : "Start",
+                label: revealed ? "Hide" : "Show"
+            }
+        ] : []).concat(!byPad ? [
         {
             glyph: "A",
             label: !pair ? "Done" : typing === 0 ? "Next" : "Save"
@@ -32,12 +38,7 @@ Modal {
             glyph: "B",
             label: "Cancel"
         }
-    ] : (secret ? [
-            {
-                glyph: "RB",
-                label: revealed ? "Hide" : "Show"
-            }
-        ] : []).concat([
+    ] : [
         {
             glyph: "Y",
             label: "Space"

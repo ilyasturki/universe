@@ -35,7 +35,7 @@ FocusScope {
     readonly property var settingHits: settings.results
     readonly property int count: tab === 0 ? gameHits.length : settingHits.length
     readonly property bool strip: true
-    readonly property var hints: typing && api.keys.mode === "keyboard" ? [
+    readonly property var hints: typing && api.keys.mode !== "pad" ? [
         {
             glyph: "A",
             label: "Results",

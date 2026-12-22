@@ -25,7 +25,7 @@ Modal {
     readonly property alias rowIndex: panel.rowIndex
     readonly property alias colIndex: panel.colIndex
 
-    readonly property bool byKeyboard: api.keys.mode === "keyboard"
+    readonly property bool byKeyboard: api.keys.mode !== "pad"
     readonly property var hints: (secret ? [
             {
                 glyph: byKeyboard ? "Start" : "RB",

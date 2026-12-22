@@ -26,8 +26,8 @@ Modal {
     readonly property alias colIndex: panel.colIndex
     readonly property alias sideIndex: panel.sideIndex
 
-    // Y, B and + wear their badges on Space, ⌫ and Done.
-    readonly property var hints: api.keys.mode === "keyboard" ? [
+    // Under a pad, Y, B and + wear their badges on Space, ⌫ and Done.
+    readonly property var hints: api.keys.mode !== "pad" ? [
         {
             glyph: "A",
             label: !pair ? "Done" : typing === 0 ? "Next" : "Save"
@@ -328,7 +328,7 @@ Modal {
 
             HintGlyph {
                 anchors.verticalCenter: parent.verticalCenter
-                glyph: "RB"
+                glyph: api.keys.mode === "pad" ? "RB" : "Start"
             }
 
             Label {
