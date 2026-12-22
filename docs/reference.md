@@ -39,6 +39,7 @@ The player's guide is at [universe.ilyasturki.com/docs](https://universe.ilyastu
 | `logs` | What a session's processes wrote: the unit's journal, the launched command line first |
 | `journal` | Journal entries of a game |
 | `ask` | Ask the assistant about a game: the answer prints as it is written; --dry-run prints what would be sent |
+| `listen` | Speak a question and print it, read on this machine; Enter or Ctrl-C ends it |
 | `recordings` | Recordings of a game |
 | `media` | Artwork of a game (`all` refreshes every game) |
 | `module` | Modules and their settings |
