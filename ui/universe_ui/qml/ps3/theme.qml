@@ -63,6 +63,10 @@ Kit.Shell {
 
     Component.onCompleted: {
         Sound.preload();
+        // Compiled ahead: a first open would stall the slide into it.
+        ["SoftwareInfoPage", "LibraryPage", "SettingsPage"].forEach(function (name) {
+            Qt.createComponent("pages/" + name + ".qml", Component.Asynchronous);
+        });
         api.screens.search.sections = Sections.forSearch(api.system);
         if (api.boot.running)
             home.blank();
