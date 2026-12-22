@@ -238,7 +238,7 @@ empty without one) replaces the dock. Over a game the overlay window answers HOM
 a press opens the overlay and the next closes it, and a hold brings the launcher back (the host's own `toLauncher()`).
 Its `frame` is false: only a look that answers `covered()` can bridge the swap with the game's frame.
 The overlay's QML imports Qt and its own files only, like the theme: `api.home`'s `open`, `closeDock()`,
-`dockClosed()` once faded out, `toLauncher()` and `stop()` are what it needs. A theme that fails to load (the `Loader`'s `status` turns `Error`; QML logs why) makes
+`dockClosed()` once faded out (the game gets its input back), `toLauncher()` and `stop()` are what it needs. It draws while `open`, and is handed no `unit`: it scales by its window's height over 1080. A theme that fails to load (the `Loader`'s `status` turns `Error`; QML logs why) makes
 `main.qml` call `failed()`, which puts the default look back, writes it to `ui-memory.json` and leaves
 a notice that `main.qml` hands to `Notices.fail` once the default look has loaded (`takeNotice()`).
 So do the current theme gone or unusable on a `rescan()`, and a remembered theme found unusable at
@@ -1632,6 +1632,8 @@ and any family without a body of its own), each family adding its own extras.
 With `--fake` a `FakeWatcher` stands in: one DualSense Edge with every button bound, or the pad
 named by `UNIVERSE_FAKE_PAD` (a family id, or `none` for the empty state), with the slots listed in
 `UNIVERSE_FAKE_UNBOUND` left without a button.
+With `--no-gamepad` no pad is read, and `UNIVERSE_FAKE_PAD` alone stands the same stand-in up, on the real core too:
+the docs' screenshots show a controller connected that way.
 
 ## Running and testing the shipped host
 

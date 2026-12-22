@@ -2434,6 +2434,11 @@ fn generate_markdown_writes_a_page_per_visible_command_and_the_global_options_on
     for hidden in ["__generate.md", "__complete.md", "osd.md", "session-end.md", "splash.md", "overlay.md"] {
         assert!(!names.iter().any(|n| n == hidden), "{hidden} is hidden: {names:?}");
     }
+    // docs/reference.md is where the site and the README send a reader for the commands.
+    let reference = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/reference.md")).unwrap();
+    for command in names.iter().filter_map(|n| n.strip_suffix(".md")).filter(|c| *c != "universe") {
+        assert!(reference.contains(&format!("\n| `{command}` |")), "docs/reference.md lists no {command}");
+    }
     let read = |name: &str| std::fs::read_to_string(pages.join(name)).unwrap();
     assert!(read("media.md").contains("\n## universe media refresh\n"), "{}", read("media.md"));
     assert!(read("universe.md").contains("`--json`") && !read("ls.md").contains("--json"), "{}", read("ls.md"));

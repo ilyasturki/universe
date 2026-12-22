@@ -97,7 +97,12 @@
             !(lib.elem (baseNameOf path) junk)
             && (
               # the paused download's cli test runs the gog source against its shims
-              under "sources/gog/bin" rel || rel == "sources/gog/tests" || under "sources/gog/tests/shims" rel
+              under "sources/gog/bin" rel
+              || rel == "sources/gog/tests"
+              || under "sources/gog/tests/shims" rel
+              # the cli test holds docs/reference.md to the binary's commands
+              || rel == "docs"
+              || rel == "docs/reference.md"
             );
       };
 
