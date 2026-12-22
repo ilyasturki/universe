@@ -1551,8 +1551,11 @@ pub async fn run(cli: Cli) -> anyhow::Result<()> {
                 done(json, format!("launched {id} · session {sid}"), serde_json::json!({"session": sid, "id": id}))?;
             }
             if no_wait {
-                let _ = tokio::time::timeout(std::time::Duration::from_secs(5), core.extension_refresh(true)).await;
-                say_withdrawn(&core, json);
+                tokio::select! {
+                    _ = tokio::time::timeout(std::time::Duration::from_secs(5), core.extension_refresh(true)) => say_withdrawn(&core, json),
+                    _ = int.recv() => std::process::exit(130),
+                    _ = term.recv() => std::process::exit(130),
+                }
                 return Ok(());
             }
             let unit = format!("{}.service", launcher::unit_name(&id, &sid));

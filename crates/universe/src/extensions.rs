@@ -798,7 +798,7 @@ fn secret(path: &Path) -> Result<Option<&'static str>> {
     let (stem, ext) = name.trim_start_matches('.').rsplit_once('.').unwrap_or((name.trim_start_matches('.'), ""));
     if [".example", ".sample", ".template"].iter().any(|s| name.ends_with(s)) {
         // Its content is still read: a sample filled in is no sample.
-    } else if name == "env" || ext == "env" || name.starts_with(".env") {
+    } else if name == "env" || ext == "env" || name == ".env" || name.starts_with(".env.") {
         return Ok(Some("a file of that name keeps settings and passwords"));
     } else if KEY_FILES.contains(&ext) || LOGIN_FILES.contains(&&*name) {
         return Ok(Some("a file of that name keeps a key or a login"));
@@ -2120,7 +2120,9 @@ mod tests {
             assert!(said.contains("looks like a secret") && said.contains(name), "{name}: {said}");
             std::fs::remove_file(dir.join(name)).unwrap();
         }
-        for (name, holds) in [("tokens.py", "x = {\"password\": \"settings\"}"), ("token.qml", ""), ("environment.txt", ""), ("env.example", "A=")] {
+        for (name, holds) in
+            [("tokens.py", "x = {\"password\": \"settings\"}"), ("token.qml", ""), ("environment.txt", ""), ("env.example", "A="), (".envrc", "use flake\n")]
+        {
             std::fs::write(dir.join(name), holds).unwrap();
             pack(None).unwrap_or_else(|e| panic!("{name}: {e}"));
             std::fs::remove_file(dir.join(name)).unwrap();

@@ -7,6 +7,7 @@ use gettextrs::gettext;
 use gtk::{gio, glib};
 use serde_json::Value;
 
+use crate::app::Application;
 use crate::backend;
 use crate::components::{toast, Ask};
 use crate::dialogs::preferences::text;
@@ -184,15 +185,18 @@ pub fn present(dialog: &adw::PreferencesDialog, kind: &'static str, changed: Rc<
 }
 
 fn fetch(store: &Rc<Store>) {
-    let weak = Rc::downgrade(store);
+    let (weak, changed) = (Rc::downgrade(store), store.changed.clone());
     glib::spawn_future_local(async move {
         let listing = backend::call(|core| async move { core.extensions().await }).await;
-        let Some(store) = weak.upgrade() else { return };
         let listing = listing.unwrap_or_else(|e| serde_json::json!({"index": {"url": "", "error": e.to_string()}, "extensions": []}));
-        if let (Some(dialog), Some(said)) = (store.dialog.upgrade(), withdrawn(listing["withdrawn"].as_array().map_or(&[], |rows| rows))) {
-            toast(dialog.upcast_ref(), &said);
-            (store.changed)();
+        // The core tells once: said even with the page closed by now.
+        if let Some(said) = withdrawn(listing["withdrawn"].as_array().map_or(&[], |rows| rows)) {
+            if let Some(app) = gio::Application::default().and_downcast::<Application>() {
+                app.say(&said);
+            }
+            changed();
         }
+        let Some(store) = weak.upgrade() else { return };
         store.listing.replace(listing);
         list(&store);
         detail(&store);

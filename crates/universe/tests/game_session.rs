@@ -561,5 +561,25 @@ fn hud_limit_and_filter_changed_in_game_last_the_session_and_leave_the_settings_
         assert_eq!(rows.lines().count(), 1, "{rows}");
         drop(watcher.stdin);
         let _ = watcher.child.wait().await;
+
+        // `play --no-wait` with an add-on installed reads the withdrawals after its launch: a Ctrl-C must end that wait.
+        let addon = root.join("work/hello");
+        std::fs::create_dir_all(&addon).unwrap();
+        std::fs::write(addon.join("module.toml"), "api = 2\nid = \"hello\"\nname = \"Hello\"\nversion = \"1.0.0\"\n").unwrap();
+        universe(&["extension", "install", addon.to_str().unwrap(), "--yes"]);
+        let silent = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let mut play = tokio::process::Command::new(env!("CARGO_BIN_EXE_universe"))
+            .args(["play", &id, "--no-wait"])
+            .env("UNIVERSE_EXTENSIONS_INDEX", format!("http://{}/index.json", silent.local_addr().unwrap()))
+            .stdout(std::process::Stdio::null())
+            .kill_on_drop(true)
+            .spawn()
+            .unwrap();
+        let _held = tokio::time::timeout(WAIT, silent.accept()).await.expect("the index is read after the launch").unwrap();
+        // SAFETY: the child is ours and still running.
+        assert_eq!(unsafe { libc::kill(play.id().unwrap() as i32, libc::SIGINT) }, 0);
+        assert_eq!(tokio::time::timeout(WAIT, play.wait()).await.unwrap().unwrap().code(), Some(130));
+        core.stop("").await.unwrap();
+        until("the last session ends", || units.lock().unwrap().loaded.is_empty().then_some(())).await;
     });
 }
