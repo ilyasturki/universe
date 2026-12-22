@@ -313,9 +313,17 @@ FocusScope {
         }
         if (focus && !found && out.length > 0)
             out[out.length - 1] = focus;
-        plazaGames = out;
+        if (out.map(g => g.id).join() !== plazaGames.map(g => g.id).join())
+            plazaGames = out;
         var at = focus ? out.indexOf(focus) : 0;
         plaza.index = Math.max(0, at);
+    }
+
+    // Built before it is asked for: building it under the exchange stalls the grid's drop.
+    Timer {
+        interval: 1000
+        running: page.view === "grid"
+        onTriggered: page.gatherPlaza()
     }
 
     function swap() {
