@@ -363,7 +363,11 @@ if DESKTOP == "cosmic":
         play("quest", MAGENTA)
         spawn("cast", cast)
         see_settled("portal-picker", "the portal asks which window", lambda s: share(s, MAGENTA) < 0.99, 20)
-        hands("click 960 540")
+        # COSMIC's dialog opens on its Output tab: the Window tab, then the game's picture.
+        hands("click 1002 409")
+        time.sleep(1)
+        shot("portal-windows")
+        hands("click 960 563")
         time.sleep(1)
         shot("portal-picked")
         machine.send_key("ret")
@@ -374,6 +378,22 @@ if DESKTOP == "cosmic":
         # Ends on its own only when the portal asks nothing.
         run(cast, 20)
         shot("portal-restored")
+    quit_game()
+
+    with check("window-recording-past-a-launcher"):
+        launcher = "desktop-vm-standin --title TEST-Setup --colour 00ff00 --size 400x300 & pid=$!\nsleep 8\nkill $pid\n"
+        game = add_stand_in("TEST-Real", MAGENTA, env=f"export SDL_VIDEO_DRIVER=wayland\n{launcher}")
+        spawn("play", f"universe play {game}")
+        until("its session starts", session, 40)
+        first = json.loads(run("universe session-window --wait 30 --json", 40))
+        fail_unless(first["title"] == "TEST-Setup", f"the launcher comes first: {first}")
+        picked = json.loads(run("universe session-window --wait 60 --restore /tmp/token --json", 70))
+        fail_unless(picked and picked["title"] == "TEST-Real" and picked["fullscreen"], f"the recording takes the game: {picked}")
+        left = run(f"universe session-window --wait 30 --left {first['id']} --json").strip()
+        fail_unless(left == "true", f"the launcher's window closed: {left}")
+        # Asks nothing only if the choice moved to the game's window.
+        run(cast, 20)
+        see("portal-past-launcher", "the game, no dialog", lambda s: share(s, MAGENTA) > 0.95)
     quit_game()
 
 with check("home-launcher-and-game"):

@@ -1,4 +1,4 @@
-# A window recording as far as the portal: `screencast.py <token file>` asks for a window, restoring the token the file holds,
+# A window recording as far as the portal: `screencast.py <token file>` asks as gpu-screen-recorder does, restoring the token the file holds,
 # then writes the new one there.
 import itertools
 import sys
@@ -8,7 +8,7 @@ from jeepney import DBusAddress, MatchRule, message_bus, new_method_call
 from jeepney.io.blocking import open_dbus_connection
 
 PORTAL = DBusAddress("/org/freedesktop/portal/desktop", "org.freedesktop.portal.Desktop", "org.freedesktop.portal.ScreenCast")
-WINDOW, KEPT = 2, 2
+MONITOR_OR_WINDOW, KEPT = 3, 2
 
 
 def main():
@@ -29,7 +29,7 @@ def main():
             return {key: value for key, (_, value) in results.items()}
 
         session = ask("CreateSession", "a{sv}", session_handle_token=("s", "session"))["session_handle"]
-        sources = {"types": ("u", WINDOW), "persist_mode": ("u", KEPT)}
+        sources = {"types": ("u", MONITOR_OR_WINDOW), "persist_mode": ("u", KEPT)}
         if token_file.exists():
             sources["restore_token"] = ("s", token_file.read_text())
         ask("SelectSources", "oa{sv}", session, **sources)
