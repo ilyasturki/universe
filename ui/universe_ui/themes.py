@@ -83,7 +83,8 @@ THEMES = [
         "name": "Steam Big Picture",
         "entry": "steam/theme.qml",
         "overlay": "steam/ui/QuickSettings.qml",
-        "osd": "ui/VolumePill.qml",
+        "osd": "steam/ui/VolumeOsd.qml",
+        "unlock_card": "steam/ui/UnlockToast.qml",
         "frame": False,
         "ground": "#0e141b",
         "accent": "#1a9fff",
@@ -392,6 +393,8 @@ class ThemeSelector(QObject):
     installed = Property(bool, lambda self: bool(self._current["installed"]), notify=changed)
     ask = Property(str, lambda self: self._current.get("ask", THEMES[0]["ask"]), notify=changed)
     osd = Property(str, lambda self: self._current["osd"], notify=changed)
+    # The look's own card for an achievement unlocked mid-game, raised from the bottom; empty for the overlay's.
+    unlockCard = Property(str, lambda self: self._current.get("unlock_card") or "", notify=changed)
     # Whether the look bridges the swap with the game's last frame; without it HOME need not wait for one.
     frame = Property(bool, lambda self: bool(self._current["frame"]), notify=changed)
     ground = Property(str, lambda self: self._tone("ground"), notify=schemeChanged)

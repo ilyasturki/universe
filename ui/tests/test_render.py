@@ -1257,6 +1257,29 @@ def test_a_launch_holds_the_poster_until_the_window_is_shown(look, fake, monkeyp
     assert root.property("playingId") == "control"
 
 
+def test_each_look_draws_an_unlock_card_over_the_game_inside_the_frame(api, look):
+    from PySide6.QtCore import QRectF, QSize
+
+    overlay = host.create_overlay(look.engine, QSize(1280, 720))
+    api.home.attachOverlay(overlay)
+    overlay.show()
+    settle(overlay)
+    api.home._unlocked({"name": "Parkour Master", "description": "No falls.", "icon": "", "rarityText": ""})
+
+    def named(item):
+        for child in item.childItems():
+            if child.property("text") == "Parkour Master" and child.isVisible():
+                return child
+            if found := named(child):
+                return found
+        return None
+
+    title = until(lambda: named(overlay.contentItem()))
+    frame = overlay.contentItem().boundingRect()
+    until(lambda: frame.contains(title.mapRectToScene(QRectF(0, 0, title.width(), title.height()))), "the card settles inside the frame")
+    overlay.close()
+
+
 def test_each_look_draws_its_volume_level_over_the_game_and_keeps_it_under_the_mute(api, fake, monkeypatch, look):
     from PySide6.QtCore import QRectF, QSize
 

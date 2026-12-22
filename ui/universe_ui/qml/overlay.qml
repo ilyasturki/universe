@@ -46,8 +46,10 @@ Window {
 
         readonly property var look: api.theme.card
 
-        anchors.top: parent.top
+        anchors.top: api.theme.unlockCard === "" ? parent.top : undefined
+        anchors.bottom: api.theme.unlockCard === "" ? undefined : parent.bottom
         anchors.topMargin: 36 * s
+        anchors.bottomMargin: 36 * s
         anchors.right: parent.right
         anchors.rightMargin: 36 * s + ask.fromRight
         spacing: 12 * s
@@ -63,11 +65,13 @@ Window {
             Rectangle {
                 id: card
 
+                readonly property string own: api.theme.unlockCard
+
                 width: 560 * unlocks.s
                 height: 104 * unlocks.s
                 radius: 20 * unlocks.s
-                color: unlocks.look.fill || "#1b1d24"
-                border.width: 1
+                color: own === "" ? unlocks.look.fill || "#1b1d24" : "transparent"
+                border.width: own === "" ? 1 : 0
                 border.color: unlocks.look.edge || Qt.rgba(1, 1, 1, 0.16)
                 opacity: 0
 
@@ -101,7 +105,21 @@ Window {
                     }
                 }
 
+                Loader {
+                    anchors.fill: parent
+                    source: card.own
+                    onLoaded: {
+                        item.name = model.name;
+                        item.description = model.description;
+                        item.icon = model.icon;
+                        item.rarityText = model.rarityText;
+                        item.unit = Qt.binding(() => unlocks.s);
+                        item.shown = Qt.binding(() => card.opacity);
+                    }
+                }
+
                 AchievementBadge {
+                    visible: card.own === ""
                     id: badge
                     anchors.left: parent.left
                     anchors.leftMargin: 18 * unlocks.s
@@ -114,6 +132,7 @@ Window {
                 }
 
                 Column {
+                    visible: card.own === ""
                     anchors.left: badge.right
                     anchors.leftMargin: 18 * unlocks.s
                     anchors.right: parent.right
