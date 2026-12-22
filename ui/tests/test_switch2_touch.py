@@ -1,5 +1,5 @@
 import pytest
-from looks import Look, call, invoke, settle
+from looks import Look, call, invoke, read, settle
 from PySide6.QtCore import Q_ARG, Q_RETURN_ARG, QMetaObject, QPointF, Qt
 from PySide6.QtQuick import QQuickItem
 from PySide6.QtTest import QTest
@@ -152,3 +152,18 @@ def test_a_long_picker_scrolls_under_the_finger_and_a_choice_is_one_tap(deck):
     tap(window, (x, y), hold_ms=150)
     until(lambda: picker.property("open") is False, "a finger on the list still coasting from the swipe stops it: the tap picks the row under it")
     assert picker.property("index") == landed
+
+
+# Its hints give LT and RT nothing to do on a form; the PS5 look's sections turn on them.
+@pytest.mark.parametrize(("name", "moved"), [("switch2", False), ("ps5", True)])
+def test_the_triggers_jump_a_game_s_setting_sections_only_where_the_look_pages_them(api, name, moved):
+    look = Look(api, name)
+    try:
+        look.home()
+        look.push("pages/GameSettingsPage.qml", {"gameId": "the-technomancer"})
+        page = look.page("gameSettingsPage")
+        until(lambda: page.property("activeFocus") and len(read(page, "sections")) > 1)
+        look.press(Qt.Key.Key_PageDown)
+        assert (page.property("section") > 0) is moved
+    finally:
+        look.close()

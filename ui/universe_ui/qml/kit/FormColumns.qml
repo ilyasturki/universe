@@ -28,6 +28,8 @@ FocusScope {
         };
     })
     property int section: 0
+    // Off for a look whose hints give LT and RT nothing to do.
+    property bool paged: true
     property string zone: "list"
     readonly property var currentRow: rows.currentRow
     readonly property var pickedRow: zone === "rows" && currentRow !== null && !currentRow.heading ? currentRow : null
@@ -188,7 +190,7 @@ FocusScope {
             page.toggleAdvanced();
         else if (api.keys.isDetails(event) && page.resets)
             page.resetRow();
-        else if (api.keys.isPageUp(event) || api.keys.isPageDown(event))
+        else if (page.paged && (api.keys.isPageUp(event) || api.keys.isPageDown(event)))
             page.stepSection(api.keys.isPageUp(event) ? -1 : 1);
         else
             event.accepted = page.pageKey(event);

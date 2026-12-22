@@ -9,6 +9,8 @@ FocusScope {
     required property Flickable flick
     // One press of Up or Down.
     property real step: 260
+    // Off for a look whose hints give LT, RT, Home and End nothing to do.
+    property bool paged: true
     // The log's monospace size, and the width its lines have.
     property int textSize: 20
     property real lineWidth: flick.width
@@ -62,7 +64,7 @@ FocusScope {
     }
 
     Keys.onPressed: function (event) {
-        var screen = api.keys.isScreenUp(event) || api.keys.isPageUp(event) ? -1 : api.keys.isScreenDown(event) || api.keys.isPageDown(event) ? 1 : 0;
+        var screen = api.keys.isScreenUp(event) || paged && api.keys.isPageUp(event) ? -1 : api.keys.isScreenDown(event) || paged && api.keys.isPageDown(event) ? 1 : 0;
         if (event.key === Qt.Key_Up) {
             event.accepted = true;
             scroll(-1);
@@ -72,7 +74,7 @@ FocusScope {
         } else if (screen) {
             event.accepted = true;
             scroll(screen * 3);
-        } else if (!event.isAutoRepeat && (api.keys.isFirst(event) || api.keys.isLast(event))) {
+        } else if (paged && !event.isAutoRepeat && (api.keys.isFirst(event) || api.keys.isLast(event))) {
             event.accepted = true;
             flick.contentY = api.keys.isFirst(event) ? 0 : maxScroll();
         }

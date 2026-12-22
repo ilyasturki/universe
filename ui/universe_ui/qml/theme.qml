@@ -1401,6 +1401,7 @@ FocusScope {
             if (root.pairingWaits)
                 Qt.callLater(root.askPairing);
         }
+        onOpenChanged: Qt.callLater(root.resumeProposal)
     }
 
     // Text typed over whatever page is up: a Wi-Fi password, a code or PIN the pairing agent asks for.
@@ -1573,22 +1574,33 @@ FocusScope {
         }
     }
 
+    // Installs proposed while a question was up: each asked once it closes, after a pairing that waits.
+    property var proposals: []
+
+    function resumeProposal() {
+        if (confirm.open || pairingWaits || proposals.length === 0)
+            return;
+        var next = proposals[0];
+        proposals = proposals.slice(1);
+        var gameId = next[0], component = next[1], name = next[2], version = next[3];
+        var ask = api.screens.components.question(component);
+        var game = api.allGames.byId(gameId);
+        confirm.ask({
+            message: gameId ? "Install " + name + " " + version + " to play" + (game ? " " + game.title : "") + "?" : ask.message,
+            detail: ask ? ask.detail : "",
+            yes: gameId ? "Install and play" : "Install",
+            no: "Not now"
+        }, function (yes) {
+            if (yes)
+                api.screens.components.installFor(gameId, component);
+        });
+    }
+
     Connections {
         target: api.screens.components
         function onInstallProposed(gameId, component, name, version) {
-            if (confirm.open)
-                return;
-            var ask = api.screens.components.question(component);
-            var game = api.allGames.byId(gameId);
-            confirm.ask({
-                message: gameId ? "Install " + name + " " + version + " to play" + (game ? " " + game.title : "") + "?" : ask.message,
-                detail: ask ? ask.detail : "",
-                yes: gameId ? "Install and play" : "Install",
-                no: "Not now"
-            }, function (yes) {
-                if (yes)
-                    api.screens.components.installFor(gameId, component);
-            });
+            root.proposals = root.proposals.concat([[gameId, component, name, version]]);
+            root.resumeProposal();
         }
         function onReadyToLaunch(gameId) {
             var game = api.allGames.byId(gameId);

@@ -6,6 +6,7 @@ import "../../kit" as Kit
 Kit.SessionLogPage {
     id: page
 
+    paged: false
     flick: flick
     step: Theme.dp(260)
     textSize: Theme.sp(Theme.fontTiny)

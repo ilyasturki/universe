@@ -1,3 +1,6 @@
+import pytest
+from looks import adapter, read
+from PySide6.QtCore import Qt
 from uitest import record, settle, until
 
 
@@ -204,3 +207,21 @@ def test_a_notice_is_put_to_the_user_before_every_install_of_its_component(api, 
     assert form.installFor("", "eden") is True
     _job, ok, _text = until(lambda: len(finished) == 2 and finished)[1]
     assert ok is True
+
+
+@pytest.mark.parametrize("name", ["reprise", "switch2", "ps5"])
+def test_an_install_proposed_while_a_dialog_is_up_is_asked_once_it_closes(api, fake, name):
+    look = adapter(name)(api, name)
+    try:
+        look.home()
+        api.screens.components.load()
+        until(lambda: api.screens.components.question("rpcs3"))
+        api.screens.controller.walkOffered.emit("xbox", "Test Pad")
+        dialog = until(lambda: look.dialog().property("open") and look.dialog())
+        first = read(dialog, look.DIALOG_TEXT)
+        api.screens.components.installProposed.emit("", "rpcs3", "RPCS3", "9.9")
+        assert read(dialog, look.DIALOG_TEXT) == first, "the question up keeps its place"
+        look.press(Qt.Key.Key_Escape)
+        until(lambda: dialog.property("open") and "RPCS3" in read(dialog, look.DIALOG_TEXT))
+    finally:
+        look.close()

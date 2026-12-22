@@ -6,6 +6,7 @@ import "../../kit" as Kit
 Kit.FormPage {
     id: page
 
+    paged: false
     list: list
     rows: rows
 

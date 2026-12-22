@@ -6,6 +6,7 @@ import "../../kit" as Kit
 Kit.GameSettingsPage {
     id: page
 
+    paged: false
     list: list
     rows: rows
     ownDetails: ({

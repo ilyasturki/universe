@@ -481,6 +481,7 @@ FocusScope {
         target: root.dialog
         function onOpenChanged() {
             Qt.callLater(root.resumePairing);
+            Qt.callLater(root.resumeProposal);
         }
     }
 
@@ -554,6 +555,28 @@ FocusScope {
         });
     }
 
+    // Installs proposed while a dialog was up: each asked once it closes.
+    property var proposals: []
+
+    function resumeProposal() {
+        if (dialog.open || proposals.length === 0)
+            return;
+        var next = proposals[0];
+        proposals = proposals.slice(1);
+        var gameId = next[0], component = next[1], name = next[2], version = next[3];
+        var ask = api.screens.components.question(component);
+        var game = api.allGames.byId(gameId);
+        var install = root.cased("Install and Play");
+        dialogAsk({
+            message: gameId ? "Install " + name + " " + version + " to play" + (game ? " " + game.title : "") + "?" : ask.message,
+            detail: ask ? ask.detail : "",
+            buttons: [root.cased("Not Now"), gameId ? install : "Install"]
+        }, function (i) {
+            if (i === 1)
+                api.screens.components.installFor(gameId, component);
+        });
+    }
+
     // The kind whose add-ons the menu lists while it is open, "" otherwise, and the items it shows.
     property string addonsShown: ""
     property var addonsItems: []
@@ -619,19 +642,8 @@ FocusScope {
     Connections {
         target: api.screens.components
         function onInstallProposed(gameId, component, name, version) {
-            if (root.dialog.open)
-                return;
-            var ask = api.screens.components.question(component);
-            var game = api.allGames.byId(gameId);
-            var install = root.cased("Install and Play");
-            root.dialogAsk({
-                message: gameId ? "Install " + name + " " + version + " to play" + (game ? " " + game.title : "") + "?" : ask.message,
-                detail: ask ? ask.detail : "",
-                buttons: [root.cased("Not Now"), gameId ? install : "Install"]
-            }, function (i) {
-                if (i === 1)
-                    api.screens.components.installFor(gameId, component);
-            });
+            root.proposals = root.proposals.concat([[gameId, component, name, version]]);
+            root.resumeProposal();
         }
         function onReadyToLaunch(gameId) {
             var game = api.allGames.byId(gameId);
