@@ -485,7 +485,9 @@ def test_the_card_never_opens_ahead_of_its_words(played, monkeypatch):
     assert not cut, "what is being done shows once the card holds it"
     widths, waves = zip(*pill, strict=True)
     assert list(widths) == sorted(widths) and None not in waves and max(waves) - min(waves) <= 1, "from listening to thinking, one line on one card"
-    assert all(down >= max((read for whole, read in clear[:n] if whole), default=0) - 1 for n, (_whole, down) in enumerate(clear)), "a line once read never dims"
+    assert all(down >= max((read for whole, read in clear[:n] if whole), default=0) - 1 for n, (_whole, down) in enumerate(clear)), (
+        "a line once read never dims"
+    )
 
 
 @pytest.mark.parametrize("lacks", ["", "no_provider"])

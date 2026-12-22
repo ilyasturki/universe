@@ -3,9 +3,8 @@ from looks import CONSOLES, activate, content_rows, held_notices, invoke, read
 from PySide6.QtCore import QObject, Qt
 from uitest import record, until
 
-from universe_ui.gamepad import post_key
-
 from universe_ui.fake_radios import PASSWORD
+from universe_ui.gamepad import post_key
 from universe_ui.screens.controller import FakeWatcher
 
 PAD = "98:B6:E9:12:34:56"
