@@ -1422,6 +1422,10 @@ pub async fn run(cli: Cli) -> anyhow::Result<()> {
             println!("{}", core.achievement_unlocked(&id, serde_json::from_str(&achievement).map_err(crate::Error::from)?).await?)
         }
         Cmd::SessionWindow { wait, restore, left } => {
+            // `--restore` is a window recording asking: refused before the wait, so it takes the screen from the start.
+            if restore.is_some() {
+                crate::desktop::window_recording(core.desktop().await).map_err(|why| crate::Error::Unavailable(why.into()))?;
+            }
             let window = match wait {
                 Some(secs) => {
                     let c = core.current().await.ok_or_else(|| crate::Error::NotFound("no session running".into()))?;

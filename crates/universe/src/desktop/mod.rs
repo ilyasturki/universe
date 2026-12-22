@@ -610,6 +610,14 @@ pub fn tools(profile: Profile) -> Vec<(&'static str, &'static str, &'static str)
     }
 }
 
+/// Why the desktop records no window alone: Cinnamon's portal has no ScreenCast.
+pub fn window_recording(profile: Profile) -> Result<(), &'static str> {
+    match profile {
+        Profile::Cinnamon => Err("Cinnamon cannot record one window, so a game's recording takes the whole screen"),
+        _ => Ok(()),
+    }
+}
+
 pub fn osd_by_notification(profile: Profile) -> bool {
     matches!(profile, Profile::Cosmic | Profile::Sway | Profile::Niri | Profile::X11)
 }

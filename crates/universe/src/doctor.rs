@@ -454,6 +454,9 @@ pub async fn run(config: &Config, modules: &[Module], sources: &[Source], shell:
             "mount its drive or make it writable, or set paths.recordings_root to another folder".into(),
             "core",
         );
+        if let Err(why) = crate::desktop::window_recording(crate::desktop::detect(config)) {
+            push("window-recording", "Window recording", true, why.into(), String::new(), "core");
+        }
     }
     let broken = unreadable_games();
     push(

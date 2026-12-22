@@ -2009,7 +2009,7 @@ set when the manifest names a `choices_exec`: `<module dir>/<choices_exec> <key>
 `desktop.profile` names the desktop the core works with; `auto` detects it from the compositor's own
 socket first (`HYPRLAND_INSTANCE_SIGNATURE`, `NIRI_SOCKET`, `SWAYSOCK`), then `XDG_CURRENT_DESKTOP`
 (GNOME, KDE, Cinnamon, COSMIC), then an X11 session (`XDG_SESSION_TYPE=x11`, or `DISPLAY` without
-`WAYLAND_DISPLAY`: Xfce, MATE, i3 and the like); anything else, Cinnamon on Wayland included, is
+`WAYLAND_DISPLAY`: Xfce, MATE, i3 and the like); anything else is
 `none`. Inside the launcher's gamescope, gamescope focuses the game, draws the OSD on the
 launcher's overlay and takes the screenshots itself: the desktop is asked only whose window has the
 focus (`host_focus`) and to bring gamescope's up (`summon`). gamescope gives its children
@@ -2023,13 +2023,23 @@ where it had none), which detection reads inside it; inside a gamescope that han
 |---|---|---|---|---|
 | `gnome` | the Universe extension's `List` and `Activate` | its `ShowOSD` | its `Screenshot` | its `HideCursor`, or the `cursor_extension` enabled for the session |
 | `kde` | a KWin script loaded through `org.kde.KWin /Scripting`, which calls back with the list | plasmashell's `org.kde.osdService` (`mediaPlayerVolumeChanged`, `showText`) | `spectacle -b -n` | KWin's `hidecursor` effect (Plasma 6.1 and later), its `InactivityDuration` set to 5 s for the session |
-| `cinnamon` | EWMH, on an X11 session | `org.Cinnamon.ShowOSD` | the X server's root image | — |
+| `cinnamon` | EWMH on an X11 session; on Wayland `org.Cinnamon.Eval` over `global.get_window_actors()` | `org.Cinnamon.ShowOSD` | the X server's root image; on Wayland `org.cinnamon.Screenshot` | — |
 | `sway` | `swaymsg -t get_tree`, `[con_id=N] focus` | a notification | `grim`, the focused window's rectangle with `window` | `seat * hide_cursor 5000` |
 | `hyprland` | `hyprctl -j clients`, `dispatch hl.dsp.focus`, else `focuswindow`; a window raised past a full-screen one takes the full screen over | a notification; `hyprctl notify` where no daemon answers, or mako would draw under a full-screen window | `grim`, as Sway | `eval hl.config`, else `keyword`: `cursor:inactive_timeout 5` |
-| `niri` | `niri msg -j windows`, `action focus-window` | a notification | `grim` of the output | — (its config's `cursor { hide-after-inactive-ms }`) |
+| `niri` | `niri msg -j windows`, `action focus-window` | a notification | `grim` of the output | a game in gamescope: gamescope's `--hide-cursor-delay 3000`, on the desktop too; else niri 26.04's `load-config-file` |
 | `x11` | EWMH: `_NET_CLIENT_LIST`, a `_NET_ACTIVE_WINDOW` request as a pager's (source 2, past focus-stealing prevention) | a notification | the X server's root image | — |
 | `cosmic` | COSMIC's toplevel protocols on the Wayland socket (`ext-foreign-toplevel-list`, `zcosmic_toplevel_info_v1`, `zcosmic_toplevel_manager_v1`) | its own volume bar (`desktop_draws_volume`); a notification for text | `ext-image-copy-capture`, the focused window alone with `window`; no `grim` | its own `cursor_hide` over a full-screen window (COSMIC 1.10 and later; before it, its `cursor_hide_timeout`, off unless set), never written |
 | `none` | `Unavailable` | — | gpu-screen-recorder | — |
+
+niri hides the pointer from its config alone. A game outside gamescope has niri load
+`$XDG_RUNTIME_DIR/universe/niri-cursor.kdl`, which includes the user's file (found from niri's own
+command line and environment, never written) and adds `cursor { hide-after-inactive-ms 5000 }`;
+the stop loads the user's file again. A `hide-after-inactive-ms` of the user's own, in that file or
+one it includes, is left alone. A niri older than 26.04 has no such action.
+
+Cinnamon has no ScreenCast portal, so no window is recorded alone: `session-window --restore`, the
+capture module's question, is refused and the recording takes the screen. `doctor` says it under
+`window-recording`.
 
 COSMIC gives no window's pid. The launcher's window is known by its app id (`universe-ui`, Universe
 Desktop's), or is the `gamescope` it runs nested in; the game's is the largest window that was not

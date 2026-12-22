@@ -2393,6 +2393,23 @@ fn update_lists_a_game_updated_by_hand_until_it_is_marked_current() {
 }
 
 #[test]
+fn cinnamon_records_no_window_alone_and_says_so_before_any_wait() {
+    let dir = tempfile::tempdir().unwrap();
+    let recorded = ["session-window", "--wait", "60", "--restore", "token", "--json"];
+    for (profile, refused) in [("cinnamon", true), ("kde", false)] {
+        std::fs::create_dir_all(dir.path().join("config")).unwrap();
+        let config = doctor_config(&dir, "[modules]\nenabled = [\"capture\"]").replace("profile = \"none\"", &format!("profile = \"{profile}\""));
+        std::fs::write(dir.path().join("config/config.toml"), config).unwrap();
+        let out = universe(&dir, &recorded, &[]);
+        let said = String::from_utf8_lossy(&out.stderr);
+        assert!(!out.status.success(), "{said}");
+        assert_eq!(said.contains("Cinnamon"), refused, "{profile}: {said}");
+        let listed = doctor_checks(&dir).1.iter().any(|c| c["check"] == "window-recording");
+        assert_eq!(listed, refused, "{profile}");
+    }
+}
+
+#[test]
 fn session_window_without_a_session_fails_at_once_even_told_to_wait() {
     let dir = no_desktop();
     for args in [&["session-window", "--json"][..], &["session-window", "--wait", "60", "--json"]] {
