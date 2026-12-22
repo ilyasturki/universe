@@ -643,16 +643,29 @@ FocusScope {
                                     }
                                 }
 
-                                Text {
+                                // As wide as what is drawn, so a wrapped label stays against its mark.
+                                Item {
                                     anchors.verticalCenter: parent.verticalCenter
-                                    width: Math.min(implicitWidth, wide.width - Theme.dp(wide.mark === "" ? 50 : 134))
-                                    text: wide.modelData.label
-                                    color: wide.grave ? "white" : Theme.text
-                                    elide: Text.ElideRight
-                                    fontSizeMode: Text.HorizontalFit
-                                    minimumPixelSize: Theme.dp(28)
-                                    font.family: Theme.sans
-                                    font.pixelSize: Theme.sp(48)
+                                    width: buttonText.contentWidth
+                                    height: buttonText.height
+
+                                    Text {
+                                        id: buttonText
+
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        width: Math.min(implicitWidth, wide.width - Theme.dp(wide.mark === "" ? 50 : 134))
+                                        height: Math.min(implicitHeight, wide.height)
+                                        text: wide.modelData.label
+                                        color: wide.grave ? "white" : Theme.text
+                                        elide: Text.ElideRight
+                                        wrapMode: Text.WordWrap
+                                        horizontalAlignment: Text.AlignHCenter
+                                        lineHeight: 0.85
+                                        fontSizeMode: Text.Fit
+                                        minimumPixelSize: Theme.dp(28)
+                                        font.family: Theme.sans
+                                        font.pixelSize: Theme.sp(48)
+                                    }
                                 }
                             }
 

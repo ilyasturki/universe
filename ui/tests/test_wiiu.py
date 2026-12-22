@@ -2,10 +2,12 @@ import itertools
 import json
 import time
 
+import layout_screens
 import pytest
 from looks import Look, focus_names, invoke, read, settle
 from PySide6.QtCore import QCoreApplication, QEvent, QObject, QPointF, QRectF, Qt, QTimer
 from PySide6.QtGui import QKeyEvent
+from PySide6.QtQml import QQmlEngine, QQmlExpression
 from PySide6.QtTest import QTest
 from uitest import descendants, pump, until
 
@@ -454,6 +456,33 @@ def test_close_software_on_the_home_menu_asks_before_the_game_stops(api, fake, l
     assert cursor() == "quit"
     press(Qt.Key.Key_Return)
     until(lambda: api.universe.currentSession is None, "the second yes closes the game")
+    overlay.close()
+
+
+def test_the_home_menus_buttons_are_not_shrunk_at_the_largest_text(api, fake, looks, monkeypatch):
+    monkeypatch.setenv("GAMESCOPE_WAYLAND_DISPLAY", "gamescope-0")
+    look = looks(1280, 800)
+    layout_screens.ACCESSIBLE.apply(look)
+    overlay = host.create_overlay(look.engine, look.window.size())
+    api.home.attachOverlay(overlay)
+    overlay.show()
+    settle(overlay)
+    fake.launch("mirrors-edge", "")
+    until(lambda: api.home.shown == "game")
+    api.home.openDock()
+    overlay.requestActivate()
+    menu = overlay.findChild(QObject, "quickSettings")
+    until(lambda: menu.property("activeFocus"))
+    settle(overlay)
+    button = until(lambda: descendants(menu, "quickRow-menu"))[0]
+    items = [button]
+    for item in items:
+        items.extend(item.childItems())
+    label = next(i for i in items if i.metaObject().className() == "QQuickText")
+    drawn = QQmlExpression(QQmlEngine.contextForObject(label), label, "fontInfo.pixelSize").evaluate()[0]
+    assert drawn >= label.property("font").pixelSize() - 1
+    api.home.stop()
+    until(lambda: api.universe.currentSession is None)
     overlay.close()
 
 
