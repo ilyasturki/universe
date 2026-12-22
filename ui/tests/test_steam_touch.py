@@ -77,6 +77,12 @@ def test_the_menu_hint_opens_the_menu_and_a_tap_beside_it_closes_it(deck):
     settle(window)
     gamepad.touch(window, [(window.width() - 40, window.height() / 2)])
     until(lambda: root.property("drawer") == "", "a tap on the dimmed page closes the menu")
+    settle(window)
+    gamepad.touch(window, [(60, window.height() - 18)])
+    until(lambda: root.findChild(QQuickItem, "mainMenu").property("slide") == 1, "the menu is back")
+    settle(window)
+    gamepad.touch(window, [centre(descendant(window.contentItem(), "menuEntry-library"))])
+    until(lambda: root.property("depth") == 1, "a tap on an entry goes to its place")
 
 
 def test_a_right_click_on_a_capsule_opens_its_options(deck):

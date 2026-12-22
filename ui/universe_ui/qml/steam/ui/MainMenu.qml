@@ -5,7 +5,7 @@ import "../../kit" as Kit
 
 // The menu from the left: the places of the system, and the running game's own entries above them.
 Drawer {
-    id: menu
+    id: mainMenu
     objectName: "mainMenu"
 
     // {id, label, icon, section}: a section's name starts a new block of rows.
@@ -72,7 +72,7 @@ Drawer {
         interactive: false
         clip: true
 
-        readonly property Item current: rows.count > menu.index ? rows.itemAt(menu.index) : null
+        readonly property Item current: rows.count > mainMenu.index ? rows.itemAt(mainMenu.index) : null
         function follow() {
             contentY = current ? Math.max(0, Math.min(list.height - height, current.y + current.height / 2 - height / 2)) : 0;
         }
@@ -90,14 +90,14 @@ Drawer {
 
             Repeater {
                 id: rows
-                model: menu.entries
+                model: mainMenu.entries
 
                 Item {
                     id: line
 
                     required property var modelData
                     required property int index
-                    readonly property bool focused: menu.activeFocus && menu.index === index
+                    readonly property bool focused: mainMenu.activeFocus && mainMenu.index === index
                     readonly property bool starts: modelData.section !== undefined
 
                     objectName: "menuEntry-" + modelData.id
@@ -139,7 +139,7 @@ Drawer {
                         width: parent.width
                         height: Math.max(Theme.dp(68), name.height + Theme.dp(24))
 
-                        readonly property bool here: line.modelData.id === menu.current
+                        readonly property bool here: line.modelData.id === mainMenu.current
 
                         Rectangle {
                             anchors.fill: parent
@@ -219,7 +219,7 @@ Drawer {
                         Kit.Touch {
                             direct: true
                             action: ""
-                            onPicked: menu.choose(line.index)
+                            onPicked: mainMenu.choose(line.index)
                         }
                     }
                 }
