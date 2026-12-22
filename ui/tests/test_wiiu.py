@@ -1,0 +1,119 @@
+import json
+
+import pytest
+from looks import Look, read, settle
+from PySide6.QtCore import QObject, Qt
+from PySide6.QtTest import QTest
+from uitest import until
+from universe_ui import host
+
+
+@pytest.fixture
+def looks(api):
+    shown = []
+
+    def open_look():
+        look = Look(api, "wiiu")
+        shown.append(look)
+        return look
+
+    yield open_look
+    for look in shown:
+        if look.engine:
+            look.close()
+
+
+def kept(api):
+    return json.loads(api.memory.get("wiiu.grid") or "[]")
+
+
+@pytest.mark.slow
+def test_x_exchanges_the_grid_for_the_plaza_and_the_choice_is_remembered(api, looks):
+    look = looks()
+    home = look.home()
+    look.press(Qt.Key.Key_I)
+    until(lambda: home.property("view") == "plaza" and not home.property("moving"))
+    assert api.memory.get("wiiu.view") == "plaza"
+    look.close()
+    assert looks().shown_home().property("view") == "plaza"
+
+
+@pytest.mark.slow
+def test_a_held_picks_an_icon_up_and_where_it_is_put_down_is_kept(api, looks):
+    look = looks()
+    home = look.home()
+    first = home.property("currentGame").property("id")
+    before = [s and s.get("game") for s in kept(api)]
+    at = before.index(first)
+    QTest.keyPress(look.window, Qt.Key.Key_Return)
+    until(lambda: home.property("carrying"), "A held picks the icon up")
+    QTest.keyRelease(look.window, Qt.Key.Key_Return)
+    assert home.property("carrying"), "and the release keeps it in hand"
+    look.press(Qt.Key.Key_Right)
+    look.press(Qt.Key.Key_Return)
+    until(lambda: not home.property("carrying"))
+    after = [s and s.get("game") for s in kept(api)]
+    assert after[at + 1] == first and after[at] == before[at + 1], "the two changed places"
+    assert api.universe.currentSession is None, "putting it down launched nothing"
+
+
+@pytest.mark.slow
+def test_a_folder_made_on_an_empty_slot_takes_the_game_put_on_it(api, looks):
+    look = looks()
+    home = look.home()
+    first = home.property("currentGame").property("id")
+    at = [s and s.get("game") for s in kept(api)].index(first)
+    free = next(i for i, e in enumerate(read(home, "entries")) if e is None)
+    grid = look.find("homeGrid")
+    grid.setProperty("index", free)
+    look.press(Qt.Key.Key_Return)
+    sheet = look.find("textSheet")
+    until(lambda: sheet.property("open"))
+    look.press(Qt.Key.Key_Return)
+    name = until(lambda: sheet.property("text"), "A types the key under the cursor")
+    look.press(Qt.Key.Key_F1)
+    until(lambda: any(s and s.get("folder") == name for s in kept(api)), "the folder is made on that slot")
+    until(lambda: home.property("activeFocus"))
+    grid.setProperty("index", at)
+    QTest.keyPress(look.window, Qt.Key.Key_Return)
+    until(lambda: home.property("carrying"))
+    QTest.keyRelease(look.window, Qt.Key.Key_Return)
+    grid.setProperty("index", free)
+    look.press(Qt.Key.Key_Return)
+    folder = until(lambda: next((s for s in kept(api) if s and s.get("folder") == name and s["items"]), None))
+    assert [i["game"] for i in folder["items"]] == [first]
+
+
+@pytest.mark.slow
+def test_close_software_on_the_home_menu_asks_before_the_game_stops(api, fake, looks, monkeypatch):
+    monkeypatch.setenv("GAMESCOPE_WAYLAND_DISPLAY", "gamescope-0")
+    look = looks()
+    overlay = host.create_overlay(look.engine, look.window.size())
+    api.home.attachOverlay(overlay)
+    overlay.show()
+    settle(overlay)
+    fake.launch("mirrors-edge", "")
+    until(lambda: api.home.shown == "game")
+    api.home.openDock()
+    overlay.requestActivate()
+    menu = overlay.findChild(QObject, "quickSettings")
+    until(lambda: menu.property("activeFocus"))
+
+    def press(*keys):
+        for k in keys:
+            QTest.keyClick(overlay, k)
+
+    def cursor():
+        return read(menu, "rows")[menu.property("index")]["id"]
+
+    press(Qt.Key.Key_Up, Qt.Key.Key_Left, Qt.Key.Key_Left)
+    assert cursor() == "quit"
+    press(Qt.Key.Key_Return)
+    assert cursor() == "keep", "the question opens on the safe answer"
+    press(Qt.Key.Key_Return)
+    assert api.universe.currentSession is not None and cursor() == "quit"
+    press(Qt.Key.Key_Return, Qt.Key.Key_Right)
+    assert cursor() == "quit"
+    press(Qt.Key.Key_Return)
+    until(lambda: api.universe.currentSession is None, "the second yes closes the game")
+    overlay.close()

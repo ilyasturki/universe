@@ -1,5 +1,6 @@
 import QtQuick
 import "../core"
+import "../../kit" as Kit
 
 // Pages of five by three icons, laid out at 1920x1080 and scaled by Theme.
 Item {
@@ -19,6 +20,10 @@ Item {
     readonly property int row: Math.floor(index / cols) % rows
     readonly property var current: entries[index] || null
     property Item currentTile: null
+    // The icon picked up, drawn over the cursor.
+    property var carried: null
+    property string playingId: ""
+    property bool jumping: false
     property real slide: 0
     property double stepped: 0
 
@@ -33,12 +38,25 @@ Item {
     signal edgeDown
     signal edgeSide
     signal moved
+    signal pointed(int slot)
 
     Component.onCompleted: slide = page * pitchPage
 
     function go(to) {
         index = to;
         moved();
+    }
+
+    // To a slot of other entries, with no page to turn.
+    function jump(to) {
+        jumping = true;
+        turn.stop();
+        land.stop();
+        index = to;
+        slide = page * pitchPage;
+        settled = true;
+        jumping = false;
+        bubble.appear();
     }
 
     function step(dx, dy) {
@@ -73,6 +91,8 @@ Item {
     }
 
     onPageChanged: {
+        if (jumping)
+            return;
         settled = false;
         land.stop();
         turn.to = page * pitchPage;
@@ -84,7 +104,7 @@ Item {
         settled = true;
     }
     onIndexChanged: {
-        if (settled)
+        if (settled && !jumping)
             bubble.appear();
     }
     onSettledChanged: {
@@ -123,16 +143,23 @@ Item {
             Repeater {
                 model: sheet.near ? grid.perPage : 0
 
-                Tile {
+                Icon {
                     required property int index
                     readonly property int slot: sheet.index * grid.perPage + index
                     x: Theme.dp(285) + (index % grid.cols) * grid.pitchX
-                    // Icons past the five columns fade, where the next and last pages peek.
-                    readonly property real across: (sheet.x + x - grid.originX + width / 2) / Theme.dp(1)
-                    opacity: 1 - 0.55 * Math.max(0, Math.min(1, Math.max(395 - across, across - 1523) / 200))
+                    // Only what meets the screen's edge fades, as the peeking columns do.
+                    readonly property real clear: Math.min(sheet.x + x, grid.width - sheet.x - x - width) / Theme.dp(1)
+                    opacity: 0.45 + 0.55 * Math.max(0, Math.min(1, clear / 100))
                     linger: grid.settled
+
+                    Kit.Touch {
+                        menu: true
+                        current: grid.active && slot === grid.index
+                        onPicked: grid.pointed(slot)
+                    }
                     y: Theme.dp(138) + Math.floor(index / grid.cols) * grid.pitchY
                     game: grid.entries[slot] || null
+                    running: game !== null && game.id !== undefined && game.id === grid.playingId
                     focused: grid.active && grid.settled && slot === grid.index
                     onFocusedChanged: {
                         if (focused)
@@ -147,6 +174,16 @@ Item {
         }
     }
 
+    Icon {
+        z: 3
+        visible: grid.carried !== null && grid.settled
+        game: grid.carried
+        focused: visible
+        x: Math.round(grid.centreX - width / 2)
+        y: Math.round(grid.centreY - height / 2) - Theme.dp(26)
+        opacity: 0.94
+    }
+
     Cursor {
         z: 3
         visible: grid.active && grid.settled
@@ -155,10 +192,10 @@ Item {
         y: Math.round(grid.centreY - height / 2)
     }
 
-    NameBubble {
+    IconBubble {
         id: bubble
         z: 4
-        text: grid.active && grid.settled && grid.current ? grid.current.title : ""
+        text: grid.active && grid.settled && (grid.carried || grid.current) ? (grid.carried || grid.current).title : ""
         below: grid.row === 0
         bounds: grid.width
         tip: Qt.point(grid.centreX, grid.centreY + (below ? 1 : -1) * Theme.dp(131))
@@ -209,39 +246,13 @@ Item {
     Repeater {
         model: [-1, 1]
 
-        Canvas {
+        PageArrow {
             required property int modelData
             z: 2
+            pointsLeft: modelData < 0
             visible: grid.page + modelData >= 0 && grid.page + modelData < grid.pages
-            x: grid.originX + Theme.dp(modelData < 0 ? -1 : 1696)
-            y: Theme.dp(366)
-            width: Theme.dp(225)
-            height: Theme.dp(338)
-            onWidthChanged: requestPaint()
-            onPaint: {
-                var c = getContext("2d");
-                var w = width, h = height, r = Theme.dp(24);
-                c.reset();
-                if (modelData < 0) {
-                    c.translate(w, 0);
-                    c.scale(-1, 1);
-                }
-                c.beginPath();
-                c.moveTo(r, r);
-                c.arcTo(w - r, h / 2, r, h - r, r);
-                c.arcTo(r, h - r, r, r, r);
-                c.arcTo(r, r, w - r, h / 2, r);
-                c.closePath();
-                c.shadowColor = "rgba(40, 70, 70, 0.22)";
-                c.shadowBlur = r;
-                c.shadowOffsetY = r / 3;
-                c.fillStyle = "rgba(255, 255, 255, 0.92)";
-                c.fill();
-                c.shadowColor = "transparent";
-                c.lineWidth = Theme.dp(3);
-                c.strokeStyle = "#dfe5e4";
-                c.stroke();
-            }
+            x: grid.originX + Theme.dp(pointsLeft ? 0 : 1720)
+            y: Theme.dp(373)
         }
     }
 }

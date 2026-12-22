@@ -1,68 +1,66 @@
 import QtQuick
 import "../core"
 
-// The focused icon's name: under it on the top row, over it below, held on screen.
 Item {
     id: bubble
 
-    property string text: ""
-    property point tip: Qt.point(0, 0)
-    property bool below: true
-    property real bounds: 1920
+    property alias text: name.text
+    // The notch's centre, in the bubble's own x
+    property real tipX: width / 2
+    property real maxTextWidth: Theme.dp(760)
+    readonly property color face: Theme.bubble
+    readonly property real notch: Theme.dp(16)
 
-    readonly property real point: Theme.dp(40)
-    readonly property real plateWidth: Math.min(Theme.dp(900), Math.ceil(label.implicitWidth) + Theme.dp(74))
-    readonly property real plateHeight: Math.max(Theme.dp(150), label.height + Theme.dp(48))
+    width: name.width + Theme.dp(84)
+    height: Theme.dp(84)
 
-    x: Math.round(Math.max(Theme.dp(24), Math.min(tip.x - plateWidth / 2, bounds - plateWidth - Theme.dp(24))))
-    y: Math.round(below ? tip.y : tip.y - point - plateHeight)
-    width: plateWidth
-    height: plateHeight + point
-    visible: text !== ""
-    opacity: 0
-
-    function appear() {
-        arrive.restart();
-    }
-    NumberAnimation {
-        id: arrive
-        target: bubble
-        property: "opacity"
-        from: 0
-        to: 1
-        duration: 34
+    Rectangle {
+        anchors.fill: parent
+        anchors.margins: -Theme.dp(3)
+        anchors.topMargin: -Theme.dp(1)
+        radius: Theme.dp(19)
+        color: Theme.wash
     }
 
     Rectangle {
-        width: Theme.dp(34)
-        height: width
-        x: Math.round(bubble.tip.x - bubble.x - width / 2)
-        y: bubble.below ? Math.round(bubble.point - width / 2) : Math.round(bubble.plateHeight - width / 2)
-        rotation: 45
-        color: Theme.bubble
-        opacity: 0.95
+        anchors.fill: parent
+        anchors.topMargin: Theme.dp(2)
+        anchors.bottomMargin: -Theme.dp(2)
+        radius: Theme.dp(16)
+        color: Theme.washStrong
     }
 
     Rectangle {
-        y: bubble.below ? bubble.point : 0
-        width: bubble.plateWidth
-        height: bubble.plateHeight
-        radius: Theme.dp(34)
-        color: Theme.bubble
-        opacity: 0.95
+        anchors.fill: parent
+        radius: Theme.dp(16)
+        color: bubble.face
+    }
 
-        Text {
-            id: label
-            anchors.centerIn: parent
-            width: Math.min(implicitWidth, Theme.dp(826))
-            text: bubble.text
-            color: Theme.text
-            font.family: Theme.sans
-            font.pixelSize: Theme.sp(58)
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.Wrap
-            elide: Text.ElideRight
-            maximumLineCount: 2
+    Canvas {
+        x: Math.max(Theme.dp(16), Math.min(bubble.width - Theme.dp(16) - width, bubble.tipX - width / 2))
+        y: -height + 1
+        width: bubble.notch * 2
+        height: bubble.notch
+        onPaint: {
+            var ctx = getContext("2d");
+            ctx.reset();
+            ctx.fillStyle = String(bubble.face);
+            ctx.beginPath();
+            ctx.moveTo(0, height);
+            ctx.lineTo(width / 2, 0);
+            ctx.lineTo(width, height);
+            ctx.closePath();
+            ctx.fill();
         }
+    }
+
+    Marquee {
+        id: name
+
+        anchors.centerIn: parent
+        maxWidth: bubble.maxTextWidth
+        fade: bubble.face
+        color: Theme.accent
+        font.pixelSize: Theme.sp(36)
     }
 }

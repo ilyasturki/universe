@@ -1,0 +1,454 @@
+import QtQuick
+import "../core" as Base
+import "core"
+import "sound"
+import "ui"
+import "pages"
+import "../kit" as Kit
+
+Kit.Shell {
+    id: root
+
+    homePage: home
+    pages: pages
+    dialog: dialog
+    sheet: sheet
+    folder: folder
+    chooser: picker
+    splash: launchScreen
+    settingsName: "System Settings"
+    focusTarget: !onHome ? topPage : home
+
+    function play(sound) {
+        Sound.play(sound);
+    }
+
+    function choose(title, items, done) {
+        pick({
+            title: title,
+            choices: choices(items),
+            acts: items.map(function (i) {
+                return i.act;
+            })
+        }, done);
+    }
+    function rechoose(items) {
+        picker.refresh(choices(items));
+    }
+    function choices(items) {
+        return items.map(function (i) {
+            return i.detail ? i.label + " · " + i.detail : i.label;
+        });
+    }
+
+    function powerItems() {
+        var can = api.system.actions;
+        return [
+            {
+                label: api.system.session ? "Log Out" : "Quit Universe",
+                act: api.system.session ? "logout" : "quit"
+            },
+            {
+                label: "Lock",
+                act: "lock"
+            },
+            {
+                label: "Sleep Mode",
+                act: "suspend"
+            },
+            {
+                label: "Restart",
+                act: "reboot"
+            },
+            {
+                label: "Turn Off",
+                act: "power_off"
+            }
+        ].filter(function (i) {
+            return i.act === "quit" || i.act === "logout" || (i.act === "lock" ? api.lock.available : can.indexOf(i.act) >= 0);
+        });
+    }
+    function choosePower(items, done) {
+        choose("Power Options", items, done);
+    }
+
+    function closeQuestion(title) {
+        return {
+            message: "Close the software?",
+            detail: "Unsaved progress in " + title + " will be lost.",
+            close: "Close"
+        };
+    }
+
+    function resetHome() {
+        home.zone = "grid";
+    }
+    function homeBack() {
+        return home.back();
+    }
+    function playPop() {
+        Sound.play(depth === 1 ? "home" : "back");
+    }
+
+    Component.onCompleted: {
+        Sound.preload();
+        if (api.boot.running)
+            blank();
+        else
+            start();
+    }
+
+    // Under the startup animation the ground alone, then the menu rises into it, at once after a skip.
+    property real rowReveal: 1.0
+
+    function blank() {
+        rowReveal = 0;
+    }
+
+    Connections {
+        target: api.boot
+        function onLanded(skipped) {
+            if (skipped) {
+                revealAnim.stop();
+                root.rowReveal = 1;
+            } else {
+                revealAnim.restart();
+            }
+            root.start();
+        }
+    }
+
+    NumberAnimation {
+        id: revealAnim
+        target: root
+        property: "rowReveal"
+        to: 1
+        duration: 480
+        easing.type: Easing.OutCubic
+    }
+
+    Binding {
+        target: Theme
+        property: "vscale"
+        value: root.height / 1080
+    }
+
+    // The id of the game A on the menu would launch, "" for none, as tools/docs-media's Expect: asks.
+    readonly property var returnLaunches: modal || !onHome || home.zone !== "grid" || sessionRunning ? null : home.currentGame ? String(home.currentGame.id) : ""
+
+    readonly property var hints: dialog.open ? dialog.hints : sheet.open ? sheet.hints : picker.open ? picker.hints : folder.open ? folder.hints : !onHome && topPage ? topPage.hints : home.hints
+
+    function pick(spec, done) {
+        picker.show(spec, after(done));
+    }
+
+    function joinNetwork(n) {
+        var wifi = api.screens.network;
+        if (n.active) {
+            forgetNetwork(n.ssid);
+            return;
+        }
+        if (!n.joinable) {
+            Sound.play("edge");
+            Base.Notices.fail(n.ssid + " uses " + (n.security === "wep" ? "WEP" : "WPA Enterprise") + " security, which Universe does not set up: join it from a desktop's settings.");
+            return;
+        }
+        if (wifi.needsPassword(n.ssid)) {
+            askPassword(n.ssid);
+            return;
+        }
+        Sound.play("ok");
+        wifi.join(n.ssid, "");
+    }
+
+    function askPassword(ssid) {
+        prompt({
+            title: "Enter the password for " + ssid,
+            value: "",
+            secret: true,
+            max: 63
+        }, function (v) {
+            if (v !== null && v !== "")
+                api.screens.network.join(ssid, v);
+        });
+    }
+
+    function forgetNetwork(ssid) {
+        Sound.play("ok");
+        dialogAsk({
+            message: "Forget " + ssid + "?",
+            detail: "This system will no longer connect to it on its own. Connecting again needs its password.",
+            buttons: ["Cancel", "Forget"],
+            danger: 1
+        }, function (i) {
+            if (i === 1)
+                api.screens.network.forget(ssid);
+        });
+    }
+
+    Backdrop {
+        anchors.fill: parent
+    }
+
+    Item {
+        id: homeLayer
+
+        anchors.fill: parent
+        opacity: root.onHome || root.depth === 1 && root.topOverlay ? 1.0 : 0.0
+        visible: opacity > 0.01
+
+        Behavior on opacity {
+            id: homeFade
+
+            Swap {
+                entering: homeFade.targetValue > 0.5
+            }
+        }
+
+        HomePage {
+            id: home
+            width: parent.width
+            height: parent.height
+            y: (1 - root.rowReveal) * Theme.dp(80)
+            opacity: root.rowReveal
+            shell: root
+            focus: root.onHome
+        }
+    }
+
+    Repeater {
+        id: pages
+        model: root.stack
+
+        Loader {
+            id: pageLoader
+
+            readonly property bool isTop: index === root.depth - 1
+            readonly property bool shown: isTop || index === root.depth - 2 && root.topOverlay
+
+            anchors.fill: parent
+            source: model.source
+            opacity: 0.0
+            visible: opacity > 0.01
+            focus: isTop
+
+            Behavior on opacity {
+                id: pageFade
+
+                enabled: !api.screens.onboarding.resuming
+
+                Swap {
+                    entering: pageFade.targetValue > 0.5
+                }
+            }
+
+            Backdrop {
+                anchors.fill: parent
+                z: -1
+                visible: !(pageLoader.item && pageLoader.item.overlay === true)
+            }
+
+            // Bound after creation, so a page fades in instead of appearing at full opacity.
+            Component.onCompleted: opacity = Qt.binding(function () {
+                return shown ? 1.0 : 0.0;
+            })
+
+            onLoaded: {
+                item.shell = root;
+                if ("args" in item)
+                    item.args = JSON.parse(model.argsJson);
+                if (isTop && !root.modal)
+                    item.forceActiveFocus();
+            }
+
+            Connections {
+                target: pageLoader.item
+                ignoreUnknownSignals: true
+                function onCloseRequested() {
+                    root.playPop();
+                    root.pop();
+                }
+            }
+        }
+    }
+
+    Rectangle {
+        id: chip
+
+        readonly property bool shown: root.sessionRunning && hintBar.visible && !root.onHome
+        property int elapsed: 0
+
+        x: Theme.dp(160)
+        y: parent.height - (Theme.dp(Theme.hintBarHeight) + height) / 2
+        z: 11.6
+        width: chipRow.width + Theme.dp(36)
+        height: Theme.dp(50)
+        radius: height / 2
+        color: Theme.card
+        border.width: 1
+        border.color: Theme.hairline
+        opacity: shown ? 1.0 : 0.0
+        visible: opacity > 0.01
+
+        Behavior on opacity {
+            Ease {
+                duration: Theme.durQuick
+            }
+        }
+
+        Timer {
+            interval: 60000
+            running: chip.shown
+            repeat: true
+            triggeredOnStart: true
+            onTriggered: {
+                var started = root.session && root.session.started_at ? Date.parse(root.session.started_at) : NaN;
+                chip.elapsed = isNaN(started) ? 0 : Math.max(0, Math.round((Date.now() - started) / 1000));
+            }
+        }
+
+        Row {
+            id: chipRow
+            anchors.centerIn: parent
+            spacing: Theme.dp(12)
+
+            Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: Theme.dp(12)
+                height: width
+                radius: width / 2
+                color: Theme.okGreen
+            }
+
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                text: (root.session && root.session.title ? root.session.title : "") + " · " + Math.max(1, Math.floor(chip.elapsed / 60)) + " min"
+                font.pixelSize: Theme.sp(Theme.fontTiny)
+            }
+        }
+    }
+
+    HintBar {
+        id: hintBar
+        objectName: "hintBar"
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        z: 11.5
+        hints: root.hints
+        hairline: !root.onHome && !sheet.open && !(root.topPage && root.topPage.bare === true)
+        visible: root.onHome && !dialog.open && !sheet.open && !picker.open && !folder.open ? home.showHints : !(root.topPage && root.topPage.bare === true && !dialog.open && !sheet.open)
+    }
+
+    TextSheet {
+        id: sheet
+        objectName: "textSheet"
+        anchors.fill: parent
+        anchors.bottomMargin: Theme.dp(Theme.hintBarHeight)
+        z: 10
+    }
+
+    Picker {
+        id: picker
+        objectName: "picker"
+        z: 11
+    }
+
+    FolderSheet {
+        id: folder
+        objectName: "folder"
+        shell: root
+        z: 11
+    }
+
+    Dialog {
+        id: dialog
+        objectName: "dialog"
+        z: 11
+    }
+
+    LaunchScreen {
+        id: launchScreen
+        anchors.fill: parent
+        z: 12
+    }
+
+    Toast {
+        z: 13
+    }
+
+    Connections {
+        target: api.screens.network
+        // Under a pairing question these say so in a notice: a dialog would take the question's place.
+        function onFailed(ssid, reason, message) {
+            if (reason !== "password" || root.pairing !== null) {
+                Base.Notices.fail(reason === "password" ? "Could not connect to " + ssid + ": the password was not accepted" : message !== "" ? message : "Could not connect to " + ssid);
+                return;
+            }
+            root.dialogAsk({
+                message: "Could not connect to " + ssid,
+                detail: "The password was not accepted.",
+                buttons: ["Cancel", "Try Again"]
+            }, function (i) {
+                if (i === 1)
+                    root.askPassword(ssid);
+            });
+        }
+        function onJoined(ssid, connectivity) {
+            if (connectivity === "full")
+                Base.Notices.show("Connected to " + ssid);
+            else
+                Base.Notices.fail("Connected to " + ssid + (connectivity === "portal" ? ", which wants a sign-in from a web browser" : ", without access to the internet"));
+        }
+        function onChecked(connectivity) {
+            var detail = ({
+                    full: "Connected to the internet.",
+                    limited: "Connected to the network, without access to the internet.",
+                    portal: "The network wants a sign-in from a web browser first.",
+                    none: "Not connected to the internet."
+                })[connectivity] || "The test could not run.";
+            if (root.pairing !== null) {
+                Base.Notices.show(detail);
+                return;
+            }
+            root.dialogAsk({
+                message: "Connection Test",
+                detail: detail,
+                buttons: ["OK"]
+            }, null);
+        }
+    }
+
+    Connections {
+        target: api.screens.bluetooth
+        function onDone(action, address) {
+            if (action !== "pair")
+                return;
+            var d = api.screens.bluetooth.paired.find(function (p) {
+                return p.address === address;
+            });
+            Base.Notices.show("Paired " + (d ? d.name : address));
+        }
+    }
+
+    Connections {
+        target: api.home
+        // A tap: the host holds HOME back until its release, since a hold opens Quick Settings.
+        function onPressed() {
+            if (api.home.open) {
+                api.home.closeDock();
+                return;
+            }
+            if (!root.sessionRunning || root.launching)
+                return;
+            if (api.home.shown === "game") {
+                if (root.depth === 0)
+                    Sound.play("home");
+                api.home.toLauncher();
+                root.goHome();
+            } else if (!root.modal) {
+                root.resume();
+            }
+        }
+    }
+}

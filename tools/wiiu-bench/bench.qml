@@ -25,7 +25,7 @@ Rectangle {
         return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='256' height='256'><rect width='256' height='256' fill='%23" + String(Qt.hsla(hue / 360, 0.65, 0.48, 1)).slice(1) + "'/><circle cx='" + (70 + n * 23 % 120) + "' cy='" + (90 + n * 41 % 90) + "' r='62' fill='%23" + String(Qt.hsla((hue + 40) % 360 / 360, 0.8, 0.7, 1)).slice(1) + "'/></svg>";
     }
 
-    Wii.Grid {
+    Wii.IconGrid {
         anchors.fill: parent
         focus: true
         entries: {

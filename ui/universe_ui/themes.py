@@ -58,6 +58,24 @@ THEMES = [
         "owner": "Sony",
         "trademark": "PlayStation and PS5 are trademarks of Sony Interactive Entertainment",
     },
+    {
+        "id": "wiiu",
+        "name": "Wii U",
+        "entry": "wiiu/theme.qml",
+        "overlay": "wiiu/ui/QuickSettings.qml",
+        "hold_ms": 1000,
+        "osd": "ui/VolumePill.qml",
+        "frame": False,
+        "ground": "#e9efee",
+        "accent": "#0b7f99",
+        "dark_ground": "#e9efee",
+        "dark_accent": "#0b7f99",
+        "detail": "The Wii U menu.",
+        "unlocked": "ACHIEVEMENT UNLOCKED",
+        "schemes": ["light"],
+        "owner": "Nintendo",
+        "trademark": "Wii U is a trademark of Nintendo",
+    },
 ]
 DEFAULT = "reprise"
 # --theme takes either id; no installed theme takes one.
