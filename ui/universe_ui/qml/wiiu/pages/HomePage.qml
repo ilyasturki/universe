@@ -958,24 +958,30 @@ FocusScope {
         }
     }
 
-    Repeater {
-        model: page.dockItems
+    Item {
+        anchors.fill: parent
+        Accessible.role: Accessible.ToolBar
+        Accessible.name: "Shortcuts"
 
-        DockIcon {
-            required property int index
-            required property var modelData
+        Repeater {
+            model: page.dockItems
 
-            objectName: "dock-" + modelData.id
-            x: grid.originX + Theme.dp([341, 591, 840, 1082, 1332, 1576][index]) - width / 2
-            y: Theme.dp(990) - height / 2 + (page.away + page.dockGone) * Theme.dp(260)
-            visible: !page.inFolder && page.dockGone < 1
-            source: Qt.resolvedUrl("../assets/icons/" + modelData.icon + ".svg")
-            label: modelData.label
-            focused: !page.inPlaza && page.zone === "dock" && page.activeFocus && index === page.dockIndex
-            onPicked: {
-                page.zone = "dock";
-                page.dockIndex = index;
-                page.forceActiveFocus();
+            DockIcon {
+                required property int index
+                required property var modelData
+
+                objectName: "dock-" + modelData.id
+                x: grid.originX + Theme.dp([341, 591, 840, 1082, 1332, 1576][index]) - width / 2
+                y: Theme.dp(990) - height / 2 + (page.away + page.dockGone) * Theme.dp(260)
+                visible: !page.inFolder && page.dockGone < 1
+                source: Qt.resolvedUrl("../assets/icons/" + modelData.icon + ".svg")
+                label: modelData.label
+                focused: !page.inPlaza && page.zone === "dock" && page.activeFocus && index === page.dockIndex
+                onPicked: {
+                    page.zone = "dock";
+                    page.dockIndex = index;
+                    page.forceActiveFocus();
+                }
             }
         }
     }
