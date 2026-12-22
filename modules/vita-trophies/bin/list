@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+import os
+import re
+import struct
+import sys
+import xml.etree.ElementTree as ET
+import zipfile
+from pathlib import Path
+
+sys.path.insert(0, os.environ.get("UNIVERSE_LIB") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "_lib"))
+
+from trophies import cached_icon, emit, iso, launch
+
+# Vita3K's own layout, little-endian as in memory: np/src/trophy/context.cpp, save_trophy_progress_file.
+TROPUSR = struct.Struct("<I4I4IIIi16I128Q128I")
+TROPUSR_MAGIC = 0x12D5819A
+TTYPES = {"B": "bronze", "S": "silver", "G": "gold", "P": "platinum"}
+TITLE_ID = re.compile(r"[A-Z]{4}\d{5}")
+
+
+def config_value(config, key):
+    try:
+        text = config.read_text(errors="replace")
+    except OSError:
+        return ""
+    for line in text.splitlines():
+        name, _, value = line.partition(":")
+        if name == key:
+            return value.strip().strip("\"'")
+    return ""
+
+
+def installs(runner_exe):
+    """(config.yml, default ux0 parent) of each Vita3K: a portable one beside the program first (app/src/app_init.cpp)."""
+    found = []
+    if runner_exe:
+        portable = Path(os.path.realpath(runner_exe)).parent / "portable"
+        if portable.is_dir():
+            found.append((portable / "config.yml", portable / "fs"))
+    config = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "Vita3K" / "config.yml"
+    data = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "Vita3K" / "Vita3K"
+    return [*found, (config, data)]
+
+
+def sfo_title_id(data):
+    magic, _, keys, values, count = struct.unpack_from("<4sIIII", data, 0)
+    for i in range(count if magic == b"\0PSF" else 0):
+        key, _, length, _, at = struct.unpack_from("<HHIII", data, 0x14 + i * 0x10)
+        if data[keys + key :].split(b"\0", 1)[0] == b"TITLE_ID":
+            return data[values + at : values + at + length].rstrip(b"\0").decode()
+    return ""
+
+
+def title_id(exe):
+    """Universe's vita3k games name a title id; a .vpk carries it in its param.sfo."""
+    name = Path(exe.strip()).name
+    if TITLE_ID.fullmatch(name):
+        return name
+    try:
+        with zipfile.ZipFile(exe) as vpk:
+            return sfo_title_id(vpk.read("sce_sys/param.sfo"))
+    except (OSError, KeyError, ValueError, struct.error, zipfile.BadZipFile):
+        return ""
+
+
+def read_usr(path):
+    """{trophy id: unlock time} of the unlocked ones."""
+    try:
+        fields = TROPUSR.unpack_from(path.read_bytes())
+    except (OSError, struct.error):
+        return {}
+    if fields[0] != TROPUSR_MAGIC:
+        return {}
+    unlocked, times = fields[1:5], fields[28:156]
+    return {i: times[i] for i in range(128) if unlocked[i >> 5] & (1 << (i & 31))}
+
+
+def trophies(trophy, name, lang, prefix):
+    conf = trophy / "conf" / name
+    localized = conf / f"TROP_{lang:02d}.SFM"
+    root = ET.parse(localized if localized.is_file() else conf / "TROP.SFM").getroot()
+    unlocked = read_usr(trophy / "data" / name / "TROPUSR.DAT")
+    for node in root.findall("trophy"):
+        tid = int(node.get("id") or 0)
+        emit(
+            f"{prefix}{tid}",
+            (node.findtext("name") or "").strip(),
+            (node.findtext("detail") or "").strip(),
+            unlocked_at=iso(unlocked[tid]) if tid in unlocked else "",
+            hidden=(node.get("hidden") or "").startswith("y"),
+            icon=cached_icon(conf / f"TROP{tid:03d}.PNG", name),
+            grade=TTYPES.get((node.get("ttype") or "")[:1]),
+        )
+
+
+def main():
+    table, effective = launch()
+    title = title_id(table.get("exe") or os.environ.get("GAME_EXE") or "")
+    if not title:
+        return 0
+    for config, default in installs(effective.get("runner_path") or table.get("runner_exe") or ""):
+        pref = config_value(config, "pref-path")
+        root = Path(pref).expanduser() if pref else default
+        sets = sorted(p.name for p in (root / "ux0/app" / title / "sce_sys/trophy").glob("*") if p.is_dir())
+        trophy = root / "ux0/user" / (config_value(config, "user-id") or "00") / "trophy"
+        sets = [s for s in sets if (trophy / "conf" / s / "TROP.SFM").is_file()]
+        if sets:
+            lang = config_value(config, "sys-lang")
+            for n, name in enumerate(sets):
+                trophies(trophy, name, int(lang) if lang.isdigit() else 1, f"{name}:" if n else "")
+            break
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

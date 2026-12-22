@@ -2892,12 +2892,12 @@ impl Core {
                     |e| if let SourceEvent::Achievement(a) = e { serde_json::from_value::<Achievement>(serde_json::Value::Object(a)).ok() } else { None },
                 )
                 .collect();
-            Some((m.id().to_string(), items))
+            Some((m.id().to_string(), items, String::new()))
         } else {
             self.provided_achievements(&r).await?
         };
         match listed {
-            Some((provider, items)) => self.file_achievements(&r, provider, items).await,
+            Some((provider, items, note)) => self.file_achievements(&r, provider, items, note).await,
             None => match cached {
                 Some(c) if !refresh => Ok(c.to_json()),
                 _ => Err(Error::Unavailable(format!("{}: no source or module lists its achievements", r.game.title))),
@@ -2906,11 +2906,11 @@ impl Core {
     }
 
     /// Files a fresh list as the game's cache, keeping an unlock the provider has not heard of yet.
-    async fn file_achievements(&self, r: &Resolved, provider: String, items: Vec<crate::achievements::Achievement>) -> Result<serde_json::Value> {
+    async fn file_achievements(&self, r: &Resolved, provider: String, items: Vec<crate::achievements::Achievement>, note: String) -> Result<serde_json::Value> {
         use crate::achievements::{self as ach, Achievement, Cache};
         let path = ach::path(&r.game);
         let items = items.into_iter().filter(|a| !a.key.is_empty()).map(|a| Achievement { unlocked_at: ach::normalized_time(&a.unlocked_at), ..a }).collect();
-        let fresh = Cache { source: provider, fetched_at: chrono::Local::now().to_rfc3339(), items, ..Default::default() };
+        let fresh = Cache { source: provider, fetched_at: chrono::Local::now().to_rfc3339(), items, note, ..Default::default() };
         // Read again: an unlock a hook filed while the store answered must not be lost.
         let cache = ach::read(&path).map(|c| c.refreshed(fresh.clone())).unwrap_or(fresh);
         ach::write(&path, &cache)?;
@@ -2920,7 +2920,7 @@ impl Core {
 
     /// The list an enabled module's `achievements` hook prints (one Achievement JSON object a line) for a game no source
     /// lists, with the module's id; `None` when no module serves the game.
-    async fn provided_achievements(&self, r: &Resolved) -> Result<Option<(String, Vec<crate::achievements::Achievement>)>> {
+    async fn provided_achievements(&self, r: &Resolved) -> Result<Option<(String, Vec<crate::achievements::Achievement>, String)>> {
         let cfg = self.config.read().await.clone();
         let Some(m) = self.modules_with_hook(&cfg, Some(&r.game), "achievements").await.into_iter().next() else { return Ok(None) };
         let provider = m.id().to_string();
@@ -2930,14 +2930,15 @@ impl Core {
         if out.status != 0 {
             return Err(Error::Io(format!("{provider}: {}", out.stderr.trim().lines().last().unwrap_or("the achievements hook failed"))));
         }
-        let items = out
-            .stdout
-            .lines()
-            .filter_map(|l| serde_json::from_str::<serde_json::Map<String, serde_json::Value>>(l).ok())
-            .filter(|a| a.get("event").and_then(|e| e.as_str()).is_none_or(|e| e == "achievement"))
-            .filter_map(|a| serde_json::from_value(serde_json::Value::Object(a)).ok())
-            .collect();
-        Ok(Some((provider, items)))
+        let (mut items, mut note) = (Vec::new(), String::new());
+        for line in out.stdout.lines().filter_map(|l| serde_json::from_str::<serde_json::Map<String, serde_json::Value>>(l).ok()) {
+            match line.get("event").and_then(|e| e.as_str()) {
+                Some("note") => note = line.get("text").and_then(|t| t.as_str()).unwrap_or_default().to_string(),
+                None | Some("achievement") => items.extend(serde_json::from_value(serde_json::Value::Object(line)).ok()),
+                Some(_) => {}
+            }
+        }
+        Ok(Some((provider, items, note)))
     }
 
     /// After a session: the cache of a game a module lists the achievements of, from what the session earned.
@@ -2947,7 +2948,7 @@ impl Core {
             return;
         }
         let filed = match self.provided_achievements(r).await {
-            Ok(Some((provider, items))) => self.file_achievements(r, provider, items).await.map(drop),
+            Ok(Some((provider, items, note))) => self.file_achievements(r, provider, items, note).await.map(drop),
             Ok(None) => Ok(()),
             Err(e) => Err(e),
         };

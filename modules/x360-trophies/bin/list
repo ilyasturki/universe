@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+import json
+import os
+import re
+import struct
+import sys
+from datetime import datetime
+from pathlib import Path
+
+sys.path.insert(0, os.environ.get("UNIVERSE_LIB") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "_lib"))
+
+from hook import read_json, write_json
+from trophies import data_dir, emit, iso, launch
+
+DASHBOARD = 0xFFFE07D1
+ACHIEVEMENT, IMAGE, TITLE = 1, 2, 4
+SYNC_IDS = (0x100000000, 0x200000000)
+SHOW_UNACHIEVED, ACHIEVED = 0x8, 0x20000
+ENTRY = struct.Struct(">HQII")
+ACHIEVEMENT_HEAD = struct.Struct(">IIIIIQ")
+SECTOR = 2048
+# Where a disc image's game partition may start (xenia vfs/devices/disc_image_device.cc).
+GDFX_OFFSETS = (0, 0xFB20, 0x20600, 0x2080000, 0xFD90000)
+EXECUTION_INFO = 0x00040006
+# Longest session trusted to have booted the title the profile last played.
+SESSION_S = 24 * 3600
+
+
+def xdbf(path):
+    """{(section, id): bytes} of a GPD file (kernel/xam/xdbf/xdbf_io.h)."""
+    try:
+        data = path.read_bytes()
+        magic, _, table, used, free, _ = struct.unpack_from(">4sIIIII", data, 0)
+        if magic != b"XDBF":
+            return {}
+        base = 24 + ENTRY.size * table + 8 * free
+        entries = (ENTRY.unpack_from(data, 24 + ENTRY.size * i) for i in range(used))
+        return {(section, i): data[base + at : base + at + size] for section, i, at, size in entries if i not in SYNC_IDS}
+    except (OSError, struct.error):
+        return {}
+
+
+def filetime(value):
+    return value / 10**7 - 11644473600 if value else 0
+
+
+def xex_title_id(f, at=0):
+    f.seek(at)
+    head = f.read(0x18)
+    if head[:4] != b"XEX2":
+        return 0
+    for i in range(min(struct.unpack_from(">I", head, 0x14)[0], 256)):
+        f.seek(at + 0x18 + 8 * i)
+        key, value = struct.unpack(">II", f.read(8))
+        if key == EXECUTION_INFO:
+            f.seek(at + value + 0x0C)
+            return struct.unpack(">I", f.read(4))[0]
+    return 0
+
+
+def disc_default_xex(f):
+    """Where default.xex starts in a GDFX disc image, or None."""
+    for game in GDFX_OFFSETS:
+        f.seek(game + 32 * SECTOR)
+        volume = f.read(28)
+        if volume[:20] != b"MICROSOFT*XBOX*MEDIA":
+            continue
+        sector, size = struct.unpack_from("<II", volume, 20)
+        f.seek(game + sector * SECTOR)
+        root = f.read(min(size, 32 << 20))
+        nodes, seen = [0], set()
+        while nodes:
+            p = nodes.pop() * 4
+            if p in seen or p + 14 > len(root):
+                continue
+            seen.add(p)
+            left, right, start, _, _, length = struct.unpack_from("<HHIIBB", root, p)
+            if root[p + 14 : p + 14 + length].lower() == b"default.xex":
+                return game + start * SECTOR
+            nodes += [n for n in (left, right) if n and n != 0xFFFF]
+    return None
+
+
+def title_from_file(exe):
+    try:
+        with open(exe, "rb") as f:
+            at = 0 if f.read(4) == b"XEX2" else disc_default_xex(f)
+            return 0 if at is None else xex_title_id(f, at)
+    except (OSError, struct.error):
+        return 0
+
+
+def config_value(config, key):
+    try:
+        text = config.read_text(errors="replace")
+    except OSError:
+        return ""
+    match = re.search(rf"^\s*{key}\s*=\s*(\"[^\"]*\"|'[^']*'|[^#\n]*)", text, re.MULTILINE)
+    return match.group(1).strip().strip("\"'") if match else ""
+
+
+def storage_root(runner):
+    """The folder beside a Windows build or a portable.txt; else Xenia's data folder (app/xenia_main.cc)."""
+    program = Path(os.path.realpath(runner)) if runner else None
+    if program and (program.suffix.lower() == ".exe" or (program.parent / "portable.txt").is_file()):
+        root = program.parent
+    else:
+        root = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "Xenia"
+    other = config_value(root / "xenia-canary.config.toml", "storage_root")
+    return root / other if other else root
+
+
+def profiles(storage):
+    """[(folder of one profile's GPDs, {title id: last played})], the logged-in profile first."""
+    config = storage / "xenia-canary.config.toml"
+    content = storage / (config_value(config, "content_root") or "content")
+    logged = config_value(config, "logged_profile_slot_0_xuid").upper().removeprefix("0X")
+    found = []
+    for folder in sorted(content.glob("*"), key=lambda p: (p.name.upper() != logged, p.name)):
+        gpds = folder / f"{DASHBOARD:08X}" / "00010000" / folder.name
+        titles = {}
+        for (section, ident), data in xdbf(gpds / f"{DASHBOARD:08X}.gpd").items():
+            if section == TITLE and len(data) >= 0x28:
+                high, low = struct.unpack_from(">II", data, 0x20)
+                titles[ident] = filetime(high << 32 | low)
+        if titles:
+            found.append((gpds, titles))
+    return found
+
+
+def remembered_title(exe, found):
+    """A container without a readable title is the one last played by the end of this game's session."""
+    store = data_dir() / "titles.json"
+    known = read_json(store) or {}
+    if exe in known:
+        return known[exe]
+    stats = json.loads(os.environ.get("UNIVERSE_GAME_JSON") or "{}").get("stats") or {}
+    try:
+        ended = datetime.fromisoformat(stats.get("last_played") or "").timestamp()
+    except ValueError:
+        return 0
+    played = [(at, t) for _, titles in found for t, at in titles.items() if ended - SESSION_S <= at <= ended + 60]
+    if not played:
+        return 0
+    title = max(played)[1]
+    write_json(str(store), {**known, exe: title})
+    return title
+
+
+def achievements(entries, title):
+    for (section, ident), data in sorted(entries.items()):
+        if section != ACHIEVEMENT or len(data) < ACHIEVEMENT_HEAD.size:
+            continue
+        _, _, image, _, flags, unlocked_at = ACHIEVEMENT_HEAD.unpack_from(data)
+        name, earned, locked = [*data[ACHIEVEMENT_HEAD.size :].decode("utf-16-be", "replace").split("\0"), "", "", ""][:3]
+        unlocked = bool(flags & ACHIEVED)
+        emit(
+            str(ident),
+            name,
+            earned if unlocked else locked or earned,
+            unlocked_at=iso(filetime(unlocked_at)) if unlocked else "",
+            hidden=not flags & SHOW_UNACHIEVED,
+            icon=saved_icon(entries.get((IMAGE, image)), title, image),
+        )
+
+
+def saved_icon(png, title, image):
+    if not png:
+        return ""
+    target = data_dir() / "icons" / title / f"{image}.png"
+    if not target.is_file() or target.read_bytes() != png:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(png)
+    return target.as_uri()
+
+
+def main():
+    table, effective = launch()
+    exe = os.environ.get("GAME_EXE") or table.get("exe") or ""
+    if not exe:
+        return 0
+    found = profiles(storage_root(effective.get("runner_path") or table.get("runner_exe") or ""))
+    title = title_from_file(exe) or remembered_title(exe, found)
+    for gpds, _ in found:
+        entries = xdbf(gpds / f"{title:08X}.gpd")
+        if entries:
+            achievements(entries, f"{title:08X}")
+            break
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

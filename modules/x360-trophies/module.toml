@@ -1,0 +1,19 @@
+api = 2
+id = "x360-trophies"
+name = "Xbox 360 achievements"
+version = "0.0.21"
+description = "Lists the achievements Xenia Canary keeps for an Xbox 360 game, with the time each was earned, read from Xenia's own files."
+
+[applies]
+runners = ["xenia"]
+
+[hooks]
+achievements = "bin/list"
+timeout_s    = 20
+
+[[settings]]
+key = "enabled"
+type = "bool"
+default = true
+label = "List this game's achievements"
+scope = "game"

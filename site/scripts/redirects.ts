@@ -20,7 +20,7 @@ const moved: Record<string, string[]> = {
     '/docs/controllers/supported/#bluetooth': ['controllers/bluetooth'],
     '/docs/controllers/emulator-controls/#virtual-pads': ['add-ons/virtual-pads'],
     '/docs/controllers/emulator-controls/#retroachievements': ['add-ons/retroachievements'],
-    '/docs/controllers/emulator-controls/#ps3-trophies': ['add-ons/ps3-trophies'],
+    '/docs/controllers/emulator-controls/#console-trophies': ['add-ons/ps3-trophies'],
     '/docs/running/runners/': ['running/launch-settings'],
     '/docs/running/runners/#resolution-hdr-and-frame-rate': ['running/gamescope'],
     '/docs/running/troubleshooting/#game-fixes': ['running/game-fixes'],

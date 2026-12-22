@@ -50,6 +50,7 @@ GAME_ROLES = [
     "source",
     "platform",
     "achievementsTotal",
+    "achievementsNoted",
     "achievementsUnlocked",
     "tags",
     "assets",
@@ -202,6 +203,7 @@ class Game(QObject):
         self._source = _source_kind(raw.get("source"))
         achievements = raw.get("achievements") or {}
         self._achievementsTotal = int(achievements.get("total") or 0)
+        self._achievementsNoted = bool(achievements.get("noted"))
         self._achievementsUnlocked = int(achievements.get("unlocked") or 0)
         self._platform = str(raw.get("platform") or "")
         effective = raw.get("effective") or {}
@@ -279,6 +281,7 @@ class Game(QObject):
     source = Property(str, lambda self: self._source, notify=changed)
     platform = Property(str, lambda self: self._platform, notify=changed)
     achievementsTotal = Property(int, lambda self: self._achievementsTotal, notify=changed)
+    achievementsNoted = Property(bool, lambda self: self._achievementsNoted, notify=changed)
     achievementsUnlocked = Property(int, lambda self: self._achievementsUnlocked, notify=changed)
     runner = Property(str, lambda self: self._runner, notify=changed)
     runnerName = Property(str, lambda self: self._runnerName, notify=changed)

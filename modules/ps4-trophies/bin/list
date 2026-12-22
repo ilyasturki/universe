@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+import json
+import os
+import struct
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+sys.path.insert(0, os.environ.get("UNIVERSE_LIB") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "_lib"))
+
+from trophies import cached_icon, emit, iso, launch, note
+
+# npbind.dat: a 0x80-byte header, then per entry four (u16 type, u16 size, data) fields and 0x98 bytes of padding
+# (core/file_format/npbind.cpp).
+NPBIND_MAGIC = 0xD294A018
+TTYPES = {"B": "bronze", "S": "silver", "G": "gold", "P": "platinum"}
+NO_KEY = "shadPS4 records no trophies until your trophy key is in its keys.json."
+
+
+def read_json(path):
+    try:
+        data = json.loads(path.read_text(errors="replace"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def user_dir(working_dir):
+    """`user` under the folder shadPS4 starts in when it is there, else its data folder (common/path_util.cpp)."""
+    portable = Path(working_dir or ".") / "user"
+    if working_dir and portable.is_dir():
+        return portable
+    return Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "shadPS4"
+
+
+def np_comm_ids(game_dir):
+    for folder in (Path(f"{game_dir}-UPDATE"), Path(f"{game_dir}-patch"), game_dir):
+        try:
+            data = (folder / "sce_sys/npbind.dat").read_bytes()
+            magic, _, _, _, count = struct.unpack_from(">IIQQQ", data, 0)
+        except (OSError, struct.error):
+            continue
+        ids, at = [], 0x80
+        for _ in range(count if magic == NPBIND_MAGIC else 0):
+            for field in range(4):
+                if at + 4 > len(data):
+                    return ids
+                _, size = struct.unpack_from(">HH", data, at)
+                if field == 0:
+                    ids.append(data[at + 4 : at + 4 + size].split(b"\0", 1)[0].decode(errors="replace"))
+                at += 4 + size
+            at += 0x98
+        if ids:
+            return ids
+    return []
+
+
+def nodes(path):
+    """{id: <trophy>} of one of shadPS4's trophyconf files."""
+    try:
+        root = ET.parse(path).getroot()
+    except (OSError, ET.ParseError):
+        return {}
+    return {int(n.get("id")): n for n in root.findall("trophy") if (n.get("id") or "").isdigit()}
+
+
+def users(user):
+    listed = (read_json(user / "users.json").get("Users") or {}).get("user") or []
+    ordered = sorted(listed, key=lambda u: u.get("player_index") != 1)
+    return [str(u.get("user_id")) for u in ordered] or ["1000"]
+
+
+def trophies(user, home, lang, name, prefix):
+    shared = user / "trophy" / name
+    xml = shared / "Xml"
+    localized = nodes(xml / f"TROP_{lang:02d}.XML") or nodes(xml / "TROP.XML")
+    saves = (home / uid / "trophy" / f"{name}.xml" for uid in users(user))
+    saved = next((n for n in map(nodes, saves) if n), {})
+    for tid, node in (saved or nodes(xml / "TROPCONF.XML") or localized).items():
+        text = localized.get(tid, node)
+        unlocked = (node.get("unlockstate") or "")[:1] in ("1", "t", "y")
+        stamp = node.get("timestamp") or ""
+        emit(
+            f"{prefix}{tid}",
+            (text.findtext("name") or node.findtext("name") or "").strip(),
+            (text.findtext("detail") or node.findtext("detail") or "").strip(),
+            unlocked_at=iso(int(stamp) if stamp.isdigit() else 0) if unlocked else "",
+            hidden=(node.get("hidden") or "").startswith("y"),
+            icon=cached_icon(shared / "Icons" / f"TROP{tid:03d}.PNG", name),
+            grade=TTYPES.get((node.get("ttype") or "")[:1]),
+        )
+
+
+def main():
+    table, effective = launch()
+    exe = os.environ.get("GAME_EXE") or table.get("exe") or ""
+    ids = np_comm_ids(Path(exe).parent) if exe else []
+    if not ids:
+        return 0
+    user = user_dir(effective.get("working_dir"))
+    general = read_json(user / "config.json").get("General") or {}
+    home = Path(general.get("home_dir") or user / "home")
+    lang = general.get("console_language")
+    extracted = [i for i in ids if (user / "trophy" / i / "Xml").is_dir()]
+    if not extracted and not (read_json(user / "keys.json").get("TrophyKeySet") or {}).get("ReleaseTrophyKey"):
+        note(NO_KEY)
+        return 0
+    for n, name in enumerate(extracted):
+        trophies(user, home, lang if isinstance(lang, int) else 1, name, f"{name}:" if n else "")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

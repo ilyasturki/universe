@@ -2550,6 +2550,10 @@ pub async fn run(cli: Cli) -> anyhow::Result<()> {
             if json {
                 return print_json(&list);
             }
+            if let Some(note) = list["note"].as_str().filter(|n| !n.is_empty() && list["total"] == 0) {
+                println!("{note}");
+                return Ok(());
+            }
             println!("{} of {} unlocked", list["unlocked"], list["total"]);
             let mut t = table(&["Unlocked", "Achievement", "Description"]);
             for r in list["items"].as_array().into_iter().flatten() {

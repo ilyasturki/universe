@@ -10,6 +10,8 @@ pub struct Cache {
     pub source: String,
     pub fetched_at: String,
     pub items: Vec<Achievement>,
+    /// Why the provider has nothing to list, in one sentence shown in the list's place.
+    pub note: String,
     /// `universe achievements --replay`: unlocks to show again over the running game, from `at` on.
     pub replay: Option<Replay>,
 }
@@ -60,11 +62,18 @@ fn lenient_grade<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Grade>
 pub struct Summary {
     pub total: usize,
     pub unlocked: usize,
+    /// The list has a note: its page is offered though it is empty.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub noted: bool,
 }
 
 impl Cache {
     pub fn summary(&self) -> Summary {
-        Summary { total: self.items.len(), unlocked: self.items.iter().filter(|a| !a.unlocked_at.is_empty()).count() }
+        Summary {
+            total: self.items.len(),
+            unlocked: self.items.iter().filter(|a| !a.unlocked_at.is_empty()).count(),
+            noted: self.items.is_empty() && !self.note.is_empty(),
+        }
     }
 
     pub fn to_json(&self) -> serde_json::Value {
@@ -75,6 +84,7 @@ impl Cache {
             "total": s.total,
             "unlocked": s.unlocked,
             "items": self.items,
+            "note": self.note,
             "replay": self.replay,
         })
     }
@@ -153,7 +163,7 @@ mod tests {
         assert!(c.unlock(item("a", "2026-09-24T20:00:00+02:00")));
         assert!(!c.unlock(item("a", "2026-09-24T21:00:00+02:00")), "the first unlock stands");
         assert!(c.unlock(item("new", "2026-09-24T21:00:00+02:00")), "a key the list lacked is added");
-        assert_eq!(c.summary(), Summary { total: 3, unlocked: 2 });
+        assert_eq!(c.summary(), Summary { total: 3, unlocked: 2, noted: false });
         assert_eq!(c.items[0].unlocked_at, "2026-09-24T20:00:00+02:00");
 
         let fresh = Cache { source: "gog".into(), items: vec![item("a", ""), item("b", "2026-09-20T10:00:00+00:00")], ..Default::default() };

@@ -65,12 +65,12 @@ FocusScope {
                 type: "action"
             }
         ] : [];
-        var achievements = game.achievementsTotal > 0 ? [
+        var achievements = game.achievementsTotal > 0 || game.achievementsNoted ? [
             {
                 key: "achievements",
                 label: "Achievements",
                 type: "action",
-                display: game.achievementsUnlocked + " / " + game.achievementsTotal,
+                display: game.achievementsNoted ? "" : game.achievementsUnlocked + " / " + game.achievementsTotal,
                 page: "pages/AchievementsPage.qml"
             }
         ] : [];

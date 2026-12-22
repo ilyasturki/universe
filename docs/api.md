@@ -975,7 +975,9 @@ The hook runs with the game's hook environment (`GAME_ID`, `GAME_TITLE`, `GAME_D
 object (with `"event": "achievement"`, or none) is one `Achievement` (see above); a line with no `key`, or
 that is not JSON, is dropped. The whole list is printed each time, locked ones included, with `unlocked_at`
 on the earned ones; a list is a replacement, and a refresh keeps an unlock the provider has not heard of
-yet. A non-zero exit fails the refresh with the last line of stderr and leaves the cache as it was. The
+yet. A `{"event":"note","text":…}` line says in one sentence why there is nothing to list: with no
+achievement, it is kept as the list's `note`, the game's `achievements` carries `noted: true`, and the looks offer the
+page with that sentence on it. A non-zero exit fails the refresh with the last line of stderr and leaves the cache as it was. The
 module's `[applies]` (`runner_kinds`, `runners`, `platforms`) and its game-scope `enabled` setting choose the games it serves; the first enabled
 module that declares the hook for the game answers. The cache's `source` is the module's id.
 
@@ -993,6 +995,23 @@ PS3's RTC), `TROPnnn.PNG` for the art, copied into the module's data folder and 
 the portable one beside the runner's program, else `$XDG_CONFIG_HOME/rpcs3`, else the Flatpak's
 (`~/.var/app/net.rpcs3.RPCS3/config/rpcs3`). A game RPCS3 has not yet set up (no trophy folder) lists nothing; RPCS3
 installs it when the game first asks. RPCN's online sync is not read: the local files are the truth.
+
+The **vita-trophies** module serves `vita3k`. The title id is the game's `exe`, or the `sce_sys/param.sfo` of a `.vpk`;
+its sets are the folders of `ux0/app/<id>/sce_sys/trophy/`. It reads Vita3K's copy in `ux0/user/<user-id>/trophy/`:
+`conf/<set>/TROP_<sys-lang>.SFM` (else `TROP.SFM`) and its art, `data/<set>/TROPUSR.DAT` for the unlocks. The virtual
+card is `pref-path` of `config.yml`, else `$XDG_DATA_HOME/Vita3K/Vita3K`; a `portable` folder beside the program wins.
+
+The **ps4-trophies** module serves `shadps4`. The sets come from the game's `sce_sys/npbind.dat`. The user folder is
+`user` under the game's working directory when it exists, else `$XDG_DATA_HOME/shadPS4`; names and art are read from
+`trophy/<NPWR>/Xml` and `Icons`, unlocks from `home/<user>/trophy/<NPWR>.xml`. shadPS4 extracts a set only with the
+player's trophy key in `keys.json`: without it and without an extracted set, the module sends a `note`. Universe
+neither ships nor fetches the key, and only looks at whether one is there.
+
+The **x360-trophies** module serves `xenia` (Canary). The storage folder is the program's own for a Windows build or
+beside a `portable.txt`, else `$XDG_DATA_HOME/Xenia`; `storage_root` and `content_root` of `xenia-canary.config.toml`
+move it. It reads each profile's `FFFE07D1/00010000/<XUID>/<title id>.gpd`. The title id comes from the `.xex`, or
+from the `default.xex` of an `.iso`; any other container takes the title the profile (`FFFE07D1.gpd`) last played
+within the day before the game's last session ended, remembered from then on. Xbox 360 achievements have no grade.
 
 The **gog** source fills it. Its `achievements <gog id>` verb asks GOG's gameplay API with a token
 for the game's own Galaxy client (its id and secret are read once from the build manifest and kept

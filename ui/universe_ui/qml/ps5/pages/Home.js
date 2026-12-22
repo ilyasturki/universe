@@ -71,7 +71,7 @@ function options(game, playing) {
     items.push({ label: "Information", glyph: "info", act: "info" });
     if (game.updateAction)
         items.push(updateItem());
-    if (game.achievementsTotal > 0)
+    if (game.achievementsTotal > 0 || game.achievementsNoted)
         items.push({ label: "Trophies", glyph: "trophy", act: "trophies" });
     items.push(
         { label: "Game Settings", glyph: "sliders", act: "settings" },

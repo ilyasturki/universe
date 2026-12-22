@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<trophyconf version="1.1">
+  <title-name>Fake Game</title-name>
+  <trophy id="000" hidden="no" ttype="B" pid="-01"><name>First steps</name><detail>Start the game.</detail></trophy>
+  <trophy id="001" hidden="yes" ttype="G" pid="000"><name>Secret &amp; sound</name><detail>Find it.</detail></trophy>
+  <trophy id="002" hidden="no" ttype="S" pid="000"><name>Silver one</name><detail>Do it.</detail></trophy>
+  <trophy id="003" hidden="no" ttype="P" pid="-01"><name>All of them</name><detail>Everything.</detail></trophy>
+</trophyconf>

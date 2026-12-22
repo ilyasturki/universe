@@ -1,6 +1,6 @@
 ---
 title: Emulators
-description: Set pads up in emulators, and list their achievements and PS3 trophies.
+description: Set pads up in emulators, and list their achievements and console trophies.
 ---
 
 Two features set emulators up for your pads. Turn one on with **Y** in Settings › [Features](/docs/settings/#features).
@@ -54,11 +54,13 @@ For the console's HOME or PS button, turn on **Share HOME with the emulator** in
 - Compressed discs (`.chd`, `.rvz`, `.cso`, `.zip`) aren't read.
 - Your game file must be the same dump the site knows.
 
-## PS3 trophies
+## Console trophies
 
-Turn on **PS3 trophies** in Settings › Features.
-RPCS3 trophies then show on the game's **Achievements** page.
+Turn on the one for your console in Settings › Features: **PS3 trophies**, **PS4 trophies**, **PS Vita trophies**
+or **Xbox 360 achievements**. They then show on the game's **Achievements** page, new ones after each session.
 
-- Run the game in RPCS3 once first.
-- There's nothing to sign in to.
+- Run the game in its emulator once first.
+- There's nothing to sign in to online.
+- PS4: shadPS4 only records trophies once you've given it your trophy key. Until then the page says so.
+- Xbox 360: you need a profile signed in to Xenia Canary. Achievements have no bronze, silver or gold.
 - Turn off **List this game's trophies** to skip one game.

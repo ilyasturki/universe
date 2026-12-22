@@ -143,6 +143,7 @@ class AchievementsList(QObject):
             self._unlocked = int(listing.get("unlocked") or 0)
             self._fetched_at = str(listing.get("fetched_at") or "")
             self._loading = False
+            self._error = "" if self._rows else str(listing.get("note") or "")
             self.rowsChanged.emit()
             self.stateChanged.emit()
 

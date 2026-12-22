@@ -113,3 +113,13 @@ def test_each_looks_page_ends_on_the_folded_row_and_home_end_reach_either_end(ap
     until(lambda: cursor.property("index") == store.count - 1 and store.rows[-1]["key"] == "hidden", "End reaches the folded row")
     look.press(Qt.Key.Key_Home)
     until(lambda: cursor.property("index") == 0, "Home the first one")
+
+
+def test_a_list_with_only_a_note_is_offered_and_says_it_in_each_look(api, look):
+    core = api._client.core
+    core._data["achievements"]["batman-arkham-origins"] = {"source": "ps4-trophies", "fetched_at": "", "items": [], "note": "No key yet."}
+    api._client.libraryChanged.emit(["batman-arkham-origins"])
+    until(lambda: api.allGames.byId("batman-arkham-origins").achievementsNoted)
+    invoke(look.root, "push" if look.stacked else "openSub", "pages/AchievementsPage.qml", look.game("batman-arkham-origins"))
+    store = api.screens.achievements
+    until(lambda: not store.loading and store.error == "No key yet." and store.count == 0)

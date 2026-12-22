@@ -578,7 +578,7 @@ FocusScope {
             label: "Game settings",
             action: "settings"
         });
-        if (game.achievementsTotal > 0)
+        if (game.achievementsTotal > 0 || game.achievementsNoted)
             look.push({
                 icon: "trophy",
                 label: "Achievements",

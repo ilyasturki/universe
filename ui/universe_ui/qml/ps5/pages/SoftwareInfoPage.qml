@@ -145,7 +145,7 @@ FocusScope {
                 glyph: "image",
                 act: "shots"
             });
-        if (game.achievementsTotal > 0)
+        if (game.achievementsTotal > 0 || game.achievementsNoted)
             items.push({
                 label: "Trophies",
                 glyph: "trophy",
