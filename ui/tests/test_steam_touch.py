@@ -1,11 +1,12 @@
 import threading
 
 import pytest
-from looks import Look, items, settle
+from looks import Look, current_row, items, settle
 from PySide6.QtCore import Q_ARG, Q_RETURN_ARG, QMetaObject, QPointF, Qt
 from PySide6.QtQuick import QQuickItem
 from PySide6.QtTest import QTest
-from uitest import descendant, until
+from test_addons import get_more
+from uitest import descendant, record, until
 
 from universe_ui import gamepad
 
@@ -127,3 +128,120 @@ def test_the_menu_marks_the_page_it_was_opened_over(deck):
     until(lambda: menu.property("slide") == 1, "the menu is in")
     marked = [o.parentItem().parentItem().objectName() for o in items(menu) if o.objectName() == "menuHere" and o.property("visible")]
     assert marked == ["menuEntry-library"]
+
+
+def tap(window, item):
+    until(lambda: arrived(item), "it has faded in")
+    gamepad.touch(window, [centre(item)])
+
+
+def back_home(window, root):
+    picker = root.findChild(QQuickItem, "picker")
+    dialog = root.findChild(QQuickItem, "dialog")
+    for _ in range(4):
+        if root.property("depth") == 0 and not root.property("launching") and not picker.property("open") and not dialog.property("open"):
+            return
+        QTest.keyClick(window, Qt.Key.Key_Escape)
+        settle(window)
+    raise AssertionError("B does not get back home")
+
+
+@pytest.mark.slow
+def test_a_tap_picks_every_entry_of_a_games_menu(deck):
+    window, root = deck
+    settle(window)
+    picker = root.findChild(QQuickItem, "picker")
+    QTest.keyClick(window, Qt.Key.Key_F1)
+    until(lambda: picker.property("open") is True, "the Options menu")
+    count = len(picker.property("choices").toVariant())
+    QTest.keyClick(window, Qt.Key.Key_Escape)
+    for i in reversed(range(count)):
+        back_home(window, root)
+        settle(window)
+        QTest.keyClick(window, Qt.Key.Key_F1)
+        until(lambda: picker.property("open") is True, "the Options menu")
+        for _ in range(i):
+            QTest.keyClick(window, Qt.Key.Key_Down)
+        settle(window)
+        choices = descendant(picker, "choices")
+        cell = QMetaObject.invokeMethod(choices, "itemAtIndex", Q_RETURN_ARG("QQuickItem*"), Q_ARG(int, i))
+        until(lambda: cell.mapRectToItem(choices, cell.boundingRect()).bottom() <= choices.height(), "the list has scrolled to it")
+        title = picker.property("title")
+        tap(window, cell)
+        until(lambda: picker.property("open") is False or picker.property("title") != title, f"a tap picks entry {i}")
+        assert picker.property("title") != title or picker.property("index") == i
+
+
+def entry(line):
+    e = line.property("entry")
+    return e if isinstance(e, dict) else e.toVariant()
+
+
+def lines(rows):
+    """The list's rows in order, those the cursor stops on with their index."""
+    built = [c for c in items(rows) if c.property("entry") is not None and c.property("focused") is not None]
+    dead = ("info", "static")
+    return [(i, c) for i, c in enumerate(built) if not (e := entry(c)).get("heading") and e.get("type") not in dead and not e.get("disabled")]
+
+
+def sweep(window, root, rows, skip=lambda entry: False):
+    """Every row of `rows` tapped: the first tap puts the cursor on it, the next one is A."""
+    picked = record(rows.activated)
+    depth = root.property("depth")
+    stops = [i for i, c in lines(rows) if not skip(entry(c))]
+    assert stops, "no row to tap"
+    for i in stops:
+        for _ in range(len(lines(rows))):
+            if rows.property("index") >= i:
+                break
+            QTest.keyClick(window, Qt.Key.Key_Down)
+        QTest.keyClick(window, Qt.Key.Key_Up)
+        settle(window)
+        line = lambda: dict(lines(rows))[i]
+        for _ in range(5):
+            x, y = centre(line())
+            if y < window.height() * 0.85:
+                break
+            gamepad.touch(window, [(x, window.height() * 0.6), (x, window.height() * 0.3)])
+            settle(window)
+        if rows.property("index") != i:
+            tap(window, line())
+            until(lambda: rows.property("index") == i, f"a tap moves to row {i}")
+            settle(window)
+        del picked[:]
+        tap(window, line())
+        until(lambda: picked, f"a tap on the row under the cursor, {i}, is A")
+        assert picked[0][0] == i
+        settle(window)
+        back = lambda: root.property("depth") == depth and rows.property("activeFocus")
+        for _ in range(3):
+            if back():
+                break
+            QTest.keyClick(window, Qt.Key.Key_Escape)
+            settle(window)
+        assert back(), f"B comes back to the list from row {i}"
+
+
+@pytest.mark.slow
+def test_a_tap_reaches_every_row_of_the_addons_list_and_of_appearance(api):
+    look = Look(api, "steam", height=800)
+    try:
+        get_more(look, "module")
+        until(lambda: current_row(look.page("formPage")).get("key") == "addon", "the add-ons list lands")
+        settle(look.window)
+        sweep(look.window, look.root, descendant(look.page("formPage"), "settingsRows"))
+        appearance = look.settings("themes")
+        settle(look.window)
+        QTest.keyClick(look.window, Qt.Key.Key_Right)
+        until(lambda: descendant(appearance, "settingsRows").property("activeFocus"), "into Appearance's rows")
+        sweep(look.window, look.root, descendant(appearance, "settingsRows"), skip=lambda e: e.get("action") == "theme")
+        rows = descendant(appearance, "settingsRows")
+        while rows.property("index") > 0:
+            QTest.keyClick(look.window, Qt.Key.Key_Up)
+        until(lambda: 200 < centre(dict(lines(rows))[1])[1] < 300, "the list is back at its top")
+        for _ in range(2):
+            tap(look.window, dict(lines(rows))[1])
+            settle(look.window)
+        until(lambda: api.theme.current != "steam", "two taps on another look switch to it")
+    finally:
+        look.close()
