@@ -106,7 +106,7 @@ class Desk:
 
     def __init__(self, root):
         self.root, self.asked, self.saves = root, root / "asked.json", root / "saves"
-        for sub in ("data", "config", "state", "cache", "sources", "run", "bin", "saves"):
+        for sub in ("data", "config", "state", "cache", "sources", "run", "bin", "saves", "codex"):
             (root / sub).mkdir()
         for name, code in {"claude": CLAUDE, "codex": CODEX, "ludusavi": LUDUSAVI}.items():
             self.shim(name, code)
@@ -123,6 +123,7 @@ class Desk:
             **{k: v for k, v in os.environ.items() if k not in ("GAMESCOPE_WAYLAND_DISPLAY", "UNIVERSE_SESSION", "RUST_LOG")},
             "PATH": f"{root / 'bin'}:{os.environ['PATH']}",
             "HOME": str(root),
+            "CODEX_HOME": str(root / "codex"),
             "UNIVERSE_MODULES_PATH": str(MODULES),
             "UNIVERSE_SOURCES_PATH": str(root / "sources"),
             "XDG_RUNTIME_DIR": str(root / "run"),
@@ -187,7 +188,6 @@ def test_claude_answers_as_it_writes_with_the_picture_and_the_pages_it_links(des
 def test_codex_answers_with_the_journals_account_and_nothing_else_of_the_users(desk):
     theirs = desk.root / "codex"
     desk.write("codex/AGENTS.md", "Call me Ishmael.")
-    desk.env["CODEX_HOME"] = str(theirs)
     desk.set("journal", provider="codex")
     desk.ask("--no-picture")
     thread = desk.sent()["thread/start"]
