@@ -45,6 +45,7 @@ from accounts import (
 )
 from pictures import as_jpeg
 from prompt import OUTPUT_SCHEMA
+from stream import dies_with_parent
 
 __all__ = [
     "ATTEMPTS",
@@ -135,7 +136,16 @@ def run_codex(opts, system, brief, images, work_dir, heartbeat=None):
         if heartbeat:
             heartbeat()
         try:
-            res = subprocess.run(args, cwd=work_dir, capture_output=True, text=True, timeout=opts.timeout_s, stdin=subprocess.DEVNULL, check=False)
+            res = subprocess.run(
+                args,
+                cwd=work_dir,
+                capture_output=True,
+                text=True,
+                timeout=opts.timeout_s,
+                stdin=subprocess.DEVNULL,
+                check=False,
+                preexec_fn=dies_with_parent,
+            )
         except subprocess.TimeoutExpired:
             last = f"codex timed out after {opts.timeout_s}s"
             log(f"codex attempt {attempt}/{attempts} timed out after {opts.timeout_s}s")
@@ -310,6 +320,7 @@ def run_cli(cli, opts, system, brief, images, work_dir, heartbeat=None):
                 input=stdin,
                 stdin=None if stdin is not None else subprocess.DEVNULL,
                 check=False,
+                preexec_fn=dies_with_parent,
             )
         except subprocess.TimeoutExpired:
             last = f"{cli.binary} timed out after {opts.timeout_s}s"

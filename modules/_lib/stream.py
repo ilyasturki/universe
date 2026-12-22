@@ -110,7 +110,7 @@ def ends_with_its_group():
     LIBC.prctl(PR_SET_PDEATHSIG, signal.SIGTERM)
 
 
-def _dies_with_parent():
+def dies_with_parent():
     LIBC.prctl(PR_SET_PDEATHSIG, signal.SIGKILL)
 
 
@@ -126,7 +126,7 @@ def running(args, work_dir, stdin=subprocess.PIPE, env=None):
                 stdout=subprocess.PIPE,
                 stderr=errors,
                 env={**os.environ, **(env or {})},
-                preexec_fn=_dies_with_parent,  # noqa: PLW1509
+                preexec_fn=dies_with_parent,  # noqa: PLW1509
             )
         except OSError as e:
             raise Permanent(f"{args[0]} could not start: {e}") from e

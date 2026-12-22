@@ -8,6 +8,7 @@ import stat
 import subprocess
 import sys
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -999,9 +1000,21 @@ def test_the_endpoint_lists_its_models(tmp_path, endpoint):
 def test_a_stopped_run_leaves_the_session_deferred_soon(tmp_path, fakebin):
     """SIGTERM (a stopped unit, a shutdown) mid-request is not a failure of the model: the session waits minutes, not hours."""
     add_shot(tmp_path)
-    write_shim(fakebin / "codex", '[ "$1" = exec ] || exit 1\nkill -TERM $PPID\nexec sleep 30')
-    res, journal_dir = run_process(tmp_path, fakebin, {"provider": "codex"})
+    pid_file = tmp_path / "codex.pid"
+    write_shim(fakebin / "codex", f'[ "$1" = exec ] || exit 1\necho $$ > {pid_file}\nkill -TERM $PPID\nexec sleep 30')
+    # Held between the fork and Popen's return, where the signal lands on a loaded machine and no one has the child's handle yet.
+    (tmp_path / "late").mkdir()
+    (tmp_path / "late" / "sitecustomize.py").write_text(
+        "import subprocess, time\nfork = subprocess._fork_exec\ndef late(*args):\n    pid = fork(*args)\n    time.sleep(0.3)\n    return pid\n"
+        "subprocess._fork_exec = late\n"
+    )
+    res, journal_dir = run_process(tmp_path, fakebin, {"provider": "codex"}, {"PYTHONPATH": str(tmp_path / "late")})
     assert res.returncode == 75
+    codex = Path(f"/proc/{pid_file.read_text().strip()}/stat")
+    deadline = time.monotonic() + 5
+    while codex.exists() and codex.read_text().rpartition(") ")[2][0] != "Z":
+        assert time.monotonic() < deadline, "codex outlives the run that started it"
+        time.sleep(0.01)
     entry = deferred_file(journal_dir)
     assert entry["attempts"] == 0 and "signal 15" in entry["reason"]
     waits = datetime.fromisoformat(entry["until"]) - datetime.now().astimezone()
