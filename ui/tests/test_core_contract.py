@@ -464,7 +464,8 @@ def test_a_stopped_session_ends_alike_on_both_cores(profile, user_systemd, tmp_p
     rows = []
     for core in profile({"config/config.toml": QUIET}):
         for module in core.modules():
-            core.enable_module(module["id"], False)
+            if module["enabled"]:
+                core.enable_module(module["id"], False)
         ident = core.add_game({"runner": "linux", "exe": str(game), "title": "Sleeper"})
         session = core.launch(ident, "")
         assert core.current()["session_id"] == session
