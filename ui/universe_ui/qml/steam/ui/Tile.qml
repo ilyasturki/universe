@@ -26,7 +26,7 @@ Item {
         var a = game.assets;
         var order = wide ? [["banner", a.banner], ["background", a.background], ["square", a.square], ["box", a.boxFront]] : [["box", a.boxFront], ["square", a.square], ["banner", a.banner], ["background", a.background]];
         return order.filter(function (c) {
-            return String(c[1]) !== "";
+            return !!c[1] && String(c[1]) !== "";
         });
     }
     property int candidate: 0
