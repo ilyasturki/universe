@@ -276,7 +276,7 @@ fn open(store: &Rc<Store>, id: &str) {
     let toolbar = adw::ToolbarView::new();
     toolbar.add_top_bar(&adw::HeaderBar::builder().show_title(false).build());
     toolbar.set_content(Some(&page));
-    let name = entry(&store.listing.borrow(), id).map(|e| text(&e, "name")).unwrap_or_default();
+    let name = entry(&store.listing.borrow(), id).map(|e| text(&e, "name")).filter(|n| !n.is_empty()).unwrap_or_else(|| id.to_string());
     store.open.replace(Some((id.to_string(), page.downgrade(), Vec::new())));
     detail(store);
     dialog.push_subpage(&adw::NavigationPage::new(&toolbar, &name));

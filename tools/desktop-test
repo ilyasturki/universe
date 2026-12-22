@@ -531,7 +531,8 @@ run withdrawn "view:library said:$tmp/withdrawn.txt shot:$out/withdrawn.png toas
 ! grep -q '"withdrawn-smoke"' "$UNIVERSE_CONFIG_HOME/config.toml" || fail "the withdrawn add-on is still on ($out/withdrawn.log)"
 
 # The entry an install asked about is the one installed: one swapped while the question was open installs nothing. Its
-# name, as long as one gets and with no space, stays inside the question.
+# name, as long as one gets and with no space, stays inside the question. An add-on the list lacks opens a page
+# titled with its id: GTK warns of one with no title.
 long="WunderbarWunderbarWunderbarWunderbarWunderbarWunderbarModule"
 swap="$tmp/swapped-smoke"
 for version in 1.0.0 6.6.6; do
@@ -556,7 +557,7 @@ echo "$long changed in the index since you were asked: nothing was installed" >"
 script="action:app.preferences-page::addons-module action:addons.open::swapped-smoke has:addons.act::install action:addons.act::install dialog:no shot:$out/addon-question.png"
 run swapped "$script copy:$tmp/index-6.6.6.json:$tmp/index.json answer:yes said:$tmp/swapped.txt"
 [ ! -e "$UNIVERSE_DATA_HOME/extensions/module/swapped-smoke" ] || fail "an entry nobody was asked about is installed ($out/swapped.log)"
-run installed "action:app.preferences-page::addons-module action:addons.open::swapped-smoke has:addons.act::install action:addons.act::install answer:yes has:addons.act::remove"
+run installed "action:app.preferences-page::addons-module action:addons.open::swapped-smoke has:addons.act::install action:addons.act::install answer:yes has:addons.act::remove action:addons.open::unlisted-smoke"
 grep -q '6.6.6' "$UNIVERSE_DATA_HOME/extensions/module/swapped-smoke/module.toml" || fail "the entry said yes to is not installed ($out/installed.log)"
 unset UNIVERSE_EXTENSIONS_INDEX
 
