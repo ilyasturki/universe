@@ -1,3 +1,6 @@
+use std::fs::File;
+use std::io::Write;
+use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -8,6 +11,14 @@ use gtk::{gdk, gio, glib, gsk};
 const SETTLE_FRAMES: u32 = 2;
 const FRAME_TIMEOUT: Duration = Duration::from_secs(10);
 const LOADING_TIMEOUT: Duration = Duration::from_secs(10);
+// Linux's on x86_64 and aarch64: a write open of a FIFO then fails until a reader waits on it.
+const O_NONBLOCK: i32 = 0o4000;
+
+/// `LOADING_TIMEOUT`, stretched by `UNIVERSE_TEST_WAIT_SCALE` on a loaded machine.
+fn loading_timeout() -> Duration {
+    let scale = std::env::var("UNIVERSE_TEST_WAIT_SCALE").ok().and_then(|s| s.parse::<f64>().ok()).filter(|s| *s > 0.0);
+    LOADING_TIMEOUT.mul_f64(scale.unwrap_or(1.0))
+}
 
 /// `UNIVERSE_DESKTOP_SCRIPT`: steps run once the library is up, animations off so each lands in a frame, then the app
 /// quits, with status 1 when a step failed; `~` in an action stands for a space. The app runs apart from a running one
@@ -22,6 +33,9 @@ pub enum Step {
     Button(String),
     Has(String),
     Lacks(String),
+    Gone(String),
+    Exists(PathBuf),
+    Reading(PathBuf),
     Focus(String),
     CloseToast,
     Said(PathBuf),
@@ -54,6 +68,9 @@ fn step(word: &str) -> Option<Step> {
         "button" => Some(Step::Button(arg.into())),
         "has" => Some(Step::Has(arg.replace('~', " "))),
         "lacks" => Some(Step::Lacks(arg.replace('~', " "))),
+        "gone" => Some(Step::Gone(arg.replace('~', " "))),
+        "exists" => Some(Step::Exists(arg.into())),
+        "reading" => Some(Step::Reading(arg.into())),
         "focus" => Some(Step::Focus(arg.into())),
         "toast" => (arg == "close").then_some(Step::CloseToast),
         "said" => Some(Step::Said(arg.into())),
@@ -70,8 +87,9 @@ fn step(word: &str) -> Option<Step> {
 pub async fn run(window: gtk::Window, steps: Vec<Step>) {
     window.settings().set_gtk_enable_animations(false);
     let mut failed = false;
+    let mut writers = Vec::new();
     for step in steps {
-        if let Err(e) = run_step(&window, step).await {
+        if let Err(e) = run_step(&window, step, &mut writers).await {
             eprintln!("script: {e}");
             failed = true;
         }
@@ -86,7 +104,7 @@ pub async fn run(window: gtk::Window, steps: Vec<Step>) {
     window.application().inspect(|app| app.quit());
 }
 
-async fn run_step(window: &gtk::Window, step: Step) -> Result<(), String> {
+async fn run_step(window: &gtk::Window, step: Step, writers: &mut Vec<File>) -> Result<(), String> {
     match step {
         Step::Wait(d) => glib::timeout_future(d).await,
         Step::Churn => {
@@ -120,7 +138,7 @@ async fn run_step(window: &gtk::Window, step: Step) -> Result<(), String> {
                 // A page rebuilt while the frames drew replaced its rows: the button found before sits outside the window, disabled.
                 match button(window, &action, None) {
                     Some(found) if found.is_sensitive() => break found,
-                    Some(_) if started.elapsed() >= LOADING_TIMEOUT => return Err(format!("button for {action} is disabled")),
+                    Some(_) if started.elapsed() >= loading_timeout() => return Err(format!("button for {action} is disabled")),
                     _ => {}
                 }
             };
@@ -140,6 +158,23 @@ async fn run_step(window: &gtk::Window, step: Step) -> Result<(), String> {
                 return Err(format!("a visible button can run {detailed}"));
             }
             println!("lacks: {detailed}");
+        }
+        Step::Gone(detailed) => {
+            let (name, target) = gio::Action::parse_detailed_name(&detailed).map_err(|e| format!("{detailed}: {e}"))?;
+            drawn(window).await?;
+            until(|| actionable(window, &name, target.as_ref()).filter(|b| b.is_sensitive()).is_none().then_some(()))
+                .await
+                .ok_or_else(|| format!("a visible button can still run {detailed}"))?;
+            println!("gone: {detailed}");
+        }
+        Step::Exists(path) => {
+            until(|| path.exists().then_some(())).await.ok_or_else(|| format!("no file {}", path.display()))?;
+        }
+        Step::Reading(fifo) => {
+            let writer = until(|| std::fs::OpenOptions::new().write(true).custom_flags(O_NONBLOCK).open(&fifo).ok())
+                .await
+                .ok_or_else(|| format!("nothing reads {}", fifo.display()))?;
+            writers.push(writer);
         }
         Step::Focus(kind) => {
             let on = |widget: &gtk::Widget| {
@@ -206,7 +241,7 @@ async fn run_step(window: &gtk::Window, step: Step) -> Result<(), String> {
                 .then_some(())
             })
             .await
-            .ok_or_else(|| format!("no visible view {name} after {} s", LOADING_TIMEOUT.as_secs()))?;
+            .ok_or_else(|| format!("no visible view {name} after {} s", loading_timeout().as_secs()))?;
             println!("view: {name}");
         }
         Step::Dialog(response) => {
@@ -219,7 +254,7 @@ async fn run_step(window: &gtk::Window, step: Step) -> Result<(), String> {
                     println!("dialog: {response}");
                     break;
                 }
-                if started.elapsed() >= LOADING_TIMEOUT {
+                if started.elapsed() >= loading_timeout() {
                     return Err(format!("no visible dialog with response {response}"));
                 }
                 glib::timeout_future(Duration::from_millis(50)).await;
@@ -231,16 +266,23 @@ async fn run_step(window: &gtk::Window, step: Step) -> Result<(), String> {
             std::fs::copy(&from, &part).and_then(|_| std::fs::rename(&part, &to)).map_err(|e| format!("copy {} to {}: {e}", from.display(), to.display()))?;
         }
         Step::Feed(from, to) => {
+            let inode = |m: std::io::Result<std::fs::Metadata>| m.ok().map(|m| (m.dev(), m.ino()));
+            let target = inode(std::fs::metadata(&to));
+            if let Some(held) = writers.iter().position(|w| inode(w.metadata()) == target) {
+                // Dropped once written: its reader then sees the end.
+                let mut writer = writers.swap_remove(held);
+                return std::fs::read(&from).and_then(|text| writer.write_all(&text)).map_err(|e| format!("feed {}: {e}", to.display()));
+            }
             let (tx, rx) = tokio::sync::oneshot::channel();
             let target = to.clone();
             // Opening a FIFO to write waits for its reader, so off the main loop.
             std::thread::spawn(move || {
                 let _ = tx.send(std::fs::read(&from).and_then(|text| std::fs::write(&target, text)));
             });
-            match glib::future_with_timeout(LOADING_TIMEOUT, rx).await {
+            match glib::future_with_timeout(loading_timeout(), rx).await {
                 Ok(Ok(Ok(()))) => {}
                 Ok(Ok(Err(e))) => return Err(format!("feed {}: {e}", to.display())),
-                _ => return Err(format!("nothing read {} in {} s", to.display(), LOADING_TIMEOUT.as_secs())),
+                _ => return Err(format!("nothing read {} in {} s", to.display(), loading_timeout().as_secs())),
             }
         }
         Step::Move(from, to) => std::fs::rename(&from, &to).map_err(|e| format!("move {} to {}: {e}", from.display(), to.display()))?,
@@ -255,14 +297,14 @@ async fn run_step(window: &gtk::Window, step: Step) -> Result<(), String> {
     Ok(())
 }
 
-/// `found` polled until it gives something or `LOADING_TIMEOUT` passes.
+/// `found` polled until it gives something or `loading_timeout()` passes.
 async fn until<T>(found: impl Fn() -> Option<T>) -> Option<T> {
     let started = std::time::Instant::now();
     loop {
         if let Some(found) = found() {
             return Some(found);
         }
-        if started.elapsed() >= LOADING_TIMEOUT {
+        if started.elapsed() >= loading_timeout() {
             return None;
         }
         glib::timeout_future(Duration::from_millis(50)).await;
@@ -308,10 +350,10 @@ async fn loaded(window: &gtk::Window) -> Result<(), String> {
     let started = std::time::Instant::now();
     loop {
         let Some(stack) = loading(window.upcast_ref()) else { return Ok(()) };
-        if started.elapsed() >= LOADING_TIMEOUT {
+        if started.elapsed() >= loading_timeout() {
             let owner = std::iter::successors(stack.parent(), |w| w.parent()).find(|w| w.type_().name().starts_with("Universe"));
             let owner = owner.map_or_else(|| "the window".to_string(), |w| w.type_().name().to_string());
-            return Err(format!("{owner} still loading after {} s", LOADING_TIMEOUT.as_secs()));
+            return Err(format!("{owner} still loading after {} s", loading_timeout().as_secs()));
         }
         glib::timeout_future(Duration::from_millis(50)).await;
     }

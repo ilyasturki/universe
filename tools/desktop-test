@@ -29,7 +29,7 @@ drive is unmounted opens the library. A store refusing an install says why in
 its own words, whole in a toast. A paused download's row deletes it after
 asking, its folder to the trash and the store's record with it, unless a library
 game stands for it. A store game installed again elsewhere through the CLI plays
-from there. Each run is a script of steps (button:, has:, lacks:, view:, dialog:,
+from there. Each run is a script of steps (button:, has:, lacks:, gone:, exists:, reading:, view:, dialog:,
 answer:, toast:, said:, focus:game, copy:, feed:, move:, action:, churn:, shot:; docs/frontends.md
 has them).
 
@@ -380,7 +380,7 @@ fifos() {
     ln "$tmp/a.fifo" "$config"
     ln "$tmp/b.fifo" "$tmp/b-next.fifo"
 }
-retry_on_b="view:failed move:$tmp/b-next.fifo:$config button:win.retry wait:500"
+retry_on_b="view:failed move:$tmp/b-next.fifo:$config button:win.retry reading:$config"
 fifos
 UNIVERSE_DESKTOP_LOADING_LIMIT_S=2 run late-error "view:failed copy:$tmp/broken.toml:$config feed:$tmp/fed.toml:$tmp/a.fifo has:win.show-failed-file $repaired"
 fifos
@@ -398,7 +398,7 @@ if [ -z "${UNIVERSE_TEST_PACKAGER:-}" ] && command -v fusermount3 >/dev/null && 
     mkdir "$tmp/drive"
     python3 -c '
 import array, os, socket, subprocess, sys, time
-mount, unmount, ready = sys.argv[1:]
+mount, unmount, ready, gone = sys.argv[1:]
 ours, theirs = socket.socketpair()
 subprocess.run(["fusermount3", "-o", f"rootmode=40000,user_id={os.getuid()},group_id={os.getgid()}", "--", mount],
     env=dict(os.environ, _FUSE_COMMFD=str(theirs.fileno())), pass_fds=[theirs.fileno()], check=True)
@@ -409,8 +409,9 @@ open(ready, "w").close()
 while not os.path.exists(unmount):
     time.sleep(0.05)
 subprocess.run(["fusermount3", "-u", "-z", mount], check=True)
+open(gone, "w").close()
 time.sleep(3600)
-' "$tmp/drive" "$tmp/unmount" "$tmp/drive-ready" &
+' "$tmp/drive" "$tmp/unmount" "$tmp/drive-ready" "$tmp/drive-gone" &
     drive_pid=$!
     for _ in $(seq 100); do
         [ -e "$tmp/drive-ready" ] && break
@@ -432,7 +433,7 @@ EOF
     mkfifo "$tmp/c.fifo"
     script="view:failed move:$tmp/c.fifo:$config"
     for _ in $(seq 3); do script+=" button:win.retry view:failed"; done
-    UNIVERSE_DESKTOP_LOADING_LIMIT_S=$give_up run drive "$script shot:$out/drive.png copy:$tmp/fed.toml:$tmp/unmount wait:1000 button:win.retry view:library"
+    UNIVERSE_DESKTOP_LOADING_LIMIT_S=$give_up run drive "$script shot:$out/drive.png copy:$tmp/fed.toml:$tmp/unmount exists:$tmp/drive-gone button:win.retry view:library"
     rm -r "$UNIVERSE_DATA_HOME/games/store-drive" "$config"
     cp "$tmp/repaired.toml" "$config"
     drive_runs=("$out/drive.log")
@@ -561,7 +562,7 @@ done
 if [ -n "$sd" ]; then
     printf '/dev/mmcblk0p1 %s ext4 rw 0 0\n' "$sd" >"$tmp/mounts"
     sed -i 's/^enabled = .*$/enabled = []/' "$UNIVERSE_CONFIG_HOME/config.toml"
-    UNIVERSE_MOUNTS="$tmp/mounts" onboarding setup-folders "action:win.onboarding has:setup.use-folder::$sd/Games shot:$out/setup-folders.png button:setup.use-folder wait:500 lacks:setup.use-folder::$sd/Games button:setup.continue has:setup.choose::file action:setup.close dialog:keep answer:skip"
+    UNIVERSE_MOUNTS="$tmp/mounts" onboarding setup-folders "action:win.onboarding has:setup.use-folder::$sd/Games shot:$out/setup-folders.png button:setup.use-folder gone:setup.use-folder::$sd/Games button:setup.continue has:setup.choose::file action:setup.close dialog:keep answer:skip"
     grep -q "games_root = \"$sd/Games\"" "$UNIVERSE_CONFIG_HOME/config.toml" || fail "setup-folders: the games folder did not move to the SD card ($out/setup-folders.log)"
     cp "$config_was" "$UNIVERSE_CONFIG_HOME/config.toml"
 else

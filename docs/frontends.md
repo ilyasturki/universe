@@ -1820,7 +1820,8 @@ up to 10 s: `button:ACTION` clicks the button on screen that runs ACTION and fai
 name (`failed`, `library`, `store`), `dialog:RESPONSE` for an alert whose default response is RESPONSE,
 `toast:close` for a toast, which it closes, `said:FILE` for a toast that says FILE's text and shows it
 whole, `answer:RESPONSE` for an alert offering RESPONSE, which it answers; `lacks:ACTION` checks once that no enabled button runs
-ACTION; `copy:FROM:TO` renames a copy of FROM into place, `move:FROM:TO` renames FROM, and
+ACTION, `gone:ACTION` waits until none does; `exists:PATH` waits for a file, `reading:FIFO` for a reader
+on a FIFO, which the next `feed:` on it answers; `UNIVERSE_TEST_WAIT_SCALE` stretches these waits; `copy:FROM:TO` renames a copy of FROM into place, `move:FROM:TO` renames FROM, and
 `feed:FROM:TO` writes FROM's bytes through TO, a FIFO's waiting reader included; `churn:paint` queues a draw on
 the window after every frame it paints, so each shot has to come out of a window that never rests. A start still
 running after 30 s (`UNIVERSE_DESKTOP_LOADING_LIMIT_S`) fails, so **Try Again** can start another:
