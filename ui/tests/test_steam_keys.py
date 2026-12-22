@@ -89,6 +89,14 @@ def test_nothing_shows_through_the_footer(deck):
     assert descendant(root, "hintBar").property("color").alpha() == 255
 
 
+def test_the_backdrop_of_a_choice_list_is_dark_in_one_frame(deck):
+    window, root = deck
+    picker = descendant(root, "picker")
+    QTest.keyClick(window, Qt.Key.Key_F1)
+    assert picker.property("open")
+    assert descendant(picker, "modalScrim").property("opacity") == 1.0
+
+
 def test_a_held_direction_walks_the_row_the_grid_and_the_menu(deck):
     window, root = deck
     home = root.findChild(QQuickItem, "homePage")

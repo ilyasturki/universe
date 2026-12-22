@@ -49,6 +49,7 @@ FocusScope {
 
     Rectangle {
         id: scrim
+        objectName: "modalScrim"
 
         anchors.fill: parent
         color: modal.scrimColor

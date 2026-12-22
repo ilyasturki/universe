@@ -252,7 +252,7 @@ Kit.Shell {
             label: "View game details",
             act: "info"
         }, {
-            label: game.favorite ? "Remove from Favorites" : "Add to Favorites",
+            label: game.favorite ? "Remove from Favourites" : "Add to Favourites",
             act: "favourite"
         });
         if (game.updateAction)

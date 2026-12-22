@@ -9,6 +9,7 @@ Kit.Modal {
     cardRadius: Theme.dp(16)
     openMs: Theme.durDropIn
     closeMs: 0
+    scrimMs: 0
     easing: Easing.OutCubic
     onPresented: Sound.play("open")
 }
