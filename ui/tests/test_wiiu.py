@@ -86,6 +86,35 @@ def test_x_exchanges_the_grid_for_the_plaza_and_the_choice_is_remembered(api, lo
     assert looks().shown_home().property("view") == "plaza"
 
 
+@pytest.mark.slow
+def test_the_plaza_stands_still_behind_another_window_and_while_a_game_runs(api, looks):
+    look = looks()
+    home = look.home()
+    look.press(Qt.Key.Key_I)
+    until(lambda: home.property("screen") == "plaza" and not home.property("moving"))
+    plaza = look.find("plaza")
+
+    def walks():
+        before = plaza.property("clock")
+        pump(200)
+        return plaza.property("clock") > before
+
+    assert walks()
+    # Offscreen nothing else can take the focus: the window speaks as on a desktop.
+    api.focus._mode = "qt"
+    api.focus._on_state(Qt.ApplicationState.ApplicationInactive)
+    until(lambda: not api.focus.active)
+    assert not walks(), "minimised or behind another window"
+    api.focus._on_state(Qt.ApplicationState.ApplicationActive)
+    assert walks()
+    look.press(Qt.Key.Key_Return)
+    until(lambda: api.universe.currentSession is not None)
+    until(lambda: not walks(), "a game is running")
+    api.home.stop()
+    until(lambda: api.universe.currentSession is None and home.property("activeFocus"))
+    until(walks)
+
+
 def test_a_long_title_is_read_whole_in_the_plaza(fake, request):
     for game in fake.core._data["games"]:
         game["title"] = "Xenoblade Chronicles X: Definitive Edition"
