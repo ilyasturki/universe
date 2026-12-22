@@ -1,7 +1,7 @@
 """The screens of each look, found in its own sources: its page files, its Settings sections, the game page and the overlays.
 
 A page, or a Settings section, a look gains later is held to the layout check without a line here: pages are the `*Page.qml` files of the
-look's pages directory, and the arguments each takes are the `args.<name>` its file reads.
+look's pages directory, and the arguments each takes are the `args.<name>` its file, and the kit page it builds on, read.
 """
 
 import json
@@ -21,6 +21,8 @@ GAME = "the-technomancer"
 # Pages that open only as a part of something else; the setup's steps are the screens `setup:<step>`.
 NOT_OPENED = {"HomePage", "OnboardingPage"}
 ONBOARDING = "screens/onboarding.py"
+# The arguments a page shows its own content without.
+OPTIONAL_ARGS = {"anchor", "fresh", "key", "pads", "path", "period", "section", "settingModule", "shot", "start", "tab", "walk"}
 DISK = {"kind": "sd", "label": "SD", "dir": "/run/media/player/SD", "free": 400 << 30, "total": 512 << 30}
 
 
@@ -110,8 +112,13 @@ def args_for(look, stem):
         "label": "Session",
         "site": {"id": "igdb", "label": "IGDB", "url": "https://www.igdb.com/search?q=The+Technomancer"},
     }
-    wanted = set(re.findall(r"\bargs\.(\w+)", (folder(look.name) / "pages" / f"{stem}.qml").read_text()))
-    return {k: v for k, v in values.items() if k in wanted}
+    source = (folder(look.name) / "pages" / f"{stem}.qml").read_text()
+    for base in re.findall(r"^Kit\.(\w+) \{", source, re.MULTILINE):
+        source += (host.QML_DIR / "kit" / f"{base}.qml").read_text()
+    wanted = set(re.findall(r"\bargs\.(\w+)", source))
+    given = {k: v for k, v in values.items() if k in wanted}
+    assert given or wanted <= OPTIONAL_ARGS, f"{look.name} {stem} reads {sorted(wanted)}: the check has a value for none, and would hold an empty screen"
+    return given
 
 
 def push(look, source, args):

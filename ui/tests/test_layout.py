@@ -64,6 +64,16 @@ def test_screen_has_no_layout_finding(api, fake, name, variant, screen, size):
     assert loose == [], "\n".join(f"{f.kind}: {' | '.join(f.items)} at {f.rect}: {f.detail}" for f in loose)
 
 
+@pytest.mark.parametrize("name", ["switch2", "ps5"])
+def test_a_page_built_on_the_kit_is_opened_on_the_game_its_kit_file_reads(api, fake, name):
+    look = Look(api, name, 1280, 720)
+    try:
+        page = screens.show(look, screens.Screen("page:DataPage"))
+        assert page.property("game").property("id") == screens.GAME
+    finally:
+        screens.close(look)
+
+
 @pytest.mark.parametrize(("size", "every_row"), [("normal", False), ("large", True), ("larger", True)])
 def test_the_ps5_settings_rows_read_their_whole_description_from_large_text_up(api, fake, size, every_row):
     look = Look(api, "ps5", 1280, 800)
