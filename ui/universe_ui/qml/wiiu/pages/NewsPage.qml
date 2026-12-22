@@ -54,7 +54,7 @@ FocusScope {
 
     readonly property real cardWidth: Math.min(Theme.dp(489), Math.floor((width - Theme.dp(253 + 164) - Theme.dp(18) * 2) / 3))
     readonly property real imageHeight: Math.round(cardWidth * 9 / 16)
-    readonly property real captionHeight: Theme.dp(105)
+    readonly property real captionHeight: Theme.dp(105 * Math.max(1, Theme.textScale * 0.95))
 
     focus: true
 

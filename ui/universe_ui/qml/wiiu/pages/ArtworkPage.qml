@@ -129,98 +129,104 @@ FocusScope {
         subtitle: page.game ? page.game.title : ""
     }
 
-    Column {
-        x: Theme.dp(300)
-        y: Theme.dp(190)
-        width: Theme.dp(1320)
+    ListView {
+        x: Theme.dp(300 - Theme.ringRoom)
+        y: Theme.dp(190 - Theme.ringRoom)
+        width: Theme.dp(1320 + Theme.ringRoom * 2)
+        height: parent.height - y - Theme.dp(Theme.hintBarHeight)
+        topMargin: Theme.dp(Theme.ringRoom)
+        bottomMargin: Theme.dp(Theme.ringRoom)
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        highlightMoveDuration: Theme.durQuick
+        model: page.slots
+        currentIndex: page.index
 
-        Repeater {
-            model: page.slots
+        delegate: Item {
+            id: row
+
+            readonly property var entry: modelData
+            readonly property bool focused: page.activeFocus && index === page.index
+            readonly property bool empty: entry.kind === "missing"
+            readonly property color ink: entry.kind === "picked" ? Theme.accent : entry.kind === "missing" ? Theme.danger : Theme.textSecondary
+
+            x: Theme.dp(Theme.ringRoom)
+            width: Theme.dp(1320)
+            height: Math.max(page.rowHeight, words.implicitHeight + Theme.dp(36))
+
+            FocusPill {
+                anchors.fill: parent
+                focused: row.focused
+            }
+
+            Hairline {
+                visible: !row.focused && index < page.slots.length - 1
+            }
 
             Item {
-                id: row
+                id: thumb
+                x: Theme.dp(28)
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.min(Theme.dp(300), Math.round(page.thumbHeight * row.entry.aspect))
+                height: page.thumbHeight
 
-                readonly property var entry: modelData
-                readonly property bool focused: page.activeFocus && index === page.index
-                readonly property bool empty: entry.kind === "missing"
-                readonly property color ink: entry.kind === "picked" ? Theme.accent : entry.kind === "missing" ? Theme.danger : Theme.textSecondary
-
-                width: parent.width
-                height: page.rowHeight
-
-                FocusPill {
+                Rectangle {
                     anchors.fill: parent
-                    focused: row.focused
+                    radius: Theme.dp(4)
+                    color: row.empty ? Theme.slot : row.entry.slot === "logo" ? Theme.artShade : Theme.thumb
+                    border.width: row.empty ? 2 : 0
+                    border.color: Theme.hairline
                 }
 
-                Hairline {
-                    visible: !row.focused && index < page.slots.length - 1
-                }
-
-                Item {
-                    id: thumb
-                    x: Theme.dp(28)
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: Math.min(Theme.dp(300), Math.round(page.thumbHeight * row.entry.aspect))
-                    height: page.thumbHeight
-
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: Theme.dp(4)
-                        color: row.empty ? Theme.slot : row.entry.slot === "logo" ? Theme.artShade : Theme.thumb
-                        border.width: row.empty ? 2 : 0
-                        border.color: Theme.hairline
-                    }
-
-                    Image {
-                        anchors.fill: parent
-                        source: row.entry.url
-                        fillMode: row.entry.slot === "logo" ? Image.PreserveAspectFit : Image.PreserveAspectCrop
-                        asynchronous: true
-                        sourceSize.width: 600
-                    }
-
-                    Label {
-                        anchors.centerIn: parent
-                        visible: row.empty
-                        text: "Nothing yet"
-                        color: Theme.textMuted
-                        font.pixelSize: Theme.sp(Theme.fontTiny)
-                    }
-                }
-
-                Column {
-                    anchors.left: parent.left
-                    anchors.leftMargin: Theme.dp(28) + Theme.dp(300) + Theme.dp(28)
-                    anchors.right: stateLabel.left
-                    anchors.rightMargin: Theme.dp(24)
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: Theme.dp(2) * Math.max(1, Theme.textScale)
-
-                    Label {
-                        width: parent.width
-                        text: row.entry.label
-                        elide: Text.ElideRight
-                    }
-
-                    Label {
-                        width: parent.width
-                        text: row.entry.use
-                        color: Theme.textSecondary
-                        font.pixelSize: Theme.sp(Theme.fontSmall)
-                        elide: Text.ElideRight
-                    }
+                Image {
+                    anchors.fill: parent
+                    source: row.entry.url
+                    fillMode: row.entry.slot === "logo" ? Image.PreserveAspectFit : Image.PreserveAspectCrop
+                    asynchronous: true
+                    sourceSize.width: 600
                 }
 
                 Label {
-                    id: stateLabel
-                    anchors.right: parent.right
-                    anchors.rightMargin: Theme.dp(28)
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: row.entry.kindLabel
-                    color: row.ink
-                    font.pixelSize: Theme.sp(30)
+                    anchors.centerIn: parent
+                    visible: row.empty
+                    text: "Nothing yet"
+                    color: Theme.textMuted
+                    font.pixelSize: Theme.sp(Theme.fontTiny)
                 }
+            }
+
+            Column {
+                id: words
+                anchors.left: parent.left
+                anchors.leftMargin: Theme.dp(28) + Theme.dp(300) + Theme.dp(28)
+                anchors.right: parent.right
+                anchors.rightMargin: Theme.dp(28)
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: Theme.dp(Theme.textScale > 1 ? 10 : 2)
+
+                Label {
+                    width: parent.width - stateLabel.width - Theme.dp(24)
+                    text: row.entry.label
+                    elide: Text.ElideRight
+                }
+
+                Label {
+                    width: parent.width
+                    text: row.entry.use
+                    color: Theme.textSecondary
+                    font.pixelSize: Theme.sp(Theme.fontSmall)
+                    wrapMode: Text.WordWrap
+                }
+            }
+
+            Label {
+                id: stateLabel
+                anchors.right: parent.right
+                anchors.rightMargin: Theme.dp(28)
+                y: words.y
+                text: row.entry.kindLabel
+                color: row.ink
+                font.pixelSize: Theme.sp(30)
             }
         }
     }

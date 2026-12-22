@@ -209,7 +209,7 @@ FocusScope {
 
         anchors.horizontalCenter: parent.horizontalCenter
         y: Theme.dp(Theme.barHeight) + (parent.height - Theme.dp(Theme.hintBarHeight) - Theme.dp(Theme.barHeight) - height) / 2
-        width: Theme.dp(1200)
+        width: Math.min(parent.width - Theme.dp(240), Theme.dp(1200 * Math.max(1, Theme.textScale * 0.85)))
         height: room
         radius: Theme.dp(6)
         color: Theme.card

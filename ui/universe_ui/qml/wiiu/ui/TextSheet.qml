@@ -266,7 +266,8 @@ Modal {
 
         Label {
             anchors.right: parent.right
-            y: (sheet.pair ? secondText.y : valueText.y) + Theme.dp(84) * field.g
+            // Larger text grows the field down over the keys: the count moves up to the title's line.
+            y: field.g > 1 ? Theme.dp(10) : (sheet.pair ? secondText.y : valueText.y) + Theme.dp(84)
             text: sheet.text.length + "/" + sheet.max
             color: sheet.ink
             font.pixelSize: Theme.sp(30)

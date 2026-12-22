@@ -135,10 +135,14 @@ def test_close_software_on_the_home_menu_asks_before_the_game_stops(api, fake, l
     settle(overlay)
     fake.launch("mirrors-edge", "")
     until(lambda: api.home.shown == "game")
+    menu = overlay.findChild(QObject, "quickSettings")
+    top, seen = menu.findChild(QObject, "homeMenuTop"), []
+    top.yChanged.connect(lambda: seen.append(top.property("y")))
     api.home.openDock()
     overlay.requestActivate()
-    menu = overlay.findChild(QObject, "quickSettings")
     until(lambda: menu.property("activeFocus"))
+    until(lambda: top.property("y") == 0)
+    assert len(seen) > 2 and seen == sorted(seen) and seen[0] < 0, "the top half slides down into place"
 
     def press(*keys):
         for k in keys:

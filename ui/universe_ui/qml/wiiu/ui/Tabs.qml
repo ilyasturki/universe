@@ -62,14 +62,14 @@ Item {
                 Label {
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.baseline: parent.top
-                    anchors.baselineOffset: Theme.dp(78)
+                    anchors.baselineOffset: Theme.dp(78 - 10 * (Theme.textScale - 1))
                     text: modelData
                     color: parent.open ? Theme.accent : Theme.text
                     font.pixelSize: Theme.sp(27)
                 }
 
                 Rectangle {
-                    y: Theme.dp(91)
+                    y: parent.height - height
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: parent.width
                     height: Theme.dp(4)

@@ -30,6 +30,7 @@ Kit.AddGamePage {
     }
 
     Label {
+        id: intro
         x: Theme.dp(120)
         y: header.height + Theme.dp(24)
         width: parent.width - x - Theme.dp(120)
@@ -46,7 +47,7 @@ Kit.AddGamePage {
 
         shell: page.shell
         x: Theme.dp(120)
-        y: header.height + Theme.dp(84)
+        y: Math.max(header.height + Theme.dp(84), intro.y + intro.height + Theme.dp(28))
         width: parent.width - x - Theme.dp(120)
         height: parent.height - y - Theme.dp(Theme.hintBarHeight) - Theme.dp(20)
         model: page.content

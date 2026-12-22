@@ -27,3 +27,14 @@ kind = "on-the-rule"
 screen = "overlay:sheet"
 item = 'Label "ABC"'
 reason = "ABC has no descender: the mode switch's mark sits in the line's empty descent, as the console draws it"
+
+[[allow]]
+kind = "shrunk"
+item = 'Label "/'
+reason = "a file path has no other way to show whole in a value column than shrinking"
+
+[[allow]]
+kind = "shrunk"
+item = "Label"
+screen = "page:StoragePage"
+reason = "a folder's size and free space shrink to fit the value column rather than lose characters"

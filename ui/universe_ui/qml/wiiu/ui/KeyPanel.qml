@@ -30,7 +30,9 @@ Item {
     readonly property real sideW: Theme.dp(170)
     // Eleven keys and the side column keep a 125dp right margin: a narrower screen narrows the keys.
     readonly property real keyW: Math.min(Theme.dp(128 * scale), width > 0 ? Math.floor((width - keysLeft - Theme.dp(12 + 125) - sideW) / 11 - keyGap) : Theme.dp(128 * scale))
-    readonly property real keyH: Theme.dp(70 * scale)
+    readonly property real keyH: Theme.dp(70 * scale * Math.min(Theme.textScale, 1.25))
+    // A cap grows with the text only as far as its key holds it.
+    readonly property real capScale: scale * Math.min(Theme.textScale, 1.2)
     readonly property real keysTop: Theme.dp(40 * scale)
     readonly property real sideX: keysLeft + 11 * (keyW + keyGap) + Theme.dp(12)
     readonly property real radius: Theme.dp(40)
@@ -294,8 +296,7 @@ Item {
                                 visible: !arrow.visible
                                 text: key.spec.label !== undefined ? key.spec.label : panel.valueOf(key.spec)
                                 color: key.latched ? Theme.accent : Theme.text
-                                // A key keeps its size, so its cap grows with the text only as far as the key holds it.
-                                font.pixelSize: Theme.dp((key.spec.label !== undefined && key.spec.label.length > 1 ? 32 : 40) * panel.scale * Math.min(Theme.textScale, 1.2))
+                                font.pixelSize: Theme.dp((key.spec.label !== undefined && key.spec.label.length > 1 ? 32 : 40) * panel.capScale)
                             }
 
                             Badge {
@@ -349,7 +350,7 @@ Item {
                 Label {
                     anchors.centerIn: parent
                     text: modelData.label
-                    font.pixelSize: Theme.sp((modelData.label.length > 1 ? 34 : 40) * panel.scale)
+                    font.pixelSize: Theme.dp((modelData.label.length > 1 ? 34 : 40) * panel.capScale)
                 }
 
                 Badge {
@@ -373,7 +374,7 @@ Item {
                 anchors.centerIn: parent
                 text: "Return"
                 color: Theme.textDisabled
-                font.pixelSize: Theme.sp(34 * panel.scale)
+                font.pixelSize: Theme.dp(34 * panel.capScale)
             }
         }
     }

@@ -150,11 +150,11 @@ FocusScope {
     readonly property var hints: {
         if (carrying)
             return (inFolder ? [
-                {
-                    glyph: "Y",
-                    label: "Take Out"
-                }
-            ] : []).concat([
+                    {
+                        glyph: "Y",
+                        label: "Take Out"
+                    }
+                ] : []).concat([
                 {
                     glyph: "B",
                     label: "Cancel"

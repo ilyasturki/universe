@@ -192,29 +192,12 @@ Item {
                 visible: tile.hasSquare
             }
 
-            // A game with only a box keeps it whole, over itself blown up.
-            Item {
+            BoxArt {
+                id: box
                 anchors.fill: parent
+                source: String(tile.squareSource) === "" || square.status === Image.Error ? tile.boxSource : ""
+                pixels: 384
                 visible: tile.hasBox
-
-                Image {
-                    anchors.fill: parent
-                    source: box.source
-                    fillMode: Image.PreserveAspectCrop
-                    asynchronous: true
-                    sourceSize.width: 24
-                    smooth: true
-                }
-
-                Image {
-                    id: box
-                    anchors.fill: parent
-                    source: String(tile.squareSource) === "" || square.status === Image.Error ? tile.boxSource : ""
-                    fillMode: Image.PreserveAspectFit
-                    asynchronous: true
-                    mipmap: true
-                    sourceSize.height: 384
-                }
             }
 
             Text {

@@ -54,16 +54,11 @@ Item {
             visible: tile.shown === "square"
         }
 
-        Image {
+        BoxArt {
             id: box
             anchors.fill: parent
             // Not derived from `shown`: that reads box.status back (binding loop).
             source: String(tile.squareSource) === "" || square.status === Image.Error ? tile.boxSource : ""
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
-            cache: true
-            mipmap: true
-            sourceSize.height: 512
             visible: tile.shown === "box"
         }
 

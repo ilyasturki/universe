@@ -235,14 +235,15 @@ FocusScope {
             x: Theme.dp(160)
             width: parent.width - Theme.dp(320)
             topPadding: Theme.dp(34)
-            spacing: Theme.dp(26)
+            spacing: Theme.dp(26 * Theme.textScale)
 
             Row {
                 width: parent.width
                 spacing: Theme.dp(60)
 
                 Column {
-                    width: Theme.dp(520)
+                    id: figures
+                    width: Theme.dp(520 * Math.min(Theme.textScale, 1.25))
                     spacing: Theme.dp(18)
 
                     Label {
@@ -277,7 +278,7 @@ FocusScope {
                             ]
 
                             Column {
-                                width: Theme.dp(270)
+                                width: (figures.width - Theme.dp(40)) / 2
                                 spacing: Theme.dp(4)
 
                                 Label {
@@ -303,10 +304,13 @@ FocusScope {
                     readonly property var buckets: page.recap.buckets || []
                     readonly property real peak: Math.max(1, Stats.peak(page.recap))
                     readonly property real gap: buckets.length > 14 ? Theme.dp(4) : Theme.dp(16)
+                    // Under the lowest rule: the days' letters.
+                    readonly property real foot: Theme.dp(40 * Theme.textScale)
+                    readonly property real rise: height - Theme.dp(30) - foot
                     readonly property real slot: (width - gap * Math.max(0, buckets.length - 1)) / Math.max(1, buckets.length)
 
                     objectName: "userChart"
-                    width: parent.width - Theme.dp(580)
+                    width: parent.width - figures.width - Theme.dp(60)
                     height: Theme.dp(300)
 
                     Repeater {
@@ -314,7 +318,7 @@ FocusScope {
 
                         Rectangle {
                             width: chart.width
-                            y: Theme.dp(30) + index * (chart.height - Theme.dp(70)) / 3
+                            y: Theme.dp(30) + index * chart.rise / 3
                             height: Math.max(1, Theme.dp(2))
                             color: "#c6cbca"
                         }
@@ -338,9 +342,9 @@ FocusScope {
 
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 anchors.bottom: parent.bottom
-                                anchors.bottomMargin: Theme.dp(40)
+                                anchors.bottomMargin: chart.foot
                                 width: Math.min(parent.width, Theme.dp(44))
-                                height: played ? Math.max(Theme.dp(10), (chart.height - Theme.dp(70)) * modelData.seconds / chart.peak) : 0
+                                height: played ? Math.max(Theme.dp(10), chart.rise * modelData.seconds / chart.peak) : 0
                                 radius: Theme.dp(5)
                                 opacity: parent.phase === "now" ? 1 : 0.8
 
@@ -457,7 +461,7 @@ FocusScope {
         readonly property bool focused: page.activeFocus && page.index === rowIndex
 
         width: parent ? parent.width : 0
-        height: Theme.dp(128)
+        height: Math.max(Theme.dp(128), side.height + Theme.dp(36))
 
         Hairline {
             anchors.top: parent.top

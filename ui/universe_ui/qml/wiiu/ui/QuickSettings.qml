@@ -91,6 +91,14 @@ FocusScope {
     readonly property string heading: loading ? "Loading Software" : vals.pause && !api.home.overlayOnly ? "Suspended Software" : "Running Software"
     readonly property var current: rows[Math.max(0, Math.min(rows.length - 1, index))]
 
+    // 0 off screen, 1 in place.
+    property real rise: shown ? 1 : 0
+    Behavior on rise {
+        NumberAnimation {
+            duration: 100
+            easing.type: Easing.OutCubic
+        }
+    }
     property bool hidden: false
     // Close Software asks before it ends the game.
     property bool asking: false
@@ -383,9 +391,17 @@ FocusScope {
             }
         }
 
+        // What is behind stays seen while the menu arrives: the dim completes well after it.
         Rectangle {
             anchors.fill: parent
             color: Qt.rgba(0.93, 0.945, 0.94, 0.97)
+            opacity: qs.shown ? 1 : 0
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: 300
+                }
+            }
         }
 
         Item {
@@ -399,339 +415,368 @@ FocusScope {
                 gesturePolicy: TapHandler.ReleaseWithinBounds
             }
 
-            Rectangle {
-                id: panel
+            // The console brings the menu in from both edges at once.
+            Item {
+                id: upper
+                objectName: "homeMenuTop"
 
-                x: Theme.dp(8)
-                y: Theme.dp(100)
-                width: parent.width - 2 * x
-                height: Theme.dp(540)
-                radius: Theme.dp(50)
-                color: "#8f9291"
-            }
-
-            Rectangle {
+                y: -(1 - qs.rise) * Theme.dp(240)
                 width: parent.width
-                height: Theme.dp(142)
-                color: "#4f5251"
+                height: parent.height
+                opacity: qs.rise
 
-                Label {
-                    x: Theme.dp(60)
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: Qt.formatDate(new Date(), "d/M (ddd)") + "   " + Theme.clock
-                    color: "white"
-                    font.pixelSize: Theme.sp(46)
+                Rectangle {
+                    id: panel
+
+                    x: Theme.dp(8)
+                    y: Theme.dp(100)
+                    width: parent.width - 2 * x
+                    height: Theme.dp(540)
+                    radius: Theme.dp(50)
+                    color: "#8f9291"
                 }
 
-                Battery {
-                    readonly property var source: api.power.sources.find(function (s) {
-                        return s.kind === "system";
-                    }) || null
+                Rectangle {
+                    width: parent.width
+                    height: Theme.dp(142)
+                    color: "#4f5251"
 
-                    anchors.verticalCenter: parent.verticalCenter
-                    x: parent.width / 2
-                    visible: source !== null
-                    percent: source ? source.percent : 0
-                    charging: source ? source.charging : false
-                }
-            }
+                    Label {
+                        x: Theme.dp(60)
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: Qt.formatDate(new Date(), "d/M (ddd)") + "   " + Theme.clock
+                        color: "white"
+                        font.pixelSize: Theme.sp(46)
+                    }
 
-            Text {
-                y: Theme.dp(170)
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                text: qs.asking ? "Close this software? Unsaved progress will be lost." : qs.heading
-                color: "white"
-                elide: Text.ElideRight
-                font.family: Theme.sans
-                font.pixelSize: Theme.sp(40)
-            }
+                    Battery {
+                        readonly property var source: api.power.sources.find(function (s) {
+                            return s.kind === "system";
+                        }) || null
 
-            Row {
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: Theme.dp(262)
-                height: Theme.dp(110)
-                spacing: Theme.dp(26)
-
-                Image {
-                    id: icon
-
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: status === Image.Ready ? Theme.dp(96) : 0
-                    height: Theme.dp(96)
-                    source: qs.art
-                    sourceSize: Qt.size(192, 192)
-                    fillMode: Image.PreserveAspectCrop
-                    asynchronous: true
+                        anchors.verticalCenter: parent.verticalCenter
+                        x: parent.width / 2
+                        visible: source !== null
+                        percent: source ? source.percent : 0
+                        charging: source ? source.charging : false
+                    }
                 }
 
                 Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: Math.min(implicitWidth, Theme.dp(1300))
-                    text: qs.session ? String(qs.session.title || "") : ""
+                    y: Theme.dp(170)
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    text: qs.asking ? "Close this software? Unsaved progress will be lost." : qs.heading
                     color: "white"
                     elide: Text.ElideRight
                     font.family: Theme.sans
-                    font.weight: Font.Medium
-                    font.pixelSize: Theme.sp(58)
+                    font.pixelSize: Theme.sp(40)
                 }
-            }
 
-            Row {
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: Theme.dp(420)
-                spacing: Theme.dp(26)
+                Row {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: Theme.dp(262)
+                    height: Theme.dp(110)
+                    spacing: Theme.dp(26)
+
+                    Image {
+                        id: icon
+
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: status === Image.Ready ? Theme.dp(96) : 0
+                        height: Theme.dp(96)
+                        source: qs.art
+                        sourceSize: Qt.size(192, 192)
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Math.min(implicitWidth, Theme.dp(1300))
+                        text: qs.session ? String(qs.session.title || "") : ""
+                        color: "white"
+                        elide: Text.ElideRight
+                        font.family: Theme.sans
+                        font.weight: Font.Medium
+                        font.pixelSize: Theme.sp(58)
+                    }
+                }
+
+                Row {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: Theme.dp(420)
+                    spacing: Theme.dp(26)
+
+                    Repeater {
+                        model: qs.rows
+
+                        Rectangle {
+                            id: wide
+
+                            required property var modelData
+                            required property int index
+                            readonly property bool focused: qs.index === index
+                            readonly property bool grave: modelData.id === "quit"
+
+                            visible: qs.isButton(modelData.id)
+                            objectName: visible ? "quickRow-" + modelData.id : ""
+                            width: Theme.dp(560)
+                            height: Theme.dp(190)
+                            radius: Theme.dp(36)
+                            color: grave ? "#3c3e3d" : "#fafbfb"
+                            border.width: Theme.dp(8)
+                            border.color: Qt.rgba(0, 0, 0, 0.18)
+
+                            Text {
+                                anchors.centerIn: parent
+                                width: parent.width - Theme.dp(50)
+                                horizontalAlignment: Text.AlignHCenter
+                                text: wide.modelData.label
+                                color: wide.grave ? "white" : Theme.text
+                                elide: Text.ElideRight
+                                fontSizeMode: Text.HorizontalFit
+                                minimumPixelSize: Theme.dp(28)
+                                font.family: Theme.sans
+                                font.pixelSize: Theme.sp(48)
+                            }
+
+                            Cursor {
+                                anchors.centerIn: parent
+                                visible: wide.focused
+                                width: parent.width + Theme.dp(26)
+                                height: parent.height + Theme.dp(26)
+                            }
+
+                            TapHandler {
+                                onTapped: {
+                                    qs.index = wide.index;
+                                    qs.select(wide.modelData);
+                                }
+                            }
+                        }
+                    }
+                }
 
                 Repeater {
                     model: qs.rows
 
                     Rectangle {
-                        id: wide
+                        id: tab
 
                         required property var modelData
                         required property int index
                         readonly property bool focused: qs.index === index
-                        readonly property bool grave: modelData.id === "quit"
 
-                        visible: qs.isButton(modelData.id)
-                        objectName: visible ? "quickRow-" + modelData.id : ""
-                        width: Theme.dp(560)
-                        height: Theme.dp(190)
-                        radius: Theme.dp(36)
-                        color: grave ? "#3c3e3d" : "#fafbfb"
-                        border.width: Theme.dp(8)
-                        border.color: Qt.rgba(0, 0, 0, 0.18)
+                        visible: modelData.id === "controller"
+                        objectName: visible ? "quickRow-controller" : ""
+                        anchors.right: parent.right
+                        anchors.rightMargin: -radius
+                        y: -radius
+                        width: Theme.dp(440) + radius
+                        height: Theme.dp(130) + radius
+                        radius: Theme.dp(40)
+                        color: "#eef1f0"
 
                         Text {
-                            anchors.centerIn: parent
-                            width: parent.width - Theme.dp(50)
+                            x: Theme.dp(30)
+                            y: tab.radius
+                            width: Theme.dp(380)
+                            height: Theme.dp(130)
                             horizontalAlignment: Text.AlignHCenter
-                            text: wide.modelData.label
-                            color: wide.grave ? "white" : Theme.text
-                            elide: Text.ElideRight
+                            verticalAlignment: Text.AlignVCenter
+                            wrapMode: Text.WordWrap
+                            text: tab.visible ? tab.modelData.label : ""
+                            color: Theme.text
                             font.family: Theme.sans
-                            font.pixelSize: Theme.sp(48)
+                            // Two lines of it fill the tab: it grows no further.
+                            font.pixelSize: Theme.dp(36 * Math.min(Theme.textScale, 1.15))
+                            lineHeight: 0.9
                         }
 
                         Cursor {
-                            anchors.centerIn: parent
-                            visible: wide.focused
-                            width: parent.width + Theme.dp(26)
-                            height: parent.height + Theme.dp(26)
+                            x: -Theme.dp(10)
+                            y: tab.radius - Theme.dp(6)
+                            visible: tab.focused && tab.visible
+                            width: Theme.dp(440)
+                            height: Theme.dp(140)
                         }
 
                         TapHandler {
                             onTapped: {
-                                qs.index = wide.index;
-                                qs.select(wide.modelData);
+                                qs.index = tab.index;
+                                qs.select(tab.modelData);
                             }
                         }
                     }
                 }
             }
 
-            Repeater {
-                model: qs.rows
+            Item {
+                id: lower
 
-                Rectangle {
-                    id: tab
+                y: (1 - qs.rise) * Theme.dp(240)
+                width: parent.width
+                height: parent.height
+                opacity: qs.rise
 
-                    required property var modelData
-                    required property int index
-                    readonly property bool focused: qs.index === index
+                Column {
+                    id: sliders
 
-                    visible: modelData.id === "controller"
-                    objectName: visible ? "quickRow-controller" : ""
-                    anchors.right: parent.right
-                    anchors.rightMargin: -radius
-                    y: -radius
-                    width: Theme.dp(440) + radius
-                    height: Theme.dp(130) + radius
-                    radius: Theme.dp(40)
-                    color: "#eef1f0"
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: Theme.dp(662)
+                    spacing: Theme.dp(6)
 
-                    Text {
-                        x: Theme.dp(30)
-                        y: tab.radius
-                        width: Theme.dp(380)
-                        height: Theme.dp(130)
-                        horizontalAlignment: Text.AlignHCenter
-                        verticalAlignment: Text.AlignVCenter
-                        wrapMode: Text.WordWrap
-                        text: tab.visible ? tab.modelData.label : ""
-                        color: Theme.text
-                        font.family: Theme.sans
-                        font.pixelSize: Theme.sp(36)
-                        lineHeight: 0.9
-                    }
+                    Repeater {
+                        model: qs.rows
 
-                    Cursor {
-                        x: -Theme.dp(10)
-                        y: tab.radius - Theme.dp(6)
-                        visible: tab.focused && tab.visible
-                        width: Theme.dp(440)
-                        height: Theme.dp(140)
-                    }
+                        Item {
+                            id: slide
 
-                    TapHandler {
-                        onTapped: {
-                            qs.index = tab.index;
-                            qs.select(tab.modelData);
-                        }
-                    }
-                }
-            }
+                            required property var modelData
+                            required property int index
+                            readonly property bool focused: qs.index === index
 
-            Column {
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: Theme.dp(662)
-                spacing: Theme.dp(6)
+                            visible: modelData.kind === "range"
+                            objectName: visible ? "quickRow-" + modelData.id : ""
+                            width: Theme.dp(1140)
+                            height: Theme.dp(66)
 
-                Repeater {
-                    model: qs.rows
+                            FocusPill {
+                                anchors.fill: parent
+                                focused: slide.focused
+                            }
 
-                    Item {
-                        id: slide
-
-                        required property var modelData
-                        required property int index
-                        readonly property bool focused: qs.index === index
-
-                        visible: modelData.kind === "range"
-                        objectName: visible ? "quickRow-" + modelData.id : ""
-                        width: Theme.dp(1140)
-                        height: Theme.dp(66)
-
-                        FocusPill {
-                            anchors.fill: parent
-                            focused: slide.focused
-                        }
-
-                        Text {
-                            x: Theme.dp(32)
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: Theme.dp(300)
-                            text: slide.modelData.label
-                            color: Theme.text
-                            elide: Text.ElideRight
-                            font.family: Theme.sans
-                            font.pixelSize: Theme.sp(Theme.fontBody)
-                        }
-
-                        Rectangle {
-                            x: Theme.dp(350)
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: Theme.dp(580)
-                            height: Theme.dp(14)
-                            radius: height / 2
-                            color: Theme.toggleOff
+                            Text {
+                                x: Theme.dp(32)
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: Theme.dp(300)
+                                text: slide.modelData.label
+                                color: Theme.text
+                                elide: Text.ElideRight
+                                font.family: Theme.sans
+                                font.pixelSize: Theme.sp(Theme.fontBody)
+                            }
 
                             Rectangle {
-                                width: parent.width * (slide.visible ? qs.fraction(slide.modelData) : 0)
-                                height: parent.height
+                                x: Theme.dp(350)
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: Theme.dp(580)
+                                height: Theme.dp(14)
                                 radius: height / 2
-                                color: Theme.accentStrong
+                                color: Theme.toggleOff
+
+                                Rectangle {
+                                    width: parent.width * (slide.visible ? qs.fraction(slide.modelData) : 0)
+                                    height: parent.height
+                                    radius: height / 2
+                                    color: Theme.accentStrong
+                                }
                             }
-                        }
 
-                        Text {
-                            anchors.right: parent.right
-                            anchors.rightMargin: Theme.dp(32)
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: Theme.dp(150)
-                            horizontalAlignment: Text.AlignRight
-                            text: slide.visible ? qs.valueText(slide.modelData) : ""
-                            color: Theme.textSecondary
-                            fontSizeMode: Text.HorizontalFit
-                            minimumPixelSize: Theme.dp(14)
-                            font.family: Theme.sans
-                            font.pixelSize: Theme.sp(Theme.fontSmall)
-                        }
+                            Text {
+                                anchors.right: parent.right
+                                anchors.rightMargin: Theme.dp(32)
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: Theme.dp(150)
+                                horizontalAlignment: Text.AlignRight
+                                text: slide.visible ? qs.valueText(slide.modelData) : ""
+                                color: Theme.textSecondary
+                                fontSizeMode: Text.HorizontalFit
+                                minimumPixelSize: Theme.dp(14)
+                                font.family: Theme.sans
+                                font.pixelSize: Theme.sp(Theme.fontSmall)
+                            }
 
-                        TapHandler {
-                            onTapped: {
-                                qs.index = slide.index;
-                                qs.select(slide.modelData);
+                            TapHandler {
+                                onTapped: {
+                                    qs.index = slide.index;
+                                    qs.select(slide.modelData);
+                                }
                             }
                         }
                     }
                 }
-            }
 
-            Row {
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: Theme.dp(812)
+                Row {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    // Larger text needs the second line's room above the closing bar.
+                    y: Theme.textScale > 1 ? sliders.y + sliders.height + Theme.dp(8) : Theme.dp(812)
 
-                Repeater {
-                    model: qs.rows
+                    Repeater {
+                        model: qs.rows
 
-                    Item {
-                        id: round
+                        Item {
+                            id: round
 
-                        required property var modelData
-                        required property int index
-                        readonly property bool focused: qs.index === index
-                        readonly property bool on: modelData.kind === "toggle" && qs.isOn(modelData)
+                            required property var modelData
+                            required property int index
+                            readonly property bool focused: qs.index === index
+                            readonly property bool on: modelData.kind === "toggle" && qs.isOn(modelData)
 
-                        visible: modelData.kind !== "range" && modelData.id !== "controller" && !qs.isButton(modelData.id)
-                        objectName: visible ? "quickRow-" + modelData.id : ""
-                        width: Theme.dp(270)
-                        height: Theme.dp(176)
+                            visible: modelData.kind !== "range" && modelData.id !== "controller" && !qs.isButton(modelData.id)
+                            objectName: visible ? "quickRow-" + modelData.id : ""
+                            width: Theme.dp(270)
+                            height: Theme.dp(176)
 
-                        Rectangle {
-                            id: disc
+                            Rectangle {
+                                id: disc
 
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            y: Theme.dp(10)
-                            width: Theme.dp(92)
-                            height: width
-                            radius: width / 2
-                            color: round.on ? Theme.accentStrong : "white"
-                            border.width: Theme.dp(2)
-                            border.color: Theme.hairline
-
-                            Glyph {
-                                anchors.centerIn: parent
-                                width: Theme.dp(50)
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                y: Theme.textScale > 1 ? 0 : Theme.dp(10)
+                                width: Theme.dp(92)
                                 height: width
-                                kind: ({
-                                        shot: "album",
-                                        output: "play",
-                                        hud: "chart",
-                                        fps: "film",
-                                        pause: "check",
-                                        sleep: "power"
-                                    })[round.modelData.id] || "settings"
-                                tint: round.on ? "white" : Theme.text
+                                radius: width / 2
+                                color: round.on ? Theme.accentStrong : "white"
+                                border.width: Theme.dp(2)
+                                border.color: Theme.hairline
+
+                                Glyph {
+                                    anchors.centerIn: parent
+                                    width: Theme.dp(50)
+                                    height: width
+                                    kind: ({
+                                            shot: "album",
+                                            output: "play",
+                                            hud: "chart",
+                                            fps: "film",
+                                            pause: "check",
+                                            sleep: "power"
+                                        })[round.modelData.id] || "settings"
+                                    tint: round.on ? "white" : Theme.text
+                                }
+
+                                Cursor {
+                                    anchors.centerIn: parent
+                                    visible: round.focused
+                                    width: parent.width + Theme.dp(26)
+                                    height: parent.height + Theme.dp(26)
+                                }
                             }
 
-                            Cursor {
-                                anchors.centerIn: parent
-                                visible: round.focused
-                                width: parent.width + Theme.dp(26)
-                                height: parent.height + Theme.dp(26)
+                            Text {
+                                anchors.top: disc.bottom
+                                anchors.topMargin: Theme.dp(12)
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: parent.width - Theme.dp(10)
+                                height: Theme.dp(86)
+                                fontSizeMode: Text.Fit
+                                minimumPixelSize: Theme.dp(18)
+                                horizontalAlignment: Text.AlignHCenter
+                                wrapMode: Text.WordWrap
+                                maximumLineCount: 2
+                                elide: Text.ElideRight
+                                text: round.modelData.label + (round.modelData.kind === "toggle" ? (round.on ? ": On" : ": Off") : round.modelData.kind === "value" && round.visible ? ": " + qs.valueText(round.modelData) : "")
+                                color: Theme.textSecondary
+                                font.family: Theme.sans
+                                font.pixelSize: Theme.sp(24)
                             }
-                        }
 
-                        Text {
-                            anchors.top: disc.bottom
-                            anchors.topMargin: Theme.dp(18)
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            width: parent.width - Theme.dp(10)
-                            horizontalAlignment: Text.AlignHCenter
-                            wrapMode: Text.WordWrap
-                            maximumLineCount: 2
-                            elide: Text.ElideRight
-                            text: round.modelData.label + (round.modelData.kind === "toggle" ? (round.on ? ": On" : ": Off") : round.modelData.kind === "value" && round.visible ? ": " + qs.valueText(round.modelData) : "")
-                            color: Theme.textSecondary
-                            font.family: Theme.sans
-                            font.pixelSize: Theme.sp(24)
-                        }
-
-                        TapHandler {
-                            onTapped: {
-                                qs.index = round.index;
-                                qs.select(round.modelData);
+                            TapHandler {
+                                onTapped: {
+                                    qs.index = round.index;
+                                    qs.select(round.modelData);
+                                }
                             }
                         }
                     }
@@ -742,7 +787,7 @@ FocusScope {
         Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: -radius
+            anchors.bottomMargin: -radius - (1 - qs.rise) * Theme.dp(240)
             width: parent.width
             height: Theme.dp(78) + radius
             radius: Theme.dp(50)
