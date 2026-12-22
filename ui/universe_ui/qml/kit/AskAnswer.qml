@@ -36,11 +36,26 @@ Column {
         }
     }
 
+    // The most of its height, up to `y`, that ends on a whole line or a whole row, never on a heading alone.
+    function wholeTo(y) {
+        var best = 0;
+        for (var i = 0; i < drawn.count; i++) {
+            var block = drawn.itemAt(i);
+            if (!block || block.y >= y)
+                break;
+            var fits = block.wholeTo(y - block.y);
+            if (fits > 0 && block.kind !== "head")
+                best = block.y + fits;
+        }
+        return best;
+    }
+
     ListModel {
         id: model
     }
 
     Repeater {
+        id: drawn
         model: model
 
         Item {
@@ -52,6 +67,16 @@ Column {
             required property string table
 
             readonly property real indent: kind === "item" ? root.size * (mark === "" ? 0.9 : 1.5) : kind === "quote" ? root.size * 0.9 : 0
+
+            function wholeTo(y) {
+                if (y >= height)
+                    return height;
+                if (kind === "table")
+                    return grid.wholeTo(y);
+                var text = kind === "code" ? lines : words;
+                var tall = text.contentHeight / Math.max(1, text.lineCount);
+                return text.y + tall * Math.max(0, Math.floor((y - text.y) / tall));
+            }
 
             width: root.width
             height: kind === "table" ? grid.height : kind === "code" ? code.height : words.height

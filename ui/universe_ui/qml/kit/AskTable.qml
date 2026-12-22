@@ -36,6 +36,16 @@ Column {
         return (head ? strong : plain).advanceWidth(words);
     }
 
+    function wholeTo(y) {
+        var best = 0;
+        for (var i = 0; i < lines.count; i++) {
+            var line = lines.itemAt(i);
+            if (line && line.visible && line.index > 0 && line.y + line.height <= y)
+                best = line.y + line.height;
+        }
+        return best;
+    }
+
     objectName: "askTable"
 
     FontMetrics {
@@ -66,10 +76,12 @@ Column {
     }
 
     Repeater {
+        id: lines
         model: root.rows
 
         Item {
             id: line
+            objectName: "askRow"
 
             required property var modelData
             required property int index

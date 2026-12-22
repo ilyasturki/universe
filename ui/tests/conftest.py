@@ -34,6 +34,7 @@ def fast_clock(monkeypatch):
     for name, seconds in {"STEP_S": 0.01, "WINDOW_S": 0.02, "UNLOCK_S": 0.05, "SESSION_S": None}.items():
         monkeypatch.setattr(fake_core, name, seconds)
     monkeypatch.setattr(fake_ask, "PACE", 0.01)
+    monkeypatch.setattr(ask, "TURNING_MS", 60)
     monkeypatch.setattr(ask, "TAP_MS", 90)
     monkeypatch.setattr(ask, "CATCH_UP_S", 0.05)
     monkeypatch.setattr(home, "POLL_MS", 30)

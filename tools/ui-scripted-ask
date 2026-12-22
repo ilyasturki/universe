@@ -23,6 +23,8 @@ class Scripted:
         return getattr(self._core, name)
 
     def ask(self, ident, question, on_event, picture=None, dry_run=False, number=0):
+        if dry_run:
+            return self._asking.tried()
         return self._asking.play(question, picture, self._core.current()["session_id"], on_event, number)
 
     def ask_prepare(self, ident):

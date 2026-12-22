@@ -13,6 +13,10 @@ BUBBLE_CHARS = 340
 LIFE_MS, LIFE_PER_CHAR_MS = 2200, 55
 LIFE_MIN_MS, BUBBLE_MAX_MS, PANEL_MAX_MS = 4000, 20000, 60000
 HINT_MS = 2600
+# Past this, whether a provider answers is left to say itself later: the save looked for alongside can take 3 s.
+TURN_ON_MS = 1200
+# Shown no shorter, so the line does not flash by.
+TURNING_MS = 500
 ERROR_MS = 9000
 REVEAL_MS = 40
 # The text on screen catches up with what arrived in about this long.
@@ -132,6 +136,9 @@ class Ask(QObject):
         self._reveal.timeout.connect(self._step)
         self._wait = QTimer(self, singleShot=True, interval=LONG_WAIT_S * 1000)
         self._wait.timeout.connect(self.changed)
+        self._lacks = ""
+        self._turning = QTimer(self, singleShot=True)
+        self._turning.timeout.connect(self._turned_on)
         home.askBack.connect(self.back)
         home.askTapped.connect(self._on_home_tap)
         home.changed.connect(self._on_home)
@@ -145,7 +152,7 @@ class Ask(QObject):
         controller.devicesChanged.connect(self.slotChanged)
 
     def shutdown(self):
-        for timer in (self._tap, self._life, self._reveal, self._wait):
+        for timer in (self._tap, self._life, self._reveal, self._wait, self._turning):
             timer.stop()
 
     def _session(self):
@@ -195,7 +202,7 @@ class Ask(QObject):
     def _call_off(self, prepared=True):
         if prepared:
             self._unprepare()
-        for timer in (self._tap, self._life, self._reveal, self._wait):
+        for timer in (self._tap, self._life, self._reveal, self._wait, self._turning):
             timer.stop()
         self._held = self._follows = False
         self._deafen()
@@ -289,8 +296,9 @@ class Ask(QObject):
             if self._left:
                 self._question, self._put_text, self._arrived, self._error, self._picture = self._left
                 self._answer = self._arrived
-                self._turns.pop()
-                self.turnsChanged.emit()
+                if self._arrived:
+                    self._turns.pop()
+                    self.turnsChanged.emit()
                 self.textChanged.emit()
             if self._turns or self._question:
                 self.openPanel()
@@ -305,6 +313,8 @@ class Ask(QObject):
                 self._rest()
         elif self._mode == "bubble" and self._phase == "answered":
             self.more()
+        elif self._phase in ("hint", "ready"):
+            self.openPanel()
         else:
             self._show("panel", self._phase, active=True)
 
@@ -423,10 +433,10 @@ class Ask(QObject):
         if self._question:
             self._put(self._put_text, self._question)
 
-    # The question on screen joins the conversation above the next one, with as much of its answer as came.
+    # The question on screen joins the conversation above the next one, with as much of its answer as came; one that got none goes.
     def _file(self):
-        if self._question:
-            cut = " …" if self._arrived and not self._done else ""
+        if self._question and self._arrived:
+            cut = "" if self._done else " …"
             self._turns.append({"question": self._question, "answer": self._arrived.rstrip() + cut, "sources": list(self._sources)})
             self.turnsChanged.emit()
 
@@ -525,8 +535,10 @@ class Ask(QObject):
             return
         if self._phase == "answered":
             self._live(self._reading_ms())
-        elif self._phase == "error":
+        elif self._phase == "error" and not self._install:
             self._live(ERROR_MS)
+        elif self._phase in ("hint", "ready"):
+            self._live(HINT_MS * 2)
 
     def _live(self, ms):
         self._life.start(ms)
@@ -572,12 +584,42 @@ class Ask(QObject):
         module = str(self._client.askReady().get("module") or "assistant")
         if not self._client.enableModule(module, True):
             return
-        self._error = ""
-        if not self._client.listenReady().get("ready"):
-            self._fail("no_model")
-        else:
-            self.openPanel()
         self._locate()
+        session = self._session()
+        if not session:
+            return
+        self._life.stop()
+        self._error = self._lacks = ""
+        self._show(self._mode or "bubble", "turning")
+        self._turning.start(TURN_ON_MS)
+        self._asked_at = time.monotonic()
+        self._client.tryAsk(str(session["id"]), self._tried)
+
+    def _tried(self, why):
+        if why == "cancelled":
+            why = ""
+        if self._phase == "turning":
+            self._lacks = why
+            self._turning.start(max(0, TURNING_MS - int((time.monotonic() - self._asked_at) * 1000)))
+        elif why and not self._install and (self._phase == "hint" or self._error == "no_model"):
+            self._fail(why)
+
+    # On to the one step still missing, else to where a question is asked.
+    def _turned_on(self):
+        if self._phase != "turning":
+            return
+        if self._lacks:
+            self._fail(self._lacks)
+        elif self._question:
+            self.retry()
+        elif self._controller.askKey() and not self._client.listenReady().get("ready"):
+            self._fail("no_model")
+        elif self._active or not self._controller.askSlot():
+            self._phase = "idle"
+            self.openPanel()
+        else:
+            self._show("bubble", "hint")
+            self._rest()
 
     @Slot()
     def installVoice(self):
@@ -600,7 +642,7 @@ class Ask(QObject):
         if ok and self._error == "no_model":
             self._error = ""
             self._show(self._mode or "bubble", "ready")
-            self._live(HINT_MS * 2)
+        self._rest()
 
     # ---- The panel ----
 
@@ -617,7 +659,7 @@ class Ask(QObject):
             self._error = "off"
         elif self._error == "off":
             self._error = ""
-        phase = "error" if self._error else ("idle" if self._phase in ("hint", "ready") else self._phase)
+        phase = "error" if self._error else ("idle" if self._phase in ("hint", "ready", "error") else self._phase)
         self._show("panel", phase, active=True)
 
     # Out of the panel, to the game: an answer still to come follows there.
@@ -657,6 +699,10 @@ class Ask(QObject):
     # ---- What the bubble says ----
 
     def _status(self):
+        if self._phase == "turning":
+            return "Turning on"
+        if self._phase == "reading":
+            return "Thinking"
         if self._phase != "thinking":
             return ""
         doing, detail = self._doing
@@ -666,7 +712,7 @@ class Ask(QObject):
             return "Reading " + domain(detail)
         if time.monotonic() - self._asked_at >= LONG_WAIT_S:
             return "Still working on it"
-        return "Looking at the game" if not self._sent else "Thinking"
+        return "Thinking"
 
     def _message(self):
         if self._phase != "error" or not self._error:

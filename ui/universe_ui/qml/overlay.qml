@@ -49,7 +49,7 @@ Window {
         anchors.top: api.theme.unlockCard === "" ? parent.top : undefined
         anchors.bottom: api.theme.unlockCard === "" ? undefined : parent.bottom
         anchors.topMargin: 36 * s
-        anchors.bottomMargin: 36 * s
+        anchors.bottomMargin: 36 * s + ask.fromBottom
         anchors.right: parent.right
         anchors.rightMargin: 36 * s + ask.fromRight
         spacing: 12 * s

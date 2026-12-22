@@ -102,6 +102,8 @@ class FakeAsk:
         # The picture of what `ask_prepare` started, `None` with nothing under way.
         self.prepared: str | None = None
         self.pictures = 0
+        # What keeps every question from being answered, as `no_provider`.
+        self.lacks = ""
         self.located = []
         self._called_off = 0
         self._session, self._turns = "", []
@@ -117,6 +119,9 @@ class FakeAsk:
         running.set()
         return True
 
+    def tried(self):
+        return failure(self.lacks, "") if self.lacks else {"event": "done", "text": ""}
+
     def history(self, session):
         return [dict(t) for t in self._turns] if session and session == self._session else []
 
@@ -131,7 +136,7 @@ class FakeAsk:
             self._running = called_off
         self.asked.append((question, picture))
         first = question.split()[0].strip(":").lower()
-        script = first if first in SCRIPTS else os.environ.get("UNIVERSE_FAKE_ASK", "short")
+        script = self.lacks or (first if first in SCRIPTS else os.environ.get("UNIVERSE_FAKE_ASK", "short"))
         text, sources, last = "", [], {}
 
         def tell(event):

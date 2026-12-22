@@ -1961,6 +1961,10 @@ class FakeCore:
             event = {"event": "error", "kind": "off", "message": "no module that answers questions is on", "retry_at": ""}
             on_event(event)
             return event
+        if dry_run:
+            event = self.asking.tried()
+            on_event(event)
+            return event
         current = self.current()
         session = current["session_id"] if current and current["id"] == ident else ""
         if picture is None:

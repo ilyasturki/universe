@@ -642,6 +642,13 @@ class CoreClient(QObject):
 
         self._call_async(put, on_error=failed)
 
+    # What would keep a question from being answered, the `kind` of its error, "" for nothing: none is put.
+    def tryAsk(self, ident, on_reply):
+        def ended(event):
+            on_reply(str(event.get("kind") or "failed") if event.get("event") == "error" else "")
+
+        self._call_async(lambda: self._core.ask(ident, "?", lambda event: None, "", dry_run=True), ended, lambda e: on_reply(""))
+
     @Slot(result=bool)
     def cancelAsk(self):
         return self._guarded(False, self._core.ask_cancel, self._asked)

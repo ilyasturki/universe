@@ -28,7 +28,9 @@ FocusScope {
     readonly property real text: unit * api.theme.textScale
     readonly property bool talks: phase === "listening" || phase === "reading"
     readonly property bool answers: (phase === "answering" || phase === "answered") && answer !== ""
-    readonly property bool waits: phase === "thinking" || (phase === "answering" && !answers)
+    readonly property bool waits: phase === "turning" || phase === "thinking" || (phase === "answering" && !answers)
+    // The words are in: what comes next is the assistant's.
+    readonly property bool works: waits || phase === "reading"
 
     function sync() {
         if (ask.mode === "")
@@ -47,6 +49,10 @@ FocusScope {
     Component.onCompleted: sync()
 
     onPhaseChanged: {
+        if (phase === "listening" && mode === "panel" && !taken)
+            kept = ph;
+        else if (["listening", "reading", "thinking", "answering"].indexOf(phase) < 0)
+            kept = 0;
         if (talks || waits) {
             follows = true;
             Qt.callLater(root.toEnd);
@@ -91,7 +97,8 @@ FocusScope {
     property bool follows: true
 
     function toEnd() {
-        if (!follows)
+        // While the player speaks, what they answer to stays under their eyes.
+        if (!follows || (talks && kept > 0))
             return;
         var to = Math.max(0, Math.min(now.y, page.contentHeight - page.height));
         if (Math.abs(to - (glide.running ? glide.to : page.contentY)) < 1)
@@ -101,6 +108,7 @@ FocusScope {
             page.contentY = to;
             return;
         }
+        glide.far = kept > 0;
         glide.from = page.contentY;
         glide.to = to;
         glide.start();
@@ -114,6 +122,7 @@ FocusScope {
         }
         follows = false;
         glide.stop();
+        glide.far = false;
         glide.from = page.contentY;
         glide.to = to;
         glide.start();
@@ -255,8 +264,10 @@ FocusScope {
                 return;
             if (words.text === "" || !visible)
                 words.text = line;
-            else
+            else {
+                opens.duration = line.length > words.text.length ? 130 : 0;
                 swap.restart();
+            }
         }
         onVisibleChanged: {
             swap.stop();
@@ -288,7 +299,7 @@ FocusScope {
             }
             // The card widens for the new line first.
             PauseAnimation {
-                duration: 130
+                id: opens
             }
             NumberAnimation {
                 target: words
@@ -389,9 +400,11 @@ FocusScope {
     readonly property real bubbleW: answers || ask.installing ? widest : Math.min(widest, 2 * bubble.x + Math.ceil(said()))
     readonly property real panelW: Math.min(616 * unit * scaled, width - 2 * edge)
     readonly property real edge: 48 * unit
-    readonly property real bubbleH: Math.max(bubble.height, answers ? asking.height + bubble.spacing + wave.tall : 0) + 2 * bubble.y
+    readonly property real bubbleH: Math.max(bubble.height, answers ? asking.height + bubble.spacing + wave.tall : 0) + 2 * bubble.pad
+    // The size of a panel grown by itself, held from a follow-up's first word until its answer is whole.
+    property real kept: 0
     // Empty, it takes only the room its line needs.
-    readonly property real panelH: taken && (question !== "" || turns.length > 0) ? height - 2 * edge : Math.min(height - 2 * edge, panel.wanted)
+    readonly property real panelH: taken && (question !== "" || turns.length > 0) ? height - 2 * edge : Math.min(height - 2 * edge, kept > 0 && talks ? kept : Math.max(kept, panel.wanted))
 
     function said() {
         if (talks)
@@ -400,7 +413,7 @@ FocusScope {
             return Math.max(doingRow.implicitWidth, asking.implicitWidth);
         if (phase === "error")
             return Math.max(asking.implicitWidth, failed.wide, bubbleHint.implicitWidth);
-        return holdRow.implicitWidth;
+        return Math.max(holdRow.implicitWidth, arrived.visible ? arrived.implicitWidth : 0);
     }
 
     property real grow: mode === "panel" ? 1 : 0
@@ -430,7 +443,7 @@ FocusScope {
     Behavior on bh {
         enabled: !root.still
         NumberAnimation {
-            duration: 120
+            duration: root.waits ? 220 : 120
             easing.type: Easing.OutCubic
         }
     }
@@ -444,8 +457,8 @@ FocusScope {
     Behavior on ph {
         enabled: !root.still
         NumberAnimation {
-            duration: 260
-            easing.type: Easing.OutCubic
+            duration: root.panelH < root.ph ? 360 : 260
+            easing.type: root.panelH < root.ph ? Easing.InOutQuad : Easing.OutCubic
         }
     }
 
@@ -503,8 +516,11 @@ FocusScope {
         Column {
             id: bubble
 
+            readonly property real pad: 26 * root.unit
+
             x: 34 * root.unit
-            y: 26 * root.unit
+            // What is being done holds still at the bottom while the card opens above it for the question.
+            y: pad - (root.waits ? root.bubbleH - root.bh : 0)
             width: root.widest - 2 * x
             spacing: 14 * root.unit
             opacity: Math.max(0, 1 - root.grow * 3.5)
@@ -538,49 +554,20 @@ FocusScope {
                 visible: root.talks || root.waits
                 spacing: 20 * root.unit
 
-                readonly property bool waits: root.waits && root.mode === "bubble"
-                onWaitsChanged: {
-                    if (waits && !root.still)
-                        arrives.restart();
-                    else {
-                        arrives.stop();
-                        opacity = 1;
-                    }
-                }
-
-                // Whole once the card has opened for it.
-                SequentialAnimation {
-                    id: arrives
-
-                    PropertyAction {
-                        target: doingRow
-                        property: "opacity"
-                        value: 0
-                    }
-                    PauseAnimation {
-                        duration: 220
-                    }
-                    NumberAnimation {
-                        target: doingRow
-                        property: "opacity"
-                        to: 1
-                        duration: 140
-                    }
-                }
-
                 AskWave {
                     id: wave
+                    objectName: "askWave"
                     anchors.verticalCenter: parent.verticalCenter
-                    ink: root.waits ? root.skin.accent : root.skin.text
+                    ink: root.works ? root.skin.accent : root.skin.text
                     tall: 48 * root.unit
                     level: root.ask.level
                     hearing: root.phase === "listening"
-                    working: root.waits
+                    working: root.works
                 }
                 Doing {
                     anchors.verticalCenter: parent.verticalCenter
                     width: Math.min(implicitWidth, bubble.width - wave.width - parent.spacing)
-                    line: root.waits ? root.ask.status : root.phase === "listening" ? "Listening" : ""
+                    line: root.works ? root.ask.status : root.phase === "listening" ? "Listening" : ""
                     size: 30
                 }
             }
@@ -612,6 +599,13 @@ FocusScope {
                 visible: root.phase === "error"
             }
 
+            Said {
+                id: arrived
+                visible: root.phase === "ready"
+                text: "The voice model is ready."
+                size: 30
+                strong: true
+            }
             Row {
                 id: holdRow
                 visible: root.phase === "hint" || root.phase === "ready"
@@ -659,10 +653,13 @@ FocusScope {
 
         // A new line waits out of sight until the card has opened for it.
         Cover {
+            objectName: "askCover"
             x: bubble.x
-            from: root.told - bubble.y
+            fade: 14 * root.unit
+            // Under the lines already there, which never dim.
+            from: root.told - bubble.pad + fade
             width: root.bw - 2 * x
-            visible: bubble.visible && root.grow === 0 && root.told < root.bubbleH
+            visible: bubble.visible && !root.waits && root.grow === 0 && root.told < root.bubbleH
             past: root.bubbleH - root.told
         }
 
@@ -712,7 +709,7 @@ FocusScope {
                 anchors.bottomMargin: foot.height > 0 ? 18 * root.unit : 0
                 width: parent.width
                 // Left to itself, the panel keeps the question at its top whatever the answer has reached.
-                contentHeight: root.taken || root.talks ? body.height : Math.max(body.height, now.y + height)
+                contentHeight: root.kept > 0 && root.talks ? Math.max(body.height, contentY + height) : root.taken || root.talks ? body.height : Math.max(body.height, now.y + height)
                 onContentHeightChanged: Qt.callLater(root.toEnd)
                 onHeightChanged: Qt.callLater(root.toEnd)
                 onMovementStarted: root.follows = false
@@ -722,10 +719,13 @@ FocusScope {
 
                 NumberAnimation {
                     id: glide
+
+                    property bool far: false
+
                     target: page
                     property: "contentY"
-                    duration: 220
-                    easing.type: Easing.OutCubic
+                    duration: far ? 560 : 220
+                    easing.type: far ? Easing.InOutQuad : Easing.OutCubic
                 }
 
                 Column {
@@ -785,6 +785,7 @@ FocusScope {
                             }
                         }
                         AskAnswer {
+                            id: whole
                             objectName: "askAnswer"
                             width: parent.width
                             visible: root.answers
@@ -806,7 +807,15 @@ FocusScope {
                         }
                         Said {
                             width: parent.width
-                            visible: root.phase === "idle" && root.turns.length === 0
+                            visible: root.phase === "ready"
+                            text: arrived.text
+                            size: 28
+                            strong: true
+                            wrapMode: Text.Wrap
+                        }
+                        Said {
+                            width: parent.width
+                            visible: root.phase === "ready" || (root.phase === "idle" && root.turns.length === 0)
                             text: "Ask where to go, what an item does, how to beat this boss."
                             size: 28
                             color: root.skin.second
@@ -824,7 +833,22 @@ FocusScope {
             Veil {
                 anchors.bottom: page.bottom
                 rotation: 180
-                past: body.height - page.height - page.contentY
+                visible: !ends.visible
+                // The page's own height, reached or still to come: a last line that will fit never dims.
+                past: body.height - page.height - (root.taken ? 0 : root.panelH - root.ph) - page.contentY
+            }
+            // Read without a pad's scroll, it stops on a whole line or row.
+            Rectangle {
+                id: ends
+                objectName: "askEnds"
+
+                readonly property real starts: now.y + whole.y - page.contentY
+
+                visible: !root.taken && root.grow === 1 && root.answers && starts + whole.height > page.height + 1 && page.contentY >= now.y - 1
+                y: page.y + starts + (visible ? whole.wholeTo(page.height - starts) : 0)
+                width: page.width
+                height: page.y + page.height - y
+                color: root.skin.ground
             }
 
             Scrollbar {
@@ -842,7 +866,7 @@ FocusScope {
             Column {
                 id: foot
 
-                readonly property bool invites: !root.taken && !root.talks && root.ask.key !== "" && (root.answers || root.waits || (root.phase === "error" && root.offerLabel !== ""))
+                readonly property bool invites: !root.taken && !root.talks && (root.answers || root.waits || (root.phase === "error" && root.offerLabel !== ""))
                 readonly property bool shows: root.taken || root.talks || invites
 
                 anchors.bottom: parent.bottom
@@ -882,15 +906,16 @@ FocusScope {
 
                         AskWave {
                             anchors.verticalCenter: parent.verticalCenter
-                            ink: root.skin.text
+                            ink: root.works ? root.skin.accent : root.skin.text
                             tall: 44 * root.unit
                             level: root.ask.level
                             hearing: root.phase === "listening"
+                            working: root.works
                         }
                         Said {
                             objectName: "askListening"
                             anchors.verticalCenter: parent.verticalCenter
-                            text: "Listening"
+                            text: root.phase === "reading" ? root.ask.status : "Listening"
                             size: 26
                         }
                     }
@@ -964,7 +989,7 @@ FocusScope {
 
         required property real from
         required property real past
-        readonly property real fade: 44 * root.unit
+        property real fade: 44 * root.unit
 
         y: from - fade
         height: Math.max(fade, card.height - 1 - y)

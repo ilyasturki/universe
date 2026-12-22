@@ -42,7 +42,7 @@ class AskNotice(QObject):
             if answer:
                 actions = [[OPEN, "More"]]
         else:
-            title = {"listening": "Listening", "reading": "Writing it down", "ready": "Ready", "hint": "Hold to ask"}.get(phase, "")
+            title = {"turning": "Turning on", "listening": "Listening", "reading": "Writing it down", "ready": "Ready", "hint": "Hold to ask"}.get(phase, "")
             body = {"listening": "Let go to ask.", "ready": "Hold the button and speak.", "hint": "Hold the button, speak, let go."}.get(phase, "")
         return {"title": title, "body": body, "actions": actions} if title else None
 

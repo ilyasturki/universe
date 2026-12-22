@@ -1,4 +1,5 @@
 import os
+import time
 from itertools import pairwise
 
 import pytest
@@ -170,6 +171,39 @@ def test_asked_again_the_bubble_listens_in_place_then_grows_with_the_follow_up(p
     played.shot("again-answered")
 
 
+@pytest.mark.slow
+@in_each_look
+def test_a_follow_up_on_a_grown_panel_keeps_its_size_and_rises_to_the_new_question(played):
+    played.say("Long way up")
+    played.reaches("answered")
+    until(lambda: played.card.property("grow") == 1)
+    page, now = (played.window.findChild(QObject, name) for name in ("askPage", "askNow"))
+    pump(300)
+    tall, at = played.box("askCard").height(), page.property("contentY")
+    frames = []
+
+    def look():
+        frames.append((time.monotonic(), played.ask.phase, played.box("askCard").height(), page.property("contentY")))
+
+    played.window.frameSwapped.connect(look)
+    played.pad.ask(True)
+    until(lambda: played.ask.phase == "listening" and played.ask.level > 0)
+    pump(ask.TAP_MS + 250)
+    played.shot("follow-up-listening")
+    assert {round(y - at) for _t, phase, _h, y in frames if phase == "listening"} == {0}, "the last answer holds still while the player speaks"
+    played.fake.core.ear.words = "Slow and the monkeys?"
+    played.pad.ask(False)
+    until(lambda: played.ask.question == "Slow and the monkeys?")
+    until(lambda: now.property("y") > at + 1 and abs(page.property("contentY") - now.property("y")) < 1, "the new question comes to the top")
+    played.reaches("answered")
+    assert min(h for _t, phase, h, _y in frames if phase != "answered") >= tall - 1, "never a strip"
+    moving = [(t, y) for t, _p, _h, y in frames if at + 1 < y < now.property("y") - 1]
+    until(lambda: played.box("askCard").height() < tall * 0.9, "whole, the answer has the room it needs")
+    assert len(moving) > 3 and moving[-1][0] - moving[0][0] > 0.3 and moving == sorted(moving, key=lambda m: m[1]), "one calm way up"
+    played.shot("follow-up-answered")
+
+
+@pytest.mark.slow
 @in_each_look
 def test_the_panel_is_read_followed_up_and_left_by_the_pad(played):
     played.say("Long way up")
@@ -179,8 +213,7 @@ def test_the_panel_is_read_followed_up_and_left_by_the_pad(played):
     until(lambda: played.fake.core.asking.pictures == 2 and played.fake.core.asking.prepared is None, "a tap asks nothing: what it readied goes")
     assert not played.api.home.padCovered
     page = played.window.findChild(QObject, "askPage")
-    until(lambda: page.property("contentHeight") > page.property("height"))
-    pump(400)
+    until(lambda: page.property("contentHeight") > page.property("height") and played.card.property("grow") == 1)
     top = page.property("contentY")
     played.key("Down")
     until(lambda: page.property("contentY") > top, "Down reads on")
@@ -266,13 +299,15 @@ def test_home_or_a_cancel_while_it_listens_sends_nothing(played):
 
 @in_each_look
 def test_asked_again_while_it_answers_what_was_said_stays_above(played, monkeypatch):
+    monkeypatch.setitem(fake_ask.SCRIPTS, "flowing", lambda: [(0.5, fake_ask.LONG)])
     monkeypatch.setattr(fake_ask, "PACE", 0.2)
-    played.say("Long way up")
+    played.say("Flowing way up")
     until(lambda: len(played.ask.answer) > 100)
     played.say("Short, and the monkeys?")
+    monkeypatch.setattr(fake_ask, "PACE", 0.01)
     until(lambda: len(played.asked) == 2 and played.ask.phase == "answered")
     first = played.ask.turns[0]
-    assert first["question"] == "Long way up" and fake_ask.LONG.startswith(first["answer"].removesuffix(" …")) and first["answer"].endswith(" …")
+    assert first["question"] == "Flowing way up" and fake_ask.LONG.startswith(first["answer"].removesuffix(" …")) and first["answer"].endswith(" …")
     played.shot("interrupted")
 
 
@@ -296,6 +331,10 @@ def test_a_failure_says_what_happened_and_keeps_the_question(played, script, kin
         played.key("Accept")
         until(lambda: len(played.asked) == 2)
         assert played.fake.core.asking.asked[1] == (script, picture) and picture
+        played.reaches("error")
+        played.ask.askText("short way")
+        played.reaches("answered")
+        assert all(t["answer"] for t in played.ask.turns), "what got no answer goes with the next question"
 
 
 @pytest.mark.parametrize("why", ["no_microphone", "silence", "microphone_lost"])
@@ -368,6 +407,7 @@ def test_the_volume_and_the_unlocks_leave_the_answer_in_sight(played):
     played.say("Search the blue enemies")
     played.reaches("answered")
     level_and_unlock()
+    until(lambda: not any(played.box(name).isEmpty() for name in ("osdCard", "unlocks")))
     until(clear)
     played.shot("notices-bubble")
     assert clear()
@@ -399,6 +439,12 @@ def test_an_answers_marks_are_drawn_never_shown(played):
     assert any("the_old_book" in t for t in drawn)
     marks = ("```", "~~", "__", "`", "**", "&gt;")
     assert not [t for t in drawn if any(m in t for m in marks) or t.startswith((">", "|"))]
+    page = played.window.findChild(QObject, "askPage")
+    pump(300)
+    assert played.shows("askEnds") and played.shows("askHint"), "past its end there is a way to the rest"
+    ends = played.box("askEnds").top()
+    assert not [r for r in played.shows("askRow") if (top := r.mapToScene(QPointF(0, 0)).y()) < ends - 1 < top + r.height() - 2], "it ends on a whole row"
+    assert ends <= page.mapToScene(QPointF(0, page.property("height"))).y() + 1
     wide, narrow = played.shows("askTable")
     assert wide.property("told") and not narrow.property("told"), "past what fits, a list"
     for cell in played.shows("askCell"):
@@ -414,14 +460,20 @@ def test_an_answers_marks_are_drawn_never_shown(played):
 
 @in_each_look
 def test_the_card_never_opens_ahead_of_its_words(played, monkeypatch):
-    monkeypatch.setattr(fake_ask, "PACE", 0.3)
+    monkeypatch.setattr(fake_ask, "PACE", 0.12)
     played.fake.core.ear.words = "Search the blue enemies"
-    seen, cut = [], []
+    seen, cut, pill, clear = [], [], [], []
 
     def look():
         card, short, doing = played.box("askCard"), played.shows("askShort"), played.box("askDoingWords")
         if played.ask.phase == "thinking" and not doing.isEmpty() and not card.contains(doing):
             cut.append((card, doing))
+        if played.ask.phase in ("reading", "thinking"):
+            wave = played.box("askWave")
+            pill.append((card.width(), None if wave.isEmpty() else round(card.bottom() - wave.bottom())))
+        if short:
+            covered, words = played.box("askCover"), played.box("askShort")
+            clear.append((covered.isEmpty(), (words.bottom() if covered.isEmpty() else covered.top()) - words.top()))
         seen.append((played.ask.phase, bool(short), card.width() if card else 0))
 
     played.window.frameSwapped.connect(look)
@@ -430,6 +482,71 @@ def test_the_card_never_opens_ahead_of_its_words(played, monkeypatch):
     waited = max(w for phase, words, w in seen if phase in ("thinking", "answering") and not words)
     assert waited < played.box("askCard").width() * 0.9, "wide for the answer only once it is there"
     assert not cut, "what is being done shows once the card holds it"
+    widths, waves = zip(*pill, strict=True)
+    assert list(widths) == sorted(widths) and None not in waves and max(waves) - min(waves) <= 1, "from listening to thinking, one line on one card"
+    assert all(down >= max((read for whole, read in clear[:n] if whole), default=0) - 1 for n, (_whole, down) in enumerate(clear)), "a line once read never dims"
+
+
+@pytest.mark.parametrize("lacks", ["", "no_provider"])
+@in_each_look
+def test_turned_on_the_player_can_ask_at_once_or_is_given_the_step_still_missing(played, lacks):
+    played.fake.core.enable_module("assistant", False)
+    played.fake.core.asking.lacks = lacks
+    played.pad.ask(True)
+    played.reaches("error")
+    played.pad.ask(False)
+    pump(ask.TAP_MS)
+    played.tap()
+    until(lambda: played.ask.phase != "error")
+    played.shot("turning")
+    if lacks:
+        until(lambda: (played.ask.error, played.ask.offer) == (lacks, "choose"))
+        return
+    played.reaches("hint")
+    assert played.ask.mode == "bubble" and played.api.home.padCovered, "the game goes on"
+    played.shot("turned-on")
+    played.say("short now")
+    played.reaches("answered")
+
+
+@in_each_look
+def test_turned_on_from_the_keyboard_the_panel_takes_a_question(played):
+    played.pad.emit({"event": "gone", "id": "event30"})
+    played.fake.core.enable_module("assistant", False)
+    played.fake.core.ear.ready = False
+    played.ask.openPanel()
+    until(lambda: played.ask.error == "off" and played.ask.active)
+    QTest.keyClick(played.window, Qt.Key.Key_Return)
+    until(lambda: played.ask.phase == "idle", "no voice model asked of a keyboard")
+    assert played.ask.active and played.shows("askField")
+    for letter in "short":
+        QTest.keyClick(played.window, letter)
+    QTest.keyClick(played.window, Qt.Key.Key_Return)
+    played.reaches("answered")
+
+
+@in_each_look
+def test_the_voice_model_downloaded_from_the_panel_leaves_it_open(played, monkeypatch):
+    monkeypatch.setattr(ask, "HINT_MS", 50)
+    played.fake.core.ear.ready = False
+    played.ask.openPanel()
+    until(lambda: played.ask.active)
+    played.key("Filters", True)
+    played.reaches("error")
+    played.key("Filters", False)
+    assert played.ask.error == "no_model"
+    played.shot("panel-no-model")
+    played.key("Accept")
+    played.reaches("ready")
+    played.shot("panel-ready")
+    pump(200)
+    assert played.ask.active and played.ask.phase == "ready", "it says it is there, and stays"
+    played.fake.core.ear.words = "short now"
+    played.key("Filters", True)
+    until(lambda: played.ask.phase == "listening" and played.ask.level > 0)
+    pump(ask.TAP_MS + 50)
+    played.key("Filters", False)
+    played.reaches("answered")
 
 
 @in_each_look
