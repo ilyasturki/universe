@@ -1,7 +1,7 @@
 import QtQuick
 import "../core"
 
-// The column a settings screen keeps its sections in, the darker gutter to its left, the ground of the pane to its right.
+// The column a settings screen keeps its sections in, on the left edge, the ground of the pane to its right.
 Item {
     id: panel
 
@@ -13,13 +13,7 @@ Item {
     height: parent.height - Theme.dp(Theme.hintBarHeight)
 
     Rectangle {
-        width: Theme.dp(Theme.sidebarX)
-        height: parent.height
-        color: Theme.gutter
-    }
-
-    Rectangle {
-        x: Theme.dp(Theme.sidebarX + Theme.sidebarWidth)
+        x: Theme.dp(Theme.sidebarWidth)
         width: parent.width - x
         height: parent.height
         gradient: Gradient {
@@ -35,7 +29,6 @@ Item {
     }
 
     Rectangle {
-        x: Theme.dp(Theme.sidebarX)
         width: Theme.dp(Theme.sidebarWidth)
         height: parent.height
         gradient: Gradient {
@@ -53,7 +46,7 @@ Item {
     Column {
         id: head
 
-        x: Theme.dp(Theme.sidebarX + 34)
+        x: Theme.dp(34)
         y: Theme.dp(Theme.topBarHeight + 20)
         width: Theme.dp(Theme.sidebarWidth - 68)
         visible: panel.title !== ""

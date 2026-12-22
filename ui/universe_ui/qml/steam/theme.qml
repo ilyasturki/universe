@@ -428,12 +428,6 @@ Kit.Shell {
         value: root.height / 1080
     }
 
-    Binding {
-        target: Theme
-        property: "wide"
-        value: root.height > 0 ? root.width * 1080 / root.height : 1920
-    }
-
     property string homeFocus: "home"
     // The id of the game A on the HOME row would launch, "" for none, as tools/docs-media's Expect: asks.
     readonly property var returnLaunches: modal || !onHome || homeFocus !== "home" || sessionRunning ? null : home.currentGame ? String(home.currentGame.id) : ""

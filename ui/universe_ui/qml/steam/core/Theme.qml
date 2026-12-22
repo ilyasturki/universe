@@ -7,8 +7,6 @@ QtObject {
     id: t
 
     property real vscale: 1.0
-    // The screen's width in design units.
-    property real wide: 1920
     readonly property bool software: Base.Theme.software
     readonly property bool covered: Base.Theme.covered
     onCoveredChanged: {
@@ -53,7 +51,6 @@ QtObject {
     readonly property color pill: "#3d4047"
     readonly property color footer: "#f00a0b0d"
     readonly property color drawer: "#f70e141b"
-    readonly property color gutter: "#090d13"
     readonly property color rowFocus: hc("#26ffffff", "#4dffffff")
     readonly property color rowFlash: "#40ffffff"
     readonly property color capsuleEdge: hc("#b0ffffff", "#ffffffff")
@@ -152,11 +149,9 @@ QtObject {
     readonly property real columnRight: 64
     readonly property real topBarHeight: 56
     readonly property real headerHeight: 150
-    // Settings sit inset from a 16:9 screen's edges; large text and narrower screens take the room back.
-    readonly property real sidebarX: textScale > 1 ? 0 : Math.max(0, Math.min(180, (wide - 1560) / 2))
     readonly property real sidebarWidth: textScale > 1 ? 445 : 363
-    readonly property real paneX: sidebarX + sidebarWidth + (textScale > 1 ? 45 : 54)
-    readonly property real paneRight: textScale > 1 ? 45 : Math.max(45, sidebarX + 52)
+    readonly property real paneX: sidebarWidth + (textScale > 1 ? 45 : 54)
+    readonly property real paneRight: textScale > 1 ? 45 : 52
     readonly property real listX: 120
     readonly property real hintBarHeight: 57
     readonly property real sideWidth: 340

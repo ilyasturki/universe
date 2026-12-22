@@ -53,7 +53,6 @@ Kit.FormPage {
     SectionList {
         id: list
 
-        x: Theme.dp(Theme.sidebarX)
         y: side.y + side.headHeight
         width: Theme.dp(Theme.sidebarWidth)
         height: side.y + side.height - y

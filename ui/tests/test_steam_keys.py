@@ -1,6 +1,6 @@
 import pytest
-from looks import Look, settle
-from PySide6.QtCore import Qt
+from looks import Look, invoke, settle
+from PySide6.QtCore import QPointF, Qt
 from PySide6.QtQuick import QQuickItem
 from PySide6.QtTest import QTest
 from uitest import descendant, until
@@ -75,6 +75,13 @@ def test_the_magnifier_of_home_searches_games_and_settings(deck):
     until(lambda: search.property("rows").property("activeFocus"), "the cursor is on a setting")
     QTest.keyClick(window, Qt.Key.Key_Return)
     until(lambda: page().objectName() != "searchPage", "the hit opens its page")
+
+
+def test_the_side_bar_of_settings_touches_the_screens_edge(deck):
+    window, root = deck
+    invoke(root, "push", "pages/SettingsPage.qml", {})
+    rail = until(lambda: root.property("topPage") and descendant(root.property("topPage"), "sectionRail"), "settings are open")
+    until(lambda: rail.mapToScene(QPointF(0, 0)).x() == 0, "the rail starts at the screen's left edge")
 
 
 def test_a_held_direction_walks_the_row_the_grid_and_the_menu(deck):
