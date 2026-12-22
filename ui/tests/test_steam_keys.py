@@ -119,6 +119,42 @@ def test_the_controllers_section_acts_on_the_pad_without_leaving_settings(deck, 
     until(lambda: pads.property("testing"), "the test runs at once")
 
 
+def test_the_menu_over_a_game_has_its_column_beside_the_places(deck, fake):
+    window, root = deck
+    menu = root.findChild(QQuickItem, "mainMenu")
+
+    def open_menu():
+        root.openDrawer("menu")
+        until(lambda: menu.property("slide") == 1, "the menu is in")
+
+    def on():
+        return menu.property("entries").toVariant()[menu.property("index")]
+
+    fake.launch("batman-arkham-origins", "")
+    until(lambda: root.property("sessionRunning"), "a game runs")
+    settle(window)
+    open_menu()
+    assert on()["id"] == "resume"
+    for _ in range(8):
+        QTest.keyClick(window, Qt.Key.Key_Down)
+    assert on()["id"] == "close", "down stays in the game's column"
+    QTest.keyClick(window, Qt.Key.Key_Left)
+    assert on()["id"] == "home", "left reaches the places, on the one the menu lies over"
+    QTest.keyClick(window, Qt.Key.Key_Down)
+    assert on()["id"] == "library"
+    QTest.keyClick(window, Qt.Key.Key_Right)
+    assert on()["id"] == "resume"
+    for act, page in [("padSettings", "controllersPage"), ("details", "gamePage"), ("achievements", "achievementsPage")]:
+        open_menu()
+        while on()["id"] != act:
+            QTest.keyClick(window, Qt.Key.Key_Down)
+        QTest.keyClick(window, Qt.Key.Key_Return)
+        until(lambda: (p := root.property("topPage")) and p.objectName() == page, page)
+        settle(window)
+        root.goHome()
+        settle(window)
+
+
 def test_a_held_direction_walks_the_row_the_grid_and_the_menu(deck):
     window, root = deck
     home = root.findChild(QQuickItem, "homePage")

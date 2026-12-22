@@ -177,19 +177,36 @@ Kit.Shell {
         ];
         if (!sessionRunning)
             return places;
-        return [
+        var game = api.allGames.byId(playingId);
+        var own = [
             {
                 id: "resume",
-                label: "Resume game",
-                icon: "play",
-                section: session.title || ""
+                label: "Resume game"
             },
             {
-                id: "close",
-                label: "Exit game",
-                icon: "exit"
+                id: "padSettings",
+                label: "Controller settings"
             }
-        ].concat(places);
+        ];
+        if (game)
+            own.push({
+                id: "details",
+                label: "View game details"
+            });
+        if (game && (game.achievementsTotal > 0 || game.achievementsNoted))
+            own.push({
+                id: "achievements",
+                label: "Achievements"
+            });
+        own.push({
+            id: "close",
+            label: "Exit game"
+        });
+        return own.concat(places.map(function (p) {
+            return Object.assign({}, p, {
+                rail: true
+            });
+        }));
     }
 
     readonly property var menuPages: ({
@@ -200,7 +217,8 @@ Kit.Shell {
             downloads: "pages/InstallPage.qml",
             stats: "pages/UserPage.qml",
             controllers: "pages/ControllersPage.qml",
-            settings: "pages/SettingsPage.qml"
+            settings: "pages/SettingsPage.qml",
+            padSettings: "pages/ControllersPage.qml"
         })
 
     function menuPick(act) {
@@ -215,6 +233,8 @@ Kit.Shell {
             var game = api.allGames.byId(playingId);
             if (game)
                 closeSoftware(game);
+        } else if (act === "details" || act === "achievements") {
+            gameAct(api.allGames.byId(playingId), act === "details" ? "info" : act);
         } else if (act === "power") {
             askPower();
         } else {
@@ -746,6 +766,7 @@ Kit.Shell {
         height: parent.height - y
         open: root.drawer === "menu"
         entries: root.menuEntries
+        game: root.sessionRunning ? api.allGames.byId(root.playingId) : null
         current: root.depth === 0 ? "home" : Object.keys(root.menuPages).find(key => root.menuPages[key] === root.stack.get(0).source) || ""
         onPicked: function (act) {
             root.menuPick(act);

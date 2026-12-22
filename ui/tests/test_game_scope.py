@@ -5,7 +5,7 @@ from looks import LOOKS, adapter, current_row, invoke, looks_with, read, settle
 from PySide6.QtCore import QObject, QSize, Qt
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtTest import QTest
-from uitest import own, record, until
+from uitest import descendant, own, record, until
 
 from universe_ui import host
 from universe_ui.api import Api
@@ -129,6 +129,38 @@ def land(api, look, overlay, group, row):
     until(lambda: panel.property("open") is True)
     look.quick_row(overlay, panel, group, row)
     return panel, overlay.findChild(QObject, look.SCOPE)
+
+
+@pytest.mark.parametrize("look", ["steam"], indirect=True)
+def test_the_steam_menu_over_the_game_has_two_columns(look, overlay, api, fake):
+    fake.launch("batman-arkham-origins", "")
+    until(lambda: api.home.shown == "game")
+    api.home.openDock()
+    overlay.requestActivate()
+    until(overlay.isActive)
+    menu = overlay.findChild(QObject, "mainMenu")
+    until(lambda: menu.property("slide") == 1 and menu.property("activeFocus"), "the menu is in")
+
+    def on():
+        return menu.property("entries").toVariant()[menu.property("index")]["id"]
+
+    for _ in range(12):
+        QTest.keyClick(overlay, Qt.Key.Key_Down)
+    assert on() == "exit", "down stays in the game's column"
+    if where := os.environ.get("UNIVERSE_TEST_SHOTS"):
+        settle(overlay)
+        overlay.grabWindow().save(os.path.join(where, "steam-menu-over-game.png"))
+    QTest.keyClick(overlay, Qt.Key.Key_Left)
+    assert on() == "home", "left reaches the places"
+    if where:
+        rail = descendant(menu, "menuEntry-home")
+        until(lambda: rail.property("width") >= menu.property("sideWidth") - 1)
+        settle(overlay)
+        overlay.grabWindow().save(os.path.join(where, "steam-menu-over-game-rail.png"))
+    QTest.keyClick(overlay, Qt.Key.Key_Right)
+    assert on() == "resume"
+    QTest.keyClick(overlay, Qt.Key.Key_Return)
+    until(lambda: not api.home.open, "A resumes the game")
 
 
 @pytest.mark.parametrize("look", WITH_A_PANEL, indirect=True)

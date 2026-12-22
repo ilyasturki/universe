@@ -20,41 +20,32 @@ FocusScope {
     readonly property alias vals: quick.vals
 
     readonly property var entries: {
-        var title = session && session.title ? session.title : "";
         var own = [
             {
                 id: "resume",
-                label: "Resume game",
-                icon: "play",
-                section: title
+                label: "Resume game"
             }
         ];
         if (!loading)
             own.push({
                 id: "controller",
-                label: "Controllers",
-                icon: "pad"
+                label: "Controller settings"
             }, {
                 id: "details",
-                label: "Game details",
-                icon: "info"
+                label: "View game details"
             }, {
                 id: "achievements",
-                label: "Achievements",
-                icon: "chart"
+                label: "Achievements"
             }, {
                 id: "screenshots",
-                label: "Screenshots",
-                icon: "camera"
+                label: "Screenshots"
             }, {
                 id: "ask",
-                label: "Ask",
-                icon: "chat"
+                label: "Ask"
             });
         own.push({
             id: "exit",
-            label: "Exit game",
-            icon: "exit"
+            label: "Exit game"
         });
         return own.concat([
             {
@@ -78,7 +69,10 @@ FocusScope {
                 label: "Quick access",
                 icon: "bolt"
             }
-        ]);
+        ].map(function (place) {
+            place.rail = true;
+            return place;
+        }));
     }
 
     focus: true
@@ -203,6 +197,8 @@ FocusScope {
 
             open: qs.open && !quick.hidden && qs.side === "menu"
             entries: qs.entries
+            game: qs.session ? api.allGames.byId(qs.session.id) : null
+            title: qs.session && qs.session.title ? qs.session.title : ""
             onPicked: function (act) {
                 qs.act(act);
             }
