@@ -1798,8 +1798,16 @@ its text.
 | `listen_stop()` | `listen_stop()` | Enter, or Ctrl-C | ends the recording, the text following; `false` when nothing listens |
 | `listen_cancel()` | `listen_cancel()` | a second Ctrl-C, SIGTERM, Ctrl-Z | calls it off; `false` when nothing listens |
 | `listen_inputs()` | `listen_inputs()` | `universe listen --inputs` | `[{"id", "label", "current"}]`, the microphones; `current` is the one `listen` would take |
-| `listen_ready()` | `listen_ready()` | — | `{"ready", "size"}`: `size` is the bytes still to download |
+| `listen_ready()` | `listen_ready()` | — | `{"ready", "size", "missing"}`: `size` is the bytes still to download, `missing` what to install first, as a sentence, empty when the system has it all |
 | `listen_install(progress)` | `listen_install(progress)` | — | downloads what is missing, `progress(done, total, message)` in bytes over both; a download cut short continues where it stopped. One `component_cancel` of `parakeet-model` (or of `parakeet` while it downloads) stops the whole. `component_uninstall` applies |
+
+The system gives `pw-record` and `pw-dump`, and the engine its `libgomp` and `libstdc++` (not looked
+for on NixOS). What is missing is named by its package on Arch, Fedora, Debian and Ubuntu: `listen`
+ends `missing`, `listen_install` fetches nothing, and `universe doctor`'s `voice` check, made while
+the assistant is on, says the same.
+
+`pw-record` writes to a file in memory (`memfd_create`): PipeWire 0.3.48 (Ubuntu 22.04) writes no WAV
+to a pipe. Nothing of the voice is on disk, and the recorder is killed with a core that dies.
 
 `listen` itself downloads nothing; `universe listen` does first, when something is missing. `input`
 left empty is `voice.input`, else the system's default. `game` left empty is the running one: the
@@ -1831,6 +1839,7 @@ reads the whole recording at once. An error's `kind`:
 |---|---|
 | `no_model` | the engine or the model is not downloaded |
 | `no_microphone` | none, or the one chosen is not connected |
+| `missing` | a program or library of the system's is not installed; `message` names what to install |
 | `microphone_lost` | it went away while recording |
 | `silence` | nothing was said |
 | `cancelled` | called off |

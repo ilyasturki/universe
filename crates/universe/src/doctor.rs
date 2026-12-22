@@ -444,6 +444,19 @@ pub async fn run(config: &Config, modules: &[Module], sources: &[Source], shell:
     }
     let (ok, detail) = writable_folder(&config.games_root());
     push("games_root", "Games install folder", ok, detail, "mount its drive or make it writable, or set paths.games_root to another folder".into(), "core");
+    if config.modules.enabled.iter().any(|m| m == "assistant") {
+        let lack = crate::voice::Lack::find();
+        push(
+            "voice",
+            "Voice questions",
+            lack.is_none(),
+            lack.as_ref()
+                .map(|l| format!("{} not found: the assistant takes typed questions only", l.names()))
+                .unwrap_or_else(|| "pw-record, pw-dump and the speech engine's libraries".into()),
+            lack.as_ref().map(crate::voice::Lack::fix).unwrap_or_default(),
+            "assistant",
+        );
+    }
     if config.modules.enabled.iter().any(|m| m == "capture") {
         let (ok, detail) = writable_folder(&config.recordings_root());
         push(

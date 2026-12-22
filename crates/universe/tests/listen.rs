@@ -18,7 +18,7 @@ mod testbus;
 const WAIT: Duration = Duration::from_secs(20);
 const QUESTION: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/voice/question.wav");
 // A model that is not the 7s served is one the engine cannot load.
-const SHIM: &str = "#!/bin/sh\n[ \"$(head -c1 \"$6\")\" = \"$(printf '\\007')\" ] || exit 3\necho $$ > \"$HEARD/pid\"\necho \"$@\" > \"$HEARD/args\"\ncat > \"$HEARD/heard.wav\"\necho ' Where do I find Sudo Wooto?'\n";
+const SHIM: &str = "#!/bin/sh\n[ -e \"$HEARD/nolib\" ] && { echo 'parakeet-cli: error while loading shared libraries: libgomp.so.1: cannot open shared object file' >&2; exit 127; }\n[ \"$(head -c1 \"$6\")\" = \"$(printf '\\007')\" ] || exit 3\necho $$ > \"$HEARD/pid\"\necho \"$@\" > \"$HEARD/args\"\ncat > \"$HEARD/heard.wav\"\necho ' Where do I find Sudo Wooto?'\n";
 
 /// PipeWire and WirePlumber of the test's own, with no device of the machine in them.
 struct Sound {
@@ -190,17 +190,18 @@ fn server() -> Server {
 
 struct Profile<'a> {
     dir: &'a Path,
-    sound: &'a Sound,
+    /// None where shims stand for PipeWire.
+    sound: Option<&'a Sound>,
 }
 
 impl<'a> Profile<'a> {
-    fn new(dir: &'a Path, sound: &'a Sound, catalogue: &Value) -> Profile<'a> {
+    fn new(dir: &'a Path, sound: impl Into<Option<&'a Sound>>, catalogue: &Value) -> Profile<'a> {
         for sub in ["data/modules/journal/memory", "config", "state", "cache", "modules", "sources", "run"] {
             std::fs::create_dir_all(dir.join(sub)).unwrap();
         }
         std::fs::write(dir.join("config/config.toml"), "schema = 1\n[desktop]\nprofile = \"none\"\n").unwrap();
         std::fs::write(dir.join("catalogue.json"), catalogue.to_string()).unwrap();
-        Profile { dir, sound }
+        Profile { dir, sound: sound.into() }
     }
 
     fn command(&self, args: &[&str]) -> Command {
@@ -216,7 +217,10 @@ impl<'a> Profile<'a> {
         ] {
             cmd.env(var, self.dir.join(sub));
         }
-        self.sound.env(&mut cmd);
+        if let Some(sound) = self.sound {
+            sound.env(&mut cmd);
+        }
+        cmd.env("UNIVERSE_ABSENT_LIBRARIES", "");
         cmd.env("HOME", self.dir).env("HEARD", self.dir).env("UNIVERSE_CATALOGUE", self.dir.join("catalogue.json"));
         cmd.env("DBUS_SESSION_BUS_ADDRESS", "unix:path=/dev/null/bus").env_remove("DISPLAY").env_remove("WAYLAND_DISPLAY");
         cmd.args(args);
@@ -237,8 +241,20 @@ impl<'a> Profile<'a> {
     }
 
     fn listen(&self, args: &[&str]) -> Listening {
-        let mut child =
-            self.command(&[&["listen"], args, &["--json"]].concat()).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
+        Listening::spawn(self.command(&[&["listen"], args, &["--json"]].concat()))
+    }
+}
+
+struct Listening {
+    child: Child,
+    stdin: ChildStdin,
+    lines: mpsc::Receiver<Value>,
+    seen: Vec<Value>,
+}
+
+impl Listening {
+    fn spawn(mut command: Command) -> Listening {
+        let mut child = command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
         let stdin = child.stdin.take().unwrap();
         let stdout = child.stdout.take().unwrap();
         let (tx, lines) = mpsc::channel();
@@ -251,16 +267,7 @@ impl<'a> Profile<'a> {
         });
         Listening { child, stdin, lines, seen: Vec::new() }
     }
-}
 
-struct Listening {
-    child: Child,
-    stdin: ChildStdin,
-    lines: mpsc::Receiver<Value>,
-    seen: Vec<Value>,
-}
-
-impl Listening {
     fn until(&mut self, event: &str) {
         while let Ok(line) = self.lines.recv_timeout(WAIT) {
             let found = line["event"] == event;
@@ -348,7 +355,7 @@ fn a_first_question_fetches_the_ear_then_reads_the_recording_with_the_game_names
     let mut command = me.command(&["listen", "test-quest", "--json"]);
     let out = command.env("PATH", "/nowhere").output().unwrap();
     let said = String::from_utf8_lossy(&out.stdout);
-    assert!(said.contains(r#""kind":"failed""#) && said.contains("pw-record"), "{said}");
+    assert!(said.contains(r#""kind":"missing""#) && said.contains("pw-record"), "{said}");
 
     me.run(&["component", "uninstall", "parakeet-model"]);
     assert!(!model.exists());
@@ -491,6 +498,134 @@ fn silence_a_call_off_and_a_microphone_gone_or_missing_each_end_saying_which() {
     sound.unplug();
     assert_eq!(error(listening), "microphone_lost");
     assert_eq!(error(me.listen(&[])), "no_microphone");
+}
+
+const PW_DUMP: &str = r#"#!/bin/sh
+echo '[{"id": 30, "type": "PipeWire:Interface:Node", "info": {"props": {"media.class": "Audio/Source", "node.name": "mic", "node.description": "Test mic"}}},
+{"id": 31, "type": "PipeWire:Interface:Metadata", "props": {"metadata.name": "default"}, "metadata": [{"key": "default.audio.source", "value": {"name": "mic"}}]}]'
+"#;
+
+/// As the `pw-record` of PipeWire 0.3.48, which refuses a pipe; newer ones write to a file too.
+const PW_RECORD: &str = r#"#!/bin/sh
+[ -p /dev/stdout ] && { echo 'failed to open audio file "-": this file format does not support pipe write' >&2; exit 1; }
+[ -e "$HEARD/broken" ] && { echo 'error: open failed: Input/output error' >&2; exit 1; }
+echo $$ > "$HEARD/recorder"
+cat "$QUESTION"
+: > "$HEARD/said"
+exec sleep 60
+"#;
+
+/// A `PATH` entry holding `shims`.
+fn shims(dir: &Path, shims: &[(&str, &str)]) -> PathBuf {
+    let bin = dir.join("bin");
+    std::fs::create_dir_all(&bin).unwrap();
+    for (name, script) in shims {
+        std::fs::write(bin.join(name), script).unwrap();
+        std::fs::set_permissions(bin.join(name), std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    }
+    bin
+}
+
+#[test]
+fn a_system_lacking_what_voice_needs_is_told_its_packages_before_anything_is_fetched() {
+    let dir = tempfile::tempdir().unwrap();
+    let server = server();
+    let me = Profile::new(dir.path(), None, &server.catalogue);
+    std::fs::write(dir.path().join("config/config.toml"), "schema = 1\n[desktop]\nprofile = \"none\"\n[modules]\nenabled = [\"assistant\"]\n").unwrap();
+    let bin = shims(dir.path(), &[]);
+    let release = dir.path().join("os-release");
+    let lacking = |args: &[&str]| {
+        let mut command = me.command(args);
+        command.env("PATH", &bin).env("UNIVERSE_OS_RELEASE", &release).env("UNIVERSE_ABSENT_LIBRARIES", "libgomp.so.1");
+        let out = command.output().unwrap();
+        assert!(!out.status.success(), "{args:?}");
+        String::from_utf8(if args.contains(&"--json") { out.stdout } else { out.stderr }).unwrap()
+    };
+    let voice = || {
+        let checks: Vec<Value> = serde_json::from_str(&lacking(&["doctor", "--json"])).unwrap();
+        checks.into_iter().find(|c| c["check"] == "voice").expect("the voice check")
+    };
+    for (os, names) in [
+        ("ID=fedora", &["pipewire-utils", "libgomp"][..]),
+        ("ID=arch", &["pipewire-audio", "pipewire ", "libgomp"]),
+        ("ID=ubuntu\nID_LIKE=debian", &["pipewire-bin", "libgomp1"]),
+        ("ID=opensuse-leap", &["pw-record", "pw-dump", "libgomp"]),
+    ] {
+        std::fs::write(&release, os).unwrap();
+        let said: Value = serde_json::from_str(lacking(&["listen", "--json"]).trim()).expect("one event");
+        assert_eq!((&said["event"], &said["kind"]), (&json!("error"), &json!("missing")), "{said}");
+        let check = voice();
+        assert_eq!(check["ok"], false, "{check}");
+        let inputs = lacking(&["listen", "--inputs"]);
+        for name in names {
+            for told in [said["message"].as_str().unwrap(), check["fix"].as_str().unwrap(), &inputs] {
+                assert!(format!("{told} ").contains(name), "{os}: {name} in {told}");
+            }
+        }
+    }
+    assert!(server.ranges.lock().unwrap().is_empty() && !dir.path().join("data/components").exists(), "nothing was fetched");
+}
+
+#[test]
+fn a_recorder_that_only_writes_to_a_file_is_heard_and_nothing_of_it_outlives_the_call() {
+    let dir = tempfile::tempdir().unwrap();
+    let server = server();
+    let me = Profile::new(dir.path(), None, &server.catalogue);
+    let bin = shims(dir.path(), &[("pw-dump", PW_DUMP), ("pw-record", PW_RECORD)]);
+    me.run(&["component", "install", "parakeet"]);
+    me.run(&["component", "install", "parakeet-model"]);
+    let path = std::env::join_paths(std::iter::once(bin).chain(std::env::split_paths(&std::env::var_os("PATH").unwrap()))).unwrap();
+    let ubuntu = dir.path().join("os-release");
+    std::fs::write(&ubuntu, "ID=ubuntu\n").unwrap();
+    let ask = || {
+        let _ = std::fs::remove_file(dir.path().join("said"));
+        let mut command = me.command(&["listen", "--json"]);
+        command.env("PATH", &path).env("QUESTION", QUESTION).env("UNIVERSE_OS_RELEASE", &ubuntu);
+        Listening::spawn(command)
+    };
+    let spoken = |listening: &mut Listening| {
+        listening.until("level");
+        let at = Instant::now();
+        while !dir.path().join("said").exists() {
+            assert!(at.elapsed() < WAIT, "the recorder never finished: {:?}", listening.seen);
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    };
+    let recorder = || std::fs::read_to_string(dir.path().join("recorder")).unwrap().trim().parse::<libc::pid_t>().unwrap();
+
+    let mut listening = ask();
+    spoken(&mut listening);
+    let tape = std::fs::read_link(format!("/proc/{}/fd/1", recorder())).unwrap();
+    assert!(tape.to_string_lossy().starts_with("/memfd:"), "the voice is on no disk: {tape:?}");
+    listening.release();
+    let (code, events, loudest) = listening.end();
+    assert_eq!(code, Some(0), "{events:?}");
+    assert_eq!(kinds(&events), ["listening", "transcribing", "done"]);
+    assert!(loudest > 0.5, "{loudest}");
+    assert!(std::fs::metadata(dir.path().join("heard.wav")).unwrap().len() >= std::fs::metadata(QUESTION).unwrap().len());
+
+    let mut listening = ask();
+    spoken(&mut listening);
+    let left = recorder();
+    listening.child.kill().unwrap();
+    listening.child.wait().unwrap();
+    let at = Instant::now();
+    // SAFETY: signal 0 only asks whether the process is there.
+    while unsafe { libc::kill(left, 0) } == 0 {
+        assert!(at.elapsed() < WAIT, "the recorder outlived a killed call, the microphone open");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+
+    std::fs::write(dir.path().join("nolib"), "").unwrap();
+    let mut listening = ask();
+    spoken(&mut listening);
+    listening.release();
+    let (_, events, _) = listening.end();
+    let last = events.last().unwrap();
+    assert!(last["kind"] == "missing" && last["message"].as_str().unwrap().contains("libgomp1"), "{events:?}");
+
+    std::fs::write(dir.path().join("broken"), "").unwrap();
+    assert_eq!(error(ask()), "failed", "a microphone that is there and does not record is not a missing one");
 }
 
 /// The components `universe listen` fetched, in `UNIVERSE_TEST_VOICE_DATA` or this machine's own data folder.

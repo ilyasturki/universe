@@ -3213,7 +3213,9 @@ async fn listen(core: Core, name: Option<String>, input: String, json: bool) -> 
     };
     let (mut int, mut term) = (signal(SignalKind::interrupt())?, signal(SignalKind::terminate())?);
 
-    if !core.listen_ready().await.ready {
+    let ready = core.listen_ready().await;
+    // Nothing is fetched for a system that lacks something: `listen` says what.
+    if !ready.ready && ready.missing.is_empty() {
         let mut text = progress_printer(json);
         let mut progress = |done: u64, total: u64, message: &str| {
             if json {

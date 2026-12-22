@@ -1,6 +1,8 @@
 //! The ear: a question recorded through PipeWire while the player speaks, then read whole by one `parakeet-cli` run, so
 //! the model is in memory only for it. Speech stays on the machine.
 
+use std::os::fd::FromRawFd;
+use std::os::unix::fs::FileExt;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -13,6 +15,7 @@ use tokio::process::{Child, Command};
 use unicode_normalization::UnicodeNormalization;
 
 use crate::core::{Core, Progress};
+use crate::distro::{self, Family};
 use crate::{components, paths, runners, sound, Error, Result};
 
 const ENGINE: &str = "parakeet";
@@ -27,6 +30,7 @@ const DRAIN: Duration = Duration::from_secs(1);
 const READING: Duration = Duration::from_secs(60);
 /// RMS of the loudest window under which nobody spoke: -50 dBFS.
 const SPOKEN: f64 = 0.0032 * 32768.0;
+const POLL: Duration = Duration::from_millis(20);
 
 /// What `listen` tells, in order; `Done` or `Error` ends every call, once.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -57,6 +61,8 @@ pub enum Failure {
     MicrophoneLost,
     Silence,
     Cancelled,
+    /// A program or a library of the system's: the message names what to install.
+    Missing,
     Failed,
 }
 
@@ -65,6 +71,105 @@ pub struct Ready {
     pub ready: bool,
     /// Bytes still to download.
     pub size: u64,
+    /// What to install first, as a sentence for the player; empty when the system has it all.
+    pub missing: String,
+}
+
+struct Need {
+    name: &'static str,
+    library: bool,
+    arch: &'static str,
+    fedora: &'static str,
+    debian: &'static str,
+}
+
+const NEEDS: [Need; 4] = [
+    Need { name: "pw-record", library: false, arch: "pipewire-audio", fedora: "pipewire-utils", debian: "pipewire-bin" },
+    Need { name: "pw-dump", library: false, arch: "pipewire", fedora: "pipewire-utils", debian: "pipewire-bin" },
+    Need { name: "libgomp.so.1", library: true, arch: "libgomp", fedora: "libgomp", debian: "libgomp1" },
+    Need { name: "libstdc++.so.6", library: true, arch: "libstdc++", fedora: "libstdc++", debian: "libstdc++6" },
+];
+
+/// What of `NEEDS` this system lacks.
+pub(crate) struct Lack(Vec<&'static Need>);
+
+impl Lack {
+    /// The engine's libraries are not looked for on NixOS, where it runs among those of `universe-fhs`.
+    pub(crate) fn find() -> Option<Lack> {
+        let own_libraries = distro::detect() != Family::NixOs && components::fhs().is_none();
+        let lacking: Vec<_> = NEEDS
+            .iter()
+            .filter(|n| match n.library {
+                true => own_libraries && !loads(n.name),
+                false => runners::on_path(n.name).is_none(),
+            })
+            .collect();
+        (!lacking.is_empty()).then_some(Lack(lacking))
+    }
+
+    /// `pw-record and libgomp`, for a sentence.
+    pub(crate) fn names(&self) -> String {
+        listed(self.0.iter().map(|n| n.name.split(".so").next().unwrap_or(n.name)))
+    }
+
+    pub(crate) fn fix(&self) -> String {
+        let family = distro::detect();
+        let packages: Vec<&str> = self
+            .0
+            .iter()
+            .filter_map(|n| match family {
+                Family::Arch => Some(n.arch),
+                Family::Fedora => Some(n.fedora),
+                Family::Debian => Some(n.debian),
+                Family::NixOs | Family::Other => None,
+            })
+            .collect();
+        match packages.is_empty() {
+            true => format!("install what ships {}", self.names()),
+            false => format!("install {}", listed(packages.into_iter())),
+        }
+    }
+
+    pub(crate) fn sentence(&self) -> String {
+        match distro::detect() {
+            Family::NixOs | Family::Other => format!("Voice questions need {}: install what ships them.", self.names()),
+            _ => format!("Voice questions need more on this system: {}.", self.fix()),
+        }
+    }
+}
+
+fn listed<'a>(items: impl Iterator<Item = &'a str>) -> String {
+    let mut unique: Vec<&str> = Vec::new();
+    for item in items {
+        if !unique.contains(&item) {
+            unique.push(item);
+        }
+    }
+    match unique.split_last() {
+        Some((last, rest)) if !rest.is_empty() => format!("{} and {last}", rest.join(", ")),
+        _ => unique.concat(),
+    }
+}
+
+/// Whether the loader finds `library`, as it would for the downloaded engine.
+fn loads(library: &str) -> bool {
+    // Tests name the libraries to take as absent.
+    if let Ok(absent) = std::env::var("UNIVERSE_ABSENT_LIBRARIES") {
+        return !absent.split_whitespace().any(|a| a == library);
+    }
+    let Ok(name) = std::ffi::CString::new(library) else { return true };
+    // SAFETY: dlopen(3) of a system library by name, closed at once.
+    unsafe {
+        let handle = libc::dlopen(name.as_ptr(), libc::RTLD_LAZY);
+        if !handle.is_null() {
+            libc::dlclose(handle);
+        }
+        !handle.is_null()
+    }
+}
+
+fn missing() -> String {
+    Lack::find().map(|lack| lack.sentence()).unwrap_or_default()
 }
 
 /// The `listen` under way, for the calls that end it.
@@ -89,7 +194,7 @@ struct Group(Child);
 
 impl Group {
     fn spawn(command: &mut Command) -> std::io::Result<Group> {
-        command.stdout(Stdio::piped()).stderr(Stdio::piped()).process_group(0).kill_on_drop(true).spawn().map(Group)
+        command.stderr(Stdio::piped()).process_group(0).kill_on_drop(true).spawn().map(Group)
     }
 
     fn signal(&self, signal: libc::c_int) {
@@ -134,7 +239,7 @@ fn damaged(build: &components::Installed) -> bool {
     read.is_err() || !digest.eq_ignore_ascii_case(build.sha256.trim())
 }
 
-/// Where the samples of a `pw-record -` stream start and whether they are big-endian: it writes AU, WAV or nothing
+/// Where the samples of a `pw-record -` recording start and whether they are big-endian: it writes AU, WAV or nothing
 /// ahead of them, as its PipeWire was built. `None` while the header is incomplete.
 fn samples_start(bytes: &[u8]) -> Option<(usize, bool)> {
     match bytes.get(..4)? {
@@ -183,11 +288,37 @@ fn last_line(bytes: &[u8]) -> String {
 }
 
 /// The loader's words for a library or a glibc the downloaded engine lacks.
-fn engine_failure(said: &str) -> String {
+fn engine_failure(said: &str) -> Fail {
     let line = last_line(said.as_bytes());
-    match said.contains("error while loading shared libraries") || said.contains("GLIBC") {
-        true => format!("the speech engine cannot run here, it needs libgomp, libstdc++ and glibc 2.34: {line}"),
-        false => format!("the speech engine failed: {line}"),
+    if !said.contains("error while loading shared libraries") && !said.contains("GLIBC") {
+        return failed(format!("the speech engine failed: {line}"));
+    }
+    match NEEDS.iter().find(|n| n.library && line.contains(&format!("{}: cannot open", n.name))) {
+        Some(need) => Fail(Failure::Missing, Lack(vec![need]).sentence()),
+        None => failed(format!("the speech engine cannot run here, it needs glibc 2.34 or newer: {line}")),
+    }
+}
+
+/// A file in memory, never on disk, gone with the last process holding it. A pipe would not do: the `pw-record` of
+/// PipeWire 0.3.48 (Ubuntu 22.04) writes only where it can seek back.
+fn tape() -> std::io::Result<std::fs::File> {
+    // SAFETY: memfd_create(2) with a constant name; the descriptor is owned from here.
+    let fd = unsafe { libc::memfd_create(c"universe-voice".as_ptr(), libc::MFD_CLOEXEC) };
+    if fd < 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    // SAFETY: as above.
+    Ok(unsafe { std::fs::File::from_raw_fd(fd) })
+}
+
+/// Appends to `bytes` what the file holds past them, leaving the writer's offset alone.
+fn read_on(tape: &std::fs::File, bytes: &mut Vec<u8>) -> std::io::Result<usize> {
+    let (before, mut chunk) = (bytes.len(), [0u8; 4096]);
+    loop {
+        match tape.read_at(&mut chunk, bytes.len() as u64)? {
+            0 => return Ok(bytes.len() - before),
+            n => bytes.extend_from_slice(&chunk[..n]),
+        }
     }
 }
 
@@ -197,33 +328,38 @@ async fn record(ear: &Ear, mic: &sound::Input, on_event: &mut (dyn FnMut(&Heard)
     // PipeWire 0.3.48 (Ubuntu 22.04) has no -P and no --target by name. Without dont-reconnect, a gone source is swapped for another.
     let name = serde_json::Value::from(mic.id.as_str());
     command.env("PIPEWIRE_PROPS", format!("{{ node.target = {name} target.object = {name} node.dont-reconnect = true }}"));
+    let tape = tape().map_err(failed)?;
+    command.stdout(tape.try_clone().map_err(failed)?);
+    // A recorder writing to a file outlives a core that crashed, the microphone open.
+    // SAFETY: prctl(2) is async-signal-safe.
+    unsafe {
+        command.pre_exec(|| match libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL) {
+            0 => Ok(()),
+            _ => Err(std::io::Error::last_os_error()),
+        })
+    };
     let mut recorder = Group::spawn(&mut command).map_err(|e| failed(format!("pw-record: {e}")))?;
-    let mut out = recorder.0.stdout.take().ok_or_else(|| failed("pw-record: no output"))?;
 
-    let (mut bytes, mut chunk) = (Vec::new(), [0u8; 4096]);
+    let mut bytes = Vec::new();
     let (mut start, mut told, mut stopped) = (None, 0usize, false);
     let longest = tokio::time::sleep(LONGEST);
     let quiet = tokio::time::sleep(NO_AUDIO);
     tokio::pin!(longest, quiet);
+    let mut poll = tokio::time::interval(POLL);
     loop {
-        let stop = tokio::select! {
+        let (mut stop, mut over) = (false, false);
+        tokio::select! {
             biased;
             () = crate::called_off(&ear.cancel) => return Err(cancelled()),
-            () = ear.stop.notified(), if !stopped => true,
-            () = &mut longest, if !stopped => true,
-            n = out.read(&mut chunk) => {
-                let n = n.map_err(|e| failed(format!("pw-record: {e}")))?;
-                if n == 0 {
-                    break;
-                }
-                bytes.extend_from_slice(&chunk[..n]);
-                if !stopped {
-                    quiet.as_mut().reset(tokio::time::Instant::now() + NO_AUDIO);
-                }
-                false
-            }
-            () = &mut quiet => break,
-        };
+            () = ear.stop.notified(), if !stopped => stop = true,
+            () = &mut longest, if !stopped => stop = true,
+            _ = recorder.0.wait() => over = true,
+            () = &mut quiet => over = true,
+            _ = poll.tick() => {}
+        }
+        if read_on(&tape, &mut bytes).map_err(|e| failed(format!("pw-record: {e}")))? > 0 && !stopped {
+            quiet.as_mut().reset(tokio::time::Instant::now() + NO_AUDIO);
+        }
         if stop {
             stopped = true;
             recorder.signal(libc::SIGINT);
@@ -242,6 +378,9 @@ async fn record(ear: &Ear, mic: &sound::Input, on_event: &mut (dyn FnMut(&Heard)
                 told += WINDOW;
             }
         }
+        if over {
+            break;
+        }
     }
     let heard = start.map_or_else(Vec::new, |(at, big_endian)| samples(&bytes[at..], big_endian));
     if !stopped {
@@ -252,7 +391,7 @@ async fn record(ear: &Ear, mic: &sound::Input, on_event: &mut (dyn FnMut(&Heard)
         }
         let why = Some(last_line(&said)).filter(|s| !s.is_empty()).unwrap_or_else(|| "no audio came".into());
         return Err(match heard.is_empty() {
-            true => Fail(Failure::NoMicrophone, format!("{} could not be recorded: {why}", mic.label)),
+            true => failed(format!("{} could not be recorded: {why}", mic.label)),
             false => Fail(Failure::MicrophoneLost, format!("{} stopped while recording: {why}", mic.label)),
         });
     }
@@ -280,7 +419,7 @@ async fn read(ear: &Ear, mut engine: Group, speech: &[i16]) -> std::result::Resu
         done = tokio::time::timeout(READING, run) => {
             let (status, text, said) = done.map_err(|_| failed("the speech engine took too long"))?.map_err(failed)?;
             if !status.success() {
-                return Err(Fail(Failure::Failed, engine_failure(&String::from_utf8_lossy(&said))));
+                return Err(engine_failure(&String::from_utf8_lossy(&said)));
             }
             Ok(String::from_utf8_lossy(&text).split_whitespace().collect::<Vec<_>>().join(" "))
         }
@@ -404,14 +543,13 @@ impl Core {
         };
         let wanted = if input.is_empty() { self.config.read().await.voice.input.clone() } else { input.to_owned() };
         Ok(async {
+            if let Some(lack) = Lack::find() {
+                return Err(Fail(Failure::Missing, lack.sentence()));
+            }
             let (Some(program), Some(model)) = (engine(), model()) else {
                 return Err(Fail(Failure::NoModel, "the voice model is not downloaded yet".into()));
             };
-            if ["pw-record", "pw-dump"].iter().any(|bin| runners::on_path(bin).is_none()) {
-                return Err(failed("voice needs pw-record and pw-dump: install PipeWire's tools (pipewire, or pipewire-utils)"));
-            }
-            let inputs = crate::core::blocking(|| sound::inputs().map_err(Error::Unavailable)).await;
-            let mut inputs = inputs.map_err(|e| Fail(Failure::NoMicrophone, e.to_string()))?.into_iter();
+            let mut inputs = crate::core::blocking(|| sound::inputs().map_err(Error::Unavailable)).await.map_err(failed)?.into_iter();
             let mic = match wanted.as_str() {
                 "" => inputs.find(|i| i.current).ok_or_else(|| Fail(Failure::NoMicrophone, "no microphone".into()))?,
                 id => inputs.find(|i| i.id == id).ok_or_else(|| Fail(Failure::NoMicrophone, format!("the microphone {id} is not connected")))?,
@@ -424,14 +562,18 @@ impl Core {
                 }
                 None => Command::new(&program),
             };
-            command.args(["-t", "4", "-ng", "-np", "-m"]).arg(&model).arg("-").stdin(Stdio::piped());
+            command.args(["-t", "4", "-ng", "-np", "-m"]).arg(&model).arg("-").stdin(Stdio::piped()).stdout(Stdio::piped());
             // Started ahead of the recording: it loads the model while the player speaks.
             let engine = Group::spawn(&mut command).map_err(|e| failed(format!("{}: {e}", program.display())))?;
-            let speech = record(ear, &mic, on_event).await?;
-            // PipeWire 0.3.48 leaves pw-record running on a microphone that is gone.
-            if crate::core::blocking(|| sound::inputs().map_err(Error::Unavailable)).await.is_ok_and(|now| now.iter().all(|i| i.id != mic.id)) {
-                return Err(Fail(Failure::MicrophoneLost, format!("{} stopped while recording", mic.label)));
-            }
+            let recorded = record(ear, &mic, on_event).await;
+            let gone =
+                || async { crate::core::blocking(|| sound::inputs().map_err(Error::Unavailable)).await.is_ok_and(|now| now.iter().all(|i| i.id != mic.id)) };
+            let speech = match recorded {
+                // PipeWire 0.3.48 leaves pw-record running on a microphone that is gone.
+                Ok(_) if gone().await => return Err(Fail(Failure::MicrophoneLost, format!("{} stopped while recording", mic.label))),
+                Err(Fail(Failure::Failed, _)) if gone().await => return Err(Fail(Failure::NoMicrophone, format!("{} is gone", mic.label))),
+                recorded => recorded?,
+            };
             let silent = || Fail(Failure::Silence, "nothing was heard".into());
             if !speech.chunks(WINDOW).any(|w| rms(w) >= SPOKEN) {
                 return Err(silent());
@@ -470,6 +612,9 @@ impl Core {
     }
 
     pub async fn listen_inputs(&self) -> Result<Vec<sound::Input>> {
+        if let Some(lack) = Lack::find().filter(|_| runners::on_path("pw-dump").is_none()) {
+            return Err(Error::Unavailable(lack.sentence()));
+        }
         let chosen = self.config.read().await.voice.input.clone();
         let mut inputs = crate::core::blocking(|| sound::inputs().map_err(Error::Unavailable)).await?;
         if inputs.iter().any(|i| i.id == chosen) {
@@ -488,12 +633,17 @@ impl Core {
     }
 
     pub async fn listen_ready(&self) -> Ready {
-        let missing = self.missing_voice().await;
-        Ready { ready: missing.is_empty(), size: missing.iter().map(|(_, size)| size).sum() }
+        let fetch = self.missing_voice().await;
+        let missing = missing();
+        Ready { ready: fetch.is_empty() && missing.is_empty(), size: fetch.iter().map(|(_, size)| size).sum(), missing }
     }
 
     /// Downloads what `listen` lacks, `progress` counting the bytes of all of it. `component_cancel` of either stops all.
     pub async fn listen_install(&self, mut progress: Option<Progress<'_, '_>>) -> Result<()> {
+        // Said before the 430 MB, not after.
+        if let Some(lack) = Lack::find() {
+            return Err(Error::Unavailable(lack.sentence()));
+        }
         if let Some(build) = components::find_build(MODEL, "").filter(|_| model().is_none()) {
             self.component_remove(MODEL, &build.version).await?;
         }

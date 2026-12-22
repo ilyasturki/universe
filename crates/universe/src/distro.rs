@@ -22,6 +22,10 @@ impl Family {
 pub fn detect() -> Family {
     static FAMILY: std::sync::OnceLock<Family> = std::sync::OnceLock::new();
     *FAMILY.get_or_init(|| {
+        // Tests read a distribution of their choosing.
+        if let Some(path) = std::env::var_os("UNIVERSE_OS_RELEASE") {
+            return from_os_release(false, &std::fs::read_to_string(path).unwrap_or_default());
+        }
         let text = std::fs::read_to_string("/etc/os-release").or_else(|_| std::fs::read_to_string("/usr/lib/os-release")).unwrap_or_default();
         from_os_release(std::path::Path::new("/etc/NIXOS").exists(), &text)
     })
