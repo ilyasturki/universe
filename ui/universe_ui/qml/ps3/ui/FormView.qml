@@ -9,7 +9,7 @@ Levels {
     required property var form
 
     function back() {
-        if (view.single) {
+        if (view.single || form.backCloses) {
             form.shell.pop();
             return;
         }

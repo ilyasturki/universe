@@ -61,5 +61,9 @@ Kit.FormPage {
         y: Theme.dp(300)
         width: Theme.dp(400)
         source: page.source ? page.args.source : ""
+        link: page.addon && page.info.name !== undefined ? {
+            url: page.info.link || "",
+            picture: page.info.picture || ""
+        } : null
     }
 }

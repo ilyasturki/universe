@@ -35,7 +35,7 @@ XColumn {
                 title: r.label
             };
         var file = r.icon !== undefined && r.icon !== null && String(r.icon).indexOf("/") >= 0;
-        var detail = [r.detail || "", r.fix || ""].filter(function (t) {
+        var detail = [r.detail || (r.addon !== undefined && r.secondary) || "", r.fix || ""].filter(function (t) {
             return t !== "";
         }).join("\n");
         return {

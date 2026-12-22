@@ -36,9 +36,6 @@ Kit.Shell {
             items: items
         }, done);
     }
-    function rechoose(items) {
-        popup.refresh(items);
-    }
 
     function closeQuestion(title) {
         return {

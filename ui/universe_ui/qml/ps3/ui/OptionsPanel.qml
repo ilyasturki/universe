@@ -50,12 +50,6 @@ Modal {
         listEase.enabled = true;
     }
 
-    // The index before the rows here too: a shorter list keeps its cursor on its last row.
-    function refresh(next) {
-        index = Math.max(0, Math.min(next.length - 1, index));
-        items = next;
-    }
-
     Keys.onPressed: function (event) {
         event.accepted = true;
         if (event.key === Qt.Key_Up || event.key === Qt.Key_Down) {
