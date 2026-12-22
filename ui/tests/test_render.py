@@ -783,7 +783,7 @@ def unwritten(fake):
 
 @stacked
 def test_removing_an_unwritten_session_s_recording_keeps_the_session_and_says_why_it_has_nothing_to_write(unwritten, look, fake):
-    game, session = unwritten
+    _game, session = unwritten
     errors = []
     fake.error.connect(lambda kind, message: errors.append(kind))
     page = look.open("pages/NewsPage.qml")

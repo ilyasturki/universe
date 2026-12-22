@@ -59,14 +59,14 @@ Drawer {
         if (group === "game") {
             if (gameRows)
                 out.push({
-                id: "hud",
-                kind: "toggle",
-                label: "Performance overlay"
-            }, {
-                id: "fps",
-                kind: "value",
-                label: "Frame rate limit"
-            });
+                    id: "hud",
+                    kind: "toggle",
+                    label: "Performance overlay"
+                }, {
+                    id: "fps",
+                    kind: "value",
+                    label: "Frame rate limit"
+                });
             deck.forEach(function (c) {
                 out.push({
                     id: "sys_" + c.id,
@@ -124,11 +124,11 @@ Drawer {
     // A setting of the game's own: what changes here is this game's, Y gives its value to every game.
     readonly property bool scoped: zone === "panel" && !!current && (current.id === "pause" || (!!current.sys && !!session && !!session.id))
     readonly property var hints: (scoped ? [
-        {
-            glyph: "Y",
-            label: "All Games"
-        }
-    ] : []).concat([
+            {
+                glyph: "Y",
+                label: "All Games"
+            }
+        ] : []).concat([
         {
             glyph: "B",
             label: "Close"

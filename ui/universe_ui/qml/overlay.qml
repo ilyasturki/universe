@@ -119,8 +119,8 @@ Window {
                 }
 
                 AchievementBadge {
-                    visible: card.own === ""
                     id: badge
+                    visible: card.own === ""
                     anchors.left: parent.left
                     anchors.leftMargin: 18 * unlocks.s
                     anchors.verticalCenter: parent.verticalCenter

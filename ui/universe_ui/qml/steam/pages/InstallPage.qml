@@ -12,7 +12,7 @@ FocusScope {
     objectName: "installPage"
     property var shell: null
     property var args: ({})
-    signal closeRequested()
+    signal closeRequested
     focus: true
 
     readonly property var sources: api.screens.sources
@@ -30,12 +30,27 @@ FocusScope {
     readonly property var cells: {
         var rows = sources.rows;
         function group(label, idx) {
-            return [{ heading: true, label: label, count: idx.length }].concat(idx.map(function(i) { return { row: i, game: rows[i] }; }));
+            return [
+                {
+                    heading: true,
+                    label: label,
+                    count: idx.length
+                }
+            ].concat(idx.map(function (i) {
+                return {
+                    row: i,
+                    game: rows[i]
+                };
+            }));
         }
-        var all = rows.map(function(r, i) { return i; });
+        var all = rows.map(function (r, i) {
+            return i;
+        });
         if (sources.query)
             return group("Results for “" + sources.query + "”", all);
-        var owned = all.filter(function(i) { return !rows[i].installed; });
+        var owned = all.filter(function (i) {
+            return !rows[i].installed;
+        });
         return owned.length > 0 ? group("Not installed", owned) : [];
     }
     readonly property var current: index >= 0 && index < cells.length && !cells[index].heading ? cells[index] : null
@@ -51,7 +66,18 @@ FocusScope {
                 installed.push(i);
         }
         function group(label, meta, idx) {
-            return [{ heading: true, label: label, meta: meta }].concat(idx.map(function(i) { return { row: i, game: rows[i] }; }));
+            return [
+                {
+                    heading: true,
+                    label: label,
+                    meta: meta
+                }
+            ].concat(idx.map(function (i) {
+                return {
+                    row: i,
+                    game: rows[i]
+                };
+            }));
         }
         if (jobs.length > 0)
             out = group("Installing", [running > 0 ? running + " running" : "", paused > 0 ? paused + " paused" : ""].filter(Boolean).join(" · "), jobs);
@@ -60,22 +86,43 @@ FocusScope {
     readonly property var currentLine: rowIndex >= 0 && rowIndex < lines.length && !lines[rowIndex].heading ? lines[rowIndex] : null
     readonly property real onDisk: {
         var listed = sources.rows;
-        return listed.reduce(function(sum, r) { return sum + (r.installed ? r.disk_size : 0); }, 0);
+        return listed.reduce(function (sum, r) {
+            return sum + (r.installed ? r.disk_size : 0);
+        }, 0);
     }
-    readonly property string libraryLine: sources.error !== "" ? sourceName + " unreachable · listing from " + (sources.libraryAge || "before")
-        : sources.busy ? "Loading…" : (loggedIn ? "Signed in" : "Not signed in") + (sources.libraryAge ? " · refreshed " + sources.libraryAge : "")
+    readonly property string libraryLine: sources.error !== "" ? sourceName + " unreachable · listing from " + (sources.libraryAge || "before") : sources.busy ? "Loading…" : (loggedIn ? "Signed in" : "Not signed in") + (sources.libraryAge ? " · refreshed " + sources.libraryAge : "")
 
     readonly property var hints: {
-        var out = [ { glyph: "Y", label: "Refresh" } ];
+        var out = [
+            {
+                glyph: "Y",
+                label: "Refresh"
+            }
+        ];
         if (running)
-            out.push({ glyph: "X", label: "Cancel " + (sources.job.label.indexOf("Updating") === 0 ? "update" : "install") });
-        out.push({ glyph: "B", label: "Back" });
+            out.push({
+                glyph: "X",
+                label: "Cancel " + (sources.job.label.indexOf("Updating") === 0 ? "update" : "install")
+            });
+        out.push({
+            glyph: "B",
+            label: "Back"
+        });
         if (zone === "rail")
-            out.push({ glyph: "A", label: "OK" });
+            out.push({
+                glyph: "A",
+                label: "OK"
+            });
         else if (tab === 0 && current)
-            out.push({ glyph: "A", label: current.game.action });
+            out.push({
+                glyph: "A",
+                label: current.game.action
+            });
         else if (tab === 1 && currentLine)
-            out.push({ glyph: "A", label: "Options" });
+            out.push({
+                glyph: "A",
+                label: "Options"
+            });
         return out;
     }
 
@@ -100,18 +147,31 @@ FocusScope {
                     y += cellH + gap;
                     col = 0;
                 }
-                out.push({ x: 0, y: y, w: gridW, h: headingH });
+                out.push({
+                    x: 0,
+                    y: y,
+                    w: gridW,
+                    h: headingH
+                });
                 y += headingH;
                 continue;
             }
-            out.push({ x: col * (cellW + gap), y: y, w: cellW, h: cellH });
+            out.push({
+                x: col * (cellW + gap),
+                y: y,
+                w: cellW,
+                h: cellH
+            });
             col++;
             if (col === columns) {
                 col = 0;
                 y += cellH + gap;
             }
         }
-        return { cells: out, height: col > 0 ? y + cellH : y };
+        return {
+            cells: out,
+            height: col > 0 ? y + cellH : y
+        };
     }
 
     function lineY(i) {
@@ -129,11 +189,15 @@ FocusScope {
         tabs.index = page.tab = args.tab
 
     function firstGame() {
-        return cells.map(function(c) { return !c.heading; }).indexOf(true);
+        return cells.map(function (c) {
+            return !c.heading;
+        }).indexOf(true);
     }
 
     function firstLine() {
-        return lines.map(function(c) { return !c.heading; }).indexOf(true);
+        return lines.map(function (c) {
+            return !c.heading;
+        }).indexOf(true);
     }
 
     onCellsChanged: {
@@ -190,7 +254,11 @@ FocusScope {
     }
 
     function stepLine(d) {
-        var stops = lines.map(function(l, i) { return i; }).filter(function(i) { return !lines[i].heading; });
+        var stops = lines.map(function (l, i) {
+            return i;
+        }).filter(function (i) {
+            return !lines[i].heading;
+        });
         var pos = stops.indexOf(rowIndex) + d;
         if (pos < 0 || pos >= stops.length) {
             Sound.play("edge");
@@ -213,8 +281,14 @@ FocusScope {
         if (g.disk_size > 0)
             parts.push(Format.bytes(g.disk_size) + " on disk");
         var free = sources.freeSpace > 0 ? Format.bytes(sources.freeSpace) + " free" + (gamesDir ? " in " + gamesDir : "") : gamesDir ? "Into " + gamesDir : "";
-        shell.dialogAsk({ message: "Install " + g.title + "?", detail: [parts.length > 0 ? parts.join(" · ") : "Size not known yet", free].filter(Boolean).join("\n"), buttons: ["Not now", "Install"] },
-                        function(k) { if (k === 1) Sound.play(sources.install(row) !== "" ? "ok" : "edge"); });
+        shell.dialogAsk({
+            message: "Install " + g.title + "?",
+            detail: [parts.length > 0 ? parts.join(" · ") : "Size not known yet", free].filter(Boolean).join("\n"),
+            buttons: ["Not now", "Install"]
+        }, function (k) {
+            if (k === 1)
+                Sound.play(sources.install(row) !== "" ? "ok" : "edge");
+        });
     }
 
     function cancel() {
@@ -237,25 +311,55 @@ FocusScope {
         var items = [];
         var inLibrary = g.installed && g.game_id && !!api.allGames.byId(g.game_id);
         if (g.partial) {
-            items.push({ label: "Resume", act: "resume" });
+            items.push({
+                label: "Resume",
+                act: "resume"
+            });
             if (!g.game_id)
-                items.push({ label: "Delete Download…", act: "trash" });
+                items.push({
+                    label: "Delete Download…",
+                    act: "trash"
+                });
         } else if (g.pending)
-            items.push({ label: "Update", act: "update" });
+            items.push({
+                label: "Update",
+                act: "update"
+            });
         if (g.installed && !g.game_id)
-            items.push({ label: "Add to Library", act: "adopt" }, { label: "Delete Files…", act: "trash" });
+            items.push({
+                label: "Add to Library",
+                act: "adopt"
+            }, {
+                label: "Delete Files…",
+                act: "trash"
+            });
         if (inLibrary)
-            items.push({ label: "Start", act: "start" }, { label: "Game Info", act: "info" }, { label: "Game Settings", act: "settings" });
+            items.push({
+                label: "Start",
+                act: "start"
+            }, {
+                label: "Game Info",
+                act: "info"
+            }, {
+                label: "Game Settings",
+                act: "settings"
+            });
         if (g.installed && g.game_id && !api.universe.isPlaying(g.game_id))
-            items.push({ label: "Uninstall…", act: "uninstall" });
+            items.push({
+                label: "Uninstall…",
+                act: "uninstall"
+            });
         if (g.installed && g.game_id)
-            items.push({ label: "Remove from library…", act: "remove" });
+            items.push({
+                label: "Remove from library…",
+                act: "remove"
+            });
         if (items.length === 0) {
             Sound.play("edge");
             return;
         }
         var title = g.title, gameId = g.game_id;
-        shell.menu(title, items, function(a) {
+        shell.menu(title, items, function (a) {
             if (a === "resume" || a === "update") {
                 Sound.play(sources.install(row) !== "" ? "ok" : "edge");
             } else if (a === "adopt") {
@@ -264,30 +368,68 @@ FocusScope {
                 shell.launch(api.allGames.byId(gameId));
             } else if (a === "info") {
                 Sound.play("ok");
-                shell.push("pages/GamePage.qml", { gameId: gameId, tab: "info" });
+                shell.push("pages/GamePage.qml", {
+                    gameId: gameId,
+                    tab: "info"
+                });
             } else if (a === "settings") {
                 Sound.play("ok");
-                shell.push("pages/GameSettingsPage.qml", { gameId: gameId });
+                shell.push("pages/GameSettingsPage.qml", {
+                    gameId: gameId
+                });
             } else if (a === "uninstall") {
                 var via = api.universe.uninstallVia(gameId);
-                shell.dialogAsk({ message: "Uninstall " + title + "?", detail: (via ? via + " removes the files" : "The install folder goes to the trash") + "; the hours and the journal stay.",
-                                  buttons: ["Cancel", "Uninstall"], danger: 1 }, function(k) { if (k === 1) sources.uninstall(gameId); });
+                shell.dialogAsk({
+                    message: "Uninstall " + title + "?",
+                    detail: (via ? via + " removes the files" : "The install folder goes to the trash") + "; the hours and the journal stay.",
+                    buttons: ["Cancel", "Uninstall"],
+                    danger: 1
+                }, function (k) {
+                    if (k === 1)
+                        sources.uninstall(gameId);
+                });
             } else if (a === "trash" && g.partial) {
-                shell.dialogAsk({ message: "Delete " + title + "'s download?", detail: sources.discardVia ? sources.discardVia + " removes it." : "What came down goes to the trash.",
-                                  buttons: ["Cancel", "Delete"], danger: 1, index: 0 }, function(k) { if (k === 1) sources.trash(g.id); });
+                shell.dialogAsk({
+                    message: "Delete " + title + "'s download?",
+                    detail: sources.discardVia ? sources.discardVia + " removes it." : "What came down goes to the trash.",
+                    buttons: ["Cancel", "Delete"],
+                    danger: 1,
+                    index: 0
+                }, function (k) {
+                    if (k === 1)
+                        sources.trash(g.id);
+                });
             } else if (a === "trash") {
-                shell.dialogAsk({ message: "Delete " + title + "'s files?", detail: (sources.uninstalls ? sourceName + " uninstalls it" : g.dir + " goes to the trash") + ". No game in your library uses it.",
-                                  buttons: ["Cancel", "Delete"], danger: 1, index: 0 }, function(k) { if (k === 1) sources.trash(g.id); });
+                shell.dialogAsk({
+                    message: "Delete " + title + "'s files?",
+                    detail: (sources.uninstalls ? sourceName + " uninstalls it" : g.dir + " goes to the trash") + ". No game in your library uses it.",
+                    buttons: ["Cancel", "Delete"],
+                    danger: 1,
+                    index: 0
+                }, function (k) {
+                    if (k === 1)
+                        sources.trash(g.id);
+                });
             } else if (a === "remove") {
-                shell.dialogAsk({ message: "Remove " + title + " from the library?", detail: "The entry is archived; the files are left where they are.",
-                                  buttons: ["Cancel", "Remove"], danger: 1 }, function(k) { if (k === 1) sources.remove(gameId); });
+                shell.dialogAsk({
+                    message: "Remove " + title + " from the library?",
+                    detail: "The entry is archived; the files are left where they are.",
+                    buttons: ["Cancel", "Remove"],
+                    danger: 1
+                }, function (k) {
+                    if (k === 1)
+                        sources.remove(gameId);
+                });
             }
         });
     }
 
     function railAction(id) {
         if (id === "search") {
-            shell.prompt({ title: "Search " + sourceName, value: sources.query }, function(q) {
+            shell.prompt({
+                title: "Search " + sourceName,
+                value: sources.query
+            }, function (q) {
                 if (q === null)
                     return;
                 sources.search(q);
@@ -296,12 +438,19 @@ FocusScope {
                 focusMain();
             });
         } else if (id === "store") {
-            shell.menu("Store", sources.stores.map(function(s) { return { label: s.name, act: s.id }; }), function(store) {
+            shell.menu("Store", sources.stores.map(function (s) {
+                return {
+                    label: s.name,
+                    act: s.id
+                };
+            }), function (store) {
                 sources.pick(store);
                 focusMain();
             });
         } else if (id === "signin") {
-            shell.push("pages/FormPage.qml", { source: sources.source });
+            shell.push("pages/FormPage.qml", {
+                source: sources.source
+            });
         } else if (id === "clear") {
             sources.search("");
         }
@@ -309,10 +458,12 @@ FocusScope {
 
     Connections {
         target: page.sources
-        function onMessage(text) { page.shell.showToast(text); }
+        function onMessage(text) {
+            page.shell.showToast(text);
+        }
     }
 
-    Keys.onPressed: function(event) {
+    Keys.onPressed: function (event) {
         if (event.isAutoRepeat)
             return;
         if (api.keys.isFilters(event)) {
@@ -352,7 +503,7 @@ FocusScope {
         anchors.left: parent.left
         anchors.right: parent.right
         names: ["Store", "Manage"]
-        onChanged: function(i) {
+        onChanged: function (i) {
             page.tab = i;
             page.focusMain();
         }
@@ -366,16 +517,36 @@ FocusScope {
         height: parent.height - y - Theme.dp(Theme.hintBarHeight)
         focus: page.zone === "rail"
         items: {
-            var out = [ { id: "search", icon: "search", label: "Search" } ];
+            var out = [
+                {
+                    id: "search",
+                    icon: "search",
+                    label: "Search"
+                }
+            ];
             if (page.sources.stores.length > 1)
-                out.unshift({ id: "store", icon: "shop", label: page.sourceName });
+                out.unshift({
+                    id: "store",
+                    icon: "shop",
+                    label: page.sourceName
+                });
             if (page.sources.query !== "")
-                out.push({ id: "clear", icon: "filter", label: "Clear the search" });
-            out.push({ id: "signin", icon: "key", label: page.loggedIn ? "Signed in" : "Sign in" });
+                out.push({
+                    id: "clear",
+                    icon: "filter",
+                    label: "Clear the search"
+                });
+            out.push({
+                id: "signin",
+                icon: "key",
+                label: page.loggedIn ? "Signed in" : "Sign in"
+            });
             return out;
         }
 
-        onActivated: function(id) { page.railAction(id); }
+        onActivated: function (id) {
+            page.railAction(id);
+        }
         onEscapedRight: page.focusMain()
         onPointed: page.zone = "rail"
     }
@@ -403,7 +574,7 @@ FocusScope {
         Keys.onRightPressed: page.move(1, 0)
         Keys.onUpPressed: page.move(0, -1)
         Keys.onDownPressed: page.move(0, 1)
-        Keys.onPressed: function(event) {
+        Keys.onPressed: function (event) {
             if (event.isAutoRepeat)
                 return;
             if (api.keys.isAccept(event)) {
@@ -439,7 +610,9 @@ FocusScope {
                 Theme.reveal(view, top, bottom, height);
             }
 
-            Behavior on contentY { Ease {} }
+            Behavior on contentY {
+                Ease {}
+            }
 
             Repeater {
                 model: page.cells
@@ -448,7 +621,12 @@ FocusScope {
                     id: cell
 
                     readonly property var row: modelData
-                    readonly property var spot: page.layout.cells[index] || ({ x: 0, y: 0, w: 0, h: 0 })
+                    readonly property var spot: page.layout.cells[index] || ({
+                            x: 0,
+                            y: 0,
+                            w: 0,
+                            h: 0
+                        })
                     readonly property bool heading: row.heading === true
                     readonly property var entry: heading ? null : row.game
                     readonly property var libraryGame: entry && entry.game_id ? api.allGames.byId(entry.game_id) : null
@@ -499,9 +677,7 @@ FocusScope {
                     readonly property Item cell: parent
                     readonly property var g: cell.entry
                     readonly property bool inProgress: g !== null && (g.busy || g.partial)
-                    readonly property real fraction: !g ? 0 : g.busy && page.running && page.sources.job.game === g.id && page.sources.job.total > 0
-                                                          ? page.sources.job.done / page.sources.job.total
-                                                          : g.disk_size > 0 ? g.partial_bytes / g.disk_size : 0
+                    readonly property real fraction: !g ? 0 : g.busy && page.running && page.sources.job.game === g.id && page.sources.job.total > 0 ? page.sources.job.done / page.sources.job.total : g.disk_size > 0 ? g.partial_bytes / g.disk_size : 0
 
                     Tile {
                         id: art
@@ -572,7 +748,11 @@ FocusScope {
                                 radius: height / 2
                                 color: Theme.onArt
 
-                                Behavior on width { Ease { duration: Theme.durQuick } }
+                                Behavior on width {
+                                    Ease {
+                                        duration: Theme.durQuick
+                                    }
+                                }
                             }
                         }
                     }
@@ -633,7 +813,7 @@ FocusScope {
         Keys.onDownPressed: page.stepLine(1)
         Keys.onLeftPressed: page.toRail()
         Keys.onRightPressed: Sound.play("edge")
-        Keys.onPressed: function(event) {
+        Keys.onPressed: function (event) {
             if (event.isAutoRepeat)
                 return;
             if (api.keys.isAccept(event)) {
@@ -734,7 +914,9 @@ FocusScope {
                 Theme.reveal(list, top, bottom, height);
             }
 
-            Behavior on contentY { Ease {} }
+            Behavior on contentY {
+                Ease {}
+            }
 
             Repeater {
                 model: page.lines
@@ -748,10 +930,8 @@ FocusScope {
                     readonly property var libraryGame: g && g.game_id ? api.allGames.byId(g.game_id) : null
                     readonly property bool focused: manage.activeFocus && index === page.rowIndex
                     readonly property bool live: g !== null && g.busy && page.running && page.sources.job.game === g.id
-                    readonly property real fraction: !g ? 0 : live ? (page.sources.job.total > 0 ? page.sources.job.done / page.sources.job.total : 0)
-                                                     : g.partial && g.disk_size > 0 ? g.partial_bytes / g.disk_size : 0
-                    readonly property string meta: !g ? "" : live ? page.sources.job.message.replace(page.sources.job.label + " · ", "")
-                                                   : g.partial ? g.status : g.pending ? "Update available" : [g.status, g.detail].filter(Boolean).join(" · ")
+                    readonly property real fraction: !g ? 0 : live ? (page.sources.job.total > 0 ? page.sources.job.done / page.sources.job.total : 0) : g.partial && g.disk_size > 0 ? g.partial_bytes / g.disk_size : 0
+                    readonly property string meta: !g ? "" : live ? page.sources.job.message.replace(page.sources.job.label + " · ", "") : g.partial ? g.status : g.pending ? "Update available" : [g.status, g.detail].filter(Boolean).join(" · ")
 
                     x: page.room
                     y: page.room + page.lineY(index)
@@ -862,7 +1042,11 @@ FocusScope {
                                 radius: height / 2
                                 color: line.live ? Theme.accentStrong : Theme.textMuted
 
-                                Behavior on width { Ease { duration: Theme.durQuick } }
+                                Behavior on width {
+                                    Ease {
+                                        duration: Theme.durQuick
+                                    }
+                                }
                             }
                         }
 
@@ -874,7 +1058,9 @@ FocusScope {
                             width: Theme.dp(180)
                             horizontalAlignment: Text.AlignRight
                             text: line.g ? line.g.sizeText : ""
-                            font.features: { "tnum": 1 }
+                            font.features: {
+                                "tnum": 1
+                            }
                         }
 
                         Label {

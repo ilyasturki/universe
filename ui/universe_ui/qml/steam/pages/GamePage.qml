@@ -439,28 +439,6 @@ FocusScope {
             }
         }
 
-        component Stat: Column {
-            property string head: ""
-            property string value: ""
-
-            visible: value !== ""
-            spacing: Theme.dp(4)
-
-            Label {
-                text: parent.head
-                color: Theme.textMuted
-                font.pixelSize: Theme.sp(15)
-                font.weight: Font.ExtraBold
-                font.capitalization: Font.AllUppercase
-            }
-
-            Label {
-                text: parent.value
-                font.pixelSize: Theme.sp(Theme.fontSmall)
-                font.weight: Font.DemiBold
-            }
-        }
-
         Row {
             x: playButton.x + playButton.width + Theme.dp(34)
             anchors.verticalCenter: parent.verticalCenter
@@ -500,6 +478,28 @@ FocusScope {
                 name: "Options"
                 place: 2
             }
+        }
+    }
+
+    component Stat: Column {
+        property string head: ""
+        property string value: ""
+
+        visible: value !== ""
+        spacing: Theme.dp(4)
+
+        Label {
+            text: parent.head
+            color: Theme.textMuted
+            font.pixelSize: Theme.sp(15)
+            font.weight: Font.ExtraBold
+            font.capitalization: Font.AllUppercase
+        }
+
+        Label {
+            text: parent.value
+            font.pixelSize: Theme.sp(Theme.fontSmall)
+            font.weight: Font.DemiBold
         }
     }
 
