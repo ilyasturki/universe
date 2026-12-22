@@ -37,11 +37,12 @@ def test_the_keys_carry_the_sessions_layout(fake, tmp_path, monkeypatch):
         api.shutdown()
 
 
-def test_kdes_layout_is_the_users_over_the_systems(tmp_path, monkeypatch):
+def test_kdes_layout_is_the_users_over_the_systems_and_the_environments(tmp_path, monkeypatch):
     import universe_core
 
-    for name in ("XKB_DEFAULT_LAYOUT", "XKB_DEFAULT_VARIANT", "HYPRLAND_INSTANCE_SIGNATURE", "SWAYSOCK", "NIRI_SOCKET"):
+    for name in ("HYPRLAND_INSTANCE_SIGNATURE", "SWAYSOCK", "NIRI_SOCKET"):
         monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("XKB_DEFAULT_LAYOUT", "us")
     monkeypatch.setenv("XDG_CURRENT_DESKTOP", "KDE")
     for scope, name in (("user", "XDG_CONFIG_HOME"), ("system", "XDG_CONFIG_DIRS")):
         (tmp_path / scope).mkdir()

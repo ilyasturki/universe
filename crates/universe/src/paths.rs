@@ -24,7 +24,11 @@ pub(crate) fn test_env() -> TestEnv {
     let lock = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let saved: Vec<_> = std::env::vars_os().collect();
     for (var, _) in &saved {
-        if var.to_str().is_some_and(|v| (v.starts_with("UNIVERSE_") && !v.starts_with("UNIVERSE_TEST_")) || v.starts_with("XDG_")) {
+        if var.to_str().is_some_and(|v| {
+            (v.starts_with("UNIVERSE_") && !v.starts_with("UNIVERSE_TEST_"))
+                || v.starts_with("XDG_")
+                || ["HYPRLAND_INSTANCE_SIGNATURE", "SWAYSOCK", "NIRI_SOCKET"].contains(&v)
+        }) {
             std::env::remove_var(var);
         }
     }

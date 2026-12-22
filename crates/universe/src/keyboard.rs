@@ -42,8 +42,9 @@ impl Layout {
     }
 }
 
+/// The desktop's own record first: the session can export `XKB_DEFAULT_LAYOUT=us` (NixOS does) while it types another layout.
 pub fn probe() -> Layout {
-    from_env().or_else(from_desktop).or_else(from_localectl).unwrap_or_else(|| Layout::new("us", ""))
+    from_desktop().or_else(from_env).or_else(from_localectl).unwrap_or_else(|| Layout::new("us", ""))
 }
 
 fn from_env() -> Option<Layout> {
