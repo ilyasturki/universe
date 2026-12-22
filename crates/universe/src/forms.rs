@@ -155,6 +155,7 @@ pub struct Inputs {
     pub runners: Vec<Value>,
     pub gpu: Value,
     pub under_steam: bool,
+    pub cosmic: bool,
     /// The recomps that play the game's file, read from its header.
     pub recomps: Vec<String>,
 }
@@ -261,8 +262,10 @@ const fn config_key(section: &'static str, key: &'static str, kind: &'static str
     ConfigKey { key, kind, label, section, choices: &[], description, advanced: true }
 }
 
+const HIDE_CURSOR: &str = "Hide the desktop cursor while the game runs.";
+
 const CONFIG_KEYS: &[ConfigKey] = &[
-    ConfigKey { advanced: false, ..config_key("Overlay", "desktop.hide_cursor", "bool", "Hide the cursor while playing", "Hide the desktop cursor while the game runs.") },
+    ConfigKey { advanced: false, ..config_key("Overlay", "desktop.hide_cursor", "bool", "Hide the cursor while playing", HIDE_CURSOR) },
     ConfigKey {
         advanced: false,
         ..config_key(
@@ -597,11 +600,17 @@ impl Build<'_> {
         f
     }
 
+    fn hide_cursor_about(&self) -> String {
+        let cosmic = if self.inputs.cosmic { " COSMIC ignores this switch and follows its own settings." } else { "" };
+        format!("{HIDE_CURSOR}{cosmic}")
+    }
+
     fn launch_form(&self) -> Vec<Field> {
         let mut out: Vec<Field> = self.launch_rows(Scope::Global).iter().filter(|r| r.runners.is_empty()).map(|r| self.global_launch_field(r)).collect();
         let defaults = serde_json::to_value(Config::default()).unwrap_or_default();
         for k in CONFIG_KEYS {
-            let mut f = Field::new(k.key, k.label, k.kind, k.section).about(k.description, k.advanced);
+            let about = if k.key == "desktop.hide_cursor" { self.hide_cursor_about() } else { k.description.into() };
+            let mut f = Field::new(k.key, k.label, k.kind, k.section).about(&about, k.advanced);
             f.choices = k.choices.iter().map(|c| Choice::same(c)).collect();
             out.push(f.inherits(render(dig(self.set(), k.key)), Origin::Global, render(dig(&defaults, k.key)), Origin::Default));
         }
@@ -732,7 +741,7 @@ impl Build<'_> {
         let section = "Desktop and library";
         let fallback = if dig(set, "desktop.hide_cursor").is_null() { Origin::Default } else { Origin::Global };
         let hide_cursor = Field::new("desktop.hide_cursor", "Hide the cursor while playing", "bool", section)
-            .about("Hide the desktop cursor while the game runs.", false)
+            .about(&self.hide_cursor_about(), false)
             .inherits(render(dig(game, "desktop.hide_cursor")), Origin::Game, config.desktop.hide_cursor.to_string(), fallback);
         out.push(Field { reach: reach(&[], &[], &[]), ..hide_cursor });
         let flag = |key: &str| game[key].as_bool().unwrap_or_default().to_string();
@@ -851,6 +860,7 @@ impl Core {
         inputs.modules = self.modules().await;
         inputs.sources = self.sources.read().await.iter().map(|s| s.to_json()).collect();
         inputs.gpu = self.gpu().await;
+        inputs.cosmic = self.desktop().await == crate::desktop::Profile::Cosmic;
         Ok(inputs)
     }
 
@@ -1014,6 +1024,12 @@ mod tests {
         assert_eq!(field(&fields, "paths.games_root").origin, Some(Origin::Default));
         assert_eq!(field(&fields, "keys.sgdb").kind, "secret");
         assert_eq!(field(&fields, "proton").entries.iter().map(|e| e.name.as_str()).collect::<Vec<_>>(), ["proton-em"]);
+
+        let mut inputs = core.form_inputs(&Form::Launch).await.unwrap();
+        let about = |inputs: &Inputs| field(&super::fields(&Form::Launch, inputs, None).unwrap(), "desktop.hide_cursor").description.clone();
+        let elsewhere = about(&inputs);
+        inputs.cosmic = true;
+        assert_ne!(about(&inputs), elsewhere, "COSMIC ignores the switch, and its row says so");
     }
 
     #[tokio::test]

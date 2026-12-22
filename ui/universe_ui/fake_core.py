@@ -3174,6 +3174,7 @@ class FakeCore:
             "runners": self.runners(),
             "gpu": self.gpu(),
             "under_steam": self.under_steam(),
+            "cosmic": os.environ.get("UNIVERSE_FAKE_DESKTOP") == "cosmic",
         }
 
     def form(self, kind, ident, screen=None):
