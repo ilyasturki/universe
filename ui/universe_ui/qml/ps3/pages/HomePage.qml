@@ -122,8 +122,8 @@ FocusScope {
     readonly property var entries: ({
             users: Entries.users(api, games.length),
             settings: Sections.entries(api.system),
-            photo: Entries.media(api.screens.media.rows, "shot"),
-            video: Entries.media(api.screens.media.rows, "recording"),
+            photo: (api.screens.thumbs.version, Entries.media(api, api.screens.media.rows, "shot")),
+            video: (api.screens.media.imageVersion, Entries.media(api, api.screens.media.rows, "recording")),
             game: Entries.game(games, shell ? shell.playingId : "", api.allGames.count),
             network: Entries.network(api)
         })

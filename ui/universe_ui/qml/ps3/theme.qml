@@ -255,7 +255,13 @@ Kit.Shell {
             push("pages/InstallPage.qml", {
                 tab: act
             });
-        else if (act === "news" || act === "journal")
+        else if (act === "media")
+            push("pages/MediaGalleryPage.qml", {
+                tab: entry.media.kind,
+                path: entry.media.path,
+                session: entry.media.session
+            });
+        else if (act === "journal")
             push("pages/NewsPage.qml", {});
     }
 

@@ -39,7 +39,11 @@ def open_xmb(api, fake, overlay, game):
 
 def current(xmb):
     column = xmb.property("column")
-    entry = column.property("current") if column else None
+    return current_of(column) if column else None
+
+
+def current_of(column):
+    entry = column.property("current")
     if entry is None:
         return None
     return entry.toVariant() if hasattr(entry, "toVariant") else entry
@@ -115,5 +119,25 @@ def test_setup_is_left_below_its_last_row_for_the_answers(api):
         until(lambda: rows.property("activeFocus") is True)
         look.press(Qt.Key.Key_Down, len(read(rows, "model")))
         until(lambda: nav.property("activeFocus") is True)
+    finally:
+        look.close()
+
+
+@pytest.mark.slow
+def test_a_recording_picked_on_the_cross_opens_the_gallery_on_it(api):
+    look = Look(api, "ps3")
+    try:
+        home = until(look.shown_home)
+        keys = [c["key"] for c in read(home, "categories")]
+        steps = keys.index("video") - home.property("cat")
+        look.press(Qt.Key.Key_Right if steps > 0 else Qt.Key.Key_Left, abs(steps))
+        here = lambda: read(home, "currentEntry") or {}
+        until(lambda: here().get("key") == "all")
+        look.press(Qt.Key.Key_Down)
+        picked = here()
+        look.press(Qt.Key.Key_Return)
+        page = look.page("mediaGalleryPage")
+        grid = page.findChild(QObject, "galleryGrid")
+        until(lambda: (current_of(grid) or {}).get("key") == picked["key"], "the gallery lands on the recording")
     finally:
         look.close()

@@ -55,14 +55,15 @@ function game(games, playingId, total) {
     }));
 }
 
-function media(rows, kind) {
+function media(api, rows, kind) {
     var video = kind === "recording";
     var out = [{ key: "all", icon: video ? "film" : "camera", title: video ? "All Videos" : "All Pictures", act: "gallery", tab: kind, first: true }];
     var shown = rows.filter(function (r) {
         return r.kind === kind;
     }).slice(0, 30);
     return out.concat(shown.map(function (r) {
-        return { key: r.key, icon: video ? "film" : "camera", picture: r.thumb || r.url, wide: true, title: r.gameTitle, desc: r.dateText + (r.durationText ? "   " + r.durationText : ""), act: "media", media: r };
+        var still = video ? api.screens.media.image(r.session) : r.thumb ? api.screens.thumbs.url(r.thumb) : "";
+        return { key: r.key, icon: video ? "film" : "camera", picture: video ? still : still !== "" ? still : r.url, wide: true, title: r.gameTitle, desc: r.dateText + (r.durationText ? "   " + r.durationText : ""), act: "media", media: r };
     }));
 }
 
@@ -71,7 +72,6 @@ function network(api) {
         { key: "store", icon: "bag", title: "Store", desc: "Your stores' catalogues", act: "store", first: true },
         { key: "downloads", icon: "down", title: "Downloads", act: "downloads" },
         { key: "add", icon: "plus", title: "Add a Game", desc: "A game file or a ROM folder on this machine", act: "add" },
-        { key: "news", icon: "news", title: "What's New", desc: "News of your games", act: "news" },
         { key: "journal", icon: "book", title: "Journal", act: "journal" },
         { key: "sources", icon: "cloud", title: "Add a Store", desc: "Steam, GOG, Epic Games or itch.io", act: "section", section: "sources" }
     ];
