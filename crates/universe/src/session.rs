@@ -2033,7 +2033,7 @@ pub(crate) mod tests {
         g.save().unwrap();
         let (core, memory) = open().await;
         let tmp = crate::components::root().join(".tmp");
-        let parts = || std::fs::read_dir(&tmp).map(|d| d.flatten().count()).unwrap_or(0);
+        let parts = || std::fs::read_dir(&tmp).map(|d| d.flatten().filter(|e| e.path().extension().is_some_and(|x| x == "part")).count()).unwrap_or(0);
         let launch = tokio::time::timeout(std::time::Duration::from_secs(2), core.launch("sample", "", ""));
         let (launched, ()) = tokio::join!(launch, async {
             until("the download started", || parts() > 0).await;
