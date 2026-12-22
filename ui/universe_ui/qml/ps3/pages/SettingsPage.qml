@@ -643,7 +643,7 @@ FocusScope {
                     action: "font",
                     value: api.theme.fontPath,
                     display: api.theme.fontPath ? api.theme.fontPath.split("/").pop() : api.theme.boldFontPath ? "Same as bold" : "Bundled (M PLUS 1p)",
-                    detail: "A .ttf you own, such as the console's SCE-PS3 Rodin; applies at once."
+                    detail: "A .ttf you own; applies at once."
                 },
                 {
                     label: "Bold font file",
