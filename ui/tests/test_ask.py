@@ -1,8 +1,10 @@
 import os
+from itertools import pairwise
 
 import pytest
 from looks import LOOKS, Look, activate, read, settle
-from PySide6.QtCore import QObject, Qt
+from PySide6.QtCore import QObject, QPoint, QPointF, QRectF, Qt
+from PySide6.QtGui import QFontMetricsF, QTextDocumentFragment
 from PySide6.QtTest import QTest
 from uitest import pump, record, until
 
@@ -62,6 +64,31 @@ class Played:
         for pressed in (True, False) if down is None else (down,):
             post_key(KEYS[action][0], pressed, window=self.window)
         pump(20)
+
+    def shows(self, name):
+        """The items of that name drawn now, in the order of the screen."""
+        found, waiting = [], [self.window.contentItem()]
+        while waiting:
+            item = waiting.pop(0)
+            if item.isVisible() and item.opacity() > 0.01:
+                found += [item] * (item.objectName() == name)
+                waiting = item.childItems() + waiting
+        return found
+
+    def box(self, name):
+        item = next(iter(self.shows(name)), None)
+        return item.mapRectToScene(QRectF(0, 0, item.width(), item.height())) if item else QRectF()
+
+    def words(self, name):
+        """Every text drawn in it, its markup included."""
+        waiting, found = self.shows(name), []
+        while waiting:
+            item = waiting.pop(0)
+            if item.isVisible():
+                text = item.property("text")
+                found += [text] * (item.metaObject().className().startswith("QQuickText") and bool(text))
+                waiting = item.childItems() + waiting
+        return found
 
     def reaches(self, phase):
         until(lambda: self.ask.phase == phase, f"never {phase}: {self.ask.phase} {self.ask.error}")
@@ -290,6 +317,118 @@ def test_an_ear_that_fails_says_so(played, why):
 
 
 @in_each_look
+def test_a_pad_with_no_button_that_asks_answers_the_card_with_home(played):
+    played.say("offline")
+    played.reaches("error")
+    played.pad.emit({**played.pad.device(), "ask": None})
+    until(lambda: played.ask.key == "guide" and not played.ask.active)
+    played.shot("error-home")
+    played.api.home.guide(True)
+    played.api.home.guide(False)
+    until(lambda: played.asked == ["offline", "offline"], "HOME does what the card offers")
+    assert not played.api.home.open
+
+
+@in_each_look
+def test_with_no_pad_a_failure_comes_back_in_the_panel_and_the_keyboard_or_a_click_goes_on(played):
+    played.pad.emit({"event": "gone", "id": "event30"})
+    played.ask.openPanel()
+    until(lambda: played.ask.active)
+    QTest.keyClick(played.window, "o")
+    played.key("Cancel")
+    played.ask.askText("offline")
+    played.ask.back()
+    until(lambda: played.ask.error == "network" and played.ask.active)
+    played.shot("error-keyboard")
+    played.key("Accept")
+    until(lambda: len(played.asked) == 2)
+    played.reaches("error")
+    QTest.mouseMove(played.window, QPoint(200, 200))
+    pump(300)
+    retry = next(h for h in played.shows("askHint") if h.property("act") == "Accept")
+    at = retry.mapToScene(QPointF(retry.width() - 8, retry.height() / 2)).toPoint()
+    QTest.mouseClick(played.window, Qt.MouseButton.LeftButton, pos=at)
+    until(lambda: len(played.asked) == 3, "a click does as much")
+
+
+@in_each_look
+def test_the_volume_and_the_unlocks_leave_the_answer_in_sight(played):
+    home = played.api.home
+
+    def level_and_unlock():
+        played.api.screens.controller._on_event({"event": "volume", "percent": 60, "muted": False, "output": "Speakers"})
+        home._unlocked({"name": "Sixty words a minute", "description": "Type fast", "icon": "", "rarityText": ""})
+        until(lambda: home.osd and len(played.shows("askCard")) == 1)
+
+    def clear():
+        card = played.box("askCard")
+        return not any(card.intersects(played.box(name)) for name in ("osdCard", "unlocks"))
+
+    played.say("Search the blue enemies")
+    played.reaches("answered")
+    level_and_unlock()
+    until(clear)
+    played.shot("notices-bubble")
+    assert clear()
+    played.ask.dismiss()
+    played.say("Long way up")
+    until(lambda: played.card.property("grow") == 1)
+    level_and_unlock()
+    until(clear)
+    played.shot("notices-panel")
+    assert clear()
+
+
+@in_each_look
+def test_an_answers_marks_are_drawn_never_shown(played):
+    lone = []
+
+    def look():
+        drawn = played.words("ask")
+        lone.extend(t for t, then in pairwise([*drawn, ""]) if t.strip(" .") == "1" and not then.startswith("Open"))
+
+    played.ask.textChanged.connect(look)
+    played.say("marks please")
+    played.reaches("answered")
+    until(lambda: played.card.property("grow") == 1)
+    played.shot("marks")
+    assert not lone, "a number waits for its words"
+    drawn = played.words("askAnswer")
+    assert "# console\ngive _item_ 3" in drawn, "code is left as written"
+    assert any("the_old_book" in t for t in drawn)
+    marks = ("```", "~~", "__", "`", "**", "&gt;")
+    assert not [t for t in drawn if any(m in t for m in marks) or t.startswith((">", "|"))]
+    wide, narrow = played.shows("askTable")
+    assert wide.property("told") and not narrow.property("told"), "past what fits, a list"
+    for cell in played.shows("askCell"):
+        metrics = QFontMetricsF(cell.property("font"))
+        said = QTextDocumentFragment.fromHtml(cell.property("text")).toPlainText()
+        assert max(metrics.horizontalAdvance(w) for w in said.split()) <= cell.width(), f"broken: {said}"
+    played.tap()
+    until(lambda: played.ask.active)
+    for n in range(3):
+        played.key("Down")
+        played.shot(f"marks-{n}")
+
+
+@in_each_look
+def test_the_card_never_opens_ahead_of_its_words(played, monkeypatch):
+    monkeypatch.setattr(fake_ask, "PACE", 0.3)
+    played.fake.core.ear.words = "Search the blue enemies"
+    seen = []
+
+    def look():
+        card, short = played.box("askCard"), played.shows("askShort")
+        seen.append((played.ask.phase, bool(short), card.width() if card else 0))
+
+    played.window.frameSwapped.connect(look)
+    played.say("Search the blue enemies")
+    played.reaches("answered")
+    waited = max(w for phase, words, w in seen if phase in ("thinking", "answering") and not words)
+    assert waited < played.box("askCard").width() * 0.9, "wide for the answer only once it is there"
+
+
+@in_each_look
 def test_switched_off_one_press_turns_it_on_then_brings_the_voice_model(played):
     played.fake.core.enable_module("assistant", False)
     played.fake.core.ear.ready = False
@@ -369,6 +508,22 @@ def test_the_settings_page_picks_the_button_and_tests_the_microphone(played):
     activate(page, form.rows, key="ask_test")
     until(lambda: form.rows[at("ask_test")]["display"] == played.fake.core.ear.words)
     assert played.asked == [], "a test asks nobody"
+
+    default = form.rows[at("system_prompt")]["value"]
+    assert default.startswith(form.rows[at("system_prompt")]["display"].removesuffix(" …")), "its first words name it in the row"
+    editor = played.shown.window
+    activate(page, form.rows, key="system_prompt")
+    pump(500)
+    if where:
+        editor.grabWindow().save(os.path.join(where, f"{played.name}-prompt.png"))
+    editor.requestActivate()
+    until(editor.isActive)
+    for action in ("Accept", "Filters" if played.name == "reprise" else "Menu"):
+        post_key(KEYS[action][0], True, window=editor)
+        post_key(KEYS[action][0], False, window=editor)
+        pump(100)
+    edited = until(lambda: (now := form.rows[at("system_prompt")]["value"]) != default and now)
+    assert edited.startswith(default) and len(edited) == len(default) + 1, "the whole prompt goes on being written"
 
     assert form.setValue(at("system_prompt"), "Answer in rhymes.")
     activate(page, form.rows, key="ask_restore")

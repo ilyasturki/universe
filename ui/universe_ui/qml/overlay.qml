@@ -49,7 +49,7 @@ Window {
         anchors.top: parent.top
         anchors.topMargin: 36 * s
         anchors.right: parent.right
-        anchors.rightMargin: 36 * s
+        anchors.rightMargin: 36 * s + ask.fromRight
         spacing: 12 * s
         z: 5
 
@@ -197,12 +197,17 @@ Window {
         objectName: "volumeOsd"
 
         anchors.fill: parent
+        // It rests 120 above its floor.
+        anchors.bottomMargin: Math.max(0, ask.fromBottom - 96 * overlay.unit)
+        anchors.rightMargin: ask.fromRight
         source: api.theme.osd
         z: 5
         onLoaded: item.unit = Qt.binding(() => overlay.unit)
     }
 
     Kit.AskOverlay {
+        id: ask
+
         anchors.fill: parent
         source: Qt.resolvedUrl(api.theme.ask)
         unit: overlay.unit
@@ -249,6 +254,7 @@ Window {
         readonly property real s: overlay.height > 0 ? overlay.height / 1080 : 1
 
         anchors.horizontalCenter: parent.horizontalCenter
+        anchors.horizontalCenterOffset: -ask.fromRight / 2
         anchors.top: parent.top
         anchors.topMargin: 36 * s
         width: lostPill.width
@@ -258,7 +264,7 @@ Window {
 
         NoticePill {
             id: lostPill
-            maxWidth: overlay.width / 2
+            maxWidth: (overlay.width - ask.fromRight) / 2
         }
 
         Connections {

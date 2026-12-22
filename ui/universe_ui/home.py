@@ -46,6 +46,7 @@ class Home(QObject):
     escapeHeld = Signal()
     nextFrameChanged = Signal()
     askBack = Signal()
+    askTapped = Signal()
 
     # hold_overlay_ms: how long a HOME hold lasts for a look whose hold opens its overlay (Switch 2's Quick Settings), 0 for one whose hold goes home.
     def __init__(
@@ -300,11 +301,11 @@ class Home(QObject):
                 self._thaw_on_release = False
                 self._set_paused(False)
             return
-        # On a pad whose HOME asks, the press over an answer is the assistant's; any other pad's leaves the panel.
-        if pressed and (self._ask_active or (self._asking and not self._open and self.asksOnHome())):
+        # On a pad whose HOME asks, or with no button that does, the press over an answer is the assistant's; any other pad's leaves the panel.
+        if pressed and (self._ask_active or (self._asking and not self._open and (self.asksOnHome() or not self._controller.askSlot()))):
             self._guide_asks = True
             if not self.asksOnHome():
-                self.askBack.emit()
+                (self.askBack if self._ask_active else self.askTapped).emit()
             return
         if pressed:
             self._hold_from_game = self._shown == "game" and self._session() is not None

@@ -34,6 +34,22 @@ SEARCHED = (
     "Those are **Li'l Brrs**. Spin next to one to put its cold aura out, then run into it while it is down. Do not touch it before: it freezes you."
     " ([Super Mario Wiki](https://www.mariowiki.com/Li%27l_Brr))"
 )
+MARKS = """1. Open the gate.
+> Speak to the ~~smith~~ __hunter__, _before_ the gate opens, says `the_old_book`.
+
+```
+# console
+give _item_ 3
+```
+
+| Weapon | Damage | Weight | Strengthened | Where it is | Who sells it |
+|---|---|---|---|---|---|
+| Greatsword | 120 | 14 | Extraordinarily | Under the bridge | Nobody |
+| Rapier | 60 | 3 | Reasonably | In the chapel | The merchant |
+
+| Item | Price |
+|---|---|
+| Key | 20 |"""
 BLIND = "I cannot see your screen with this model. From your journal, you were at the **Bodhisattva Valley** idol, about to face the Guardian Ape again."
 PAGES = [
     {"title": "Li'l Brr - Super Mario Wiki", "url": "https://www.mariowiki.com/Li%27l_Brr"},
@@ -53,6 +69,7 @@ def failure(kind, message, retry_at=""):
 SCRIPTS = {
     "short": lambda: [THINKING, (2.4, SHORT)],
     "long": lambda: [THINKING, (6.3, LONG)],
+    "marks": lambda: [THINKING, (2.4, MARKS)],
     "slow": lambda: [THINKING, (18.0, SHORT)],
     "search": lambda: [
         THINKING,
@@ -67,6 +84,7 @@ SCRIPTS = {
     "offline": lambda: [THINKING, (3.0, failure("network", "Codex could not be reached"))],
     "signed_out": lambda: [(0.6, failure("signed_out", "Codex is signed out: run `codex login` in a terminal"))],
     "off": lambda: [(0.0, failure("off", "no module that answers questions is on"))],
+    "no_provider": lambda: [(0.1, failure("no_provider", "no provider: pick one in the assistant's settings"))],
     "setup": lambda: [(0.1, failure("setup", "no API key: set assistant.api_key"))],
     "timeout": lambda: [THINKING, (180.0, failure("timeout", "no answer within 180 s"))],
     "quota": lambda: [
@@ -75,7 +93,7 @@ SCRIPTS = {
 }
 
 
-NEVER_STARTED = ("off", "setup")
+NEVER_STARTED = ("off", "no_provider", "setup")
 
 
 class FakeAsk:

@@ -133,6 +133,7 @@ class Ask(QObject):
         self._wait = QTimer(self, singleShot=True, interval=LONG_WAIT_S * 1000)
         self._wait.timeout.connect(self.changed)
         home.askBack.connect(self.back)
+        home.askTapped.connect(self._on_home_tap)
         home.changed.connect(self._on_home)
         client.askEvent.connect(self._on_ask)
         client.listenEvent.connect(self._on_listen)
@@ -306,6 +307,15 @@ class Ask(QObject):
             self.more()
         else:
             self._show("panel", self._phase, active=True)
+
+    # HOME, on a pad with no button that asks, does what the card offers.
+    def _on_home_tap(self):
+        if self._phase == "error":
+            self.act()
+        elif self._mode == "bubble" and self._phase == "answered":
+            self.more()
+        else:
+            self.openPanel()
 
     # Held past a tap: what is said now is the question, over whatever was on screen.
     def _speak(self):
@@ -528,6 +538,9 @@ class Ask(QObject):
         self._wait.stop()
         self._error = why if why in ERRORS else "failed"
         self._show(self._mode or "bubble", "error")
+        # With no pad to answer the card, the panel takes the keys: a card over the game never gets them.
+        if self._told and not self._active and self._offer() and self._client.nested and not self._controller.askKey():
+            self.openPanel()
         self._rest()
 
     # What the error or the offer's button does.
@@ -670,6 +683,8 @@ class Ask(QObject):
             if self._error == "no_model":
                 size = round(int(self._client.listenReady().get("size") or 0) / 1024 / 1024)
                 return f"It hears you on this machine, nothing is sent. {size} MB to download." if size else ""
+            if self._error == "silence":
+                return "Hold the button for as long as you speak."
             if self._question:
                 return "Your question is kept." if not self._picture else "Your question and the picture are kept."
             return ""
@@ -679,6 +694,7 @@ class Ask(QObject):
 
     overGame = Property(bool, lambda self: self._client.nested, constant=True)
     slot = Property(str, lambda self: self._controller.askSlot(), notify=slotChanged)
+    key = Property(str, lambda self: self._controller.askKey(), notify=slotChanged)
     mode = Property(str, lambda self: self._mode, notify=changed)
     active = Property(bool, lambda self: self._active, notify=changed)
     phase = Property(str, lambda self: self._phase, notify=changed)

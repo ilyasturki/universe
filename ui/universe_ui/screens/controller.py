@@ -1076,6 +1076,10 @@ class ControllerScreen(AdvancedRows, QObject):
     def askSlot(self):
         return str(self._ask_of().get("slot") or "")
 
+    # What acts on a card over the game: its button, else HOME; "" with no pad.
+    def askKey(self):
+        return self.askSlot() or (HOME_SLOT if self._device() else "")
+
     # The buttons of the pad in hand that can ask: its extra ones, then the two no game holds.
     def askButtons(self):
         device = self._device()

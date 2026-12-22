@@ -7,14 +7,16 @@ Column {
     required property var skin
     required property real size
     property string text: ""
+    property bool coming: false
 
     spacing: size * 0.5
 
     onTextChanged: fill()
+    onComingChanged: fill()
     Component.onCompleted: fill()
 
     function fill() {
-        var blocks = Ask.blocks(text);
+        var blocks = Ask.blocks(text, coming);
         while (model.count > blocks.length)
             model.remove(model.count - 1);
         for (var i = 0; i < blocks.length; i++) {
@@ -22,7 +24,7 @@ Column {
             var row = {
                 kind: b.kind,
                 mark: b.mark,
-                body: b.kind === "head" ? Ask.escaped(b.text) : Ask.inline(b.text, root.skin.strong),
+                body: b.kind === "code" ? b.text : b.kind === "head" ? Ask.escaped(b.text) : Ask.inline(b.text, root.skin.strong),
                 table: b.rows.length > 0 ? JSON.stringify(b.rows) : ""
             };
             if (i >= model.count)
@@ -49,10 +51,10 @@ Column {
             required property string body
             required property string table
 
-            readonly property real indent: kind === "item" ? root.size * (mark === "" ? 0.9 : 1.5) : 0
+            readonly property real indent: kind === "item" ? root.size * (mark === "" ? 0.9 : 1.5) : kind === "quote" ? root.size * 0.9 : 0
 
             width: root.width
-            height: kind === "table" ? grid.height : words.height
+            height: kind === "table" ? grid.height : kind === "code" ? code.height : words.height
 
             Text {
                 visible: block.kind === "item"
@@ -69,78 +71,49 @@ Column {
 
                 x: block.indent
                 width: block.width - x
-                visible: block.kind !== "table"
-                text: block.body
+                visible: block.kind !== "table" && block.kind !== "code"
+                text: visible ? block.body : ""
                 textFormat: root.skin.rich ? Text.RichText : Text.StyledText
                 wrapMode: Text.Wrap
-                color: root.skin.text
+                color: block.kind === "quote" ? root.skin.second : root.skin.text
                 font.family: root.skin.face(block.body, block.kind === "head")
                 font.weight: block.kind === "head" ? root.skin.boldWeight : root.skin.weight
                 font.pixelSize: root.size
                 lineHeight: root.skin.leading
             }
 
-            Column {
-                id: grid
+            Rectangle {
+                id: code
 
-                readonly property var rows: block.table !== "" ? JSON.parse(block.table) : []
-                // Each column as wide as its longest cell asks, a long one taking no more than three short ones.
-                readonly property var shares: {
-                    var longest = [];
-                    rows.forEach(cells => cells.forEach((cell, i) => longest[i] = Math.max(longest[i] || 8, Math.min(24, cell.length))));
-                    var all = longest.reduce((a, b) => a + b, 0);
-                    return longest.map(n => n / all);
+                width: block.width
+                height: lines.height + root.size
+                visible: block.kind === "code"
+                radius: root.size * 0.4
+                color: root.skin.surface
+
+                Text {
+                    id: lines
+
+                    x: root.size * 0.6
+                    y: root.size * 0.5
+                    width: parent.width - 2 * x
+                    text: code.visible ? block.body : ""
+                    textFormat: Text.PlainText
+                    wrapMode: Text.Wrap
+                    color: root.skin.text
+                    font.family: "monospace"
+                    font.pixelSize: Math.round(root.size * 0.82)
                 }
+            }
+
+            AskTable {
+                id: grid
 
                 width: block.width
                 visible: block.kind === "table"
-
-                Repeater {
-                    model: grid.rows
-
-                    Item {
-                        id: line
-
-                        required property var modelData
-                        required property int index
-
-                        width: grid.width
-                        height: Math.ceil(row.height + root.size * 0.7)
-
-                        Rectangle {
-                            width: parent.width
-                            height: Math.max(1, Math.round(root.size / 14))
-                            visible: line.index > 0
-                            color: Qt.alpha(root.skin.second, 0.3)
-                        }
-
-                        Row {
-                            id: row
-
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: root.size * 0.6
-
-                            Repeater {
-                                model: line.modelData
-
-                                Text {
-                                    required property string modelData
-                                    required property int index
-
-                                    width: (grid.width - row.spacing * (grid.shares.length - 1)) * (grid.shares[index] || 0)
-                                    text: Ask.inline(modelData, root.skin.strong)
-                                    textFormat: root.skin.rich ? Text.RichText : Text.StyledText
-                                    wrapMode: Text.Wrap
-                                    color: line.index === 0 ? root.skin.second : root.skin.text
-                                    font.family: root.skin.face(modelData, line.index === 0)
-                                    font.weight: line.index === 0 ? root.skin.boldWeight : root.skin.weight
-                                    font.pixelSize: Math.round(root.size * 0.88)
-                                    lineHeight: root.skin.leading * 0.96
-                                }
-                            }
-                        }
-                    }
-                }
+                skin: root.skin
+                size: root.size
+                rows: block.table !== "" ? JSON.parse(block.table) : []
             }
         }
     }

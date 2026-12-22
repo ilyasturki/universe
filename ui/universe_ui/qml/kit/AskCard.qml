@@ -27,8 +27,8 @@ FocusScope {
 
     readonly property real text: unit * api.theme.textScale
     readonly property bool talks: phase === "listening" || phase === "reading"
-    readonly property bool waits: phase === "thinking"
-    readonly property bool answers: phase === "answering" || phase === "answered"
+    readonly property bool answers: (phase === "answering" || phase === "answered") && answer !== ""
+    readonly property bool waits: phase === "thinking" || (phase === "answering" && !answers)
 
     function sync() {
         if (ask.mode === "")
@@ -140,7 +140,7 @@ FocusScope {
         if (draft.trim() !== "") {
             ask.askText(draft);
             draft = "";
-        } else if (phase === "error" && offer !== "") {
+        } else if (phase === "error" && offerLabel !== "") {
             skin.sound("ok");
             ask.act();
         } else if (phase === "answered") {
@@ -199,17 +199,21 @@ FocusScope {
 
     component Hint: Row {
         id: hint
+        objectName: "askHint"
 
         property string glyph: ""
         property string label: ""
         property string act: ""
         property bool held: false
 
+        signal tapped
+
         spacing: 10 * root.unit
-        visible: glyph !== "" && label !== ""
+        visible: label !== ""
 
         HintGlyph {
             anchors.verticalCenter: parent.verticalCenter
+            visible: hint.glyph !== ""
             glyph: hint.glyph
             unit: 34 * root.text
             fill: root.skin.text
@@ -224,9 +228,10 @@ FocusScope {
             color: root.skin.second
 
             Touch {
-                enabled: hint.act !== "" && !hint.held
+                enabled: !hint.held
                 direct: true
                 action: hint.act
+                onPicked: hint.tapped()
             }
             TapHandler {
                 enabled: hint.held
@@ -279,6 +284,10 @@ FocusScope {
             }
             ScriptAction {
                 script: words.text = doing.line
+            }
+            // The card widens for the new line first.
+            PauseAnimation {
+                duration: 130
             }
             NumberAnimation {
                 target: words
@@ -366,7 +375,8 @@ FocusScope {
             turn_on: "Turn on",
             download: "Download",
             settings: "Open Settings",
-            type: "Type instead",
+            choose: "Choose one",
+            type: active && byKeyboard ? "" : "Type instead",
             retry: "Try again"
         })[offer] || ""
 
@@ -396,6 +406,8 @@ FocusScope {
     property real bw: bubbleW
     property real bh: bubbleH
     property real ph: panelH
+    // How far down the words may show: past the card's own edge, so a new line comes once there is room for it.
+    property real told: bubbleH
     // Written before it is shown, the card opens at its size: only what changes on screen moves.
     readonly property bool still: card.opacity < 0.05
 
@@ -421,6 +433,13 @@ FocusScope {
             easing.type: Easing.OutCubic
         }
     }
+    Behavior on told {
+        enabled: !root.still
+        NumberAnimation {
+            duration: 260
+            easing.type: Easing.InOutQuad
+        }
+    }
     Behavior on ph {
         enabled: !root.still
         NumberAnimation {
@@ -432,6 +451,10 @@ FocusScope {
     // Along the bottom first, then up the side: the middle of the game stays clear.
     readonly property real across: 1 - (1 - grow) * (1 - grow)
     readonly property real up: grow * grow
+
+    // The room the card takes from the bottom and from the right, for what else is drawn over the game.
+    readonly property real fromBottom: (1 - across) * (edge + bh) * card.opacity
+    readonly property real fromRight: across * (edge + panelW) * card.opacity
 
     function between(a, b, how) {
         return a + (b - a) * how;
@@ -538,6 +561,7 @@ FocusScope {
                 visible: root.answers
                 skin: root.skin
                 size: Math.round(30 * root.text)
+                coming: root.phase === "answering"
 
                 // Grown into the panel, it fades with the words it had.
                 Binding {
@@ -582,7 +606,7 @@ FocusScope {
             Item {
                 width: root.answers ? parent.width : bubbleHint.width
                 height: Math.max(left.height, bubbleHint.height)
-                visible: root.cites || (bubbleHint.glyph !== "" && bubbleHint.label !== "")
+                visible: root.cites || bubbleHint.label !== ""
 
                 Sources {
                     id: left
@@ -595,8 +619,9 @@ FocusScope {
                     id: bubbleHint
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    glyph: root.ask.slot
+                    glyph: root.ask.key
                     label: root.phase === "answered" ? "More" : root.phase === "error" && !root.ask.installing ? root.offerLabel : ""
+                    onTapped: root.phase === "error" ? root.ask.act() : root.ask.more()
                 }
             }
         }
@@ -604,20 +629,26 @@ FocusScope {
         // A new line waits out of sight until the card has opened for it.
         Rectangle {
             x: bubble.x
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: 1
+            y: root.told - bubble.y
             width: root.bw - 2 * x
-            height: 40 * root.unit
-            visible: bubble.visible && root.grow === 0
-            opacity: Math.max(0, Math.min(1, (root.bubbleH - card.height) / (12 * root.unit)))
-            gradient: Gradient {
-                GradientStop {
-                    position: 0
-                    color: Qt.alpha(root.skin.ground, 0)
-                }
-                GradientStop {
-                    position: 0.36
-                    color: root.skin.ground
+            height: Math.max(0, card.height - 1 - y)
+            visible: bubble.visible && root.grow === 0 && root.told < root.bubbleH
+            color: root.skin.ground
+
+            Rectangle {
+                anchors.bottom: parent.top
+                width: parent.width
+                height: 18 * root.unit
+                opacity: Math.min(1, (root.bubbleH - root.told) / height)
+                gradient: Gradient {
+                    GradientStop {
+                        position: 0
+                        color: Qt.alpha(root.skin.ground, 0)
+                    }
+                    GradientStop {
+                        position: 1
+                        color: root.skin.ground
+                    }
                 }
             }
         }
@@ -745,6 +776,7 @@ FocusScope {
                             visible: root.answers
                             skin: root.skin
                             size: Math.round(26 * root.text)
+                            coming: root.phase === "answering"
                             text: root.mode === "panel" && root.answers ? root.answer : ""
                         }
                         Unseen {
@@ -796,7 +828,7 @@ FocusScope {
             Column {
                 id: foot
 
-                readonly property bool invites: !root.taken && !root.talks && root.ask.slot !== "" && (root.answers || root.waits || (root.phase === "error" && root.offerLabel !== ""))
+                readonly property bool invites: !root.taken && !root.talks && root.ask.key !== "" && (root.answers || root.waits || (root.phase === "error" && root.offerLabel !== ""))
                 readonly property bool shows: root.taken || root.talks || invites
 
                 anchors.bottom: parent.bottom
@@ -894,8 +926,9 @@ FocusScope {
 
                 Hint {
                     id: passive
+                    onTapped: root.phase === "error" ? root.ask.act() : root.ask.openPanel()
                     visible: foot.invites
-                    glyph: root.ask.slot
+                    glyph: root.ask.key
                     label: root.answers || root.waits ? (body.height - page.height - page.contentY > 1 ? "Read on" : "Reply") : root.phase === "error" ? root.offerLabel : ""
                 }
             }
@@ -911,7 +944,7 @@ FocusScope {
         opacity: Math.max(0, Math.min(1, past / height))
         gradient: Gradient {
             GradientStop {
-                position: 0
+                position: 0.3
                 color: root.skin.ground
             }
             GradientStop {

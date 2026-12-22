@@ -8,6 +8,8 @@ Item {
     property real unit: 1
     property bool shows: true
     property var skin: null
+    readonly property real fromBottom: card.item ? card.item.fromBottom : 0
+    readonly property real fromRight: card.item ? card.item.fromRight : 0
 
     Loader {
         id: loader
@@ -20,6 +22,8 @@ Item {
     }
 
     Loader {
+        id: card
+
         anchors.fill: parent
         active: root.skin !== null
         sourceComponent: AskCard {
