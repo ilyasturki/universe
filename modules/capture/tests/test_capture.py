@@ -627,7 +627,9 @@ def _supervise(tmp_path, livebin, monkeypatch, up=True, window=None, **extra):
     with _common.timeline(env["MODULE_DATA_DIR"], SESSION_ID, create=True):
         pass
     source = ["-w", "portal", "-portal-session-token-filepath", str(tmp_path / "token")] if window else ["-w", "DP-1"]
-    rec = _record.Recorder(["gpu-screen-recorder", *source, "-f", "60", "-o", output], SESSION_ID, env["MODULE_DATA_DIR"], GAME_UNIT, drm_dir=str(livebin["drm"]))
+    rec = _record.Recorder(
+        ["gpu-screen-recorder", *source, "-f", "60", "-o", output], SESSION_ID, env["MODULE_DATA_DIR"], GAME_UNIT, drm_dir=str(livebin["drm"])
+    )
     rec.poll_s = 0.05
     done = []
     thread = threading.Thread(target=lambda: done.append(rec.follow(window) if window else rec.run()), daemon=True)

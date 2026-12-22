@@ -740,9 +740,12 @@ impl Build<'_> {
 
         let section = "Desktop and library";
         let fallback = if dig(set, "desktop.hide_cursor").is_null() { Origin::Default } else { Origin::Global };
-        let hide_cursor = Field::new("desktop.hide_cursor", "Hide the cursor while playing", "bool", section)
-            .about(&self.hide_cursor_about(), false)
-            .inherits(render(dig(game, "desktop.hide_cursor")), Origin::Game, config.desktop.hide_cursor.to_string(), fallback);
+        let hide_cursor = Field::new("desktop.hide_cursor", "Hide the cursor while playing", "bool", section).about(&self.hide_cursor_about(), false).inherits(
+            render(dig(game, "desktop.hide_cursor")),
+            Origin::Game,
+            config.desktop.hide_cursor.to_string(),
+            fallback,
+        );
         out.push(Field { reach: reach(&[], &[], &[]), ..hide_cursor });
         let flag = |key: &str| game[key].as_bool().unwrap_or_default().to_string();
         out.push(Field::new("favorite", "Favourite", "bool", section).plain(flag("favorite")));

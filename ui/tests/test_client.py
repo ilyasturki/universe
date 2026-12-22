@@ -481,8 +481,7 @@ def test_hyprland_says_the_level_where_a_notification_would_not_show(daemon, ful
 
     evals = "echo 'eval is only supported with the lua config manager'" if drawn_by == "hyprlang" else "echo ok"
     (tmp_path / "hyprctl").write_text(
-        f'#!/bin/sh\necho "$*" >> \'{tmp_path}/calls\'\n'
-        f'case "$*" in *activewindow*) echo \'{{"fullscreen":{full}}}\' ;; eval*) {evals} ;; *) echo ok ;; esac\n'
+        f'#!/bin/sh\necho "$*" >> \'{tmp_path}/calls\'\ncase "$*" in *activewindow*) echo \'{{"fullscreen":{full}}}\' ;; eval*) {evals} ;; *) echo ok ;; esac\n'
     )
     (tmp_path / "hyprctl").chmod(0o755)
     (tmp_path / "config.toml").write_text('schema = 1\n[desktop]\nprofile = "hyprland"\n')
