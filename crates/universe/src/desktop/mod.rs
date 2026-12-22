@@ -616,7 +616,8 @@ pub fn cursor_route(profile: Profile) -> Result<&'static str, &'static str> {
         Profile::Hyprland => Ok("cursor:inactive_timeout"),
         Profile::Sway => Ok("seat * hide_cursor"),
         // Its own setting: writing it would outlive a crash, so Universe leaves it alone.
-        Profile::Cosmic if cosmic::hides_cursor() => Ok("COSMIC's own, over a full-screen window (COSMIC 1.3 and later)"),
+        Profile::Cosmic if cosmic::hides_cursor() => Ok("COSMIC's own, over a full-screen window from COSMIC 1.10"),
+        Profile::Cosmic if !cosmic::hides_over_full_screen() => Err("COSMIC before 1.10 keeps the pointer shown over a full-screen window"),
         Profile::Cosmic => Err("COSMIC's settings keep the pointer shown over a full-screen window"),
         Profile::Niri => Err("niri hides the cursor from its own config only: cursor { hide-after-inactive-ms 5000; }"),
         Profile::Cinnamon | Profile::X11 => Err("no cursor hiding on this desktop: unclutter does it for any X11 session"),

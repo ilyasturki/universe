@@ -2028,7 +2028,7 @@ where it had none), which detection reads inside it; inside a gamescope that han
 | `hyprland` | `hyprctl -j clients`, `dispatch hl.dsp.focus`, else `focuswindow`; a window raised past a full-screen one takes the full screen over | a notification; `hyprctl notify` where no daemon answers, or mako would draw under a full-screen window | `grim`, as Sway | `eval hl.config`, else `keyword`: `cursor:inactive_timeout 5` |
 | `niri` | `niri msg -j windows`, `action focus-window` | a notification | `grim` of the output | — (its config's `cursor { hide-after-inactive-ms }`) |
 | `x11` | EWMH: `_NET_CLIENT_LIST`, a `_NET_ACTIVE_WINDOW` request as a pager's (source 2, past focus-stealing prevention) | a notification | the X server's root image | — |
-| `cosmic` | COSMIC's toplevel protocols on the Wayland socket (`ext-foreign-toplevel-list`, `zcosmic_toplevel_info_v1`, `zcosmic_toplevel_manager_v1`) | its own volume bar (`desktop_draws_volume`); a notification for text | `ext-image-copy-capture`, the focused window alone with `window`; no `grim` | its own `cursor_hide` over a full-screen window (COSMIC 1.3 and later), never written |
+| `cosmic` | COSMIC's toplevel protocols on the Wayland socket (`ext-foreign-toplevel-list`, `zcosmic_toplevel_info_v1`, `zcosmic_toplevel_manager_v1`) | its own volume bar (`desktop_draws_volume`); a notification for text | `ext-image-copy-capture`, the focused window alone with `window`; no `grim` | its own `cursor_hide` over a full-screen window (COSMIC 1.10 and later; before it, its `cursor_hide_timeout`, off unless set), never written |
 | `none` | `Unavailable` | — | gpu-screen-recorder | — |
 
 COSMIC gives no window's pid. The launcher's window is known by its app id (`universe-ui`, Universe

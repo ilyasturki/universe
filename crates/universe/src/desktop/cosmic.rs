@@ -88,8 +88,25 @@ pub(crate) fn launcher_window(windows: &[Toplevel], before: &[String], nested: b
     mine.clone().find(|w| before.contains(&w.id)).or_else(|| mine.next()).cloned()
 }
 
-/// What `hide_cursor` COSMIC applies over a full-screen window, from its settings: on unless turned off there.
+/// cosmic-comp hides over a full-screen window from 1.10, and calls every release 1.0.0: the running one is searched for the
+/// setting's name. True when none can be read.
+pub(super) fn hides_over_full_screen() -> bool {
+    const SETTING: &[u8] = b"fullscreen_idle_timeout";
+    let proc = std::env::var_os("UNIVERSE_PROC_DIR").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/proc"));
+    let comp = std::fs::read_dir(proc).ok().into_iter().flatten().flatten().find_map(|entry| {
+        let comm = std::fs::read_to_string(entry.path().join("comm")).ok()?;
+        // NixOS wraps it: `.cosmic-comp-wrapped`.
+        comm.trim_start_matches('.').starts_with("cosmic-comp").then(|| std::fs::read(entry.path().join("exe")).ok())?
+    });
+    comp.is_none_or(|binary| binary.windows(SETTING.len()).any(|w| w[0] == SETTING[0] && w == SETTING))
+}
+
+/// What `hide_cursor` COSMIC applies over a full-screen window, from its settings: on unless turned off there, and before
+/// 1.10 only the timeout it has anywhere, off unless set.
 pub(super) fn hides_cursor() -> bool {
+    if !hides_over_full_screen() {
+        return config_file("cursor_hide_timeout").is_some_and(|v| v.trim() != "None");
+    }
     let text = config_file("cursor_hide").unwrap_or_default();
     let field = |name: &str| text.split([',', '(', ')', '\n']).find_map(|part| part.trim().strip_prefix(name)?.trim_start().strip_prefix(':').map(str::trim));
     field("idle_timeout").is_some_and(|v| v != "None") || field("fullscreen_idle_timeout") != Some("None")
@@ -465,6 +482,18 @@ mod tests {
         assert!(hides_cursor(), "hidden at rest anywhere");
         set("while_typing: true");
         assert!(hides_cursor(), "a field left out keeps its default");
+
+        let comp = home.path().join("proc/7");
+        std::fs::create_dir_all(&comp).unwrap();
+        std::env::set_var("UNIVERSE_PROC_DIR", home.path().join("proc"));
+        std::fs::write(comp.join("comm"), ".cosmic-comp-wr\n").unwrap();
+        std::fs::write(comp.join("exe"), b"\x7fELF cursor_hide_timeout").unwrap();
+        assert!(crate::desktop::cursor_route(crate::desktop::Profile::Cosmic).is_err(), "before 1.10 it stays shown");
+        std::fs::write(file.with_file_name("cursor_hide_timeout"), "Some(5)").unwrap();
+        assert!(hides_cursor(), "its timeout anywhere, set");
+        std::fs::write(file.with_file_name("cursor_hide_timeout"), "None").unwrap();
+        std::fs::write(comp.join("exe"), b"\x7fELF fullscreen_idle_timeout").unwrap();
+        assert!(hides_cursor(), "1.10 and later");
     }
 
     #[tokio::test]
