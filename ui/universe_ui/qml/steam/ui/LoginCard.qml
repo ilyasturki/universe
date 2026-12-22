@@ -1,25 +1,13 @@
 import QtQuick
 import "../core"
 import "../../ui" as Base
+import "../../kit" as Kit
 
-// A source's sign-in link as a QR code, the URL and the flow's status, shown while `api.screens.login` runs for `source`; or an add-on's source and picture.
-Item {
+Kit.LoginCard {
     id: card
 
-    property string source: ""
-    // An add-on's { url, picture }, shown in place of the sign-in.
-    property var link: null
-    readonly property string url: link ? link.url : login.url
-    readonly property string picture: link ? link.picture : ""
-    property real qrSize: Theme.dp(link ? 200 : 282)
-    readonly property var login: api.screens.login
-
+    qrSize: Theme.dp(link ? 200 : 282)
     height: Math.max(qr.active || shot.visible ? qrSize + Theme.dp(48) : 0, lines.height + Theme.dp(60))
-    visible: link ? url !== "" || picture !== "" : source !== "" && login.source === source && (login.url !== "" || login.status !== "")
-
-    Accessible.role: Accessible.Pane
-    Accessible.name: link ? "Source link" : "Sign-in link"
-    Accessible.description: link ? url : [login.status, url].filter(Boolean).join(". ")
 
     Rectangle {
         anchors.fill: parent
@@ -34,7 +22,7 @@ Item {
         objectName: "addonPicture"
         x: Theme.dp(24)
         y: Theme.dp(24)
-        width: visible ? Math.round(height * 16 / 9) : 0
+        width: card.pictureWidth(x)
         height: card.qrSize
         visible: card.picture !== ""
         source: card.picture
@@ -49,7 +37,7 @@ Item {
         y: Theme.dp(24)
         width: card.qrSize
         height: width
-        active: card.url !== ""
+        active: card.coded
         sourceComponent: Base.QrCode {
             matrix: card.link ? api.screens.links.matrix(card.url) : card.login.matrix
             Accessible.role: Accessible.Graphic
@@ -66,7 +54,9 @@ Item {
 
         Label {
             width: parent.width
-            text: card.link ? "Scan to read its source on your phone" : "Scan to sign in on your phone"
+            objectName: "scanLine"
+            visible: card.scans
+            text: card.scanText
             wrapMode: Text.WordWrap
             lineHeight: 1.15
         }

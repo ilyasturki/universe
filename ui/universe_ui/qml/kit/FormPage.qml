@@ -15,12 +15,29 @@ FormColumns {
     readonly property bool store: args.addons !== undefined
     readonly property bool addon: args.addon !== undefined
     readonly property var info: form.info
+    // What an add-on's page hands its `LoginCard`.
+    readonly property var link: addon && info.name !== undefined ? {
+        url: info.link || "",
+        picture: info.picture || ""
+    } : null
     readonly property var login: api.screens.login
     readonly property string kind: runner ? "Runner" : source ? "Source" : store ? "Get more" : addon ? "Add-on" : "Module"
 
     form: runner ? api.screens.runner : source ? api.screens.source : store ? api.screens.store : addon ? api.screens.addon : api.screens.module
     resets: runner
     backCloses: addon
+
+    Binding {
+        target: page.rows
+        when: page.rows.wholeRows !== undefined
+        property: "wholeRows"
+        value: page.addon
+    }
+
+    // `info`'s meta and warning on one line, for a StyledText.
+    function metaLine(danger) {
+        return Details.metaLine(info, danger);
+    }
 
     Component.onDestruction: {
         if (page.runner)

@@ -49,10 +49,13 @@ The theme also defines `pick(spec, done)`, which the kit's pages open a list wit
 
 - `Shell.qml`: the stack, questions and menus, launching, closing and resuming a game, the power menu, pairing, components, add-ons, install proposals, journals left to write, and the keys no page took. The first block of the file is what a look overrides: `play`, `choose`, `powerItems`, `closeQuestion`, `homeBack`, and the words that differ (`machine`, `restMode`, `settingsName`).
 - Pages without their drawing: `FormPage`, `GameSettingsPage`, `ControllersPage`, `AddGamePage`, `SessionLogPage`, `ArtworkSlotPage`, `DataPage`, `SettingsSearchPage`. The look's page derives from one, hands it its lists and draws them.
+- `LoginCard`: the card of a sign-in or of an add-on's source: when it shows, its words, the room its picture gets. `FormPage` gives its `link`, and `metaLine(danger)`, the meta and warning escaped for a `StyledText`.
 - Pieces: `Modal`, `HintGlyph`, `JobLine`, `Scrollbar`, `HomeMusic`, and for the pointer `Touch` (tap, long press, right click), `Swipe` (drag and fling), `Block` (nothing beneath gets the press).
 - Functions: `Forms.js` (form rows and their editors), `Artwork.js`, `Details.js`, `Groups.js`, `Removal.js`.
 
 Share something once two looks hold it the same. Keep a copy where sharing would take more options than the copy has lines.
+
+The look's `Label` sets `textFormat: Text.PlainText`: an add-on's name, author and description are a stranger's words, and an automatic format would draw their markup and fetch their pictures. `test_addons.py` holds every look to it.
 
 Three traps of QML that cost time here:
 

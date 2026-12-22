@@ -21,7 +21,7 @@ Kit.FormPage {
         y: Theme.dp(Theme.topBarHeight + 24)
         width: parent.width - x - Theme.dp(Theme.paneRight)
         visible: text !== ""
-        text: (page.info.meta || "") + (page.info.warning ? (page.info.meta ? " · " : "") + "<font color=\"" + Theme.danger + "\">" + page.info.warning + "</font>" : "")
+        text: page.metaLine(Theme.danger)
         textFormat: Text.StyledText
         color: Theme.textSecondary
         elide: Text.ElideRight
@@ -98,9 +98,6 @@ Kit.FormPage {
         anchors.bottomMargin: Theme.dp(Theme.hintBarHeight) + Theme.dp(20)
         width: rows.width
         source: page.source ? page.args.source : ""
-        link: page.addon && page.info.name !== undefined ? {
-            url: page.info.link || "",
-            picture: page.info.picture || ""
-        } : null
+        link: page.link
     }
 }

@@ -2,7 +2,6 @@ import QtQuick
 import "../core"
 import "../ui"
 import "../../kit" as Kit
-import "../../kit/Details.js" as Details
 
 Kit.FormPage {
     id: page
@@ -26,7 +25,7 @@ Kit.FormPage {
         y: header.height + Theme.dp(24)
         width: parent.width - x - Theme.dp(120)
         visible: text !== ""
-        text: Details.metaLine(page.info, Theme.danger)
+        text: page.metaLine(Theme.danger)
         textFormat: Text.StyledText
         color: Theme.textSecondary
         elide: Text.ElideRight
@@ -89,7 +88,6 @@ Kit.FormPage {
         width: parent.width - x - Theme.dp(Theme.columnRight)
         height: page.floor - y
         model: page.content
-        wholeRows: page.addon
         focus: page.zone === "rows"
 
         onActivated: function (index, row) {
@@ -108,9 +106,6 @@ Kit.FormPage {
         anchors.bottomMargin: Theme.dp(Theme.hintBarHeight) + Theme.dp(20)
         width: rows.width
         source: page.source ? page.args.source : ""
-        link: page.addon && page.info.name !== undefined ? {
-            url: page.info.link || "",
-            picture: page.info.picture || ""
-        } : null
+        link: page.link
     }
 }

@@ -302,7 +302,7 @@ FocusScope {
                 y: rows.room + rows.yOf(index)
                 width: view.width - rows.room * 2
                 height: rows.heightOf(index)
-                opacity: !rows.wholeRows || (y >= view.contentY + rows.room - 1 && y + height <= view.contentY + view.height - rows.room + 1) ? 1 : 0
+                opacity: !rows.wholeRows || focused || (y >= view.contentY + rows.room - 1 && y + height <= view.contentY + view.height - rows.room + 1) ? 1 : 0
 
                 Item {
                     visible: row.heading
