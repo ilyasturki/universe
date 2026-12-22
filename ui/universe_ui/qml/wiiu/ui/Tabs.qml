@@ -57,7 +57,7 @@ Item {
                 readonly property bool open: index === tabs.index
 
                 width: tabs.tabWidth
-                height: Theme.dp(92)
+                height: Theme.dp(96)
 
                 Label {
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -69,7 +69,7 @@ Item {
                 }
 
                 Rectangle {
-                    y: Theme.dp(88)
+                    y: Theme.dp(91)
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: parent.width
                     height: Theme.dp(4)

@@ -25,7 +25,7 @@ Item {
     // Up from the top row: the owner may move on to what sits above the panel.
     signal escapedUp
 
-    readonly property real keyGap: Theme.dp(6)
+    readonly property real keyGap: Theme.dp(8)
     readonly property real keysLeft: Theme.dp(134)
     readonly property real sideW: Theme.dp(170)
     // Eleven keys and the side column keep a 125dp right margin: a narrower screen narrows the keys.

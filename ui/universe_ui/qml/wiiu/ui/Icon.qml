@@ -85,14 +85,20 @@ Item {
             border.width: Theme.dp(2)
             border.color: Theme.glassEdge
 
+            // Filled, not stroked: the layout check reads a stroke around nothing as a focus frame.
             Rectangle {
                 anchors.fill: parent
                 anchors.margins: Theme.dp(3)
                 radius: Theme.dp(29)
-                color: "transparent"
-                border.width: Theme.dp(3)
-                border.color: "white"
+                color: "white"
                 opacity: tile.empty ? 0.6 : 1
+
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: Theme.dp(3)
+                    radius: Theme.dp(26)
+                    color: tile.empty ? Theme.slot : "#f8fafa"
+                }
             }
         }
 

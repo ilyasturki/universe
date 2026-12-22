@@ -459,7 +459,7 @@ FocusScope {
                         elide: Text.ElideRight
                         wrapMode: Text.WordWrap
                         maximumLineCount: 2
-                        lineHeight: 1.2
+                        lineHeight: row.hasSecondary ? 1 : 1.2
                     }
 
                     Label {

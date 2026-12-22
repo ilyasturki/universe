@@ -215,7 +215,7 @@ Modal {
         }
 
         Rectangle {
-            y: valueText.y + Theme.dp(68) * field.g
+            y: valueText.y + Theme.dp(72) * field.g
             width: parent.width
             height: Theme.dp(3)
             color: !sheet.pair || sheet.typing === 0 ? sheet.ink : sheet.inkIdle
@@ -257,7 +257,7 @@ Modal {
         }
 
         Rectangle {
-            y: secondText.y + Theme.dp(68) * field.g
+            y: secondText.y + Theme.dp(72) * field.g
             width: parent.width
             height: Theme.dp(3)
             visible: sheet.pair
@@ -266,7 +266,7 @@ Modal {
 
         Label {
             anchors.right: parent.right
-            y: (sheet.pair ? secondText.y : valueText.y) + Theme.dp(80) * field.g
+            y: (sheet.pair ? secondText.y : valueText.y) + Theme.dp(84) * field.g
             text: sheet.text.length + "/" + sheet.max
             color: sheet.ink
             font.pixelSize: Theme.sp(30)

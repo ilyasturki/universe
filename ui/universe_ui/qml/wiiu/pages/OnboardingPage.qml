@@ -259,7 +259,6 @@ FocusScope {
 
             objectName: "setupRows"
             visible: !page.form.loading && !page.picking
-            rowHeight: Theme.dp(96) * Math.max(1, Theme.textScale)
             wholeRows: true
             shell: page.shell
             x: card.pad
