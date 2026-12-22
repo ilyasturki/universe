@@ -1,6 +1,7 @@
 import QtQuick
 import "../core"
 import "../sound"
+import "../../kit/Typed.js" as Typed
 
 Modal {
     id: sheet
@@ -26,7 +27,16 @@ Modal {
     readonly property alias sideIndex: panel.sideIndex
 
     // Y, B and + wear their badges on Space, ⌫ and Done.
-    readonly property var hints: [
+    readonly property var hints: api.keys.mode === "keyboard" ? [
+        {
+            glyph: "A",
+            label: !pair ? "Done" : typing === 0 ? "Next" : "Save"
+        },
+        {
+            glyph: "B",
+            label: "Cancel"
+        }
+    ] : [
         {
             glyph: "X",
             label: "Cancel"
@@ -142,7 +152,17 @@ Modal {
             switchField(1 - typing);
             return;
         }
-        if (event.isAutoRepeat)
+        var typed = Typed.by(event, api.keys.mode, panel.numeric ? "0123456789-." : "");
+        if (typed === "put" || (typed === "back" && text !== "")) {
+            Sound.play("type");
+            typed === "put" ? put(event.text) : backspace();
+            return;
+        }
+        if (typed === "done")
+            accept();
+        else if (typed === "cancel")
+            cancel();
+        if (typed !== "" || event.isAutoRepeat)
             return;
         if (api.keys.isAccept(event))
             panel.press();
@@ -156,7 +176,9 @@ Modal {
         else if (api.keys.isFilters(event)) {
             Sound.play("type");
             put(" ");
-        } else if (api.keys.isMenu(event))
+        } else if (api.keys.isMenu(event) && secret && api.keys.mode === "keyboard")
+            reveal();
+        else if (api.keys.isMenu(event))
             accept();
         else if (api.keys.isNextPage(event) && secret)
             reveal();

@@ -17,9 +17,6 @@ class Adapter(Look):
     MENU = "gameMenu"
     POWER_MENU = "confirm"
     # Enter under its keyboard mode, where F types an f.
-    SUBMIT = Qt.Key.Key_Return
-    REVEAL = Qt.Key.Key_F1
-    GIVE_UP = Qt.Key.Key_Escape
     HIDE_JOB = Qt.Key.Key_F
     SECOND = Qt.Key.Key_Down
     PANEL = "dock"

@@ -195,9 +195,9 @@ class Look:
     MENU = "popup"
     POWER_MENU = "popup"
     # On the text sheet: the key that gives the text, the one that shows a password, the one that gives up.
-    SUBMIT = Qt.Key.Key_F1
-    REVEAL = Qt.Key.Key_E
-    GIVE_UP = Qt.Key.Key_I
+    SUBMIT = Qt.Key.Key_Return
+    REVEAL = Qt.Key.Key_F1
+    GIVE_UP = Qt.Key.Key_Escape
     # What hides the components' progress bar, what reaches a question's second answer, what opens a store game's menu.
     HIDE_JOB = Qt.Key.Key_I
     SECOND = Qt.Key.Key_Right
@@ -404,7 +404,7 @@ class Look:
         """The settings search on `query`, its cursor on the first hit, and the search's name."""
         search = self.api.screens.search
         page = self.open("pages/SearchPage.qml")
-        self.press(Qt.Key.Key_E)
+        self.press(Qt.Key.Key_Tab)
         until(lambda: search.ready)
         page.setProperty("query", query)
         return self._at_the_hits(page)

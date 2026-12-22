@@ -19,7 +19,7 @@ Item {
     readonly property string slot: Names.hintSlot(glyph, family)
     readonly property bool cross: slot.indexOf("dpad") === 0
 
-    readonly property string keyName: glyph === "dpad" ? "↑↓←→" : (api.keys.labels[glyph] || "")
+    readonly property string keyName: glyph === "dpad" ? "↑↓←→" : (api.keys.labels[glyph] || (glyph === "Tab" ? glyph : ""))
     readonly property bool keyed: api.keys.mode !== "pad" && keyName !== ""
 
     implicitWidth: keyed ? cap.width : Math.max(unit, back.implicitWidth)

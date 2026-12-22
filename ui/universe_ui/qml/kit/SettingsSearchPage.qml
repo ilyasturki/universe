@@ -1,4 +1,5 @@
 import QtQuick
+import "Typed.js" as Typed
 
 // Settings › Search: `content`, the ranked hits, in `rows`, and the keyboard, `panel`, while typing; a hit opens its page.
 FocusScope {
@@ -22,7 +23,17 @@ FocusScope {
     // In the hits' place while there are none.
     readonly property string about: blank ? "Every page, every runner, module and game: by name, by what a setting does, by its value. A game's title narrows to it." : search.count === 0 ? "Nothing matches that." : ""
 
-    readonly property var hints: typing ? [
+    readonly property var hints: typing && api.keys.mode === "keyboard" ? (search.count > 0 ? [
+            {
+                glyph: "A",
+                label: "Hits"
+            }
+        ] : []).concat([
+        {
+            glyph: "B",
+            label: "Back"
+        }
+    ]) : typing ? [
         {
             glyph: "Y",
             label: "Space"
@@ -151,7 +162,18 @@ FocusScope {
 
     // The keyboard's own keys.
     function panelKey(event) {
-        if (event.isAutoRepeat)
+        var typed = Typed.by(event, api.keys.mode, "");
+        event.accepted = typed !== "";
+        if (typed === "put" || typed === "back") {
+            shell.play("type");
+            search.query = typed === "put" ? search.query + event.text : search.query.slice(0, -1);
+        } else if (typed === "done")
+            toRows();
+        else if (typed === "cancel") {
+            shell.play("back");
+            shell.pop();
+        }
+        if (typed !== "" || event.isAutoRepeat)
             return;
         event.accepted = true;
         if (api.keys.isAccept(event))

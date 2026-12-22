@@ -10,6 +10,7 @@ from PySide6.QtTest import QTest
 from uitest import descendants, pump, until
 
 from universe_ui import host
+from universe_ui.gamepad import post_key
 
 
 @pytest.fixture
@@ -172,7 +173,8 @@ def test_a_folder_made_on_an_empty_slot_takes_the_game_put_on_it(api, looks):
     look.press(Qt.Key.Key_Return)
     sheet = look.find("textSheet")
     until(lambda: sheet.property("open"))
-    look.press(Qt.Key.Key_Return)
+    for pressed in (True, False):
+        post_key(Qt.Key.Key_Return, pressed, window=look.window)
     name = until(lambda: sheet.property("text"), "A types the key under the cursor")
     look.press(Qt.Key.Key_F1)
     until(lambda: any(s and s.get("folder") == name for s in kept(api)), "the folder is made on that slot")

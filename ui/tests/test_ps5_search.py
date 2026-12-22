@@ -32,7 +32,7 @@ def test_a_game_off_the_row_joins_it_when_opened(look):
 
 def test_a_setting_found_lands_on_its_row_in_settings(look):
     page = open_search(look)
-    look.press(Qt.Key.Key_E)
+    look.press(Qt.Key.Key_Tab)
     until(lambda: page.property("tab") == 1)
     page.setProperty("query", "discrete gpu")
     until(lambda: (hits := read(page, "settingHits")) and hits[0]["target"]["page"] == "launch")
@@ -45,7 +45,7 @@ def test_a_setting_found_lands_on_its_row_in_settings(look):
 
 def test_the_sections_are_found_before_settings_was_ever_opened(look):
     page = open_search(look)
-    look.press(Qt.Key.Key_E)
+    look.press(Qt.Key.Key_Tab)
     for query, section in (("themes", "themes"), ("steamgriddb", "artwork")):
         page.setProperty("query", query)
         until(lambda section=section: any(h["kind"] == "section" and h["target"]["id"] == section for h in read(page, "settingHits")), query)

@@ -3,6 +3,8 @@ from looks import CONSOLES, activate, content_rows, held_notices, invoke, read
 from PySide6.QtCore import QObject, Qt
 from uitest import record, until
 
+from universe_ui.gamepad import post_key
+
 from universe_ui.fake_radios import PASSWORD
 from universe_ui.screens.controller import FakeWatcher
 
@@ -30,6 +32,11 @@ def sheet_open(look, secret):
 def type_in(look, sheet, text):
     sheet.setProperty("text", text)
     look.press(look.SUBMIT)
+
+
+def pad_b(look):
+    for pressed in (True, False):
+        post_key(Qt.Key.Key_Escape, pressed, window=look.window)
 
 
 def dialog_open(look):
@@ -70,9 +77,10 @@ def test_a_refused_password_asks_for_it_again(look, api, fake):
     assert read(sheet, "text") == "", "Try Again starts on an empty field"
     if look.stacked:
         sheet.setProperty("text", "x")
-        look.press(Qt.Key.Key_Escape)
-        assert read(sheet, "text") == "" and sheet.property("open") is True, "B takes a letter back"
-        look.press(Qt.Key.Key_Escape)
+        pad_b(look)
+        until(lambda: read(sheet, "text") == "", "B takes a letter back")
+        assert sheet.property("open") is True
+        pad_b(look)
         until(lambda: sheet.property("open") is False, "B on an empty field closes the keyboard")
 
 

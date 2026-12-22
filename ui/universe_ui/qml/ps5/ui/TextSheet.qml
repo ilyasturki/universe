@@ -1,6 +1,7 @@
 import QtQuick
 import "../core"
 import "../sound"
+import "../../kit/Typed.js" as Typed
 
 // The console's text entry: the field as a search bar across the top, the keyboard under it.
 Modal {
@@ -24,12 +25,22 @@ Modal {
     readonly property alias rowIndex: panel.rowIndex
     readonly property alias colIndex: panel.colIndex
 
+    readonly property bool byKeyboard: api.keys.mode === "keyboard"
     readonly property var hints: (secret ? [
             {
-                glyph: "RB",
+                glyph: byKeyboard ? "Start" : "RB",
                 label: revealed ? "Hide" : "Show"
             }
-        ] : []).concat([
+        ] : []).concat(byKeyboard ? [
+        {
+            glyph: "A",
+            label: !pair ? "Done" : typing === 0 ? "Next" : "Save"
+        },
+        {
+            glyph: "B",
+            label: "Cancel"
+        }
+    ] : [
         {
             glyph: "Y",
             label: "Space"
@@ -154,7 +165,17 @@ Modal {
             switchField(1 - typing);
             return;
         }
-        if (event.isAutoRepeat)
+        var typed = Typed.by(event, api.keys.mode, panel.numeric ? "0123456789-." : "");
+        if (typed === "put" || (typed === "back" && text !== "")) {
+            Sound.play("type");
+            typed === "put" ? put(event.text) : backspace();
+            return;
+        }
+        if (typed === "done")
+            accept();
+        else if (typed === "cancel")
+            cancel();
+        if (typed !== "" || event.isAutoRepeat)
             return;
         if (api.keys.isAccept(event))
             panel.press();
@@ -168,7 +189,9 @@ Modal {
         else if (api.keys.isFilters(event)) {
             Sound.play("type");
             put(" ");
-        } else if (api.keys.isMenu(event))
+        } else if (api.keys.isMenu(event) && secret && api.keys.mode === "keyboard")
+            reveal();
+        else if (api.keys.isMenu(event))
             accept();
         else if (api.keys.isNextPage(event) && secret)
             reveal();

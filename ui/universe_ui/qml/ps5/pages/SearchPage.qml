@@ -4,6 +4,7 @@ import "../core"
 import "../sound"
 import "../ui"
 import "../../kit" as Kit
+import "../../kit/Typed.js" as Typed
 
 // The console's search: Games and Settings as tabs, the query in a bar across the top, the keyboard under it,
 // the hits beside the keyboard while typing and over the whole width once it is put away.
@@ -34,7 +35,21 @@ FocusScope {
     readonly property var settingHits: settings.results
     readonly property int count: tab === 0 ? gameHits.length : settingHits.length
     readonly property bool strip: true
-    readonly property var hints: typing ? [
+    readonly property var hints: typing && api.keys.mode === "keyboard" ? [
+        {
+            glyph: "A",
+            label: "Results",
+            dim: count === 0
+        },
+        {
+            glyph: "Tab",
+            label: tab === 0 ? "Settings" : "Games"
+        },
+        {
+            glyph: "B",
+            label: "Back"
+        }
+    ] : typing ? [
         {
             glyph: "Y",
             label: "Space"
@@ -180,8 +195,25 @@ FocusScope {
     Keys.onPressed: function (event) {
         var horizontal = event.key === Qt.Key_Left || event.key === Qt.Key_Right;
         var vertical = event.key === Qt.Key_Up || event.key === Qt.Key_Down;
+        var typed = typing ? Typed.by(event, api.keys.mode, "") : "";
+        if (typed !== "") {
+            // Back is the shell's.
+            event.accepted = typed !== "cancel";
+            if (typed === "done")
+                toResults();
+            else if (typed === "put" || typed === "back") {
+                Sound.play("type");
+                query = typed === "put" ? query + event.text : query.slice(0, -1);
+            }
+            return;
+        }
         if (event.isAutoRepeat && !horizontal && !vertical)
             return;
+        if (event.key === Qt.Key_Tab) {
+            event.accepted = true;
+            switchTab(1 - tab);
+            return;
+        }
         if (api.keys.isPrevPage(event) || api.keys.isNextPage(event)) {
             event.accepted = true;
             switchTab(api.keys.isPrevPage(event) ? 0 : 1);
