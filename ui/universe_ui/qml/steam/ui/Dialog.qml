@@ -43,8 +43,14 @@ Modal {
         bodyView.contentY = next;
     }
 
-    card.width: Theme.dp(960)
-    card.height: Math.min(dialog.height - Theme.dp(120), body.height + Theme.dp(96) + buttonRow.height)
+    scrimColor: "#d9000000"
+    scrimMs: 0
+    cardColor: "#0c121a"
+    cardEdge: "#24ffffff"
+    cardRadius: Theme.dp(3)
+
+    card.width: Theme.dp(936)
+    card.height: Math.min(dialog.height - Theme.dp(120), body.height + Theme.dp(128) + buttonRow.height)
 
     Keys.onPressed: function (event) {
         event.accepted = true;
@@ -73,7 +79,7 @@ Modal {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.bottom: buttonRow.top
-        anchors.margins: Theme.dp(44)
+        anchors.margins: Theme.dp(54)
         anchors.bottomMargin: Theme.dp(20)
         contentWidth: width
         contentHeight: body.height
@@ -95,7 +101,7 @@ Modal {
                 width: parent.width
                 text: dialog.message
                 wrapMode: Text.WordWrap
-                font.pixelSize: Theme.sp(30)
+                font.pixelSize: Theme.sp(34)
                 font.weight: Font.Bold
             }
 
@@ -105,6 +111,7 @@ Modal {
                 text: dialog.detail
                 color: Theme.textSecondary
                 wrapMode: Text.WordWrap
+                horizontalAlignment: Text.AlignHCenter
                 lineHeight: 1.3
             }
         }
@@ -129,9 +136,9 @@ Modal {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        anchors.margins: Theme.dp(32)
-        height: Math.max(Theme.dp(64), Theme.sp(Theme.fontBody) * 2)
-        spacing: Theme.dp(16)
+        anchors.margins: Theme.dp(54)
+        height: Math.max(Theme.dp(56), Theme.sp(Theme.fontBody) * 2)
+        spacing: Theme.dp(40)
 
         Repeater {
             model: dialog.buttons
@@ -144,8 +151,9 @@ Modal {
 
                 width: (buttonRow.width - buttonRow.spacing * (dialog.buttons.length - 1)) / dialog.buttons.length
                 height: buttonRow.height
-                radius: Theme.dp(Theme.radiusButton)
-                color: focused ? (danger ? Theme.danger : Theme.text) : Theme.button
+                objectName: "dialogButton"
+                radius: Theme.dp(2)
+                color: focused ? Theme.text : "#32363e"
 
                 Behavior on color {
                     ColorAnimation {
@@ -160,8 +168,7 @@ Modal {
                     elide: Text.ElideRight
                     fontSizeMode: Text.HorizontalFit
                     minimumPixelSize: Theme.dp(14)
-                    color: button.focused ? (button.danger ? Theme.text : Theme.lightInk) : button.danger ? "#ff8a73" : Theme.text
-                    font.weight: Font.Bold
+                    color: button.focused ? Theme.lightInk : button.danger ? "#ff8a73" : Theme.text
                 }
 
                 Kit.Touch {

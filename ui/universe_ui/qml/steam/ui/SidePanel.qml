@@ -1,23 +1,53 @@
 import QtQuick
 import "../core"
 
-// The column a settings screen keeps its sections in, the darker gutter to its left.
-Rectangle {
+// The column a settings screen keeps its sections in, the darker gutter to its left, the ground of the pane to its right.
+Item {
     id: panel
 
     property string title: ""
     property string subtitle: ""
     readonly property real headHeight: Theme.dp(Theme.topBarHeight) + (head.visible ? head.height + Theme.dp(36) : Theme.dp(8))
 
-    width: Theme.dp(Theme.sidebarX + Theme.sidebarWidth)
+    width: parent.width
     height: parent.height - Theme.dp(Theme.hintBarHeight)
-    color: Theme.gutter
+
+    Rectangle {
+        width: Theme.dp(Theme.sidebarX)
+        height: parent.height
+        color: Theme.gutter
+    }
+
+    Rectangle {
+        x: Theme.dp(Theme.sidebarX + Theme.sidebarWidth)
+        width: parent.width - x
+        height: parent.height
+        gradient: Gradient {
+            GradientStop {
+                position: 0
+                color: "#070b0f"
+            }
+            GradientStop {
+                position: 1
+                color: "#0c121a"
+            }
+        }
+    }
 
     Rectangle {
         x: Theme.dp(Theme.sidebarX)
         width: Theme.dp(Theme.sidebarWidth)
         height: parent.height
-        color: Theme.bar
+        gradient: Gradient {
+            GradientStop {
+                position: 0
+                color: "#202428"
+            }
+            GradientStop {
+                position: 1
+                color: "#272b31"
+            }
+        }
     }
 
     Column {

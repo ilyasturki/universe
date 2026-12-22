@@ -109,7 +109,7 @@ FocusScope {
 
     Row {
         anchors.right: parent.right
-        anchors.rightMargin: Theme.dp(26)
+        anchors.rightMargin: Theme.dp(18)
         height: parent.height
         spacing: Theme.dp(14)
 
@@ -188,7 +188,7 @@ FocusScope {
 
             Rectangle {
                 anchors.centerIn: parent
-                width: Theme.dp(40)
+                width: Theme.dp(45)
                 height: width
                 radius: Theme.dp(Theme.radiusTile)
                 color: Theme.card

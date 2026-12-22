@@ -73,6 +73,7 @@ def test_the_menu_hint_opens_the_menu_and_a_tap_beside_it_closes_it(deck):
     assert "guide" in [g.property("slot") for g in items(window.contentItem()) if g.objectName() == "hintGlyph"]
     gamepad.touch(window, [(60, window.height() - 18)])
     until(lambda: root.property("drawer") == "menu", "the Menu hint is a button")
+    until(lambda: root.findChild(QQuickItem, "mainMenu").property("slide") == 1, "the menu is in")
     settle(window)
     gamepad.touch(window, [(window.width() - 40, window.height() / 2)])
     until(lambda: root.property("drawer") == "", "a tap on the dimmed page closes the menu")
@@ -100,3 +101,23 @@ def test_the_librarys_first_row_keeps_its_focus_outline_whole(api):
         assert outline.mapRectToItem(view, outline.boundingRect()).top() >= 0
     finally:
         look.close()
+
+
+def test_one_down_from_the_row_brings_the_tabs_under_the_status_bar(deck):
+    window, root = deck
+    settle(window)
+    cards = root.findChild(QQuickItem, "homeCards")
+    QTest.keyClick(window, Qt.Key.Key_Down)
+    until(lambda: cards.mapToScene(QPointF(0, 0)).y() < window.height() / 4, "the tabs are at the top, the cards under them")
+
+
+def test_the_menu_marks_the_page_it_was_opened_over(deck):
+    window, root = deck
+    settle(window)
+    root.menuPick("library")
+    until(lambda: root.property("depth") == 1, "the library")
+    root.openDrawer("menu")
+    menu = root.findChild(QQuickItem, "mainMenu")
+    until(lambda: menu.property("slide") == 1, "the menu is in")
+    marked = [o.parentItem().parentItem().objectName() for o in items(menu) if o.objectName() == "menuHere" and o.property("visible")]
+    assert marked == ["menuEntry-library"]

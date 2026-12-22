@@ -32,9 +32,8 @@ FocusScope {
     property bool wholeRows: false
     readonly property real headingHeight: Theme.dp(78) * grown
     // A description's band under the row's rule: a caption line every 32.
-    readonly property real detailTop: Theme.dp(10) * grown
     readonly property real detailPitch: Theme.dp(32) * grown
-    readonly property real detailLine: detailTop + detailPitch + Theme.dp(26) * grown
+    readonly property real detailLine: detailPitch + Theme.dp(8) * grown
     readonly property real inset: Theme.dp(24)
     readonly property real room: Theme.dp(Theme.ringRoom)
     // Row index → the height of a detail, or a failed check's problem and fix, wrapped: reported by the row once laid out.
@@ -48,14 +47,23 @@ FocusScope {
         });
     }
 
+    function described(r) {
+        return !!(r.fix || r.wraps || r.detail);
+    }
+
+    // The line of a row's name: shorter over a description, which the console sets right under it, unless larger text may wrap it.
+    function headOf(r) {
+        return described(r) && !r.secondary && !r.swatch && grown === 1 ? Math.min(rowHeight, Theme.dp(60)) : rowHeight;
+    }
+
     function heightOf(i) {
         var r = model[i];
         if (!r)
             return 0;
         if (r.heading)
             return headingHeight;
-        if (r.fix || r.wraps || r.detail)
-            return rowHeight + (fixHeights[i] !== undefined ? fixHeights[i] : detailLine);
+        if (described(r))
+            return headOf(r) + (fixHeights[i] !== undefined ? fixHeights[i] : detailLine);
         return rowHeight;
     }
 
@@ -262,6 +270,7 @@ FocusScope {
                 Accessible.focused: focused
 
                 readonly property bool heading: entry.heading === true
+                readonly property real head: heading ? 0 : rows.headOf(entry)
                 readonly property bool focused: rows.cursorShown && index === rows.index
                 readonly property bool disabled: entry.disabled === true
                 readonly property bool info: entry.type === "info"
@@ -339,7 +348,7 @@ FocusScope {
 
                     Rectangle {
                         width: parent.width
-                        height: rows.rowHeight
+                        height: parent.height
                         visible: rows.held === index && !row.focused
                         radius: Theme.dp(Theme.radiusRow)
                         color: Theme.focusFill
@@ -349,26 +358,20 @@ FocusScope {
 
                     FocusPill {
                         width: parent.width
-                        height: rows.rowHeight
+                        height: parent.height
                         focused: row.focused
                     }
 
+                    // Under the row and its description; the heading that follows brings its own.
                     Hairline {
                         objectName: "rowRule"
-                        anchors.bottom: undefined
-                        y: rows.rowHeight - height
-                        visible: !row.focused && rows.held !== index
-                    }
-
-                    // The console rules a described row twice: between its title and its caption, and under the caption.
-                    Hairline {
-                        visible: (row.hasDetail || row.explains) && !(rows.model[index + 1] && rows.model[index + 1].heading)
+                        visible: !row.focused && rows.held !== index && !(rows.model[index + 1] && rows.model[index + 1].heading)
                     }
 
                     Rectangle {
                         id: swatch
                         x: rows.inset
-                        y: (rows.rowHeight - height) / 2
+                        y: (row.head - height) / 2
                         width: visible ? Theme.dp(98) : 0
                         height: Theme.dp(66)
                         visible: row.entry.swatch !== undefined && row.entry.swatch !== ""
@@ -400,7 +403,7 @@ FocusScope {
                     Item {
                         id: lead
                         x: rows.inset
-                        height: rows.rowHeight
+                        height: row.head
                         width: row.hasGlyph ? Theme.dp(64) : row.hasIcon || row.keepsMark ? Theme.dp(52) : 0
                         visible: row.hasGlyph || row.hasIcon || row.keepsMark
 
@@ -444,8 +447,8 @@ FocusScope {
                     Label {
                         id: label
                         x: rows.inset + (lead.visible ? lead.width + Theme.dp(8) : 0) + (swatch.visible ? swatch.width + Theme.dp(30) : 0)
-                        y: row.hasSecondary ? (rows.rowHeight - height - secondary.height - Theme.dp(4)) / 2 : 0
-                        height: row.hasSecondary ? implicitHeight : rows.rowHeight
+                        y: row.hasSecondary ? (row.head - height - secondary.height - Theme.dp(4)) / 2 : 0
+                        height: row.hasSecondary ? implicitHeight : row.head
                         width: (row.changed ? ownTag.x : originText.visible ? originText.x : control.x) - x - Theme.dp(24)
                         verticalAlignment: Text.AlignVCenter
                         text: row.path !== "" ? "<font color=\"" + Theme.textSecondary + "\">" + row.esc(row.path) + " › </font>" + row.esc(row.entry.label || "") : row.entry.label || ""
@@ -479,7 +482,7 @@ FocusScope {
                         x: Theme.dp(8)
                         anchors.verticalCenter: control.verticalCenter
                         width: Theme.dp(5)
-                        height: rows.rowHeight - Theme.dp(44)
+                        height: row.head - Theme.dp(20)
                         radius: width / 2
                         visible: row.changed
                         color: Theme.accent
@@ -525,7 +528,7 @@ FocusScope {
                         // A value picked from a list sits in a box with a caret, as the client's dropdowns do.
                         readonly property bool boxed: valueText.visible && valueText.text !== "" && row.entry.opens !== true && row.entry.type !== "static" && row.entry.type !== "action" && !row.disabled
                         x: parent.width - width - rows.inset
-                        height: rows.rowHeight
+                        height: row.head
                         width: toggle.visible ? toggle.width : radio.visible ? radio.width : valueText.visible ? valueText.width + (boxed ? Theme.dp(66) : 0) + (row.hasValueMark ? valueMark.width + Theme.dp(16) : 0) + (opens.visible ? opens.width + Theme.dp(8) : 0) : check.visible ? check.width : 0
 
                         Image {
@@ -666,7 +669,7 @@ FocusScope {
                         objectName: "rowDetail"
                         visible: shown
                         x: rows.inset
-                        y: rows.rowHeight + rows.detailTop
+                        y: row.head
                         width: parent.width - rows.inset * 2
                         text: row.entry.detail || ""
                         color: Theme.textSecondary
@@ -682,13 +685,13 @@ FocusScope {
                     Column {
                         visible: row.explains
                         x: rows.inset
-                        y: rows.rowHeight + rows.detailTop
+                        y: row.head
                         width: parent.width - rows.inset * 2
                         spacing: Theme.dp(8)
 
                         function report() {
                             if (row.explains)
-                                rows.measured(index, rows.detailTop + height + Theme.dp(45));
+                                rows.measured(index, height + Theme.dp(14) * rows.grown);
                         }
 
                         onHeightChanged: report()

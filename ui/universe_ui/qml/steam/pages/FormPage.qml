@@ -74,7 +74,7 @@ Kit.FormPage {
             id: rows
 
             shell: page.shell
-            x: Theme.dp(Theme.paneX)
+            x: Theme.dp(Theme.paneX) - inset
             y: page.columnsTop
             width: parent.width - x - Theme.dp(Theme.paneRight)
             height: page.floor - y

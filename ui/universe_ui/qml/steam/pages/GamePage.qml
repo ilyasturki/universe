@@ -432,6 +432,9 @@ FocusScope {
                 height: parent.height
                 radius: Theme.dp(Theme.radiusTile)
                 color: page.launching || page.playing ? Theme.accent : focused ? Theme.playLit : Theme.play
+                // Focused, Play takes a pale inner edge and no outline around it.
+                border.width: focused ? Theme.dp(2) : 0
+                border.color: "#b4ffffff"
 
                 Behavior on color {
                     ColorAnimation {
@@ -464,13 +467,6 @@ FocusScope {
                         font.pixelSize: Theme.sp(25)
                         font.weight: Font.Bold
                     }
-                }
-
-                FocusOutline {
-                    target: playButton
-                    cornerRadius: playButton.radius
-                    shown: playButton.focused
-                    shine: false
                 }
 
                 Kit.Touch {

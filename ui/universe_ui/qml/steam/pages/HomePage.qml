@@ -418,18 +418,19 @@ FocusScope {
 
             width: parent.width
             height: page.height
-            // Each zone brings its own band to the middle of the screen.
-            y: -Theme.dp(page.zone === "row" ? 0 : page.zone === "tabs" ? 90 : 540) * Math.max(1, Theme.textScale)
+            y: -Theme.dp(page.zone === "row" ? 0 : 540) * Math.max(1, Theme.textScale)
 
             Behavior on y {
                 NumberAnimation {
                     duration: Theme.durZone
+                    // Going back up is linear on the console, going down eases out.
+                    easing.type: page.zone === "row" ? Easing.Linear : Easing.OutSine
                 }
             }
 
             Label {
                 x: Theme.dp(Theme.edgeMargin)
-                y: Math.min(Theme.dp(78), page.rowY - height - Theme.dp(26))
+                y: Math.min(Theme.dp(82), page.rowY - height - Theme.dp(26))
                 text: page.empty ? "Welcome" : "Recent Games"
                 color: Theme.textMuted
                 font.pixelSize: Theme.sp(32)
@@ -463,6 +464,8 @@ FocusScope {
                 Image {
                     anchors.fill: parent
                     anchors.margins: Theme.dp(32)
+                    // The console's glow shows under the card, none above it.
+                    anchors.topMargin: Theme.dp(180)
                     source: {
                         var cell = row.count > 0 ? row.itemAtIndex(page.shownIndex) : null;
                         return cell ? cell.tileArt.picture : "";
@@ -751,7 +754,7 @@ FocusScope {
                 width: parent.width
                 height: pills.y + pills.height + Theme.dp(18) - y
                 color: "#f20e0f12"
-                opacity: page.zone === "cards" && !page.empty ? 1 : 0
+                opacity: page.zone !== "row" && !page.empty ? 1 : 0
                 visible: opacity > 0.01
 
                 Behavior on opacity {
@@ -798,7 +801,7 @@ FocusScope {
                         readonly property bool open: index === page.tab
                         readonly property bool focused: page.activeFocus && page.zone === "tabs" && open
 
-                        width: word.width + Theme.dp(62)
+                        width: word.width + Theme.dp(46)
                         height: Math.max(Theme.dp(48), word.height + Theme.dp(14))
                         radius: height / 2
                         color: focused ? Theme.text : open ? Theme.pill : "#00ffffff"

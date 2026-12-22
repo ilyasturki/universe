@@ -12,6 +12,8 @@ Drawer {
     property var entries: []
     property int index: 0
     property string title: ""
+    // The entry of the page under the menu.
+    property string current: ""
 
     signal picked(string act)
     signal sideways
@@ -137,18 +139,40 @@ Drawer {
                         width: parent.width
                         height: Math.max(Theme.dp(68), name.height + Theme.dp(24))
 
+                        readonly property bool here: line.modelData.id === menu.current
+
                         Rectangle {
                             anchors.fill: parent
                             color: Theme.rowFocus
                             visible: line.focused
+
+                            // The row flashes as the highlight reaches it, then settles.
+                            Rectangle {
+                                id: flash
+                                anchors.fill: parent
+                                color: "#1cffffff"
+                                opacity: 0
+
+                                NumberAnimation on opacity {
+                                    id: flashFade
+                                    running: false
+                                    from: 1
+                                    to: 0
+                                    duration: 500
+                                }
+                            }
+                            onVisibleChanged: if (visible)
+                                flashFade.restart()
                         }
 
                         Rectangle {
+                            objectName: "menuHere"
+                            anchors.verticalCenter: parent.verticalCenter
                             width: Theme.dp(7)
-                            height: parent.height
+                            height: Theme.dp(37)
                             radius: Theme.dp(3)
                             color: Theme.accent
-                            visible: line.focused
+                            visible: body.here
                         }
 
                         Item {
@@ -169,9 +193,9 @@ Drawer {
                             }
 
                             Icon {
-                                x: Theme.dp(28)
+                                x: Theme.dp(34)
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: Theme.dp(30)
+                                width: Theme.dp(28)
                                 height: width
                                 kind: line.modelData.icon
                                 tint: line.focused ? Theme.text : Theme.textSecondary
@@ -179,7 +203,7 @@ Drawer {
 
                             Label {
                                 id: name
-                                x: Theme.dp(78)
+                                x: Theme.dp(85)
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: parent.width - x - Theme.dp(48)
                                 text: line.modelData.label
@@ -188,7 +212,7 @@ Drawer {
                                 elide: Text.ElideRight
                                 color: line.focused ? Theme.text : Theme.textSecondary
                                 font.pixelSize: Theme.sp(Theme.fontBody)
-                                font.weight: Font.Bold
+                                font.weight: body.here ? Font.Bold : Font.Medium
                             }
                         }
 

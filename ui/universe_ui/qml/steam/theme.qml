@@ -531,6 +531,15 @@ Kit.Shell {
         }
         opacity: root.onHome || root.depth === 1 && root.topOverlay ? 1.0 : 0.0
         visible: opacity > 0.01
+        scale: root.onHome || root.depth === 1 && root.topOverlay ? 1.0 : 0.95
+
+        Behavior on scale {
+            id: homeZoom
+
+            Swap {
+                entering: homeZoom.targetValue > 0.99
+            }
+        }
 
         Behavior on opacity {
             id: homeFade
@@ -598,8 +607,27 @@ Kit.Shell {
             opacity: 0.0
             visible: opacity > 0.01
             focus: isTop
-            onShownChanged: if (shown && !(item && item.overlay === true))
-                grow.restart()
+            onShownChanged: {
+                if (item && item.overlay === true)
+                    return;
+                if (shown) {
+                    shrink.stop();
+                    grow.restart();
+                } else {
+                    grow.stop();
+                    shrink.restart();
+                }
+            }
+
+            NumberAnimation {
+                id: shrink
+                target: pageLoader
+                property: "scale"
+                to: 0.95
+                duration: Theme.durPageOut
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.curvePageOut
+            }
 
             SequentialAnimation {
                 id: grow
@@ -745,6 +773,7 @@ Kit.Shell {
         height: parent.height - y
         open: root.drawer === "menu"
         entries: root.menuEntries
+        current: root.depth === 0 ? "home" : Object.keys(root.menuPages).find(key => root.menuPages[key] === root.stack.get(0).source) || ""
         onPicked: function (act) {
             root.menuPick(act);
         }
@@ -777,8 +806,8 @@ Kit.Shell {
         anchors.right: parent.right
         passive: true
         // Above the shade of a side menu and over the launch screen: the header stays lit.
-        z: root.launching ? 12.5 : root.drawerShade > 0 ? 9.5 : 0
-        visible: root.launching || (root.onHome ? root.drawerShade > 0 || homeLayer.opacity < 0.99 : root.topPage !== null && root.topPage.bare !== true && root.topPage.ownHeader !== true)
+        z: root.launching ? 12.5 : dialog.open ? 11.2 : root.drawerShade > 0 ? 9.5 : 0
+        visible: root.launching || dialog.open && !(root.topPage && root.topPage.bare === true) || (root.onHome ? root.drawerShade > 0 || homeLayer.opacity < 0.99 : root.topPage !== null && root.topPage.bare !== true && root.topPage.ownHeader !== true)
         onActivated: function (id) {
             root.statusAction(id);
         }

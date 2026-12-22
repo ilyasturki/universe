@@ -47,7 +47,7 @@ def centre_of(look, item):
     def at_rest():
         at = item.mapToScene(QPointF(item.width() / 2, item.height() / 2))
         seen.append(at)
-        return len(seen) > 5 and seen[-5:] == [at] * 5 and at.y() < look.window.height() and at
+        return item.isVisible() and len(seen) > 5 and seen[-5:] == [at] * 5 and at.y() < look.window.height() and at
 
     return until(at_rest, "the row comes to rest in the window")
 

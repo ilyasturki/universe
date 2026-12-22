@@ -19,7 +19,7 @@ FocusScope {
 
     // A row holds a label of two lines and a detail line at the largest text, so rows and group labels grow with the text size.
     readonly property real grown: Math.max(1, Theme.textScale)
-    readonly property real rowHeight: grown > 1 ? Theme.dp(78) * grown + Theme.sp(Theme.fontBody) : Theme.dp(68)
+    readonly property real rowHeight: grown > 1 ? Theme.dp(78) * grown + Theme.sp(Theme.fontBody) : Theme.dp(60)
     readonly property real labelHeight: Theme.dp(34) * grown
     readonly property real room: Theme.dp(Theme.ringRoom)
 
@@ -191,7 +191,14 @@ FocusScope {
                 }
 
                 Column {
-                    x: mark.visible ? mark.x + mark.width + Theme.dp(24) : Theme.dp(44)
+                    // The console nudges the focused name to the right.
+                    property real nudge: line.focused ? Theme.dp(3) : 0
+
+                    Behavior on nudge {
+                        Ease {}
+                    }
+
+                    x: (mark.visible ? mark.x + mark.width + Theme.dp(24) : Theme.dp(44)) + nudge
                     anchors.verticalCenter: parent.verticalCenter
                     width: (changedDot.visible ? changedDot.x - Theme.dp(12) : parent.width - Theme.dp(24)) - x
                     spacing: Theme.dp(2)
@@ -201,7 +208,7 @@ FocusScope {
                         width: parent.width
                         text: modelData.label
                         color: line.open ? Theme.text : Theme.textSecondary
-                        font.weight: Font.DemiBold
+                        font.pixelSize: Theme.sp(22)
                         wrapMode: Text.WordWrap
                         maximumLineCount: list.grown === 1 && detail.visible ? 1 : 2
                         lineHeight: 1.15

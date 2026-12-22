@@ -39,6 +39,7 @@ Item {
             ghost.y = at.y;
         }
         ghost.opacity = 1;
+        ghost.scale = 1;
         grown = 0;
         frame.opacity = 0;
         hero.opacity = 1;
@@ -289,6 +290,12 @@ Item {
                 target: ghost
                 property: "opacity"
                 to: 0
+                duration: 250
+            }
+            NumberAnimation {
+                target: ghost
+                property: "scale"
+                to: 1.7
                 duration: 250
             }
             NumberAnimation {

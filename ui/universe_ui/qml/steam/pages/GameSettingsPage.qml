@@ -35,7 +35,7 @@ Kit.GameSettingsPage {
         Label {
             id: paneTitle
             x: Theme.dp(Theme.paneX)
-            y: Theme.dp(Theme.topBarHeight + 20)
+            y: Theme.dp(Theme.topBarHeight + 33)
             width: parent.width - x - Theme.dp(Theme.paneRight)
             text: page.sections.length > 0 ? page.sections[Math.min(page.section, page.sections.length - 1)].label : ""
             elide: Text.ElideRight
@@ -68,7 +68,7 @@ Kit.GameSettingsPage {
             id: rows
 
             shell: page.shell
-            x: Theme.dp(Theme.paneX)
+            x: Theme.dp(Theme.paneX) - inset
             y: paneTitle.y + paneTitle.height + Theme.dp(32)
             width: parent.width - x - Theme.dp(Theme.paneRight)
             height: parent.height - y - Theme.dp(Theme.hintBarHeight) - Theme.dp(20)

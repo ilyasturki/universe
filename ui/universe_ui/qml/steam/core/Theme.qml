@@ -51,7 +51,7 @@ QtObject {
     readonly property color focusFill: "#3d4450"
     readonly property color button: "#3d4450"
     readonly property color pill: "#3d4047"
-    readonly property color footer: "#f0171a21"
+    readonly property color footer: "#f00a0b0d"
     readonly property color drawer: "#f70e141b"
     readonly property color gutter: "#090d13"
     readonly property color rowFocus: hc("#26ffffff", "#4dffffff")
@@ -92,8 +92,8 @@ QtObject {
     readonly property color radioRing: hc("#8b929a", "#b8b8b8")
     readonly property color okGreen: "#59bf40"
     readonly property color ledOn: "#59bf40"
-    readonly property color play: "#59bf40"
-    readonly property color playLit: "#6fd64c"
+    readonly property color play: "#48a534"
+    readonly property color playLit: "#53b63c"
     readonly property color newsLabel: "#b5b08c"
 
     readonly property color barRed: "#3d4450"
@@ -163,8 +163,8 @@ QtObject {
     readonly property real rowHeight: 80
     readonly property real tileSize: 362
     readonly property real tileGap: 18
-    readonly property real tileRowY: 139
-    readonly property real tileRowX: 44
+    readonly property real tileRowY: 143
+    readonly property real tileRowX: 52
     readonly property real barHeight: 0
     readonly property real barY: 0
     readonly property real capWidth: 241

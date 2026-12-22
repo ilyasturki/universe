@@ -1259,7 +1259,7 @@ FocusScope {
         Label {
             id: paneTitle
             x: Theme.dp(Theme.paneX)
-            y: Theme.dp(Theme.topBarHeight + 20)
+            y: Theme.dp(Theme.topBarHeight + 33)
             width: parent.width - x - Theme.dp(Theme.paneRight)
             text: page.sections[Math.min(page.section, page.sections.length - 1)].label
             elide: Text.ElideRight
@@ -1332,7 +1332,8 @@ FocusScope {
             id: rows
 
             shell: page.shell
-            x: Theme.dp(Theme.paneX)
+            // The rows' text lines up with the title; their highlight reaches past it.
+            x: Theme.dp(Theme.paneX) - inset
             y: paneTitle.y + paneTitle.height + Theme.dp(32) + jobLine.height
             width: parent.width - x - Theme.dp(Theme.paneRight)
             height: parent.height - y - Theme.dp(Theme.hintBarHeight) - Theme.dp(20)

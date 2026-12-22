@@ -16,6 +16,7 @@ FocusScope {
     property real closedScale: 1.0
     property int openMs: 0
     property int closeMs: openMs
+    property int scrimMs: openMs
     property int easing: Easing.OutCubic
     readonly property alias card: card
     default property alias content: card.data
@@ -54,7 +55,9 @@ FocusScope {
         opacity: modal.open ? modal.scrimOpacity : 0.0
 
         Behavior on opacity {
-            Fade {}
+            Fade {
+                duration: modal.open ? modal.scrimMs : modal.closeMs
+            }
         }
 
         Block {

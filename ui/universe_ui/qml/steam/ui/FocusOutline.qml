@@ -120,7 +120,7 @@ Item {
                 }
                 GradientStop {
                     position: 0.5
-                    color: "#42ffffff"
+                    color: "#26ffffff"
                 }
                 GradientStop {
                     position: 1.0
