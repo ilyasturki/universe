@@ -89,7 +89,7 @@ def test_a_text_sheet_takes_what_a_keyboard_types(look):
 
 @stacked
 def test_the_searches_take_what_a_keyboard_types(look, api):
-    pages = ["SettingsSearchPage", *(["SearchPage"] if look.name == "ps5" else [])]
+    pages = ["SettingsSearchPage", *(["SearchPage"] if look.name in ("ps5", "steam") else [])]
     for name in pages:
         page = look.open(f"pages/{name}.qml")
         until(lambda: api.screens.search.ready)
@@ -98,6 +98,9 @@ def test_the_searches_take_what_a_keyboard_types(look, api):
         look.press(Qt.Key.Key_Backspace, 2)
         assert api.screens.search.query == "theme"
         until(lambda: api.screens.search.count > 0)
+        if name == "SearchPage":
+            look.press(Qt.Key.Key_Tab)
+            until(lambda page=page: read(page, "tab") == 1, "Tab goes to the other tab while the letters type")
         if name == "SettingsSearchPage":
             look.press(Qt.Key.Key_Return)
             until(lambda page=page: read(page, "typing") is False, "Enter goes to the hits")

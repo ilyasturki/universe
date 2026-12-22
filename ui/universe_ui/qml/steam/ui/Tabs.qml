@@ -8,6 +8,8 @@ Item {
 
     property var names: []
     property int index: 0
+    // A keyboard is typing: its letters are taken, Tab goes round.
+    property bool tabKey: false
 
     signal changed(int index)
 
@@ -43,12 +45,14 @@ Item {
 
         Bumper {
             id: leading
-            glyph: "LB"
+            glyph: tabs.tabKey ? "Tab" : "LB"
 
             Kit.Touch {
                 anchors.margins: -Theme.dp(20)
                 direct: true
-                action: "PrevPage"
+                action: tabs.tabKey ? "" : "PrevPage"
+                onPicked: if (tabs.tabKey)
+                    tabs.step(tabs.index === 0 ? 1 : -1)
             }
         }
 
@@ -96,6 +100,8 @@ Item {
         Bumper {
             id: trailing
             glyph: "RB"
+            opacity: tabs.tabKey ? 0 : 1
+            enabled: !tabs.tabKey
 
             Kit.Touch {
                 anchors.margins: -Theme.dp(20)

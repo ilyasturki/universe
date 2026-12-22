@@ -52,6 +52,9 @@ Kit.SettingsSearchPage {
         if (api.keys.isPrevPage(event) || api.keys.isNextPage(event)) {
             event.accepted = true;
             tabs.step(api.keys.isPrevPage(event) ? -1 : 1);
+        } else if (event.key === Qt.Key_Tab) {
+            event.accepted = true;
+            tabs.step(page.tab === 0 ? 1 : -1);
         } else if (!typing)
             rowsKey(event);
     }
@@ -129,6 +132,7 @@ Kit.SettingsSearchPage {
         y: field.height
         anchors.left: parent.left
         anchors.right: parent.right
+        tabKey: page.typing && api.keys.mode === "keyboard"
         names: ["Games " + found.count, page.blank ? "Settings" : "Settings " + page.search.count]
         onChanged: function (i) {
             page.tab = i;

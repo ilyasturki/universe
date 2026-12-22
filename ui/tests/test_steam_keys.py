@@ -59,6 +59,7 @@ def test_the_magnifier_of_home_searches_games_and_settings(deck):
     QTest.keyClick(window, Qt.Key.Key_Return)
     search = shown("searchPage")
     settle(window)
+    until(lambda: search.property("search").property("ready"), "the settings are indexed")
     search.property("search").setProperty("query", "technomancer")
     grid = descendant(search, "searchGames")
     until(lambda: grid.property("count") == 1, "the game is found")
