@@ -358,12 +358,19 @@ class CoreClient(QObject):
     def extensionInstall(self, ident):
         return self._job("extension", ident, lambda progress: self._core.extension_install(ident, True, progress), text=lambda r: f"{r['name']} {r['version']}")
 
-    def extensionUpdate(self, ident):
-        def work(progress):
-            done = self._core.extension_update(ident, progress)
-            return ", ".join(f"{u['name']} {u['version']}" + (f" failed: {u['error']}" if u.get("error") else "") for u in done)
+    # `accept`: the sha256 of the changed file a link's extension may be replaced with. The job's result is the rows.
+    def extensionUpdate(self, ident, accept=""):
+        def text(done):
+            said = [f"{u['name']} {u['version']}" + (f" failed: {u['error']}" if u.get("error") else "") for u in done if not u.get("changed")]
+            return ", ".join(said)
 
-        return self._job("extension", ident, work)
+        return self._job("extension", ident, lambda progress: self._core.extension_update(ident, accept, progress), text=text)
+
+    def extensionSweep(self, on_withdrawn):
+        self._call_async(self._core.extension_sweep, on_withdrawn, lambda e: log.warning("extension sweep: %s", e.message))
+
+    def extensionPicture(self, url, on_file, on_error=None):
+        self._call_async(lambda: self._core.extension_picture(url), on_file, on_error or (lambda e: log.warning("picture: %s", e.message)))
 
     def extensionRemove(self, ident):
         return self._call(self._core.extension_remove, ident)

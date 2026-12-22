@@ -729,9 +729,27 @@ pub enum ExtensionCmd {
         yes: bool,
     },
     /// Fetch installed extensions again from where they came from: the index's newer version, else the URL, archive or folder; every one when no id is given
-    Update { id: Option<String> },
+    Update {
+        id: Option<String>,
+        /// Replace a link's extension whose file changed, without asking
+        #[arg(long, short)]
+        yes: bool,
+    },
     /// Remove an installed extension, a module or a source switched off first
     Remove { id: String },
+    /// Check an extension's folder and write what sharing it takes: its archive, and its entry for the registry
+    Pack {
+        folder: std::path::PathBuf,
+        /// Where the files go
+        #[arg(long, default_value = ".")]
+        out: std::path::PathBuf,
+        /// Where the archive will be downloaded from, else a release of the manifest's `homepage` is guessed
+        #[arg(long)]
+        url: Option<String>,
+        /// Do not open the proposal page
+        #[arg(long)]
+        no_open: bool,
+    },
 }
 
 #[derive(Subcommand, Debug)]
@@ -3281,11 +3299,13 @@ async fn extension(core: Core, action: ExtensionCmd, json: bool) -> anyhow::Resu
             }
             let error = s(&v["index"], "error");
             if !error.is_empty() {
-                eprintln!("{}", format!("index: {error}").yellow());
+                let stale = if v["index"]["stale"] == true { " (the list below is the last one seen)" } else { "" };
+                eprintln!("{}", format!("index: {error}{stale}").yellow());
             }
             let mut t = table(&["Id", "Kind", "Name", "Version", ""]);
             for e in v["extensions"].as_array().cloned().unwrap_or_default() {
                 let state = match (e["installed"].as_bool() == Some(true), s(&e, "update"), s(&e, "incompatible")) {
+                    _ if !s(&e, "withdrawn").is_empty() => format!("withdrawn: {}", s(&e, "withdrawn")),
                     (true, update, _) if !update.is_empty() => format!("installed {} · update {update}", s(&e, "installed_version")),
                     (true, _, _) if s(&e, "origin") == "local" => format!("installed {} · local", s(&e, "installed_version")),
                     (true, _, _) if s(&e, "origin") == "unlisted" => format!("installed {} · unlisted", s(&e, "installed_version")),
@@ -3316,10 +3336,48 @@ async fn extension(core: Core, action: ExtensionCmd, json: bool) -> anyhow::Resu
             let on = if kind == "theme" { "Settings › Appearance picks it".into() } else { format!("universe {kind} enable {id} turns it on") };
             done(json, format!("{kind} {id} {} installed: {on}", s(&placed, "version")), &placed)?;
         }
-        ExtensionCmd::Update { id } => {
+        ExtensionCmd::Update { id, yes } => {
             let mut p = progress_printer(json);
-            let list = core.extension_update(id.as_deref().unwrap_or(""), Some(&mut p)).await?;
-            updated(json, &list)?;
+            let list = core.extension_update(id.as_deref().unwrap_or(""), if yes { "*" } else { "" }, Some(&mut p)).await?;
+            let (changed, mut done): (Vec<Value>, Vec<Value>) = list.into_iter().partition(|r| r["changed"] == true);
+            let asks = !json && std::io::IsTerminal::is_terminal(&std::io::stdin());
+            let mut waiting = Vec::new();
+            for row in changed {
+                let (name, from) = (s(&row, "name"), s(&row, "from"));
+                eprintln!("{}", format!("{name}: the file at {from} changed since you installed it").yellow());
+                if asks && confirm(&format!("replace {name} {} with {}?", s(&row, "installed_version"), s(&row, "version"))) {
+                    done.extend(core.extension_update(&s(&row, "id"), &s(&row, "sha256"), Some(&mut p)).await?);
+                } else {
+                    waiting.push(row);
+                }
+            }
+            if waiting.is_empty() {
+                updated(json, &done)?;
+            } else {
+                for u in &done {
+                    item(json, s(u, "error").is_empty(), &format!("{} {}", s(u, "name"), s(u, "version")));
+                }
+                let failed = done.iter().any(|u| !s(u, "error").is_empty());
+                let message = format!("{} left as installed: --yes replaces with the changed files", waiting.len());
+                done.extend(waiting);
+                outcome(json, !failed, message, &done)?;
+            }
+        }
+        ExtensionCmd::Pack { folder, out, url, no_open } => {
+            let packed = crate::extensions::pack(&folder, &out, url.as_deref())?;
+            if json {
+                return print_json(&serde_json::to_value(&packed)?);
+            }
+            println!("{} {} {} packed", packed.kind, packed.id, packed.version);
+            println!("\n1. Attach to a release:\n   {}", packed.file.display());
+            if !packed.screenshot.as_os_str().is_empty() {
+                println!("   {}", packed.screenshot.display());
+            }
+            let fix = if packed.placeholder { ", with the real address of the archive" } else { ", after checking the address of the archive" };
+            println!("2. Propose its entry ({}){fix}:\n   {}", packed.entry_file.display(), packed.submit_url);
+            if !no_open && std::io::IsTerminal::is_terminal(&std::io::stdin()) {
+                core.open_url(&packed.submit_url).await?;
+            }
         }
         ExtensionCmd::Remove { id } => {
             core.extension_remove(&id).await?;

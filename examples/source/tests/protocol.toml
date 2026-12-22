@@ -1,0 +1,6 @@
+[args]
+"login <code>" = ["x"]
+"search <text>" = ["hel"]
+"info <id>" = ["hello"]
+"install <id>" = ["hello"]
+"update <id>" = ["hello"]

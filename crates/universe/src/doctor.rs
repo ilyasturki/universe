@@ -553,9 +553,14 @@ pub async fn run(config: &Config, modules: &[Module], sources: &[Source], shell:
             push("extension-api", "Extension API", false, why, format!("update the {name} {kind} to one this Universe reads, or remove it"), id);
         }
     }
+    let withdrawn: Vec<_> = crate::extensions::installed().into_iter().filter(|i| !i.withdrawn.is_empty()).collect();
+    for i in &withdrawn {
+        let fix = format!("universe extension remove {}", i.id);
+        push("extension-withdrawn", "Withdrawn extension", false, format!("{} was withdrawn from the registry: {}", i.name, i.withdrawn), fix, &i.id);
+    }
     let mut reported = Vec::new();
     for m in modules {
-        if !m.enabled || crate::extensions::unsupported(m.manifest.api).is_some() {
+        if !m.enabled || crate::extensions::unsupported(m.manifest.api).is_some() || withdrawn.iter().any(|i| i.id == m.id()) {
             continue;
         }
         if !m.incompatible.is_empty() {
@@ -582,7 +587,7 @@ pub async fn run(config: &Config, modules: &[Module], sources: &[Source], shell:
             );
         }
     }
-    for m in sources.iter().filter(|m| m.enabled && crate::extensions::unsupported(m.manifest.api).is_none()) {
+    for m in sources.iter().filter(|m| m.enabled && crate::extensions::unsupported(m.manifest.api).is_none() && !withdrawn.iter().any(|i| i.id == m.id())) {
         if !m.incompatible.is_empty() {
             let fix = format!("update Universe or the {} source, or turn it off", m.manifest.name);
             push("requires-core", "Universe version", false, m.incompatible.clone(), fix, m.id());

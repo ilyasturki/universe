@@ -1,0 +1,4 @@
+#!/bin/sh
+# Universe runs this when a game closes; docs/api.md lists what each hook receives.
+mkdir -p "$MODULE_DATA_DIR"
+printf '%s\t%s\t%s\n' "$SESSION_ENDED_AT" "$SESSION_DURATION_S" "$GAME_TITLE" >>"$MODULE_DATA_DIR/sessions.tsv"

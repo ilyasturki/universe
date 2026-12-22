@@ -1,0 +1,14 @@
+api = 2
+id = "sample-store"
+name = "Sample store"
+version = "1.0.0"
+description = "A store of two games written on the spot: the starter for a store."
+author = "Ilyas Turki"
+license = "MIT"
+exe = "bin/source"
+
+[[settings]]
+key = "games_dir"
+type = "path"
+default = ""
+label = "Install folder"

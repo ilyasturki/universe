@@ -632,7 +632,7 @@ fn check_space(dir: &Path, asset: &Asset) -> Result<()> {
 
 async fn download(asset: &Asset, dest: &Path, label: &str, progress: &mut Option<Progress<'_, '_>>, cancel: &AtomicBool) -> Result<()> {
     let Asset { url, sha256, size, resume, .. } = asset;
-    let digest = fetch(url, dest, *size, *resume, label, progress, cancel).await?;
+    let digest = fetch(url, dest, *size, 0, *resume, label, progress, cancel).await?;
     if !digest.eq_ignore_ascii_case(sha256.trim()) {
         let _ = std::fs::remove_file(dest);
         return Err(Error::Io(format!("{url}: sha256 {digest}, not the pinned {sha256}")));
@@ -640,12 +640,14 @@ async fn download(asset: &Asset, dest: &Path, label: &str, progress: &mut Option
     Ok(())
 }
 
-/// `url` into `dest`, returning its sha256; `size` stands in for a length the server does not send. With `resume`, what
-/// `dest` already holds is kept, as is what a failed or cancelled call wrote.
+/// `url` into `dest`, returning its sha256; `size` stands in for a length the server does not send, and more than `max`
+/// bytes (0: any) are refused. With `resume`, what `dest` already holds is kept, as is what a failed or cancelled call wrote.
+#[allow(clippy::too_many_arguments)]
 pub(crate) async fn fetch(
     url: &str,
     dest: &Path,
     size: u64,
+    max: u64,
     resume: bool,
     label: &str,
     progress: &mut Option<Progress<'_, '_>>,
@@ -698,6 +700,10 @@ pub(crate) async fn fetch(
         (kept, hasher) = (0, sha2::Sha256::new());
     }
     let total = resp.content_length().filter(|n| *n > 0).map_or(size, |n| n + kept);
+    let too_big = || Error::Invalid(format!("{label} is over {}", megabytes(max)));
+    if max > 0 && resp.content_length().is_some_and(|n| n + kept > max) {
+        return Err(too_big());
+    }
     let mut file = if kept > 0 { tokio::fs::OpenOptions::new().append(true).open(dest).await? } else { tokio::fs::File::create(dest).await? };
     let (mut done, mut shown) = (kept, None);
     let result: Result<()> = async {
@@ -711,6 +717,9 @@ pub(crate) async fn fetch(
             hasher.update(&chunk);
             file.write_all(&chunk).await?;
             done += chunk.len() as u64;
+            if max > 0 && done > max {
+                return Err(too_big());
+            }
             let percent = (done * 100).checked_div(total).unwrap_or(0);
             if shown != Some(percent) {
                 shown = Some(percent);

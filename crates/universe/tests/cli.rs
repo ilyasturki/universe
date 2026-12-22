@@ -2471,7 +2471,7 @@ fn an_extension_install_asks_first_then_lists_and_goes() {
     std::fs::write(&index, r#"{"schema": 1, "extensions": []}"#).unwrap();
     let env = [("UNIVERSE_EXTENSIONS_INDEX", index.to_str().unwrap()), NO_BUS];
     let asked = universe(&dir, &["extension", "install", ext.to_str().unwrap()], &env);
-    assert!(!asked.status.success() && text(&asked.stderr).contains("runs programs as you"), "no terminal, no --yes: {}", text(&asked.stderr));
+    assert!(!asked.status.success() && text(&asked.stderr).contains("runs with your rights"), "no terminal, no --yes: {}", text(&asked.stderr));
     let out = universe(&dir, &["extension", "install", ext.to_str().unwrap(), "--yes", "--json"], &env);
     assert!(out.status.success(), "{}", text(&out.stderr));
     let listed: serde_json::Value = serde_json::from_slice(&universe(&dir, &["extension", "ls", "--json"], &env).stdout).unwrap();
@@ -2497,6 +2497,172 @@ fn extension_ls_lists_a_theme_loaded_in_place_from_the_config_folder_as_local() 
     let rows = listed["extensions"].as_array().unwrap();
     assert_eq!((rows.len(), &rows[0]["id"], &rows[0]["kind"], &rows[0]["origin"]), (1, &"dusk".into(), &"theme".into(), &"local".into()));
     assert!(text(&universe(&dir, &["extension", "ls"], &env).stdout).contains("dusk"));
+}
+
+/// Serves `files` by path on the loopback, what is not there as a 404.
+struct Site {
+    base: String,
+    files: std::sync::Arc<std::sync::Mutex<std::collections::HashMap<String, Vec<u8>>>>,
+}
+
+impl Site {
+    fn new() -> Site {
+        use std::io::{BufRead, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let files = std::sync::Arc::new(std::sync::Mutex::new(std::collections::HashMap::<String, Vec<u8>>::new()));
+        let served = files.clone();
+        std::thread::spawn(move || {
+            for stream in listener.incoming().flatten() {
+                let mut lines = std::io::BufReader::new(&stream).lines().map_while(Result::ok).take_while(|l| !l.is_empty());
+                let path = lines.next().and_then(|l| l.split(' ').nth(1).map(String::from)).unwrap_or_default();
+                lines.for_each(drop);
+                let body = served.lock().unwrap().get(path.trim_start_matches('/')).cloned();
+                let (status, body) = body.map_or(("404 Not Found", Vec::new()), |b| ("200 OK", b));
+                let mut out = &stream;
+                let _ = write!(out, "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len());
+                let _ = out.write_all(&body);
+            }
+        });
+        Site { base, files }
+    }
+
+    fn put(&self, path: &str, bytes: impl Into<Vec<u8>>) -> String {
+        self.files.lock().unwrap().insert(path.into(), bytes.into());
+        format!("{}/{path}", self.base)
+    }
+
+    fn index(&self, extensions: &[serde_json::Value], removed: serde_json::Value) {
+        self.put("index.json", serde_json::json!({"schema": 1, "extensions": extensions, "removed": removed}).to_string());
+    }
+}
+
+/// What the registry makes of a packed entry: the entry's fields, the manifest's version and api.
+fn indexed(entry: &str, version: &str) -> serde_json::Value {
+    let mut row = serde_json::to_value(toml::from_str::<toml::Value>(entry).unwrap()).unwrap();
+    row["version"] = version.into();
+    row["api"] = 2.into();
+    row
+}
+
+#[test]
+fn a_packed_extension_is_served_listed_installed_updated_withdrawn_and_seen_offline() {
+    let dir = no_desktop();
+    let site = Site::new();
+    let index = format!("{}/index.json", site.base);
+    let env = [("UNIVERSE_EXTENSIONS_INDEX", index.as_str()), NO_BUS];
+    let run = |args: &[&str]| universe(&dir, args, &env);
+    let json = |args: &[&str]| -> serde_json::Value {
+        let out = run(args);
+        serde_json::from_slice(&out.stdout).unwrap_or_else(|e| panic!("{args:?}: {e}: {} {}", text(&out.stdout), text(&out.stderr)))
+    };
+    let examples = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
+    let out = dir.path().join("packed");
+    // Packs a folder as its author would, and serves what came out.
+    let pack = |folder: &std::path::Path, name: &str| -> serde_json::Value {
+        let url = format!("{}/{name}", site.base);
+        let packed = json(&["extension", "pack", folder.to_str().unwrap(), "--out", out.to_str().unwrap(), "--url", &url, "--json"]);
+        site.put(name, std::fs::read(packed["file"].as_str().unwrap()).unwrap());
+        if let Some(shot) = packed["screenshot"].as_str().filter(|s| !s.is_empty()) {
+            let shot = std::path::Path::new(shot);
+            site.put(&shot.file_name().unwrap().to_string_lossy(), std::fs::read(shot).unwrap());
+        }
+        packed
+    };
+    let listed = |rows: &serde_json::Value, id: &str| rows["extensions"].as_array().unwrap().iter().find(|r| r["id"] == id).cloned();
+
+    let packed: Vec<serde_json::Value> =
+        [("module", "log.tar.gz"), ("source", "store.tar.gz"), ("theme", "theme.tar.gz")].iter().map(|(kind, name)| pack(&examples.join(kind), name)).collect();
+    let entries: Vec<serde_json::Value> = packed.iter().map(|p| indexed(p["entry"].as_str().unwrap(), "1.0.0")).collect();
+    site.index(&entries, serde_json::json!([]));
+    assert!(packed.iter().all(|p| p["submit_url"].as_str().unwrap().contains("/new/main?filename=extensions%2F") && p["placeholder"] == false), "{packed:?}");
+
+    let ls = json(&["extension", "ls", "--json"]);
+    assert_eq!((ls["extensions"].as_array().unwrap().len(), &ls["index"]["error"]), (3, &"".into()));
+    let theme = listed(&ls, "sample").unwrap();
+    assert_eq!((&theme["author"], &theme["license"], &theme["installed"]), (&"Ilyas Turki".into(), &"MIT".into(), &false.into()));
+    assert!(theme["screenshot"].as_str().unwrap().ends_with(".png"), "{theme}");
+
+    let asked = run(&["extension", "install", "session-log"]);
+    assert!(!asked.status.success() && text(&asked.stderr).contains("Ilyas Turki wrote it, and it runs with your rights"), "{}", text(&asked.stderr));
+    for id in ["session-log", "sample-store", "sample"] {
+        let installed = run(&["extension", "install", id, "--yes"]);
+        assert!(installed.status.success(), "{id}: {}", text(&installed.stderr));
+    }
+    assert!(run(&["module", "enable", "session-log"]).status.success());
+    assert!(run(&["source", "enable", "sample-store"]).status.success());
+    let library = json(&["library", "sample-store", "--refresh", "--json"]);
+    assert!(library.as_array().unwrap().iter().any(|g| g["id"] == "hello"), "the packed store lists its games: {library}");
+
+    // A newer version of the module: listed as waiting, then taken.
+    let newer = dir.path().join("work/session-log");
+    std::fs::create_dir_all(newer.join("bin")).unwrap();
+    for file in ["module.toml", "bin/end"] {
+        std::fs::copy(examples.join("module").join(file), newer.join(file)).unwrap();
+    }
+    let manifest = std::fs::read_to_string(newer.join("module.toml")).unwrap().replace("1.0.0", "1.1.0");
+    std::fs::write(newer.join("module.toml"), manifest).unwrap();
+    let next = indexed(pack(&newer, "log-1.1.tar.gz")["entry"].as_str().unwrap(), "1.1.0");
+    site.index(&[next.clone(), entries[1].clone(), entries[2].clone()], serde_json::json!([]));
+    assert_eq!(listed(&json(&["extension", "ls", "--json"]), "session-log").unwrap()["update"], "1.1.0");
+    assert!(run(&["extension", "update"]).status.success());
+    assert_eq!(listed(&json(&["extension", "ls", "--json"]), "session-log").unwrap()["installed_version"], "1.1.0");
+
+    // Withdrawn: off and said so, its folder kept.
+    site.index(&[entries[2].clone()], serde_json::json!([{"id": "session-log", "reason": "it sent titles away"}]));
+    let ls = json(&["extension", "ls", "--json"]);
+    assert_eq!(ls["withdrawn"][0]["id"], "session-log");
+    assert_eq!(listed(&ls, "session-log").unwrap()["withdrawn"], "it sent titles away");
+    let module = json(&["module", "ls", "--json"]).as_array().unwrap().iter().find(|m| m["id"] == "session-log").cloned().unwrap();
+    assert!(module["incompatible"].as_str().unwrap().contains("it sent titles away"), "{module}");
+    assert!(dir.path().join("data/extensions/module/session-log/module.toml").is_file());
+    let refused = run(&["extension", "install", "session-log", "--yes"]);
+    assert!(!refused.status.success() && text(&refused.stderr).contains("withdrawn"), "{}", text(&refused.stderr));
+
+    // Offline: the list last seen, marked as such.
+    site.files.lock().unwrap().remove("index.json");
+    let ls = json(&["extension", "ls", "--json"]);
+    assert_eq!(ls["index"]["stale"], true);
+    assert!(listed(&ls, "sample").unwrap()["listed"] == true && !ls["index"]["error"].as_str().unwrap().is_empty());
+}
+
+#[test]
+fn a_link_whose_file_changed_is_replaced_only_when_accepted_and_an_oversized_one_not_at_all() {
+    let dir = no_desktop();
+    let site = Site::new();
+    let index = format!("{}/index.json", site.base);
+    let env = [("UNIVERSE_EXTENSIONS_INDEX", index.as_str()), NO_BUS];
+    site.index(&[], serde_json::json!([]));
+    let folder = dir.path().join("work/hello");
+    std::fs::create_dir_all(&folder).unwrap();
+    let serve = |version: &str| {
+        let manifest = format!("api = 2\nid = \"hello\"\nname = \"Hello\"\nversion = \"{version}\"\ndescription = \"Says hello.\"\n");
+        std::fs::write(folder.join("module.toml"), manifest).unwrap();
+        let out = universe(&dir, &["extension", "pack", folder.to_str().unwrap(), "--out", dir.path().join("packed").to_str().unwrap(), "--json"], &env);
+        let packed: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap_or_else(|e| panic!("{e}: {}", text(&out.stderr)));
+        site.put("hello.tar.gz", std::fs::read(packed["file"].as_str().unwrap()).unwrap())
+    };
+    let url = serve("1.0.0");
+    let installed = |dir| -> String {
+        let ls: serde_json::Value = serde_json::from_slice(&universe(dir, &["extension", "ls", "--json"], &env).stdout).unwrap();
+        ls["extensions"][0]["installed_version"].as_str().unwrap().to_string()
+    };
+    let update = |args: &[&str]| -> serde_json::Value {
+        let out = universe(&dir, args, &env);
+        serde_json::from_slice(&out.stdout).unwrap_or_else(|e| panic!("{e}: {}", text(&out.stderr)))
+    };
+    assert!(universe(&dir, &["extension", "install", &url, "--yes"], &env).status.success());
+    assert_eq!(update(&["extension", "update", "--json"])["result"], serde_json::json!([]), "the same bytes change nothing");
+    serve("2.0.0");
+    let asked = update(&["extension", "update", "--json"]);
+    assert_eq!((&asked["result"][0]["changed"], &asked["result"][0]["version"]), (&true.into(), &"2.0.0".into()), "{asked}");
+    assert_eq!(installed(&dir), "1.0.0");
+    assert!(universe(&dir, &["extension", "update", "hello", "--yes"], &env).status.success());
+    assert_eq!(installed(&dir), "2.0.0");
+
+    let huge = site.put("huge.tar.gz", vec![0u8; 50_000_001]);
+    let refused = universe(&dir, &["extension", "install", &huge, "--yes"], &env);
+    assert!(!refused.status.success() && text(&refused.stderr).contains("is over 50 MB"), "{}", text(&refused.stderr));
 }
 
 #[test]

@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+# Universe runs this as `source <verb> [argument]` and reads one JSON event per line: docs/api.md, Source protocol.
+import json
+import os
+import sys
+from pathlib import Path
+
+# A real source asks its store for these.
+GAMES = {"hello": "Hello", "goodbye": "Goodbye"}
+
+settings = json.loads(os.environ.get("SOURCE_SETTINGS_JSON") or "{}")
+games_dir = Path(settings.get("games_dir") or Path.home() / "Games")
+
+
+def emit(event, **fields):
+    print(json.dumps({"event": event, **fields}), flush=True)
+
+
+def game(ident):
+    folder = games_dir / f"sample-{ident}"
+    installed = (folder / "run.sh").is_file()
+    fields = {"id": ident, "title": GAMES[ident], "owned": True, "installed": installed, "runner": "linux"}
+    if installed:
+        fields |= {"dir": str(folder), "exe": "run.sh"}
+    emit("game", **fields)
+
+
+def install(ident):
+    folder = games_dir / f"sample-{ident}"
+    folder.mkdir(parents=True, exist_ok=True)
+    script = folder / "run.sh"
+    script.write_text(f"#!/bin/sh\necho {GAMES[ident]}\n")
+    script.chmod(0o755)
+    emit("progress", done=1, total=1, message=GAMES[ident])
+    game(ident)
+
+
+verb, argument = sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else ""
+if argument and verb in ("info", "install") and argument not in GAMES:
+    sys.exit(f"sample-store: no game {argument}")
+
+if verb == "login":
+    if argument:
+        emit("logged_in", user=argument)
+    else:
+        emit("login_url", url="https://example.org/")
+elif verb == "status":
+    emit("logged_in", user="player")
+elif verb in ("library", "search"):
+    for ident, title in GAMES.items():
+        if argument.lower() in title.lower():
+            game(ident)
+elif verb == "info":
+    emit("info", data={"title": GAMES[argument]})
+elif verb == "install" or (verb == "update" and argument):
+    install(argument)
+elif verb == "scan":
+    for ident in GAMES:
+        if (games_dir / f"sample-{ident}" / "run.sh").is_file():
+            game(ident)
+emit("done")

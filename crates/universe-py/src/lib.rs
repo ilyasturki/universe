@@ -290,12 +290,18 @@ impl Core {
             c.extension_install(&what, accepted, p.as_deref_mut()).await
         })
     }
-    #[pyo3(signature = (id=String::new(), progress=None))]
-    fn extension_update(&self, py: Python<'_>, id: String, progress: Option<Py<PyAny>>) -> PyResult<Py<PyAny>> {
+    #[pyo3(signature = (id=String::new(), accept=String::new(), progress=None))]
+    fn extension_update(&self, py: Python<'_>, id: String, accept: String, progress: Option<Py<PyAny>>) -> PyResult<Py<PyAny>> {
         self.value(py, |c| async move {
             let mut p = progress_of(&progress);
-            c.extension_update(&id, p.as_deref_mut()).await
+            c.extension_update(&id, &accept, p.as_deref_mut()).await
         })
+    }
+    fn extension_sweep(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        self.value(py, |c| c.extension_sweep())
+    }
+    fn extension_picture(&self, py: Python<'_>, url: String) -> PyResult<String> {
+        self.run(py, |_| async move { universe::extensions::picture(&url).await.map(|p| p.to_string_lossy().to_string()) })
     }
     fn extension_remove(&self, py: Python<'_>, id: String) -> PyResult<()> {
         self.run(py, |c| async move { c.extension_remove(&id).await })

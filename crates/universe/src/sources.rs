@@ -169,7 +169,8 @@ pub fn discover(config: &Config) -> Vec<Source> {
             // A disabled source's pins are left out of the catalogue: its own still keep it available.
             let pins = |bin: &String| m.tools.iter().any(|t| t.entry.bin == *bin && t.entry.latest().is_some());
             let missing: Vec<String> = modules::missing_bins(&m.requires, &m.id).into_iter().filter(|b| !pins(b)).collect();
-            let incompatible = modules::incompatible(m.api, &m.requires);
+            let withdrawn = crate::extensions::withdrawn_why("source", &dir);
+            let incompatible = if withdrawn.is_empty() { modules::incompatible(m.api, &m.requires) } else { withdrawn };
             let enabled = config.sources.enabled.iter().any(|e| e == &m.id);
             Source { available: missing.is_empty() && incompatible.is_empty(), missing, incompatible, enabled, dir, manifest: m }
         })

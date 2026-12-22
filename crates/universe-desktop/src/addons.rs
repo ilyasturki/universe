@@ -157,7 +157,7 @@ fn run(anchor: &gtk::Widget, id: String, name: String, action: &'static str, aga
                 "install" => {
                     core.extension_install(&id, true, None).await.map(|v| gettext("Installed {}").replace("{}", &format!("{name} {}", text(&v, "version"))))
                 }
-                "update" => core.extension_update(&id, None).await.map(|_| gettext("Updated {}").replace("{}", &name)),
+                "update" => core.extension_update(&id, "", None).await.map(|_| gettext("Updated {}").replace("{}", &name)),
                 _ => core.extension_remove(&id).await.map(|_| gettext("Removed {}").replace("{}", &name)),
             }
         })

@@ -418,7 +418,8 @@ pub fn discover(config: &Config) -> Vec<Module> {
         .into_values()
         .map(|(dir, m)| {
             let (missing, unset) = wants(&m, config.modules.settings.get(&m.id));
-            let incompatible = incompatible(m.api, &m.requires);
+            let withdrawn = crate::extensions::withdrawn_why("module", &dir);
+            let incompatible = if withdrawn.is_empty() { incompatible(m.api, &m.requires) } else { withdrawn };
             let enabled = config.modules.enabled.iter().any(|e| e == &m.id);
             Module { available: missing.is_empty() && incompatible.is_empty(), missing, incompatible, unset, enabled, dir, manifest: m }
         })
