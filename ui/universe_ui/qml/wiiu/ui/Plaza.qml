@@ -131,9 +131,29 @@ Item {
         triggeredOnStart: true
         running: plaza.running && plaza.visible && plaza.count > 1
         onTriggered: {
-            var next = (plaza.talker + 3) % plaza.count;
-            plaza.talker = next === plaza.index ? (next + 1) % plaza.count : next;
+            // The first one, three further round, whose bubble would hide no other game.
+            var from = plaza.talker + 3;
+            for (var n = 0; n < plaza.count; n++) {
+                plaza.talker = (from + n) % plaza.count;
+                if (other.clear)
+                    break;
+            }
         }
+    }
+
+    // Whether a bubble would hide a game other than its own.
+    function covers(bubble, own) {
+        var top = bubble.y - Theme.dp(34);
+        // The clock and battery stand in the top right corner.
+        if (bubble.x + bubble.width > width - Theme.dp(340) && top < Theme.dp(100))
+            return true;
+        for (var i = 0; i < count; i++) {
+            var a = place(i), side = 232 * a.s * ux;
+            var x = a.x * ux - side / 2, y = a.y * uy - side * 0.78;
+            if (i !== own && bubble.x < x + side && x < bubble.x + bubble.width && top < y + side && y < bubble.y + bubble.height)
+                return true;
+        }
+        return false;
     }
 
     Canvas {
@@ -201,8 +221,26 @@ Item {
                 antialiasing: true
             }
 
+            // The shadow of the floating cube.
+            Repeater {
+                model: 2
+
+                Rectangle {
+                    required property int index
+
+                    x: -width / 2
+                    y: 150 * spot.at.s * 0.76 * plaza.uy - height / 2
+                    width: (200 - 60 * index) * spot.at.s * plaza.ux
+                    height: width * 0.3
+                    radius: height / 2
+                    color: Qt.rgba(0.3, 0.42, 0.4, 0.13)
+                    antialiasing: true
+                }
+            }
+
             Item {
                 id: body
+                objectName: "plazaTile"
                 x: -width / 2
                 y: -spot.side * 0.78 + spot.bob
                 width: spot.side
@@ -213,12 +251,20 @@ Item {
                 Accessible.focusable: true
                 Accessible.focused: spot.focused
 
+                // The cube's thickness, seen from above.
                 Rectangle {
-                    y: parent.height * 0.04
+                    y: parent.height * 0.1
                     width: parent.width
                     height: parent.height
-                    radius: width * 0.17
-                    color: Qt.rgba(0.75, 0.83, 0.82, 0.75)
+                    radius: width * 0.19
+                    color: "#b9ccc9"
+                }
+                Rectangle {
+                    y: parent.height * 0.05
+                    width: parent.width
+                    height: parent.height
+                    radius: width * 0.18
+                    color: "#d6e4e2"
                 }
                 Rectangle {
                     anchors.fill: parent
@@ -346,6 +392,7 @@ Item {
 
         width: plate.width
         height: plate.height
+        readonly property string icon: game ? game.assets.square.toString() || game.assets.boxFront.toString() : ""
         x: Math.round(Math.max(16, Math.min(plaza.width - plate.width - 16, tip.x - plate.width / 2)))
         y: Math.round(Math.max(tag.height, tip.y - plate.height - Theme.dp(22)))
         z: 3000
@@ -359,20 +406,38 @@ Item {
 
         Rectangle {
             id: plate
-            width: Math.max(words.width, tag.width) + Theme.dp(68)
-            height: Theme.dp(100)
-            radius: Theme.dp(38)
+            width: Math.max(words.x + words.width, tag.width) + Theme.dp(34)
+            height: Theme.dp(128)
+            radius: Theme.dp(46)
             color: Qt.rgba(1, 1, 1, 0.94)
+
+            Base.RoundedMask {
+                x: Theme.dp(26)
+                anchors.verticalCenter: words.verticalCenter
+                visible: speech.icon !== ""
+                width: Theme.dp(70)
+                height: width
+                radius: Theme.dp(14)
+
+                Image {
+                    anchors.fill: parent
+                    source: speech.icon
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    mipmap: true
+                    sourceSize: Qt.size(128, 128)
+                }
+            }
 
             Text {
                 id: words
-                x: Theme.dp(34)
+                x: Theme.dp(speech.icon === "" ? 34 : 114)
                 anchors.verticalCenter: parent.verticalCenter
-                anchors.verticalCenterOffset: Theme.dp(8)
+                anchors.verticalCenterOffset: Theme.dp(10)
                 text: speech.game ? Crowd.line(speech.game.playTime) : ""
                 color: Theme.text
                 font.family: Theme.sans
-                font.pixelSize: Theme.sp(38)
+                font.pixelSize: Theme.sp(48)
             }
         }
         Rectangle {
@@ -388,8 +453,8 @@ Item {
             id: tag
             x: Theme.dp(14)
             y: -height * 0.6
-            width: name.width + Theme.dp(34)
-            height: Theme.dp(46)
+            width: name.width + Theme.dp(38)
+            height: Theme.dp(54)
             radius: height / 2
             color: "#3f3f3d"
 
@@ -402,7 +467,7 @@ Item {
                 elide: Text.ElideRight
                 font.family: Theme.sans
                 font.weight: Font.Medium
-                font.pixelSize: Theme.sp(27)
+                font.pixelSize: Theme.sp(32)
             }
         }
     }
@@ -419,10 +484,12 @@ Item {
     }
 
     Speech {
+        id: other
+
         objectName: "otherSpeech"
         readonly property var at: plaza.place(Math.max(0, plaza.talker))
         // Only one that stands clear of the focused one's.
-        readonly property bool clear: plaza.talker >= 0 && plaza.talker !== plaza.index && Math.abs(at.x - 960) > 420
+        readonly property bool clear: plaza.talker >= 0 && plaza.talker !== plaza.index && Math.abs(at.x - 960) > 420 && !plaza.covers(other, plaza.talker)
         game: plaza.games[plaza.talker] || null
         // The turning ring can bring the two together: then only the focused game's one shows.
         visible: opacity > 0 && !(said.visible && x < said.x + said.width && said.x < x + width && y - Theme.dp(30) < said.y + said.height + Theme.dp(30) && said.y - Theme.dp(30) < y + height)

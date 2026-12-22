@@ -127,7 +127,7 @@ function crowd(id, count) {
     var color = Math.floor(rnd() * COLORS.length);
     for (var k = 0; k < count; k++) {
         var a = k / count * 6.283 + rnd(), r = 0.5 + rnd() * 0.8;
-        var x = Math.cos(a) * r, y = 0.62 + Math.sin(a) * r * 0.36;
+        var x = Math.cos(a) * r, y = 1.0 + Math.sin(a) * r * 0.36;
         out.push({
             color: color,
             homeX: x,

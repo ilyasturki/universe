@@ -41,7 +41,15 @@ def test_x_exchanges_the_grid_for_the_plaza_and_the_choice_is_remembered(api, lo
 
     def apart():
         boxes = [QRectF(item.property("x"), item.property("y"), item.property("width"), item.property("height")) for item in (said, other)]
-        return not (said.property("visible") and other.property("visible") and boxes[0].intersects(boxes[1]))
+        if not other.property("visible") or other.property("opacity") < 0.9:
+            return True
+        talking = plaza.property("talker")
+        tiles = [
+            t.mapRectToItem(plaza, QRectF(0, 0, t.property("width"), t.property("height")))
+            for n, t in enumerate(descendants(plaza, "plazaTile"))
+            if n != talking
+        ]
+        return not any(boxes[1].intersects(box) for box in tiles + [boxes[0]] * said.property("visible"))
 
     plaza = look.find("plaza")
     for _ in range(4):

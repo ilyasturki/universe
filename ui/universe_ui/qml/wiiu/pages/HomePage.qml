@@ -886,7 +886,7 @@ FocusScope {
         height: parent.height
         entries: page.entries
         carried: page.carried
-        active: !page.inPlaza && page.zone === "grid" && page.activeFocus && !page.moving && !(page.shell && page.shell.launching)
+        active: !page.inPlaza && page.zone === "grid" && page.activeFocus && !page.moving && !folderChange.running && !(page.shell && page.shell.launching)
         playingId: page.playingId
         opacity: page.gridFade
         visible: page.menuGone < 1
