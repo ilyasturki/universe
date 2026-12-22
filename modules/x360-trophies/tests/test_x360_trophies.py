@@ -102,15 +102,28 @@ def test_a_disc_image_names_its_title_and_the_native_build_keeps_its_own_folder(
     assert len(hook(env, effective=native)) == 3
 
 
-def test_a_container_without_a_title_takes_the_one_its_session_played_and_keeps_it(rig, tmp_path):
+def test_a_container_without_a_title_takes_the_one_its_latest_session_played(rig, tmp_path):
     env, windows, _ = rig
     (tmp_path / "game.zar").write_bytes(b"compressed")
     env["GAME_EXE"] = str(tmp_path / "game.zar")
-    ended = lambda at: {"last_played": at.isoformat()}
+    hour = timedelta(hours=1)
+    session = lambda start, end: {"last_started": start.isoformat(), "last_played": end.isoformat()}
     assert hook(env, effective=windows) == []
-    assert hook(env, effective=windows, stats=ended(EARNED - timedelta(hours=1))) == [], "played after that session"
-    assert len(hook(env, effective=windows, stats=ended(EARNED + timedelta(hours=1)))) == 3
-    assert len(hook(env, effective=windows, stats=ended(EARNED + timedelta(days=30)))) == 3, "remembered"
+    assert hook(env, effective=windows, stats=session(EARNED - 2 * hour, EARNED - hour)) == [], "played after that session"
+    assert hook(env, effective=windows, stats=session(EARNED + hour, EARNED + 2 * hour)) == [], "a session that booted nothing"
+    store = tmp_path / "data" / "titles.json"
+    store.parent.mkdir(exist_ok=True)
+    store.write_text(json.dumps({env["GAME_EXE"]: 1}))
+    assert len(hook(env, effective=windows, stats=session(EARNED - hour, EARNED + hour))) == 3, "replaces a wrong one"
+    assert len(hook(env, effective=windows, stats=session(EARNED + 24 * hour, EARNED + 25 * hour))) == 3, "remembered"
+
+
+def test_a_list_cut_short_fails_so_the_one_already_filed_stands(rig):
+    env, windows, xenia = rig
+    gpd = next(xenia.rglob(f"{TITLE:08X}.gpd"))
+    gpd.write_bytes(gpd.read_bytes()[:-40])
+    with pytest.raises(subprocess.CalledProcessError):
+        hook(env, effective=windows)
 
 
 @pytest.mark.skipif(not os.path.isfile(CLI), reason="UNIVERSE_BIN names no built CLI")

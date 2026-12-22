@@ -226,6 +226,8 @@ pub struct Stats {
     pub hours: f64,
     pub play_count: u64,
     pub last_played: Option<String>,
+    /// When the session `last_played` ends began.
+    pub last_started: Option<String>,
 }
 
 pub fn stats(sessions: &[Session]) -> Stats {
@@ -243,6 +245,7 @@ pub fn stats(sessions: &[Session]) -> Stats {
         hours: (secs as f64 / 3600.0 * 100.0).round() / 100.0,
         play_count: sessions.iter().filter(|s| s.source != "import-lutris").count() as u64,
         last_played: last.map(|s| s.ended_at.clone()).filter(|s| !s.is_empty()),
+        last_started: last.map(|s| s.started_at.clone()).filter(|s| !s.is_empty()),
     }
 }
 
@@ -291,6 +294,7 @@ mod tests {
         assert_eq!(st.hours, 2.0);
         assert_eq!(st.play_count, 1);
         assert_eq!(st.last_played.as_deref(), Some("2026-09-10T22:00:45+02:00"));
+        assert_eq!(st.last_started.as_deref(), Some("2026-09-10T21:30:45+02:00"), "a trophy module reads the latest session's span");
     }
 
     #[test]

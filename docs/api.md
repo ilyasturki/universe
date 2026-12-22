@@ -196,7 +196,7 @@ comma-separated for lists, shell words for `launch.args` (`--delay 0 'a b'` is t
 `Game` (JSON) is the contents of `game.toml` plus:
 
 ```json
-{"stats": {"hours": 12.5, "play_count": 7, "last_played": "RFC3339 or null"},
+{"stats": {"hours": 12.5, "play_count": 7, "last_played": "RFC3339 or null", "last_started": "RFC3339 or null"},
  "media": {"box_front": "path|null", "square": null, "banner": null, "background": null, "logo": null, "wallpaper": null,
            "screenshots": ["path"]},
  "effective": {"runner": "dolphin", "runner_name": "Dolphin", "runner_kind": "emulator",

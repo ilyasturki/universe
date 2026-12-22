@@ -31,15 +31,15 @@ def config_value(config, key):
 
 
 def installs(runner_exe):
-    """(config.yml, default ux0 parent) of each Vita3K: a portable one beside the program first (app/src/app_init.cpp)."""
+    """(config.yml, default ux0 parent, portable) of each Vita3K: one beside the program first (app/src/app_init.cpp)."""
     found = []
     if runner_exe:
         portable = Path(os.path.realpath(runner_exe)).parent / "portable"
         if portable.is_dir():
-            found.append((portable / "config.yml", portable / "fs"))
+            found.append((portable / "config.yml", portable / "fs", True))
     config = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "Vita3K" / "config.yml"
     data = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "Vita3K" / "Vita3K"
-    return [*found, (config, data)]
+    return [*found, (config, data, False)]
 
 
 def sfo_title_id(data):
@@ -75,10 +75,22 @@ def read_usr(path):
     return {i: times[i] for i in range(128) if unlocked[i >> 5] & (1 << (i & 31))}
 
 
+def read_sfm(path):
+    """The list's root, or None; Vita3K rewrites it without truncating, so an older tail can follow the end."""
+    try:
+        data, end = path.read_bytes(), b"</trophyconf>"
+        return ET.fromstring(data[: data.index(end) + len(end)])
+    except (OSError, ValueError, ET.ParseError):
+        return None
+
+
 def trophies(trophy, name, lang, prefix):
     conf = trophy / "conf" / name
-    localized = conf / f"TROP_{lang:02d}.SFM"
-    root = ET.parse(localized if localized.is_file() else conf / "TROP.SFM").getroot()
+    root = read_sfm(conf / f"TROP_{lang:02d}.SFM")
+    if root is None:
+        root = read_sfm(conf / "TROP.SFM")
+    if root is None:
+        return
     unlocked = read_usr(trophy / "data" / name / "TROPUSR.DAT")
     for node in root.findall("trophy"):
         tid = int(node.get("id") or 0)
@@ -98,8 +110,9 @@ def main():
     title = title_id(table.get("exe") or os.environ.get("GAME_EXE") or "")
     if not title:
         return 0
-    for config, default in installs(effective.get("runner_path") or table.get("runner_exe") or ""):
-        pref = config_value(config, "pref-path")
+    for config, default, portable in installs(effective.get("runner_path") or table.get("runner_exe") or ""):
+        # A portable Vita3K ignores pref-path (config.cpp).
+        pref = "" if portable else config_value(config, "pref-path")
         root = Path(pref).expanduser() if pref else default
         sets = sorted(p.name for p in (root / "ux0/app" / title / "sce_sys/trophy").glob("*") if p.is_dir())
         trophy = root / "ux0/user" / (config_value(config, "user-id") or "00") / "trophy"

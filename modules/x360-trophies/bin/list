@@ -22,22 +22,29 @@ SECTOR = 2048
 # Where a disc image's game partition may start (xenia vfs/devices/disc_image_device.cc).
 GDFX_OFFSETS = (0, 0xFB20, 0x20600, 0x2080000, 0xFD90000)
 EXECUTION_INFO = 0x00040006
-# Longest session trusted to have booted the title the profile last played.
-SESSION_S = 24 * 3600
+
+
+class Damaged(Exception):
+    pass
 
 
 def xdbf(path):
-    """{(section, id): bytes} of a GPD file (kernel/xam/xdbf/xdbf_io.h)."""
+    """{(section, id): bytes} of a GPD file (kernel/xam/xdbf/xdbf_io.h), none without one; Damaged when cut short."""
     try:
         data = path.read_bytes()
+    except OSError:
+        return {}
+    try:
         magic, _, table, used, free, _ = struct.unpack_from(">4sIIIII", data, 0)
         if magic != b"XDBF":
-            return {}
+            raise Damaged(path)
         base = 24 + ENTRY.size * table + 8 * free
-        entries = (ENTRY.unpack_from(data, 24 + ENTRY.size * i) for i in range(used))
-        return {(section, i): data[base + at : base + at + size] for section, i, at, size in entries if i not in SYNC_IDS}
-    except (OSError, struct.error):
-        return {}
+        entries = [ENTRY.unpack_from(data, 24 + ENTRY.size * i) for i in range(used)]
+    except struct.error as e:
+        raise Damaged(path) from e
+    if any(base + at + size > len(data) for _, _, at, size in entries):
+        raise Damaged(path)
+    return {(section, i): data[base + at : base + at + size] for section, i, at, size in entries if i not in SYNC_IDS}
 
 
 def filetime(value):
@@ -119,7 +126,11 @@ def profiles(storage):
     for folder in sorted(content.glob("*"), key=lambda p: (p.name.upper() != logged, p.name)):
         gpds = folder / f"{DASHBOARD:08X}" / "00010000" / folder.name
         titles = {}
-        for (section, ident), data in xdbf(gpds / f"{DASHBOARD:08X}.gpd").items():
+        try:
+            dashboard = xdbf(gpds / f"{DASHBOARD:08X}.gpd")
+        except Damaged:
+            continue
+        for (section, ident), data in dashboard.items():
             if section == TITLE and len(data) >= 0x28:
                 high, low = struct.unpack_from(">II", data, 0x20)
                 titles[ident] = filetime(high << 32 | low)
@@ -129,21 +140,21 @@ def profiles(storage):
 
 
 def remembered_title(exe, found):
-    """A container without a readable title is the one last played by the end of this game's session."""
+    """A container without a readable title is the one the profile played during the game's latest session."""
     store = data_dir() / "titles.json"
     known = read_json(store) or {}
-    if exe in known:
-        return known[exe]
     stats = json.loads(os.environ.get("UNIVERSE_GAME_JSON") or "{}").get("stats") or {}
     try:
+        started = datetime.fromisoformat(stats.get("last_started") or "").timestamp()
         ended = datetime.fromisoformat(stats.get("last_played") or "").timestamp()
     except ValueError:
-        return 0
-    played = [(at, t) for _, titles in found for t, at in titles.items() if ended - SESSION_S <= at <= ended + 60]
+        return known.get(exe, 0)
+    played = [(at, t) for _, titles in found for t, at in titles.items() if started <= at <= ended + 60]
     if not played:
-        return 0
+        return known.get(exe, 0)
     title = max(played)[1]
-    write_json(str(store), {**known, exe: title})
+    if known.get(exe) != title:
+        write_json(str(store), {**known, exe: title})
     return title
 
 
@@ -182,7 +193,11 @@ def main():
     found = profiles(storage_root(effective.get("runner_path") or table.get("runner_exe") or ""))
     title = title_from_file(exe) or remembered_title(exe, found)
     for gpds, _ in found:
-        entries = xdbf(gpds / f"{title:08X}.gpd")
+        try:
+            entries = xdbf(gpds / f"{title:08X}.gpd")
+        except Damaged:
+            # Failing keeps the list already filed.
+            sys.exit(f"{title:08X}.gpd is cut short")
         if entries:
             achievements(entries, f"{title:08X}")
             break

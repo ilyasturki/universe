@@ -85,10 +85,24 @@ def test_a_portable_vita3k_beside_the_program_wins(rig, tmp_path):
     portable = tmp_path / "opt" / "portable"
     portable.mkdir(parents=True)
     shutil.move(vitafs, portable / "fs")
-    (portable / "config.yml").write_text('user-id: "00"\n')
+    (portable / "config.yml").write_text(f'pref-path: {tmp_path / "elsewhere"}\nuser-id: "00"\n')
     program = tmp_path / "opt" / "Vita3K"
     program.touch()
     assert len(hook(env, effective={"runner_path": str(program)})) == 4
+
+
+def test_a_list_rewritten_over_a_longer_one_or_broken_does_not_fail_the_others(rig):
+    env, _, vitafs = rig
+    conf = vitafs / "ux0/user/00/trophy/conf/NPWR00123_00"
+    localized = conf / "TROP_01.SFM"
+    localized.write_bytes(localized.read_bytes() + b"ame></trophy>\n</trophyconf>\n")
+    assert next(i["name"] for i in hook(env)) == "First steps"
+    localized.write_bytes(b"<trophyconf><trophy")
+    assert len(hook(env)) == 4, "the unlocalized list stands in"
+    (vitafs / "ux0/app/PCSF00123/sce_sys/trophy/NPWR00999_00").mkdir()
+    shutil.copytree(conf, conf.parent / "NPWR00999_00")
+    (conf / "TROP.SFM").write_bytes(b"<")
+    assert [i["key"].split(":")[0] for i in hook(env)] == ["NPWR00999_00"] * 4
 
 
 @pytest.mark.skipif(not os.path.isfile(CLI), reason="UNIVERSE_BIN names no built CLI")
