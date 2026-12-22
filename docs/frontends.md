@@ -1202,9 +1202,11 @@ question each action but `check` asks first: its `detail` is the row's `trust` l
 your rights), then `by`, its origin and what it replaces, and it opens on its no (`kind`, `origin`, `runsAsYou` say the same to a
 test). `act(id, action)` runs it as a client job, or removes off the UI thread; each ends in a
 notice, a `modulesChanged` plus `sourcesChanged` that reloads both lists, and `settled`, on which
-`api.theme` reads the installed themes again. What the index withdrew is turned off at start
-and after each fetch, and `withdrawn(rows)` says so in a notice with the reason; a start on an installed
-look waits for it, a second at most. These texts are a stranger's: a look draws them with
+`api.theme` reads the installed themes again. `act` hands the core the row's `token`, so an entry that changed while
+the question was open is not installed: a notice says so and the page shows the new one. `sweep()` turns
+off what the index withdrew, at start and at each launch, as each fetch does; nothing waits for it.
+`withdrawn(rows)` says so in a notice with the reason, and `settled` puts a withdrawn look on screen back
+to the default one; one known withdrawn is never loaded. These texts are a stranger's: a look draws them with
 `textFormat: Text.PlainText`, and `Details.esc()` in a line it styles. The UI
 installs from the index only: `universe extension install` takes a URL, an archive or a folder.
 `pages/FormPage.qml` with `{ module }` or `{ source }` (`theme.qml` `openSub`;

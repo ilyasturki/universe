@@ -334,7 +334,7 @@ def test_a_theme_for_another_universe_is_listed_but_cannot_be_picked(look, api, 
 def test_the_sample_theme_installs_from_a_folder_or_loads_from_the_config_home_switches_falls_back_when_broken_and_goes(api, fake, tmp_path):
     look = Look(api, "reprise")
     try:
-        fake.core.extension_install(str(SAMPLE), True)
+        fake.core.extension_install(str(SAMPLE), "*")
         api.theme.rescan()
         assert next(t for t in api.theme.themes if t["id"] == "sample")["unavailable"] == ""
         look.switch("sample")
@@ -344,7 +344,7 @@ def test_the_sample_theme_installs_from_a_folder_or_loads_from_the_config_home_s
         shutil.copytree(SAMPLE, broken)
         (broken / "theme.toml").write_text((SAMPLE / "theme.toml").read_text().replace('id = "sample"', 'id = "broken"'))
         (broken / "theme.qml").write_text("import QtQuick\nItem {\n")
-        fake.core.extension_install(str(broken), True)
+        fake.core.extension_install(str(broken), "*")
         api.theme.rescan()
         look.switch("broken")
         until(lambda: api.theme.current == "reprise", "a theme that fails to load falls back")
@@ -383,7 +383,7 @@ def test_home_held_on_the_pad_leaves_an_installed_theme_that_offers_no_way_back(
     (trap / "theme.qml").write_text(
         'import QtQuick\nItem {\n    objectName: "trap"\n    focus: true\n    Keys.onPressed: function (event) { event.accepted = true; }\n}\n'
     )
-    fake.core.extension_install(str(trap), True)
+    fake.core.extension_install(str(trap), "*")
     api.theme.rescan()
     look = Look(api, "reprise")
     try:
@@ -411,7 +411,7 @@ def install(fake, tmp_path, ident, overlay=""):
     (folder / "theme.toml").write_text((SAMPLE / "theme.toml").read_text().replace('id = "sample"', f'id = "{ident}"'))
     if overlay:
         (folder / "overlay.qml").write_text(f'import QtQuick\nItem {{\n    objectName: "{overlay}"\n}}\n')
-    fake.core.extension_install(str(folder), True)
+    fake.core.extension_install(str(folder), "*")
 
 
 def test_an_installed_theme_draws_its_own_overlay_over_a_game_and_the_dock_without_one(api, fake, tmp_path):

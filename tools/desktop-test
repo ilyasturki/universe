@@ -29,7 +29,8 @@ drive is unmounted opens the library. A store refusing an install says why in
 its own words, whole in a toast. A paused download's row deletes it after
 asking, its folder to the trash and the store's record with it, unless a library
 game stands for it. A store game installed again elsewhere through the CLI plays
-from there. Each run is a script of steps (button:, has:, lacks:, gone:, exists:, reading:, view:, dialog:,
+from there. An add-on withdrawn since is off and said so once; one whose entry was
+swapped behind the question is not installed. Each run is a script of steps (button:, has:, lacks:, gone:, exists:, reading:, view:, dialog:,
 answer:, toast:, said:, focus:game, copy:, feed:, move:, action:, churn:, shot:; docs/frontends.md
 has them).
 
@@ -515,6 +516,50 @@ sed -i "s|^    info)|    install) mkdir -p '$moved' \&\& printf '#!/bin/sh\\n' >
 "$cli" install 123 --source desktop-smoke >"$out/reinstall.log" 2>&1 || fail "the CLI did not install the moved game ($out/reinstall.log)"
 run moved "action:win.open-game::store-smoke has:game.play"
 
+# An add-on the registry withdrew is off once the app has started, and the app says so once. The index is a file: no run
+# reaches the network.
+packed="$tmp/withdrawn-smoke"
+cp -r "$repo/examples/module" "$packed"
+sed -i 's/^id = .*/id = "withdrawn-smoke"/; s/^name = .*/name = "Withdrawn Smoke"/' "$packed/module.toml"
+export UNIVERSE_EXTENSIONS_INDEX="file://$tmp/index.json"
+echo '{"schema":1,"extensions":[],"removed":[]}' >"$tmp/index.json"
+{ "$cli" extension install "$packed" --yes && "$cli" module enable withdrawn-smoke; } >"$out/addon.log" 2>&1 || fail "the CLI installed no add-on ($out/addon.log)"
+grep -q '"withdrawn-smoke"' "$UNIVERSE_CONFIG_HOME/config.toml" || fail "the add-on is not on"
+echo '{"schema":1,"extensions":[],"removed":[{"id":"withdrawn-smoke","reason":"it read your keys"}]}' >"$tmp/index.json"
+echo "Withdrawn Smoke was withdrawn from the registry and turned off: it read your keys" >"$tmp/withdrawn.txt"
+run withdrawn "view:library said:$tmp/withdrawn.txt shot:$out/withdrawn.png toast:close"
+! grep -q '"withdrawn-smoke"' "$UNIVERSE_CONFIG_HOME/config.toml" || fail "the withdrawn add-on is still on ($out/withdrawn.log)"
+
+# The entry an install asked about is the one installed: one swapped while the question was open installs nothing. Its
+# name, as long as one gets and with no space, stays inside the question.
+long="WunderbarWunderbarWunderbarWunderbarWunderbarWunderbarModule"
+swap="$tmp/swapped-smoke"
+for version in 1.0.0 6.6.6; do
+    rm -rf "$swap"
+    cp -r "$repo/examples/module" "$swap"
+    sed -i "s/^id = .*/id = \"swapped-smoke\"/; s/^name = .*/name = \"$long\"/; s/^version = .*/version = \"$version\"/" "$swap/module.toml"
+    tar -C "$tmp" -czf "$tmp/swapped-$version.tar.gz" swapped-smoke
+    python3 - "$tmp/swapped-$version.tar.gz" "$version" "$long" >"$tmp/index-$version.json" <<'PY'
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+archive, version, name = sys.argv[1:]
+sha256 = hashlib.sha256(Path(archive).read_bytes()).hexdigest()
+entry = {"id": "swapped-smoke", "kind": "module", "api": 2, "name": name, "version": version, "description": "", "author": "Ilyas Turki"}
+print(json.dumps({"schema": 1, "extensions": [{**entry, "url": f"file://{archive}", "sha256": sha256}], "removed": []}))
+PY
+done
+cp "$tmp/index-1.0.0.json" "$tmp/index.json"
+echo "$long changed in the index since you were asked: nothing was installed" >"$tmp/swapped.txt"
+script="action:app.preferences-page::addons-module action:addons.open::swapped-smoke has:addons.act::install action:addons.act::install dialog:no shot:$out/addon-question.png"
+run swapped "$script copy:$tmp/index-6.6.6.json:$tmp/index.json answer:yes said:$tmp/swapped.txt"
+[ ! -e "$UNIVERSE_DATA_HOME/extensions/module/swapped-smoke" ] || fail "an entry nobody was asked about is installed ($out/swapped.log)"
+run installed "action:app.preferences-page::addons-module action:addons.open::swapped-smoke has:addons.act::install action:addons.act::install answer:yes has:addons.act::remove"
+grep -q '6.6.6' "$UNIVERSE_DATA_HOME/extensions/module/swapped-smoke/module.toml" || fail "the entry said yes to is not installed ($out/installed.log)"
+unset UNIVERSE_EXTENSIONS_INDEX
+
 # The first-run setup: the pages that have something to ask, in order, ending on the library with its first game focused.
 # A home with no launcher and no store signed in gives the two choices; a signed-in store gives the games page.
 config_was="$tmp/config-was-setup.toml"
@@ -570,7 +615,7 @@ else
 fi
 
 # Nothing on the private bus shows notifications, and GIO warns when a job's end sends one.
-if grep -E 'panicked at|CRITICAL|WARNING \*\*' "$out"/{app,service,recovery,service-recovery,stuck,late-error,late-stale,late-won,paused,refused,moved,setup-empty,setup-found,setup-stores}.log "${drive_runs[@]}" |
+if grep -E 'panicked at|CRITICAL|WARNING \*\*' "$out"/{app,service,recovery,service-recovery,stuck,late-error,late-stale,late-won,paused,refused,moved,withdrawn,swapped,installed,setup-empty,setup-found,setup-stores}.log "${drive_runs[@]}" |
     grep -v 'unable to send notifications through org.freedesktop.Notifications'; then
     fail "the app emitted a panic or GTK warning"
 fi

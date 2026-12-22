@@ -90,6 +90,16 @@ pub fn labels<'de, D: Deserializer<'de>>(d: D) -> Result<std::collections::BTree
     Ok(std::collections::BTreeMap::<String, String>::deserialize(d)?.into_iter().map(|(k, v)| (k, line(&v, SETTING))).collect())
 }
 
+/// Names of programs, of settings.
+pub fn names<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<String>, D::Error> {
+    Ok(Vec::<String>::deserialize(d)?.iter().map(|n| line(n, SETTING)).collect())
+}
+
+pub fn names_by_value<'de, D: Deserializer<'de>>(d: D) -> Result<std::collections::BTreeMap<String, Vec<String>>, D::Error> {
+    let by_value = std::collections::BTreeMap::<String, Vec<String>>::deserialize(d)?;
+    Ok(by_value.into_iter().map(|(value, names)| (value, names.iter().map(|n| line(n, SETTING)).collect())).collect())
+}
+
 pub fn address<'de, D: Deserializer<'de>>(d: D) -> Result<String, D::Error> {
     read(d, URL)
 }

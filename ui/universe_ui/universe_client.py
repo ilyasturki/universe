@@ -377,11 +377,14 @@ class CoreClient(QObject):
     def extensions(self):
         return self._call(self._core.extensions)
 
-    # Only from the index: unlisted installs are the CLI's. The job's text names what was installed.
-    def extensionInstall(self, ident):
-        return self._job("extension", ident, lambda progress: self._core.extension_install(ident, True, progress), text=lambda r: f"{r['name']} {r['version']}")
+    # Only from the index: unlisted installs are the CLI's. `accept`: the token of the row the player was asked about. The
+    # job's text names what was installed; its result has `changed` when the entry is no longer that one.
+    def extensionInstall(self, ident, accept):
+        return self._job(
+            "extension", ident, lambda progress: self._core.extension_install(ident, accept, progress), text=lambda r: f"{r['name']} {r['version']}"
+        )
 
-    # `accept`: the sha256 of the file the player was asked about. The job's result is the rows.
+    # `accept`: the token of the row the player was asked about. The job's result is the rows.
     def extensionUpdate(self, ident, accept=""):
         def text(done):
             said = [f"{u['name']} {u['version']}" + (f" failed: {u['error']}" if u.get("error") else "") for u in done if not u.get("changed")]
@@ -389,18 +392,9 @@ class CoreClient(QObject):
 
         return self._job("extension", ident, lambda progress: self._core.extension_update(ident, accept, progress), text=text)
 
-    # Returns an event set once what the registry withdrew is turned off, or could not be asked.
-    def extensionSweep(self, on_withdrawn):
-        swept = threading.Event()
-
-        def sweep():
-            try:
-                return self._core.extension_sweep()
-            finally:
-                swept.set()
-
-        self._call_async(sweep, on_withdrawn, lambda e: log.warning("extension sweep: %s", e.message))
-        return swept
+    # `launched`: at a launch, only a list read hours ago is read again. The rows: what the player was not told about yet.
+    def extensionSweep(self, on_withdrawn, launched=False):
+        self._call_async(lambda: self._core.extension_sweep(launched), on_withdrawn, lambda e: log.warning("extension sweep: %s", e.message))
 
     def extensionPicture(self, url, on_file, on_error=None):
         self._call_async(lambda: self._core.extension_picture(url), on_file, on_error or (lambda e: log.warning("picture: %s", e.message)))

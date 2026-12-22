@@ -17,6 +17,8 @@ pub struct Caps {
 /// The registry's own.
 pub const CAPS: Caps = Caps { bytes: 500_000_000, files: 20_000 };
 const MAX_MANIFEST: u64 = 1_000_000;
+/// Folders in folders: each one past it costs a frame of every walk, and a path the system may refuse.
+const MAX_DEPTH: usize = 32;
 /// What a tar adds around its files: headers, padding, long names.
 const TAR_OVERHEAD: u64 = 32_000_000;
 const XZ_MEMORY: u64 = 256_000_000;
@@ -36,6 +38,10 @@ fn shown(path: &Path) -> String {
     crate::plain::line(&path.to_string_lossy(), 120)
 }
 
+fn too_deep() -> Error {
+    bad(format!("it holds folders over {MAX_DEPTH} deep"))
+}
+
 /// `path` without its `.`, refused when it leaves the folder it is read from.
 fn inside(path: &Path) -> Result<PathBuf> {
     let mut out = PathBuf::new();
@@ -45,6 +51,9 @@ fn inside(path: &Path) -> Result<PathBuf> {
             Component::CurDir => {}
             _ => return Err(bad(format!("the archive holds a path leading outside it: {}", shown(path)))),
         }
+    }
+    if out.iter().count() > MAX_DEPTH {
+        return Err(too_deep());
     }
     Ok(out)
 }
@@ -310,6 +319,9 @@ pub fn tree(root: &Path, skip: impl Fn(&str) -> bool + Copy, caps: Caps) -> Resu
                 return Err(bad(format!("it holds over {} files", caps.files)));
             }
             if kind.is_dir() {
+                if path.strip_prefix(root).unwrap_or(&path).iter().count() >= MAX_DEPTH {
+                    return Err(too_deep());
+                }
                 walk(root, &path, skip, caps, left, found)?;
             }
         }
@@ -358,7 +370,16 @@ mod tests {
         use tar::EntryType as T;
         let tmp = tempfile::tempdir().unwrap();
         type Pack = Box<dyn Fn(&mut tar::Builder<Vec<u8>>)>;
-        let cases: [(&str, &str, Pack); 13] = [
+        let cases: [(&str, &str, Pack); 14] = [
+            (
+                "deep",
+                "deep",
+                Box::new(|b| {
+                    let mut h = tar::Header::new_gnu();
+                    h.set_size(0);
+                    b.append_data(&mut h, "x/".repeat(20_000) + "f", &b""[..]).unwrap();
+                }),
+            ),
             ("dots", "outside", Box::new(|b| entry(b, T::Regular, "x/../../out", "", b"x"))),
             ("root", "outside", Box::new(|b| entry(b, T::Regular, "/out", "", b"x"))),
             ("link", "outside", Box::new(|b| entry(b, T::Symlink, "x/l", "../../out", b""))),

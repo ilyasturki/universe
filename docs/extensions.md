@@ -102,9 +102,9 @@ universe extension pack ~/src/now-playing   # the archive and the entry to propo
 
 An install asks first, before anything is unpacked. It says on a line of its own that the extension
 runs with your rights, then who wrote it, where it comes from (the index, or Unlisted for a URL, an
-archive or a folder) and what it replaces. `--yes` accepts without asking, and still prints it. An archive is a tar (plain, gzip or xz) or a zip, holding the folder at its root or in its
+archive or a folder), the address of its source and what it replaces. What is installed is what was asked about: an entry that changed in between is asked about again. `--yes` accepts without asking, and still prints it. An archive is a tar (plain, gzip or xz) or a zip, holding the folder at its root or in its
 one folder, as a release archive does, 50 MB at most, a local one too. It is refused past 500 MB or
-20,000 files unpacked, counted while unpacking, and for a link that leads out of its folder. URLs are https:// only, or http:// on this
+20,000 files unpacked, counted while unpacking, past 32 folders deep, and for a link that leads out of its folder. URLs are https:// only, or http:// on this
 machine (`127.0.0.1`, `localhost`). A path holds a `/` (`./now-playing`):
 a bare word is always an id of the index. Replacing an installed extension waits until no game
 runs.
@@ -138,11 +138,11 @@ checks its link for a new file, asks before replacing it, and removes it.
 `universe extension pack <folder>` checks the folder (the manifest's fields, its `api`, an id no
 shipped one holds, programs that are executable, a `screenshot` inside it, nothing left of the
 starter's address or picture), lists what it packs and the hidden files it leaves out, and refuses a
-file that looks like a secret (`.env`, a private key). It then writes
+file that looks like a secret by its name (`.env`, `secrets.env`, `client_secret.json`, `cookies.txt`) or its content (a private key, a token), naming it. It then writes
 `<id>-<version>.tar.gz`, the screenshot, and `<id>.toml`, the registry entry. Attach the archive (and
 the screenshot) to a release tagged `v<version>`, then propose the entry on the page it opens. The archive's address is
 guessed from a GitHub `homepage`; `--url` sets it, `--out` says where the files go (the current
-folder), `--no-open` keeps the browser closed. `examples/` has one folder of each kind to start from.
+folder, or beside the packed one when run from inside it), `--no-open` keeps the browser closed. `examples/` has one folder of each kind to start from.
 
 ## By hand
 
@@ -195,11 +195,13 @@ the index lists for another `api` is not offered. The index is HTTPS plus these 
 signature. Universe reads schema 1 and refuses a newer one. `author`, `license`, `screenshot` (an
 https:// picture) and `removed` are optional.
 
-An installed add-on of this index that `removed` names is turned off, with a notice carrying the
-reason. Nothing is deleted: its page removes it. It cannot be switched on while
-withdrawn, and stays off if the withdrawal is lifted. A theme in use gives way to the default look before
-its QML runs. This is checked when Universe starts and when the
-list is read.
+An installed add-on that `removed` names is turned off, with a notice carrying the reason, told once.
+Nothing is deleted: its page removes it. It cannot be switched on while withdrawn, nor updated or
+installed again from any address, and stays off if the withdrawal is lifted. A theme in use gives way
+to the default look at once. Universe keeps the list on disk, so what it knows withdrawn never runs,
+offline too. With an add-on installed, each app reads the list again in the background when it starts,
+and at a launch when it was last read over six hours ago; neither waits for it. A game already running
+is left alone.
 
 Universe keeps the last index it read in its cache folder. When the index cannot be reached, that
 list is shown and marked as the last one seen; installing still needs the network.

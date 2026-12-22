@@ -100,8 +100,10 @@ impl Source {
     pub fn can(&self, capability: &str) -> bool {
         self.manifest.capabilities.iter().any(|c| c == capability)
     }
+    /// None of a source withdrawn since it was read either.
     pub fn hook(&self, name: &str) -> Option<PathBuf> {
-        HOOKS.contains(&name).then(|| self.manifest.hooks.get(name).and_then(|v| v.as_str()).map(|p| self.dir.join(p))).flatten()
+        let exe = self.manifest.hooks.get(name).filter(|_| HOOKS.contains(&name))?.as_str().map(|p| self.dir.join(p))?;
+        crate::extensions::withdrawn_why("source", &self.dir).is_empty().then_some(exe)
     }
     pub fn timeout(&self) -> Duration {
         Duration::from_secs(self.manifest.hooks.get("timeout_s").and_then(|v| v.as_integer()).unwrap_or(20).max(1) as u64)

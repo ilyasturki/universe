@@ -778,6 +778,7 @@ impl Application {
         self.imp().opening.set(false);
         self.set_core_actions(true);
         self.emit_by_name::<()>("core-ready", &[]);
+        self.sweep_withdrawn(false);
         if let Some(events) = events {
             self.follow(events);
         }
@@ -862,7 +863,10 @@ impl Application {
                             app.look_for_unlocks();
                         }
                     }
-                    Event::SessionStarted(current) => app.session_started(current),
+                    Event::SessionStarted(current) => {
+                        app.session_started(current);
+                        app.sweep_withdrawn(true);
+                    }
                     Event::SessionEnded(ended) => app.session_ended(ended),
                     Event::Media(id) => {
                         if let Some(game) = app.library().get(id) {
@@ -876,6 +880,26 @@ impl Application {
                 app.emit_by_name::<()>("changed", &[&glib::BoxedAnyObject::new(event)]);
             }
         });
+    }
+
+    /// The add-ons the registry withdrew since, turned off; `launched`: at a launch, which reads again only a list hours old.
+    fn sweep_withdrawn(&self, launched: bool) {
+        let app = self.downgrade();
+        glib::spawn_future_local(async move {
+            backend::pinned(move |core| async move { core.extension_refresh(launched).await }).await;
+            if let Some(app) = app.upgrade() {
+                app.tell_withdrawn().await;
+            }
+        });
+    }
+
+    /// Told once, so it waits for a window to say it in.
+    pub async fn tell_withdrawn(&self) {
+        let Some(win) = self.active_window().and_downcast::<Window>() else { return };
+        let rows = backend::pinned(|core| async move { core.extension_untold() }).await;
+        if let Some(said) = crate::addons::withdrawn(&rows) {
+            win.toast(adw::Toast::builder().use_markup(false).title(said).timeout(0).build());
+        }
     }
 
     pub fn say(&self, text: &str) {

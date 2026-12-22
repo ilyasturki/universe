@@ -77,6 +77,17 @@ class AddonsForm(AsyncScreen):
             return
         self._fetch()
 
+    def sweep(self, launched=False):
+        """What the registry withdrew since, turned off without holding anything up."""
+
+        def swept(rows):
+            self.withdrawn(rows)
+            if not rows:
+                # Another app may have learned it, and told the player.
+                self.settled.emit()
+
+        self._client.extensionSweep(swept, launched)
+
     def withdrawn(self, rows):
         if not rows:
             return
@@ -169,9 +180,9 @@ class AddonsForm(AsyncScreen):
         verb = {"install": "Installing", "update": "Updating", "replace": "Replacing", "check": "Checking"}[action]
         label = f"{verb} {r['name']}"
         if action == "install":
-            job = self._client.extensionInstall(ident)
+            job = self._client.extensionInstall(ident, r["token"])
         else:
-            asked = {"replace": (self._changed.get(ident) or {}).get("sha256", ""), "update": r["sha256"]}
+            asked = {"replace": (self._changed.get(ident) or {}).get("token", ""), "update": r["token"]}
             job = self._client.extensionUpdate(ident, asked.get(action, ""))
         self._job = {"job": job, "id": ident, "action": action, "label": label, "name": r["name"]}
         self._client.notice.emit(f"{label}…")
@@ -194,8 +205,10 @@ class AddonsForm(AsyncScreen):
             return
         self._changed.pop(job["id"], None)
         result = self._client.jobResult(job_id)
-        changed = next((u for u in result if isinstance(u, dict) and u.get("changed")), None) if isinstance(result, list) else None
-        if changed:
+        changed = next((u for u in (result if isinstance(result, list) else [result]) if isinstance(u, dict) and u.get("changed")), None)
+        if changed and job["action"] in ("install", "update"):
+            self._settled(f"{job['name']} changed in the index since you were asked: nothing was installed. Look at it again.")
+        elif changed:
             self._changed[job["id"]] = changed
             self._settled(f"{job['name']} has a new file at its address")
         elif job["action"] == "check":

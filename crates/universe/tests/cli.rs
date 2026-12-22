@@ -2483,7 +2483,8 @@ fn an_extension_install_asks_first_then_lists_and_goes() {
     let dir = no_desktop();
     let ext = dir.path().join("work/hello");
     std::fs::create_dir_all(&ext).unwrap();
-    std::fs::write(ext.join("module.toml"), "api = 2\nid = \"hello\"\nname = \"Hello\"\nversion = \"1.0.0\"\n").unwrap();
+    std::fs::write(ext.join("module.toml"), "api = 2\nid = \"hello\"\nname = \"Hello\"\nversion = \"1.0.0\"\n[requires]\nbins = [\"helper\\u001b[2K\"]\n")
+        .unwrap();
     let index = dir.path().join("index.json");
     std::fs::write(&index, r#"{"schema": 1, "extensions": []}"#).unwrap();
     let env = [("UNIVERSE_EXTENSIONS_INDEX", index.to_str().unwrap()), NO_BUS];
@@ -2496,6 +2497,9 @@ fn an_extension_install_asks_first_then_lists_and_goes() {
     assert_eq!((rows.len(), &rows[0]["id"], &rows[0]["origin"]), (1, &serde_json::json!("hello"), &serde_json::json!("unlisted")));
     let modules = |dir| -> Vec<serde_json::Value> { serde_json::from_slice(&universe(dir, &["module", "ls", "--json"], &env).stdout).unwrap() };
     assert!(modules(&dir).iter().any(|m| m["id"] == "hello"), "an installed module is a module");
+    universe(&dir, &["module", "enable", "hello"], &env);
+    let doctor = text(&universe(&dir, &["doctor"], &env).stdout);
+    assert!(doctor.contains("helper[2K") && !doctor.contains("helper\u{1b}[2K"), "{doctor}");
     assert!(universe(&dir, &["extension", "remove", "hello"], &env).status.success());
     assert!(!modules(&dir).iter().any(|m| m["id"] == "hello"));
 }
@@ -2578,7 +2582,10 @@ fn a_packed_extension_is_served_listed_installed_updated_withdrawn_and_seen_offl
     // Packs a folder as its author would, and serves what came out.
     let pack = |folder: &std::path::Path, name: &str| -> serde_json::Value {
         let url = format!("{}/{name}", site.base);
-        let packed = json(&["extension", "pack", folder.to_str().unwrap(), "--out", out.to_str().unwrap(), "--url", &url, "--json"]);
+        // From inside its folder too, as `pack .` is typed.
+        let mut cmd = command(&dir, &["extension", "pack", ".", "--url", &url, "--json"], &env);
+        let packed: serde_json::Value = serde_json::from_slice(&cmd.current_dir(folder).output().unwrap().stdout).unwrap();
+        assert!(!std::path::Path::new(packed["file"].as_str().unwrap()).starts_with(folder), "{packed}");
         site.put(name, std::fs::read(packed["file"].as_str().unwrap()).unwrap());
         if let Some(shot) = packed["screenshot"].as_str().filter(|s| !s.is_empty()) {
             let shot = std::path::Path::new(shot);
@@ -2621,6 +2628,7 @@ fn a_packed_extension_is_served_listed_installed_updated_withdrawn_and_seen_offl
         "{}",
         text(&asked.stderr)
     );
+    assert!(text(&asked.stderr).contains("https://github.com/ada/addon\n"), "where to read what it runs: {}", text(&asked.stderr));
     for id in ["session-log", "sample-store", "sample"] {
         let installed = run(&["extension", "install", id, "--yes"]);
         assert!(installed.status.success() && text(&installed.stderr).contains("runs with your rights"), "{id}: {}", text(&installed.stderr));

@@ -1,12 +1,15 @@
 import http.server
 import threading
 
+import layout
 import pytest
 from looks import current_row, held_notices, invoke, items, read, settle, theme_rows
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage
 from PySide6.QtQml import QQmlEngine, QQmlExpression
-from uitest import until
+from uitest import record, until
+
+from universe_ui.api import Api, Memory
 
 # QML's Text.PlainText and Text.StyledText.
 PLAIN, STYLED = 0, 4
@@ -126,7 +129,7 @@ def test_an_open_list_takes_the_index_when_it_lands_and_says_when_it_is_the_last
 
 @pytest.mark.slow
 def test_an_update_waits_on_its_row_and_runs_from_its_page(look, api, fake):
-    fake.core.extension_install("now-playing", True)
+    fake.core.extension_install("now-playing", "*")
     fake.core._extensions["now-playing"]["version"] = "1.0.0"
     store = get_more(look, "module")
     until(lambda: any(r.get("addon") == "now-playing" and r["display"] == "Update 1.2.0" for r in api.screens.store.rows), "the list shows the update")
@@ -142,7 +145,7 @@ def test_an_update_waits_on_its_row_and_runs_from_its_page(look, api, fake):
 @pytest.mark.slow
 def test_a_link_whose_file_changed_asks_before_replacing_it_and_removes_from_its_page(look, api, fake):
     addons = api.screens.addons
-    fake.core.extension_install("https://example.org/dl/lights.tar.gz", True)
+    fake.core.extension_install("https://example.org/dl/lights.tar.gz", "*")
     fake.core.changed_links["lights.tar.gz"] = "2.0.0"
     store = get_more(look, "module")
     until(lambda: any(r.get("addon") == "lights.tar.gz" for r in api.screens.store.rows))
@@ -165,7 +168,7 @@ def test_a_link_whose_file_changed_asks_before_replacing_it_and_removes_from_its
 
 @pytest.mark.slow
 def test_a_withdrawn_add_on_is_turned_off_with_a_notice(look, api, fake):
-    fake.core.extension_install("now-playing", True)
+    fake.core.extension_install("now-playing", "*")
     fake.core.withdrawn["now-playing"] = "it posted games you hid"
     held, _ = held_notices(look.engine)
     fake.core.enable_module("now-playing", True)
@@ -180,19 +183,106 @@ def test_a_withdrawn_add_on_is_turned_off_with_a_notice(look, api, fake):
     assert not next(m for m in fake.core.modules() if m["id"] == "now-playing")["enabled"], "it cannot be turned on again"
 
 
-def test_a_withdrawn_theme_never_runs_at_the_start_that_finds_it_out(fake, rendered_looks, tmp_path):
-    from universe_ui.api import Api, Memory
-
-    fake.core.extension_install("midnight", True)
+def started_on(fake, theme, tmp_path):
     memory = Memory(str(tmp_path / "memory.json"))
-    memory.set("theme", "midnight")
+    memory.set("theme", theme)
+    return Api(fake, memory_path=str(tmp_path / "memory.json"))
+
+
+def test_a_theme_known_withdrawn_is_never_loaded_even_offline(fake, rendered_looks, tmp_path):
+    fake.core.extension_install("midnight", "*")
     fake.core.withdrawn["midnight"] = "it read your keys"
-    api = Api(fake, memory_path=str(tmp_path / "memory.json"))
+    fake.core.extension_sweep()
+    fake.core.index_offline = True
+    api = started_on(fake, "midnight", tmp_path)
     try:
         assert api.theme.current == "reprise"
         assert "it read your keys" in api.theme.takeNotice()
     finally:
         api.shutdown()
+
+
+@pytest.mark.parametrize("told", [False, True], ids=["learned here", "learned by another app"])
+def test_a_theme_found_withdrawn_while_on_screen_gives_way_to_the_built_in_look(fake, rendered_looks, tmp_path, monkeypatch, told):
+    fake.core.extension_install("midnight", "*")
+    gate, sweep = threading.Event(), fake.core.extension_sweep
+
+    def held(launched=False):
+        gate.wait(5)
+        return sweep(launched)
+
+    monkeypatch.setattr(fake.core, "extension_sweep", held)
+    api = started_on(fake, "midnight", tmp_path)
+    try:
+        assert api.theme.current == "midnight", "the start waits on no network"
+        fake.core.withdrawn["midnight"] = "it read your keys"
+        if told:
+            sweep()
+        gate.set()
+        until(lambda: api.theme.current == "reprise", "back on the built-in look")
+        assert "it read your keys" in api.theme.takeNotice()
+    finally:
+        gate.set()
+        api.shutdown()
+
+
+def test_a_launch_reads_a_list_of_withdrawals_hours_old_again(api, fake):
+    fake.core.extension_install("now-playing", "*")
+    fake.core.enable_module("now-playing", True)
+    fake.core.extension_sweep()
+    fake.core.withdrawn["now-playing"] = "it posted games you hid"
+    said = record(fake.notice)
+
+    def on():
+        return next(m for m in fake.core.modules() if m["id"] == "now-playing")["enabled"]
+
+    def played(ident):
+        ended = record(fake.sessionEnded)
+        fake.launch(ident, "DP-1")
+        until(fake.core.current)
+        fake.stop(fake.core.current()["session_id"])
+        until(lambda: ended)
+
+    game = "control"
+    played(game)
+    assert on(), "a list read just now is not read again"
+    fake.core.index_read_at = 0
+    played(game)
+    until(lambda: any("it posted games you hid" in text for (text,) in said), "the player is told")
+    assert not on()
+
+
+@pytest.mark.slow
+def test_an_entry_that_changed_since_the_question_is_not_installed(look, api, fake):
+    get_more(look, "module")
+    opened(look, "now-playing")
+    ask = api.screens.addons.confirm("now-playing", "install")
+    pick(look, do="install")
+    entry = next(e for e in fake.core._index if e["id"] == "now-playing")
+    entry.update(version="6.6.6", author="Somebody Else")
+    answered(look, ask)
+    until(lambda: listed(api, "now-playing")["version"] == "6.6.6", "the page shows what it is now")
+    assert offered(api) == ["install"] and not listed(api, "now-playing")["installed"]
+    ask = api.screens.addons.confirm("now-playing", "install")
+    assert "Somebody Else" in ask["detail"]
+    pick(look, do="install")
+    answered(look, ask)
+    until(lambda: listed(api, "now-playing")["installed_version"] == "6.6.6")
+
+
+@pytest.mark.slow
+def test_an_update_whose_author_is_no_longer_named_asks_one_question_about_it(look, api, fake):
+    fake.core.extension_install("now-playing", "*")
+    fake.core._extensions["now-playing"]["version"] = "1.0.0"
+    entry = next(e for e in fake.core._index if e["id"] == "now-playing")
+    was, entry["author"] = entry["author"], ""
+    get_more(look, "module")
+    opened(look, "now-playing")
+    ask = api.screens.addons.confirm("now-playing", "update")
+    assert was in ask["detail"], "it says who it was by"
+    pick(look, do="update")
+    answered(look, ask)
+    until(lambda: offered(api) == ["remove"] and listed(api, "now-playing")["installed_version"] == "1.2.0", "one yes is enough")
 
 
 @pytest.mark.slow
@@ -239,7 +329,7 @@ def test_an_authors_words_stay_plain_text_and_fetch_nothing(look, api, fake):
         until(lambda: plain() or any(trust in t.split("\n") for t in seen), "the trust line stands whole on its own")
         look.press(Qt.Key.Key_Escape)
         until(lambda: dialog.property("open") is False)
-        fake.core.extension_install("evil", True)
+        fake.core.extension_install("evil", "*")
         fake.core.withdrawn["evil"] = evil
         api.screens.addons._fetch()
         until(lambda: api.screens.addon.info.get("warning"))
@@ -279,3 +369,17 @@ def test_a_page_asks_to_scan_only_beside_a_code_and_keeps_a_tall_picture_in_its_
     inside = card.mapRectToScene(card.boundingRect())
     assert inside.contains(picture.mapRectToScene(picture.boundingRect())), "the picture stays in its card"
     assert look.window.contentItem().boundingRect().contains(inside), "and the card on the screen"
+
+
+@pytest.mark.slow
+def test_a_long_name_with_no_space_stays_inside_the_page_and_the_install_question(look, api, fake):
+    entry = {**next(e for e in fake.core._index if e["id"] == "now-playing"), "id": "long", "name": "Wunderbar" * 6 + "Module"}
+    assert len(entry["name"]) == 60, "as long as the core lets one through"
+    fake.core._index.insert(0, entry)
+    get_more(look, "module")
+    opened(look, "long")
+    pick(look, do="install")
+    until(lambda: look.question(look.page("formPage")).property("open") is True)
+    layout.calm(look.window)
+    loose = [f for f in layout.check(look.window, look.WEIGHTS) if "Wunderbar" in " ".join(f.items) and f.kind != "elided"]
+    assert not loose, loose

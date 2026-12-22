@@ -755,9 +755,9 @@ pub enum ExtensionCmd {
     /// Check an extension's folder and write what sharing it takes: its archive, and its entry for the registry
     Pack {
         folder: std::path::PathBuf,
-        /// Where the files go
-        #[arg(long, default_value = ".")]
-        out: std::path::PathBuf,
+        /// Where the files go, else the current folder, or beside the packed one when run from inside it
+        #[arg(long)]
+        out: Option<std::path::PathBuf>,
         /// Where the archive will be downloaded from, else a release of the manifest's `homepage` is guessed
         #[arg(long)]
         url: Option<String>,
@@ -1551,11 +1551,21 @@ pub async fn run(cli: Cli) -> anyhow::Result<()> {
                 done(json, format!("launched {id} · session {sid}"), serde_json::json!({"session": sid, "id": id}))?;
             }
             if no_wait {
+                let _ = tokio::time::timeout(std::time::Duration::from_secs(5), core.extension_refresh(true)).await;
+                say_withdrawn(&core, json);
                 return Ok(());
             }
             let unit = format!("{}.service", launcher::unit_name(&id, &sid));
+            let refresh = core.extension_refresh(true);
+            tokio::pin!(refresh);
+            let mut refreshed = false;
             while core.host.units.is_active(&unit).await {
                 let signalled = tokio::select! {
+                    () = &mut refresh, if !refreshed => {
+                        refreshed = true;
+                        say_withdrawn(&core, json);
+                        false
+                    }
                     _ = tokio::time::sleep(std::time::Duration::from_secs(1)) => false,
                     _ = int.recv() => true,
                     _ = term.recv() => true,
@@ -3332,6 +3342,16 @@ async fn component(core: Core, action: ComponentCmd, json: bool) -> anyhow::Resu
     Ok(())
 }
 
+/// On a terminal alone: elsewhere nobody reads it, and the next app says it.
+fn say_withdrawn(core: &Core, json: bool) {
+    if json || !std::io::IsTerminal::is_terminal(&std::io::stderr()) {
+        return;
+    }
+    for i in core.extension_untold() {
+        eprintln!("{}", format!("{} was withdrawn from the registry and turned off: {}", s(&i, "name"), s(&i, "reason")).yellow());
+    }
+}
+
 async fn extension(core: Core, action: ExtensionCmd, json: bool) -> anyhow::Result<()> {
     match action {
         ExtensionCmd::Ls => {
@@ -3389,7 +3409,7 @@ async fn extension(core: Core, action: ExtensionCmd, json: bool) -> anyhow::Resu
                         eprintln!("{}", staged.warning().yellow());
                         let was = &update.was;
                         if update.asks && !yes && !(asks && confirm(&format!("replace {} {} with {}?", was.name, was.version, staged.version))) {
-                            waiting.push(crate::extensions::waiting(was, &staged));
+                            waiting.push(crate::extensions::waiting(&staged));
                             continue;
                         }
                         core.extension_place(staged).await
@@ -3414,7 +3434,7 @@ async fn extension(core: Core, action: ExtensionCmd, json: bool) -> anyhow::Resu
             }
         }
         ExtensionCmd::Pack { folder, out, url, no_open } => {
-            let packed = crate::extensions::pack(&folder, &out, url.as_deref())?;
+            let packed = crate::extensions::pack(&folder, out.as_deref(), url.as_deref())?;
             if json {
                 return print_json(&serde_json::to_value(&packed)?);
             }

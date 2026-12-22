@@ -85,6 +85,17 @@ pub fn ask(row: &Value, action: &str, index: &str, found: &Value) -> Ask {
 /// An add-on's open page: its id, the page and the groups drawn on it.
 type Opened = (String, glib::WeakRef<adw::PreferencesPage>, Vec<adw::PreferencesGroup>);
 
+/// What the player is told of the add-ons found withdrawn, None without any.
+pub fn withdrawn(rows: &[Value]) -> Option<String> {
+    let [first, rest @ ..] = rows else { return None };
+    if rest.is_empty() {
+        let line = gettext("{} was withdrawn from the registry and turned off: {}");
+        return Some(line.replacen("{}", &text(first, "name"), 1).replacen("{}", &text(first, "reason"), 1));
+    }
+    let names: Vec<String> = rows.iter().map(|r| text(r, "name")).collect();
+    Some(gettext("{} were withdrawn from the registry and turned off").replace("{}", &names.join(", ")))
+}
+
 /// The add-ons over the dialog: what the list and the page of one add-on share.
 struct Store {
     dialog: glib::WeakRef<adw::PreferencesDialog>,
@@ -178,6 +189,10 @@ fn fetch(store: &Rc<Store>) {
         let listing = backend::call(|core| async move { core.extensions().await }).await;
         let Some(store) = weak.upgrade() else { return };
         let listing = listing.unwrap_or_else(|e| serde_json::json!({"index": {"url": "", "error": e.to_string()}, "extensions": []}));
+        if let (Some(dialog), Some(said)) = (store.dialog.upgrade(), withdrawn(listing["withdrawn"].as_array().map_or(&[], |rows| rows))) {
+            toast(dialog.upcast_ref(), &said);
+            (store.changed)();
+        }
         store.listing.replace(listing);
         list(&store);
         detail(&store);
@@ -378,7 +393,7 @@ fn act(store: &Rc<Store>, anchor: &gtk::Widget, id: &str, action: &str) {
     dialog.set_response_appearance("yes", if question.destructive { adw::ResponseAppearance::Destructive } else { adw::ResponseAppearance::Suggested });
     dialog.set_default_response(Some("no"));
     dialog.set_close_response("no");
-    let (weak, weak_anchor, accept) = (Rc::downgrade(store), anchor.downgrade(), text(if action == "replace" { &found } else { &row }, "sha256"));
+    let (weak, weak_anchor, accept) = (Rc::downgrade(store), anchor.downgrade(), text(if action == "replace" { &found } else { &row }, "token"));
     dialog.connect_response(Some("yes"), move |_, _| {
         if let (Some(store), Some(anchor)) = (weak.upgrade(), weak_anchor.upgrade()) {
             run(&store, &anchor, &row, action, accept.clone());
@@ -402,15 +417,19 @@ fn run(store: &Rc<Store>, anchor: &gtk::Widget, row: &Value, action: &'static st
         let which = id.clone();
         let result = backend::pinned(move |core| async move {
             match action {
-                "install" => core.extension_install(&which, true, None).await,
+                "install" => core.extension_install(&which, &accept, None).await,
                 "remove" => core.extension_remove(&which).await.map(|_| Value::Null),
                 _ => core.extension_update(&which, &accept, None).await.map(Value::from),
             }
         })
         .await;
-        let new_file = result.as_ref().ok().and_then(|v| v.as_array()?.iter().find(|u| u["changed"] == true).cloned());
+        let waits = |u: &&Value| u["changed"] == true;
+        let mut new_file = result.as_ref().ok().and_then(|v| v.as_array().map_or(Some(v).filter(waits), |rows| rows.iter().find(waits)).cloned());
+        // The list, fetched again below, holds the entry to ask about.
+        let relisted = matches!(action, "install" | "update") && new_file.take().is_some();
         let said = match (&result, action) {
             (Err(e), _) => e.to_string(),
+            (Ok(_), _) if relisted => gettext("{} changed in the index since you were asked: nothing was installed").replace("{}", &name),
             (Ok(_), "remove") => gettext("Removed {}").replace("{}", &name),
             (Ok(_), "install") => gettext("Installed {}").replace("{}", &name),
             (Ok(_), _) if new_file.is_some() => gettext("{} has a new file at its address").replace("{}", &name),

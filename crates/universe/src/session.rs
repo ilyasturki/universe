@@ -1410,13 +1410,19 @@ pub(crate) mod tests {
         assert_eq!(recorded(Duration::from_millis(200)).await, None, "no window");
 
         compositor.open(Window::new("setup", "sample.exe", (400, 300)));
+        let at_once = tokio::time::timeout(Duration::from_secs(5), core.wait_recorded_window(&session, Duration::from_secs(60), Duration::from_secs(60)));
+        assert_eq!(at_once.await.expect("the game's only window needs no wait").unwrap().unwrap().id, "setup");
+        compositor.open(Window::new("windowed", "sample.exe", (1280, 720)));
+        let given_way = core.wait_window_left(&session, "setup", Duration::from_secs(5), Duration::from_millis(20)).await.unwrap();
+        assert!(given_way, "a launcher left open gives way to the game's window");
         let (picked, ()) = tokio::join!(recorded(Duration::from_secs(5)), async {
             tokio::time::sleep(Duration::from_millis(200)).await;
             compositor.open(Window { fullscreen: true, ..Window::new("game", "sample.exe", (1920, 1080)) });
         });
-        assert_eq!(picked.as_deref(), Some("game"), "the launcher is waited out");
+        assert_eq!(picked.as_deref(), Some("game"), "of several, the full-screen one");
         compositor.close("game");
-        assert_eq!(recorded(Duration::from_secs(5)).await.as_deref(), Some("setup"), "a window that stays is the game's: it need not fill the screen");
+        assert_eq!(recorded(Duration::from_secs(5)).await.as_deref(), Some("windowed"), "of several, the one that stays");
+        compositor.close("windowed");
         assert_eq!(recorded(Duration::ZERO).await.as_deref(), Some("setup"), "no time left: what is there");
 
         assert!(!left("setup").await, "still the window to record");

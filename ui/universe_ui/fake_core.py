@@ -581,6 +581,17 @@ def host_gamescope(screen):
     ]
 
 
+def _by(author, was=None):
+    if was is not None and was != author:
+        return f"Its author changed: {author or 'nobody named'}, before {was or 'nobody named'}"
+    return f"By {author}" if author else "Its author is not named"
+
+
+def _token(entry):
+    """What the core's token is made of: any of these changed is another question."""
+    return "\n".join(str(entry.get(k) or "") for k in ("kind", "id", "name", "version", "author", "sha256"))
+
+
 class FakeCore:
     def __init__(self, fixture=FIXTURE, root=None, fake_launch=False):
         with open(fixture) as f:
@@ -741,6 +752,9 @@ class FakeCore:
         # What a test turns: the index out of reach, ids the registry withdrew with their reason, links whose file changed (id → version).
         self.index_offline = False
         self.withdrawn = {}
+        self.index_read_at = 0.0
+        self._known_withdrawn = {}
+        self._told_withdrawn = set()
         self.changed_links = {}
         for c in self._components["components"]:
             if c.get("recent"):
@@ -2901,17 +2915,14 @@ class FakeCore:
         update = listed["version"] if newer else ""
         enabled = any(e["id"] == either["id"] and e.get("enabled") for e in self._data.get(either["kind"] + "s", []))
         said = {k: (listed or {}).get(k) or (mine or {}).get(k, "") for k in ("author", "license", "homepage", "screenshot")}
-        was = mine["author"] if update else said["author"]
-        by = f"By {said['author']}" if said["author"] else "Its author is not named"
-        if was != said["author"]:
-            by = f"Its author changed: {said['author'] or 'nobody named'}, before {was or 'nobody named'}"
+        by = _by(said["author"] if not update else listed.get("author") or "", mine.get("author") or "" if update else None)
         return {
             **{k: either[k] for k in ("id", "kind", "name", "description")},
             "version": (listed or mine)["version"],
             **said,
             "trust": RIGHTS,
             "by": by,
-            "sha256": f"sha-{listed['version']}" if listed and listed.get("author") else "",
+            "token": _token(listed) if listed else "",
             "source": said["homepage"] or (mine or {}).get("from", ""),
             "withdrawn": (mine or {}).get("withdrawn", ""),
             "size": (listed or {}).get("size", 0),
@@ -2926,7 +2937,7 @@ class FakeCore:
         }
 
     def extensions(self):
-        withdrawn = [] if self.index_offline else self.extension_sweep()
+        withdrawn = self.extension_sweep()
         with self._lock:
             shown = [e for e in self._index if e["id"] not in self.withdrawn]
             rows = [self._extension_row(listed, self._extensions.get(listed["id"])) for listed in shown]
@@ -2936,17 +2947,24 @@ class FakeCore:
         index = {"url": EXTENSION_INDEX, "error": "Couldn't reach the index" if self.index_offline else "", "stale": self.index_offline}
         return {"index": index, "extensions": copy.deepcopy(rows), "withdrawn": withdrawn}
 
-    def extension_sweep(self):
-        newly = []
+    def _read_withdrawn(self):
+        """What the core does with an index it could read: what it withdraws is kept, and turned off."""
         with self._lock:
+            self.index_read_at = time.time()
+            self._known_withdrawn = {k: v or "no reason given" for k, v in self.withdrawn.items()}
             for ident, mine in self._extensions.items():
-                reason = self.withdrawn.get(ident, "")
-                if mine["origin"] == "registry" and reason and not mine.get("withdrawn"):
-                    mine["withdrawn"] = reason
-                    newly.append({"id": ident, "kind": mine["kind"], "name": mine["name"], "reason": reason})
-                    for entry in self._data.get(mine["kind"] + "s", []):
-                        if entry["id"] == ident:
-                            entry.update(enabled=False, available=False)
+                mine["withdrawn"] = self._known_withdrawn.get(ident, "")
+                for entry in self._data.get(mine["kind"] + "s", []) if mine["withdrawn"] else []:
+                    if entry["id"] == ident:
+                        entry.update(enabled=False, available=False)
+
+    def extension_sweep(self, launched=False):
+        if self._extensions and not self.index_offline and not (launched and time.time() - self.index_read_at < 6 * 3600):
+            self._read_withdrawn()
+        with self._lock:
+            gone = {ident: mine for ident, mine in self._extensions.items() if mine.get("withdrawn")}
+            newly = [{"id": i, "kind": m["kind"], "name": m["name"], "reason": m["withdrawn"]} for i, m in gone.items() if i not in self._told_withdrawn]
+            self._told_withdrawn = set(gone)
         return newly
 
     def extension_picture(self, url):
@@ -2985,8 +3003,12 @@ class FakeCore:
         fields = {k: manifest.get(k) or "" for k in ("name", "version", "description")}
         return {"id": ident, "kind": "theme", **fields, "name": fields["name"] or ident, "api": EXTENSION_API}
 
-    def extension_install(self, what, accepted=False, progress=None):
-        if not accepted:
+    def _refuse_known_withdrawn(self, ident):
+        if reason := self._known_withdrawn.get(ident):
+            raise UniverseError("Invalid", f"{ident} was withdrawn from the registry: {reason}: it cannot be installed")
+
+    def extension_install(self, what, accept="", progress=None):
+        if not accept:
             raise UniverseError("Invalid", f"{what} runs programs as you: its install waits to be accepted")
         listed = next((e for e in self._index if e["id"] == what), None)
         if listed is None and "/" not in what:
@@ -3005,9 +3027,29 @@ class FakeCore:
             ident = what.rstrip("/").rpartition("/")[2]
             listed = {"id": ident, "kind": "module", "name": ident.replace("-", " ").title(), "version": "1.0.0", "description": "", "api": EXTENSION_API}
         origin = "unlisted" if "/" in what else "registry"
+        source = what if origin == "unlisted" else EXTENSION_INDEX
+        self._refuse_known_withdrawn(listed["id"])
+        if accept not in ("*", _token(listed)):
+            return self._waiting(listed, source)
         with self._lock:
-            self._place_extension(listed, origin, what if origin == "unlisted" else EXTENSION_INDEX, folder)
+            self._place_extension(listed, origin, source, folder)
         return {"id": listed["id"], "kind": listed["kind"], "name": listed["name"], "version": listed["version"], "origin": origin}
+
+    def _waiting(self, listed, source):
+        """A file that is not the one said yes to: nothing is installed, and this is what to ask about."""
+        mine = self._extensions.get(listed["id"])
+        author, was = listed.get("author") or "", mine and (mine.get("author") or "")
+        return {
+            **{k: listed[k] for k in ("id", "kind", "name", "version")},
+            "changed": True,
+            "installed_version": mine["version"] if mine else "",
+            "token": _token(listed),
+            "from": source,
+            "source": listed.get("homepage") or "",
+            "trust": RIGHTS,
+            "by": _by(author, was),
+            "author_changed": was is not None and was != author,
+        }
 
     def _place_theme(self, listed, folder):
         dest = self._themes_dir() / listed["id"]
@@ -3041,37 +3083,24 @@ class FakeCore:
         if ident and ident not in self._extensions:
             raise UniverseError("NotFound", f"{ident} is not an installed extension")
         out = []
+        if ident:
+            self._refuse_known_withdrawn(ident)
         if ident in self.changed_links:
-            mine, version = self._extensions[ident], self.changed_links[ident]
-            found = {"id": ident, "kind": mine["kind"], "name": mine["name"], "version": version}
-            if accept != f"sha-{version}":
-                return [
-                    {
-                        **found,
-                        "installed_version": mine["version"],
-                        "changed": True,
-                        "sha256": f"sha-{version}",
-                        "from": mine["from"],
-                        "trust": RIGHTS,
-                        "by": f"By {mine['author']}",
-                    }
-                ]
+            mine = self._extensions[ident]
+            found = {**mine, "version": self.changed_links[ident]}
+            if accept != _token(found):
+                return [self._waiting(found, mine["from"])]
             with self._lock:
-                self._place_extension({**mine, "version": version}, mine["origin"], mine["from"])
+                self._place_extension(found, mine["origin"], mine["from"])
             del self.changed_links[ident]
-            return [found]
+            return [{k: found[k] for k in ("id", "kind", "name", "version")}]
         for row in self.extensions()["extensions"]:
             if (ident and row["id"] != ident) or not row["update"]:
                 continue
             listed = next(e for e in self._index if e["id"] == row["id"])
-            if row["by"].startswith("Its author changed") and accept not in ("*", row["sha256"]):
-                out.append(
-                    {
-                        **{k: row[k] for k in ("id", "kind", "name", "sha256", "from", "trust", "by", "installed_version")},
-                        "version": row["update"],
-                        "changed": True,
-                    }
-                )
+            waiting = self._waiting(listed, EXTENSION_INDEX)
+            if (accept or waiting["author_changed"]) and accept not in ("*", waiting["token"]):
+                out.append(waiting)
                 continue
             if progress is not None:
                 progress(1, 1, f"Downloading {listed['name']}")

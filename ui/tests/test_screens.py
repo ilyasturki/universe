@@ -142,7 +142,7 @@ def test_modules_list(api, fake):
     assert sorted(i for g in form.doctorGroups for i in g["rows"]) == list(range(len(form.doctor)))
     assert all(form.doctor[i]["value"] for g in cards for i in g["rows"]), "a card keeps its count but not its failures"
     assert all(len({form.doctor[i]["module"] for i in g["rows"]}) == 1 for g in cards), "a module's or a source's checks share a card"
-    fake.core.extension_install("/home/me/lights", True)
+    fake.core.extension_install("/home/me/lights", "*")
     next(m for m in fake.core._data["modules"] if m["id"] == "screenshot").update(origin="local", version="0.3.0")
     form.load()
     lights, own = (form.rows[form.indexOf(m)] for m in ("lights", "screenshot"))

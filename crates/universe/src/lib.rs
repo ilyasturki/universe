@@ -62,6 +62,7 @@ pub mod upstream;
 pub mod versions;
 pub mod voice;
 pub mod wine_fonts;
+pub mod withdrawn;
 
 #[cfg(test)]
 mod testbus;

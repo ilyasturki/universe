@@ -19,7 +19,7 @@ You need a public repository on GitHub.
    universe extension pack ./theme
    ```
 
-   It lists the files it took. Hidden ones stay out.
+   It lists the files it took. Hidden ones stay out. It refuses a file that holds a password or a key, and names it.
 
 5. Create a release on your repository, tagged `v1.0.0` for version `1.0.0`. Attach the archive, and the picture of a theme.
 6. Send the proposal on the page `pack` opened.

@@ -162,7 +162,9 @@ pub fn pinned(config: &Config) -> Catalogue {
     let read = |roots: Vec<PathBuf>| crate::modules::read_manifests::<crate::sources::Manifest>(roots.into_iter(), "source.toml", |m| &m.id);
     let shipped = read(paths::system_source_dirs());
     let found = read(crate::modules::roots("source", paths::system_source_dirs(), paths::user_sources_dir()).collect());
-    let enabled = found.into_values().filter(|(_, m)| config.sources.enabled.contains(&m.id) && crate::extensions::unsupported(m.api).is_none());
+    let enabled = found.into_values().filter(|(dir, m)| {
+        config.sources.enabled.contains(&m.id) && crate::extensions::unsupported(m.api).is_none() && crate::extensions::withdrawn_why("source", dir).is_empty()
+    });
     let (first, rest): (Vec<_>, Vec<_>) = enabled.partition(|(_, m)| shipped.contains_key(&m.id));
     for (_, manifest) in first.into_iter().chain(rest) {
         for tool in manifest.tools {

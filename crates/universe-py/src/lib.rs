@@ -301,11 +301,11 @@ impl Core {
     fn extensions(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
         self.value(py, |c| c.extensions())
     }
-    #[pyo3(signature = (what, accepted=false, progress=None))]
-    fn extension_install(&self, py: Python<'_>, what: String, accepted: bool, progress: Option<Py<PyAny>>) -> PyResult<Py<PyAny>> {
+    #[pyo3(signature = (what, accept=String::new(), progress=None))]
+    fn extension_install(&self, py: Python<'_>, what: String, accept: String, progress: Option<Py<PyAny>>) -> PyResult<Py<PyAny>> {
         self.value(py, |c| async move {
             let mut p = progress_of(&progress);
-            c.extension_install(&what, accepted, p.as_deref_mut()).await
+            c.extension_install(&what, &accept, p.as_deref_mut()).await
         })
     }
     #[pyo3(signature = (id=String::new(), accept=String::new(), progress=None))]
@@ -315,8 +315,9 @@ impl Core {
             c.extension_update(&id, &accept, p.as_deref_mut()).await
         })
     }
-    fn extension_sweep(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
-        self.value(py, |c| c.extension_sweep())
+    #[pyo3(signature = (launched=false))]
+    fn extension_sweep(&self, py: Python<'_>, launched: bool) -> PyResult<Py<PyAny>> {
+        self.value(py, |c| c.extension_sweep(launched))
     }
     fn extension_picture(&self, py: Python<'_>, url: String) -> PyResult<String> {
         self.run(py, |_| async move { universe::extensions::picture(&url).await.map(|p| p.to_string_lossy().to_string()) })

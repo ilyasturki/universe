@@ -56,8 +56,10 @@ impl Applies {
 pub struct Requires {
     /// Comparators on Universe's version, comma-separated (`>=0.1.0, <0.2.0`); a bare version means `>=`, empty takes any.
     pub core: String,
+    #[serde(deserialize_with = "crate::plain::names")]
     pub bins: Vec<String>,
     /// System tools (`components::SYSTEM` ids) Universe proposes to install while the module is on.
+    #[serde(deserialize_with = "crate::plain::names")]
     pub system: Vec<String>,
 }
 
@@ -95,6 +97,7 @@ pub fn parse_bytes(s: &str) -> crate::Result<u64> {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Setting {
+    #[serde(deserialize_with = "crate::plain::setting")]
     pub key: String,
     #[serde(rename = "type")]
     pub kind: String,
@@ -113,6 +116,7 @@ pub struct Setting {
     /// No usable default: the module does nothing until the user picks a value.
     pub required: bool,
     /// Binaries a chosen value needs, by value; a missing one makes the module unavailable.
+    #[serde(deserialize_with = "crate::plain::names_by_value")]
     pub requires_bins: BTreeMap<String, Vec<String>>,
     /// Words a settings search finds the setting by that its label and description do not carry.
     pub keywords: Vec<String>,
@@ -163,8 +167,10 @@ impl Module {
     pub fn id(&self) -> &str {
         &self.manifest.id
     }
+    /// None of a module withdrawn since it was read either.
     pub fn hook(&self, name: &str) -> Option<PathBuf> {
-        self.manifest.hooks.get(name).and_then(|v| v.as_str()).map(|p| self.dir.join(p))
+        let exe = self.manifest.hooks.get(name).and_then(|v| v.as_str()).map(|p| self.dir.join(p))?;
+        crate::extensions::withdrawn_why("module", &self.dir).is_empty().then_some(exe)
     }
     pub fn timeout(&self) -> Duration {
         Duration::from_secs(self.manifest.hooks.get("timeout_s").and_then(|v| v.as_integer()).unwrap_or(20).max(1) as u64)
@@ -456,6 +462,10 @@ fn shared_lib() -> Option<PathBuf> {
 }
 
 pub(crate) fn command(exe: &Path, dir: &Path, data_dir: &Path, prefix: &str) -> crate::Result<tokio::process::Command> {
+    let withdrawn = crate::extensions::withdrawn_why(&prefix.to_lowercase(), dir);
+    if !withdrawn.is_empty() {
+        return Err(crate::Error::Invalid(format!("{} was {withdrawn}", dir.file_name().unwrap_or_default().to_string_lossy())));
+    }
     std::fs::create_dir_all(data_dir)?;
     let mut cmd = tokio::process::Command::new(exe);
     crate::dies_with_parent(&mut cmd)

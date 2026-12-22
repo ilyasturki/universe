@@ -482,6 +482,8 @@ impl Window {
                 }
             });
         }
+        let app = self.app();
+        glib::spawn_future_local(async move { app.tell_withdrawn().await });
         if let Some(steps) = self.app().take_script() {
             glib::spawn_future_local(script::run(self.clone().upcast(), steps));
         }
