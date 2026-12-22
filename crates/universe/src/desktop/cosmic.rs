@@ -108,6 +108,7 @@ struct Window {
     handle: Option<ExtForeignToplevelHandleV1>,
     cosmic: Option<ZcosmicToplevelHandleV1>,
     top: Toplevel,
+    stated: bool,
     closed: bool,
 }
 
@@ -182,7 +183,14 @@ impl Session {
         for (i, w) in self.state.windows.iter_mut().enumerate() {
             w.cosmic = w.handle.as_ref().map(|h| info.get_cosmic_toplevel(h, &qh, i));
         }
-        self.roundtrip()?;
+        // cosmic-comp sends a window's state at its next refresh, not in answer to the request: a roundtrip can end before it.
+        for _ in 0..200 {
+            self.roundtrip()?;
+            if self.state.windows.iter().all(|w| w.closed || w.stated) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
         Ok(self.state.windows.iter().filter(|w| !w.closed).map(|w| w.top.clone()).collect())
     }
 
@@ -380,6 +388,7 @@ impl Dispatch<ZcosmicToplevelHandleV1, usize> for State {
         match event {
             Event::State { state } => {
                 let states: Vec<u32> = state.as_chunks::<4>().0.iter().map(|c| u32::from_ne_bytes(*c)).collect();
+                w.stated = true;
                 w.top.focused = states.contains(&(Is::Activated as u32));
                 w.top.minimized = states.contains(&(Is::Minimized as u32));
             }

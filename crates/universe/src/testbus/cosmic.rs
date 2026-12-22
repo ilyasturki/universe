@@ -6,6 +6,7 @@ use std::os::unix::fs::FileExt;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use wayland_protocols::ext::foreign_toplevel_list::v1::server::ext_foreign_toplevel_handle_v1::ExtForeignToplevelHandleV1;
 use wayland_protocols::ext::foreign_toplevel_list::v1::server::ext_foreign_toplevel_list_v1::ExtForeignToplevelListV1;
@@ -99,7 +100,30 @@ impl Window {
 struct Desk {
     windows: Arc<Mutex<Vec<Window>>>,
     outputs: Vec<wl_output::WlOutput>,
+    unsent: Vec<(Instant, ZcosmicToplevelInfoV1, ZcosmicToplevelHandleV1)>,
 }
+
+impl Desk {
+    /// As cosmic-comp: a window's state is sent at a later refresh, after the request was answered.
+    fn refresh(&mut self) {
+        let (due, later): (Vec<_>, Vec<_>) = std::mem::take(&mut self.unsent).into_iter().partition(|(asked, ..)| asked.elapsed() > REFRESH);
+        self.unsent = later;
+        for (_, info, handle) in due {
+            let id = handle.data::<String>().cloned().unwrap_or_default();
+            if let Some(w) = self.windows.lock().unwrap().iter().find(|w| w.id == id) {
+                let states =
+                    [w.focused.then_some(zcosmic_toplevel_handle_v1::State::Activated), w.minimized.then_some(zcosmic_toplevel_handle_v1::State::Minimized)];
+                handle.state(states.into_iter().flatten().flat_map(|s| (s as u32).to_ne_bytes()).collect());
+                for output in self.outputs.iter().filter(|o| o.client() == handle.client()) {
+                    handle.geometry(output, 0, 0, w.size.0, w.size.1);
+                }
+            }
+            info.done();
+        }
+    }
+}
+
+const REFRESH: Duration = Duration::from_millis(20);
 
 #[derive(Clone)]
 enum Source {
@@ -137,8 +161,9 @@ impl Compositor {
                     display.handle().insert_client(stream, Arc::new(())).unwrap();
                 }
                 display.dispatch_clients(&mut desk).unwrap();
+                desk.refresh();
                 display.flush_clients().unwrap();
-                std::thread::sleep(std::time::Duration::from_millis(1));
+                std::thread::sleep(Duration::from_millis(1));
             }
         });
         Compositor { windows, stop, thread: Some(thread) }
@@ -221,16 +246,8 @@ impl Dispatch<ZcosmicToplevelInfoV1, ()> for Desk {
     ) {
         let zcosmic_toplevel_info_v1::Request::GetCosmicToplevel { cosmic_toplevel, foreign_toplevel } = request else { return };
         let id = foreign_toplevel.data::<String>().cloned().unwrap_or_default();
-        let handle = init.init(cosmic_toplevel, id.clone());
-        if let Some(w) = desk.windows.lock().unwrap().iter().find(|w| w.id == id) {
-            let states =
-                [w.focused.then_some(zcosmic_toplevel_handle_v1::State::Activated), w.minimized.then_some(zcosmic_toplevel_handle_v1::State::Minimized)];
-            handle.state(states.into_iter().flatten().flat_map(|s| (s as u32).to_ne_bytes()).collect());
-            for output in desk.outputs.iter().filter(|o| o.client() == handle.client()) {
-                handle.geometry(output, 0, 0, w.size.0, w.size.1);
-            }
-        }
-        info.done();
+        let handle = init.init(cosmic_toplevel, id);
+        desk.unsent.push((Instant::now(), info.clone(), handle));
     }
 }
 
