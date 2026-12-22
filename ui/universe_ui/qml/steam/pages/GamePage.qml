@@ -32,7 +32,7 @@ FocusScope {
 
     readonly property bool launching: shell !== null && shell.launching && shell.splash.game === game
     // While the art grows over the screen, everything under it leaves by the bottom.
-    readonly property real push: launching ? shell.splash.grown * (height - bar.y) : 0
+    readonly property real push: launching ? shell.splash.grown * (height - hero.y - hero.height) : 0
 
     readonly property var hints: zone === "bar" ? [
         {
@@ -310,6 +310,8 @@ FocusScope {
     Item {
         id: hero
 
+        readonly property Item logoItem: logo
+
         y: -page.lift
         width: parent.width
         height: Theme.dp(498)
@@ -407,6 +409,7 @@ FocusScope {
 
     Item {
         anchors.fill: parent
+        opacity: page.launching ? 1 - 0.6 * page.shell.splash.grown : 1
         transform: Translate {
             y: page.push
         }

@@ -19,6 +19,8 @@ Item {
     property real grown: 0
     // Started from a full-width picture: what is under it stays in sight and leaves as it grows.
     readonly property bool pushes: origin.width >= width
+    // The picture's own logo, left where it was to fade as the art grows.
+    property Item leaving: null
 
     function begin(target, from) {
         if (running)
@@ -30,13 +32,20 @@ Item {
             origin = Qt.rect(p.x, p.y, from.width, from.height);
         } else
             origin = Qt.rect(0, 0, width, height);
+        leaving = from && from.logoItem ? from.logoItem : null;
+        if (leaving) {
+            var at = leaving.mapToItem(screen, 0, 0);
+            ghost.x = at.x;
+            ghost.y = at.y;
+        }
+        ghost.opacity = 1;
         grown = 0;
         frame.opacity = 0;
         hero.opacity = 1;
         block.drop = -Theme.dp(300);
         block.opacity = 0;
         Sound.play("launch");
-        hold.duration = from && pushes ? 300 : 0;
+        hold.duration = from && pushes ? 70 : 0;
         entrance.restart();
         sequence.restart();
     }
@@ -127,6 +136,19 @@ Item {
             asynchronous: true
             sourceSize.width: 1920
             clip: true
+        }
+
+        Image {
+            id: ghost
+
+            visible: screen.leaving !== null
+            width: screen.leaving ? screen.leaving.width : 0
+            height: screen.leaving ? screen.leaving.height : 0
+            source: screen.leaving ? screen.leaving.source : ""
+            fillMode: Image.PreserveAspectFit
+            horizontalAlignment: Image.AlignLeft
+            verticalAlignment: Image.AlignBottom
+            sourceSize.width: 1040
         }
 
         // The logo, a rule and what the launch waits for, dropping in together.
@@ -260,6 +282,14 @@ Item {
                 property: "opacity"
                 to: 0.2
                 duration: 800
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.curveEase
+            }
+            NumberAnimation {
+                target: ghost
+                property: "opacity"
+                to: 0
+                duration: 250
             }
             NumberAnimation {
                 target: block
@@ -269,11 +299,16 @@ Item {
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Theme.curvePageIn
             }
-            NumberAnimation {
-                target: block
-                property: "opacity"
-                to: 1
-                duration: 400
+            SequentialAnimation {
+                PauseAnimation {
+                    duration: 150
+                }
+                NumberAnimation {
+                    target: block
+                    property: "opacity"
+                    to: 1
+                    duration: 350
+                }
             }
         }
     }

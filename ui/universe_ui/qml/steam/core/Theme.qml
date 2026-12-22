@@ -156,7 +156,7 @@ QtObject {
     readonly property real sidebarX: textScale > 1 ? 0 : Math.max(0, Math.min(180, (wide - 1560) / 2))
     readonly property real sidebarWidth: textScale > 1 ? 445 : 363
     readonly property real paneX: sidebarX + sidebarWidth + (textScale > 1 ? 45 : 54)
-    readonly property real paneRight: Math.max(45, sidebarX + 52)
+    readonly property real paneRight: textScale > 1 ? 45 : Math.max(45, sidebarX + 52)
     readonly property real listX: 120
     readonly property real hintBarHeight: 57
     readonly property real sideWidth: 340

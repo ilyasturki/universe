@@ -16,7 +16,7 @@ Kit.SessionLogPage {
         }
     ]
 
-    readonly property real columnX: Theme.dp(253)
+    readonly property real columnX: Theme.dp(Theme.textScale > 1 ? 180 : 253)
     readonly property real columnWidth: Math.min(Theme.dp(1667 - 253), page.width - columnX * 2)
 
     PageHeader {

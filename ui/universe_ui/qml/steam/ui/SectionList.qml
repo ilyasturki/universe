@@ -19,7 +19,7 @@ FocusScope {
 
     // A row holds a label of two lines and a detail line at the largest text, so rows and group labels grow with the text size.
     readonly property real grown: Math.max(1, Theme.textScale)
-    readonly property real rowHeight: grown > 1 ? Theme.dp(78) * grown + Theme.sp(Theme.fontBody) : Theme.dp(60)
+    readonly property real rowHeight: grown > 1 ? Theme.dp(78) * grown + Theme.sp(Theme.fontBody) : Theme.dp(68)
     readonly property real labelHeight: Theme.dp(34) * grown
     readonly property real room: Theme.dp(Theme.ringRoom)
 
@@ -149,7 +149,7 @@ FocusScope {
                 Hairline {
                     anchors.bottom: undefined
                     anchors.top: parent.top
-                    anchors.topMargin: labelled ? -list.labelHeight : 0
+                    anchors.topMargin: labelled ? Theme.dp(6) - list.labelHeight : 0
                     anchors.leftMargin: Theme.dp(34)
                     anchors.rightMargin: Theme.dp(34)
                     visible: line.ruled

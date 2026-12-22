@@ -492,17 +492,26 @@ FocusScope {
                 clip: false
 
                 // The focused capsule settles just past the middle; the start and the end of the row hold it back.
+                property real aim: 0
                 function slideToCurrent() {
+                    // A press during a slide ends it first.
+                    if (rowSlide.running) {
+                        rowEase.enabled = false;
+                        contentX = aim;
+                        rowEase.enabled = true;
+                    }
                     var centre = leftMargin + page.xOf(page.index) + page.widthOf(page.index) / 2;
                     var end = page.xOf(page.last) + page.widthOf(page.last);
                     var shift = Math.max(0, Math.min(centre - width * 0.523, end - width + rightMargin + leftMargin));
-                    contentX = shift - leftMargin;
+                    aim = shift - leftMargin;
+                    contentX = aim;
                 }
                 onWidthChanged: Qt.callLater(slideToCurrent)
 
                 Behavior on contentX {
                     id: rowEase
                     NumberAnimation {
+                        id: rowSlide
                         duration: Theme.durRowScroll
                         easing.type: Easing.InOutSine
                     }
@@ -529,16 +538,35 @@ FocusScope {
                         focused: cell.focused && !(page.shell && page.shell.launching)
                         installing: modelData.installing
                         progress: modelData.installing ? modelData.progress : -1
-                        scale: cell.focused ? (cell.wide ? Theme.capsuleGrowWide : Theme.capsuleGrow) : 1
                         dimmed: !cell.focused
 
-                        Behavior on scale {
-                            NumberAnimation {
-                                duration: cell.focused ? Theme.durCardGrow : Theme.durCardShrink
-                                easing.type: Easing.BezierSpline
-                                easing.bezierCurve: Theme.curveOut
+                        states: State {
+                            name: "focused"
+                            when: cell.focused
+                            PropertyChanges {
+                                art.scale: cell.wide ? Theme.capsuleGrowWide : Theme.capsuleGrow
                             }
                         }
+                        transitions: [
+                            Transition {
+                                to: "focused"
+                                NumberAnimation {
+                                    property: "scale"
+                                    duration: Theme.durCardGrow
+                                    easing.type: Easing.BezierSpline
+                                    easing.bezierCurve: Theme.curveOut
+                                }
+                            },
+                            Transition {
+                                from: "focused"
+                                NumberAnimation {
+                                    property: "scale"
+                                    duration: Theme.durCardShrink
+                                    easing.type: Easing.BezierSpline
+                                    easing.bezierCurve: Theme.curveOut
+                                }
+                            }
+                        ]
 
                         Kit.Touch {
                             current: cell.focused
@@ -658,7 +686,7 @@ FocusScope {
                 }
 
                 x: Math.max(Theme.dp(Theme.edgeMargin), Math.min(wanted + Theme.dp(6), page.width - width - Theme.dp(Theme.edgeMargin)))
-                y: page.rowY + page.wideHeight + Theme.dp(14 + 60 * Math.max(0, Theme.textScale - 1))
+                y: page.rowY + page.wideHeight + Theme.dp(20 + 60 * Math.max(0, Theme.textScale - 1))
                 width: Math.max(titleLabel.width, meta.width)
                 visible: page.zone === "row"
 

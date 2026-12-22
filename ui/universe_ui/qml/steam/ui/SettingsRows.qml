@@ -466,7 +466,10 @@ FocusScope {
                         visible: row.hasSecondary
                         text: row.entry.secondary || ""
                         color: row.disabled || row.entry.dim === true ? Theme.textDisabled : Theme.textSecondary
-                        elide: /^[\/~]/.test(text) ? Text.ElideMiddle : Text.ElideRight
+                        readonly property bool isPath: /^[\/~]/.test(text)
+                        elide: isPath ? Text.ElideMiddle : Text.ElideRight
+                        wrapMode: isPath || Theme.textScale <= 1 ? Text.NoWrap : Text.WordWrap
+                        maximumLineCount: Theme.textScale > 1 ? 2 : 1
                         font.pixelSize: Theme.sp(Theme.fontSmall)
                     }
 
