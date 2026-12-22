@@ -181,6 +181,8 @@ pub struct Paths {
     pub prefixes_root: String,
     pub saves_root: String,
     pub recordings_root: String,
+    /// The ROM folders picked by hand: a ROM import reads them for every installed emulator.
+    pub rom_folders: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -278,6 +280,7 @@ impl Default for Paths {
             prefixes_root: paths::data_home().join("prefixes").to_string_lossy().into(),
             saves_root: paths::data_home().join("saves").to_string_lossy().into(),
             recordings_root: paths::user_dir("VIDEOS", "Videos").join("universe").to_string_lossy().into(),
+            rom_folders: Vec::new(),
         }
     }
 }

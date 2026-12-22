@@ -343,6 +343,10 @@ pub fn atomic_write(path: &Path, bytes: &[u8]) -> crate::Result<()> {
 }
 
 fn parse_value(value: &str) -> toml_edit::Value {
+    // A well-formed list first: splitting on commas would cut a quoted item that holds one.
+    if let Ok(list @ toml_edit::Value::Array(_)) = value.parse::<toml_edit::Value>() {
+        return list;
+    }
     if let Some(list) = value.strip_prefix('[').and_then(|v| v.strip_suffix(']')) {
         let mut arr = toml_edit::Array::new();
         for item in list.split(',').map(str::trim).filter(|s| !s.is_empty()) {
@@ -370,7 +374,7 @@ pub fn set_dotted(doc: &mut toml_edit::DocumentMut, key: &str, value: &str) -> c
     if parts.iter().any(|p| p.is_empty()) {
         return Err(crate::Error::Invalid(format!("bad key {key}")));
     }
-    let list_keys = ["tags", "dlcs", "enabled"];
+    let list_keys = ["tags", "dlcs", "enabled", "rom_folders"];
     let mut table: &mut toml_edit::Table = doc.as_table_mut();
     for p in &parts[..parts.len() - 1] {
         if !table.contains_key(p) || !table[p].is_table() {

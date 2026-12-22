@@ -57,6 +57,13 @@ pub fn folders(config: &Config) -> Vec<Folder> {
     folders_under(config, &paths::xdg("XDG_CONFIG_HOME", ".config"), &paths::xdg("XDG_DATA_HOME", ".local/share"))
 }
 
+/// One folder of the user's, for every installed emulator.
+fn picked(config: &Config, dir: &Path) -> impl Iterator<Item = Folder> {
+    let dir: String = dir.to_string_lossy().into();
+    let installed: Vec<_> = runners::RUNNERS.iter().filter(|s| s.kind == Kind::Emulator && !runners::locate(s, config).program.is_empty()).collect();
+    installed.into_iter().map(move |s| Folder { runner: s.id.into(), dir: dir.clone(), recursive: true })
+}
+
 fn folders_under(config: &Config, cfg: &Path, data: &Path) -> Vec<Folder> {
     let mut out = Vec::new();
     for spec in runners::RUNNERS.iter().filter(|s| s.kind == Kind::Emulator) {
@@ -96,6 +103,9 @@ fn folders_under(config: &Config, cfg: &Path, data: &Path) -> Vec<Folder> {
             }
         }
     }
+    for dir in config.paths.rom_folders.iter().map(|d| paths::expand(d)).filter(|d| d.is_dir()) {
+        out.extend(picked(config, &dir));
+    }
     out
 }
 
@@ -111,12 +121,7 @@ fn scan_under(config: &Config, existing: &[PathBuf], cfg: &Path, data: &Path) ->
 
 /// The games of every installed emulator under one folder the user points at, as the emulators' own lists are read.
 pub fn scan_dir(config: &Config, existing: &[PathBuf], dir: &Path) -> Report {
-    let folders = runners::RUNNERS
-        .iter()
-        .filter(|s| s.kind == Kind::Emulator && !runners::locate(s, config).program.is_empty())
-        .map(|s| Folder { runner: s.id.into(), dir: dir.to_string_lossy().into(), recursive: true })
-        .collect();
-    read_folders(folders, existing)
+    read_folders(picked(config, dir).collect(), existing)
 }
 
 fn read_folders(folders: Vec<Folder>, existing: &[PathBuf]) -> Report {

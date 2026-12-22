@@ -750,7 +750,27 @@ impl Core {
         if !dir.is_dir() {
             return Err(Error::Invalid(format!("{} is not a folder", dir.display())));
         }
+        if apply {
+            self.remember_rom_folder(&dir).await;
+        }
         self.import_roms_in(apply, Some(dir)).await
+    }
+
+    /// A config Universe may not write (home-manager's) still imports, and forgets the folder.
+    async fn remember_rom_folder(&self, dir: &Path) {
+        let mut folders = self.config.read().await.paths.rom_folders.clone();
+        if folders.iter().any(|f| paths::expand(f) == dir) {
+            return;
+        }
+        folders.push(dir.to_string_lossy().into());
+        let list = toml::Value::Array(folders.into_iter().map(toml::Value::String).collect()).to_string();
+        let written = match Config::set_key(&paths::config_file(), "paths.rom_folders", &list) {
+            Ok(()) => self.reload_config().await,
+            Err(e) => Err(e),
+        };
+        if let Err(e) = written {
+            tracing::warn!("{} not remembered: {e}", dir.display());
+        }
     }
 
     async fn import_roms_in(&self, apply: bool, dir: Option<PathBuf>) -> Result<crate::roms::Report> {
@@ -3301,6 +3321,26 @@ mod tests {
 
     async fn open() -> Core {
         Core::open_with(crate::config::Config::load().unwrap(), Host::memory().0).await.unwrap()
+    }
+
+    #[tokio::test]
+    async fn a_rom_folder_picked_by_hand_is_read_again() {
+        let env = fake_source("");
+        let (emu, roms) = (env.path().join("bin/dolphin-emu"), env.path().join("My ROMs, sorted"));
+        for dir in [emu.parent().unwrap(), &roms] {
+            std::fs::create_dir_all(dir).unwrap();
+        }
+        std::fs::write(&emu, "#!/bin/sh\n").unwrap();
+        Config::set_key(&paths::config_file(), "runners.dolphin.exe", &emu.to_string_lossy()).unwrap();
+        std::fs::write(roms.join("First.rvz"), "").unwrap();
+        let core = open().await;
+        assert_eq!(core.import_folder(&roms.to_string_lossy(), true).await.unwrap().imported.len(), 1);
+        core.import_folder(&roms.to_string_lossy(), true).await.unwrap();
+        std::fs::write(roms.join("Second.rvz"), "").unwrap();
+        let later = open().await;
+        assert_eq!(later.config.read().await.paths.rom_folders, [roms.to_string_lossy()]);
+        let again: Vec<String> = later.import_roms(true).await.unwrap().imported.into_iter().map(|f| f.id).collect();
+        assert_eq!(again, ["second"]);
     }
 
     #[tokio::test]
