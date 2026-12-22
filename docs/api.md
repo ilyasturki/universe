@@ -2037,7 +2037,14 @@ the watcher and the modules do not stack. Cursor hiding leaves a timeout the use
 config file, Hyprland's option, KWin's duration) and records what it changed in the session's
 `Undo::Cursor`, so the stop — `ExecStopPost` in another process — puts it back. The modules reach the
 profile through two hidden commands: `universe osd [--level <0-1>] <icon> <label>` and
-`universe desktop-shot <path> [--screen <connector>] [--window] [--cursor]`. On Sway keep-awake needs
+`universe desktop-shot <path> [--screen <connector>] [--window] [--cursor]`.
+
+`set_notice({title, body, actions: [[id, label]]})` says what one notification shows, `None` closes it, and
+`follow_notice(on_action)` draws it, critical so that it stays over a fullscreen game, redrawn at
+most every 300 ms, until it is closed: `on_action` gets the id of the button picked, or `closed` when the player
+puts it away. The launcher answers a question this way where it cannot draw over the game.
+
+On Sway keep-awake needs
 nothing more: swayidle waits on logind's idle lock.
 
 ## Settings
@@ -2100,7 +2107,7 @@ A look's sound folder replaces its bundled WAVs by name (`<name>.wav`; a missing
 
 | Rust | Python | CLI | Role |
 |---|---|---|---|
-| `controller_state()` | `controller_state()` | `universe controller ls` | `{enabled, hold_ms, volume_step (a percent, number), home_summons, layout: {family: positional or xbox}, families: [{id, name, slots: [{id, label, codes, extra}]}], macros: [Macro], presets: [{id, label, hold_only}], light_palette: [{id, label, color}], light_brightness: [percent]}` (`layout` is `[controller.layout]`; `light_palette` the colours a pad's light page offers, `color` as `rrggbb`); the CLI adds `devices`, the pads readable now with every slot's code or `bound: false` |
+| `controller_state()` | `controller_state()` | `universe controller ls` | `{enabled, hold_ms, volume_step (a percent, number), home_summons, layout: {family: positional or xbox}, ask: {family: slot or none}, families: [{id, name, slots: [{id, label, codes, extra}]}], macros: [Macro], presets: [{id, label, hold_only}], light_palette: [{id, label, color}], light_brightness: [percent]}` (`layout` is `[controller.layout]`; `light_palette` the colours a pad's light page offers, `color` as `rrggbb`); the CLI adds `devices`, the pads readable now with every slot's code or `bound: false` |
 | `controller_pads()` | `controller_pads()` | — | the `devices` list alone, in the shape `watch` announces; for a frontend whose watcher waits on the lock |
 | `controller::saved(path)` | `controller_unopened()` | — | module function: `{state, pads}`, `controller_state()` and `controller_pads()` with no core, from `config.toml`'s `[controller]`, read alone when the core refuses the rest of the file (defaults when it is no TOML). The failure page maps the pads with it |
 | `set_controller_light(id, color, brightness)` | `set_controller_light(id, color, brightness)` | `universe controller light <id> <colour> [--brightness N]` | the lightbar of the pad `id` (an event node of `controller ls`) set to `color`, a palette name (`blue red green pink white orange yellow purple cyan off`) or `#rrggbb`, at `brightness` percent of it, written to hid-playstation's LED files and kept in `[controller.light]` under the pad's address (its kernel uniq, the same over a cable) for the watcher to put on again at every connect; `None` (the CLI's `default`) forgets the choice (the pad keeps its colour until it reconnects). A pad without a lightbar is `NotFound`, LED files the user may not write are `Unavailable` (the udev rule is missing) |
@@ -2179,8 +2186,8 @@ real pad is connected, so the pad shown is the one with its own family and extra
 game, SDL or Proton reads the same node untouched), rescans every 2 s (hotplug, and pads
 InputPlumber hides by chmod 000 are dropped while hidden), and with `--json` speaks one object per
 line: out — `{"event":"ready"}`, `{"event":"device","id":"event30","name","family","family_name",
-"bus","vendor","product","slots":{"<slot>":{"code","bound"}},"axes":{"<role>":"ABS_Z"},"sdl":{"<slot>":"b3"},"sdl_axes":{"<role>":"a2"},"layout","printed_layout","address","battery","rumble","light"}`
-(`layout` is `[controller.layout]`'s choice for the pad's family, empty when its print decides, and `printed_layout` the
+"bus","vendor","product","slots":{"<slot>":{"code","bound"}},"axes":{"<role>":"ABS_Z"},"sdl":{"<slot>":"b3"},"sdl_axes":{"<role>":"a2"},"layout","printed_layout","address","battery","rumble","light","ask"}`
+(`ask` is the button that asks, `{slot, trigger: press or hold, chosen}`, or null; `layout` is `[controller.layout]`'s choice for the pad's family, empty when its print decides, and `printed_layout` the
 print's, `positional` for A on the right; `address` is BlueZ's for a pad on Bluetooth, empty on a cable;
 `axes` names the evdev axis behind `lx ly rx ry lt rt`, by the pad's shape — Z/RZ are triggers next
 to RX/RY, the right stick without them — or as `[controller.axes.<family>]` learned it, `-` on one

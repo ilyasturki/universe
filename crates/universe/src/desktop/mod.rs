@@ -9,7 +9,7 @@ pub mod gnome;
 mod hyprland;
 mod kde;
 mod niri;
-mod notify;
+pub mod notify;
 mod sway;
 mod x11;
 

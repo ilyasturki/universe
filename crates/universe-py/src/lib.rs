@@ -244,6 +244,24 @@ impl Core {
             c.listen(&input, &game, hand_over).await
         })
     }
+    /// `on_action(id)`, `closed` when the player puts it away.
+    fn follow_notice(&self, py: Python<'_>, on_action: Py<PyAny>) -> PyResult<()> {
+        self.run(py, |c| async move {
+            let tell = |action: &str| {
+                Python::attach(|py| {
+                    if let Err(e) = on_action.call1(py, (action,)) {
+                        e.print(py);
+                    }
+                })
+            };
+            c.follow_notice(tell).await
+        })
+    }
+    /// `{title, body, actions: [[id, label]]}`; `None` closes it.
+    fn set_notice(&self, notice: Option<&Bound<'_, PyAny>>) -> PyResult<()> {
+        self.core.set_notice(notice.map(pythonize::depythonize).transpose()?);
+        Ok(())
+    }
     fn listen_stop(&self) -> bool {
         self.core.listen_stop()
     }

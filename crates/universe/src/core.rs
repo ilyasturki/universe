@@ -310,6 +310,8 @@ pub struct Core {
     /// The question being answered, by the flag that calls it off.
     pub(crate) asking: std::sync::Mutex<Option<std::sync::Arc<std::sync::atomic::AtomicBool>>>,
     pub(crate) ear: std::sync::Mutex<Option<std::sync::Arc<crate::voice::Ear>>>,
+    notice: tokio::sync::watch::Sender<Option<crate::desktop::notify::Notice>>,
+    noticing: tokio::sync::Mutex<()>,
 }
 
 impl Core {
@@ -338,7 +340,21 @@ impl Core {
             launches: std::sync::Mutex::new(Vec::new()),
             asking: std::sync::Mutex::new(None),
             ear: Default::default(),
+            notice: Default::default(),
+            noticing: Default::default(),
         }
+    }
+
+    /// Draws what `set_notice` says as one desktop notification, until it says `None` or the player closes it.
+    pub async fn follow_notice(&self, on_action: impl FnMut(&str)) -> Result<()> {
+        let _one = self.noticing.lock().await;
+        let notices = self.notice.subscribe();
+        let conn = zbus::Connection::session().await.map_err(|e| Error::Unavailable(format!("no session bus: {e}")))?;
+        crate::desktop::notify::follow(&conn, notices, on_action).await.map_err(Error::Unavailable)
+    }
+
+    pub fn set_notice(&self, notice: Option<crate::desktop::notify::Notice>) {
+        self.notice.send_replace(notice);
     }
 
     pub async fn open() -> Result<Core> {
