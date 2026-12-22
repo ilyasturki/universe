@@ -22,12 +22,12 @@ MultiEffect {
         running: glow.visible && glow.breathing && !Theme.still && !Theme.covered
         loops: Animation.Infinite
         NumberAnimation {
-            to: 0.25
+            to: 0.45
             duration: Theme.breathe / 2
             easing.type: Easing.InOutSine
         }
         NumberAnimation {
-            to: 0.95
+            to: 1
             duration: Theme.breathe / 2
             easing.type: Easing.InOutSine
         }

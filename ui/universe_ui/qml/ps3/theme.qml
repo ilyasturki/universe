@@ -25,6 +25,7 @@ Kit.Shell {
     controllersPlace: "Settings › Accessory Settings"
     settingsName: "Settings"
     titled: true
+    readonly property bool menuUp: popup.open
 
     function play(sound) {
         Sound.play(sound === "deselect" ? "select" : sound);
@@ -266,6 +267,7 @@ Kit.Shell {
     }
 
     Wave {
+        running: !root.sessionRunning && !Theme.covered
         anchors.fill: parent
     }
 
@@ -278,8 +280,9 @@ Kit.Shell {
 
         Behavior on opacity {
             NumberAnimation {
-                duration: Theme.durDrill
-                easing.type: Easing.OutCubic
+                duration: Theme.durSlide
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.slide
             }
         }
 
@@ -315,8 +318,9 @@ Kit.Shell {
                 enabled: !api.screens.onboarding.resuming
 
                 NumberAnimation {
-                    duration: Theme.durDrill
-                    easing.type: Easing.OutCubic
+                    duration: Theme.durSlide
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.slide
                 }
             }
 

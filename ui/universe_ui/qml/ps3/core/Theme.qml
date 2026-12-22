@@ -12,9 +12,24 @@ QtObject {
     property real hscale: 1.0
     readonly property bool covered: Base.Theme.covered
     readonly property bool software: Base.Theme.software
-    // The wave holds one frame: software renderer, or the player asked (Theme Settings).
-    property bool waveStill: typeof api !== "undefined" && api.memory.get("ps3WaveStill") === true
+    // Theme Settings' wave. "Still" holds one frame, as the software renderer does.
+    property string waveStyle: kept("ps3Wave", "original")
+    property int waveColour: kept("ps3Colour", 0)
+    property int waveBrightness: kept("ps3Brightness", 0)
+    property string waveDayNight: kept("ps3DayNight", "console")
+    property real waveSpeed: kept("ps3Speed", 1)
+    property real waveAmount: kept("ps3Amount", 1)
+    property bool waveSparkles: kept("ps3Sparkles", true)
+    property bool waveStill: kept("ps3WaveStill", false)
     readonly property bool still: software || waveStill
+    function setWave(prop, key, value) {
+        t[prop] = value;
+        api.memory.set(key, value);
+    }
+    function kept(key, fallback) {
+        var value = typeof api === "undefined" ? undefined : api.memory.get(key);
+        return value === undefined || value === null ? fallback : value;
+    }
     function dp(v) {
         return Math.round(v * t.vscale);
     }
@@ -94,15 +109,16 @@ QtObject {
     readonly property real fontTiny: 19
     readonly property real fontHead: 40
 
-    // Each timed on the console's frames: research/motion-ps3.md.
-    readonly property int durCat: 320
-    readonly property int durItem: 280
-    readonly property int durHeld: 110
-    readonly property int durDrill: 280
-    readonly property int durPanel: 220
+    // Timed on the console's frames (research/motion-ps3.md). Every slide is its exponential approach, 1 - 0.762^frames.
+    readonly property var slide: [0.16, 1.04, 0.38, 0.98, 1, 1]
+    readonly property int durSlide: 400
+    readonly property int durPanel: 260
+    readonly property int durPanelOut: 250
     readonly property int durFade: 200
-    readonly property int durDialog: 180
-    readonly property int breathe: 3400
+    readonly property int durDialog: 450
+    readonly property int durDialogOut: 170
+    readonly property int durToast: 75
+    readonly property int breathe: 1170
 
     property string clock: Format.clock()
     property string date: ""

@@ -29,6 +29,15 @@ FocusScope {
     // False leaves △, □, L1 and R1 to the page.
     property bool menuKeys: true
     property bool lit: true
+    // △'s panel is up: the picked icon grows and its title steps back.
+    property bool menued: false
+    property real grown: menued ? 1 : 0
+    Behavior on grown {
+        NumberAnimation {
+            duration: Theme.durPanel
+            easing.type: Easing.OutCubic
+        }
+    }
     property string empty: ""
     readonly property int count: entries.length
     readonly property var current: index >= 0 && index < count ? entries[index] : null
@@ -41,13 +50,13 @@ FocusScope {
     signal letterRequested(int direction)
     signal pointed
 
-    property int stepMs: Theme.durItem
     property real pos: index
     Behavior on pos {
         id: ease
         NumberAnimation {
-            duration: column.stepMs
-            easing.type: column.stepMs === Theme.durHeld ? Easing.Linear : Easing.OutCubic
+            duration: Theme.durSlide
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.slide
         }
     }
 
@@ -83,7 +92,6 @@ FocusScope {
                 Sound.play("edge");
             return;
         }
-        stepMs = held ? Theme.durHeld : Theme.durItem;
         Sound.play("tick");
         index = next;
     }
@@ -106,7 +114,6 @@ FocusScope {
             return;
         }
         Sound.play("tick");
-        stepMs = Theme.durItem;
         jumpTo(next);
     }
 
@@ -215,6 +222,7 @@ FocusScope {
                 id: icon
 
                 x: column.anchorX - width / 2
+                scale: 1 + 0.12 * column.grown * row.weight
                 width: row.restW + (row.onW - row.restW) * row.weight
                 height: row.restH + (row.onH - row.restH) * row.weight
                 y: -height / 2
@@ -248,12 +256,12 @@ FocusScope {
             Item {
                 id: words
 
-                x: row.titleX
+                x: row.titleX + Theme.dp(12) * column.grown * row.weight
                 width: (valueText.visible ? Math.min(column.titleRight, valueText.x - Theme.dp(30)) : column.titleRight) - row.titleX
                 height: title.height
                 y: -height / 2
                 visible: column.titles && opacity > 0.01
-                opacity: row.heading ? 0.9 : Math.max(row.weight, column.restTitles || !row.framed ? (row.faded ? 0.28 : 0.45) : 0)
+                opacity: (1 - 0.55 * column.grown * row.weight) * (row.heading ? 0.9 : Math.max(row.weight, column.restTitles || !row.framed ? (row.faded ? 0.28 : 0.45) : 0))
 
                 Label {
                     id: title
@@ -326,7 +334,6 @@ FocusScope {
                 visible: row.entry !== null && !row.heading
                 current: row.picked && column.activeFocus
                 onPicked: {
-                    column.stepMs = Theme.durItem;
                     column.jumpTo(row.at);
                     if (!column.activeFocus) {
                         column.forceActiveFocus();

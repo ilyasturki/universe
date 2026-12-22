@@ -53,11 +53,11 @@ FocusScope {
     Behavior on catPos {
         id: catEase
         NumberAnimation {
-            duration: home.catMs
-            easing.type: home.catMs === Theme.durHeld ? Easing.Linear : Easing.OutCubic
+            duration: Theme.durSlide
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.slide
         }
     }
-    property int catMs: Theme.durCat
 
     // The key of the item each category was left on.
     property var memory: ({})
@@ -154,7 +154,6 @@ FocusScope {
             return;
         }
         remember();
-        catMs = held ? Theme.durHeld : Theme.durCat;
         Sound.play("tick");
         cat = next;
         Qt.callLater(focusColumn);
@@ -220,13 +219,18 @@ FocusScope {
         arrive.complete();
     }
 
-    NumberAnimation {
+    SequentialAnimation {
         id: arrive
-        target: cross
-        property: "opacity"
-        to: 1
-        duration: 800
-        easing.type: Easing.InOutQuad
+
+        PauseAnimation {
+            duration: 330
+        }
+        NumberAnimation {
+            target: cross
+            property: "opacity"
+            to: 1
+            duration: 250
+        }
     }
 
     function activate(entry) {
@@ -291,6 +295,7 @@ FocusScope {
                     anchorX: home.xAt(slot.o)
                     restTitles: key !== "game" && key !== "photo" && key !== "video"
                     lit: slot.index === home.cat
+                    menued: lit && home.shell !== null && home.shell.menuUp
                     empty: key === "photo" ? "There are no pictures." : key === "video" ? "There are no videos." : ""
                     Component.onCompleted: jumpTo(home.startOf(key))
                     onActivated: (i, entry) => home.activate(entry)

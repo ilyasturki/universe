@@ -206,8 +206,9 @@ FocusScope {
         Behavior on contentY {
             id: scrollEase
             NumberAnimation {
-                duration: Theme.durDrill
-                easing.type: Easing.OutCubic
+                duration: Theme.durSlide
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.slide
             }
         }
 

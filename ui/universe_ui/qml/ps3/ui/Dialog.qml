@@ -90,8 +90,9 @@ Modal {
         Behavior on contentY {
             id: scrollEase
             NumberAnimation {
-                duration: Theme.durItem
-                easing.type: Easing.OutCubic
+                duration: Theme.durSlide
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.slide
             }
         }
 

@@ -7,5 +7,6 @@ Kit.Modal {
     scrimColor: "black"
     cardColor: "transparent"
     openMs: Theme.durDialog
+    closeMs: Theme.durDialogOut
     onPresented: Sound.play("open")
 }

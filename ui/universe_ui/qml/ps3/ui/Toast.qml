@@ -21,8 +21,7 @@ Item {
 
     Behavior on opacity {
         NumberAnimation {
-            duration: Theme.durFade
-            easing.type: Easing.OutCubic
+            duration: Theme.durToast
         }
     }
 

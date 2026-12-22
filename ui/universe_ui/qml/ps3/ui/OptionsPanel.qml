@@ -13,6 +13,10 @@ Modal {
     property int index: 0
     // △ picks for all the games a game's setting reaches.
     property string alt: ""
+    // What each choice would look like, called as the cursor reaches it.
+    property var preview: null
+    onIndexChanged: if (open && preview)
+        preview(index)
 
     readonly property var hints: alt === "" ? [] : [
         {
@@ -32,7 +36,8 @@ Modal {
 
     carded: false
     openMs: Theme.durPanel
-    scrimOpacity: 0.2
+    closeMs: Theme.durPanelOut
+    scrimOpacity: preview ? 0.02 : 0.2
 
     function show(spec, done) {
         if (!spec.items || spec.items.length === 0) {
@@ -40,12 +45,14 @@ Modal {
             return;
         }
         listEase.enabled = false;
+        preview = null;
         title = spec.title || "";
         // The index before the rows: they are built lit where the cursor is.
         index = Math.max(0, Math.min(spec.items.length - 1, spec.index !== undefined ? spec.index : 0));
         items = spec.items;
         alt = spec.alt || "";
         present(done);
+        preview = spec.preview || null;
         list.positionViewAtIndex(index, ListView.Contain);
         listEase.enabled = true;
     }
@@ -78,7 +85,7 @@ Modal {
 
         width: Theme.dp(1920 - Theme.optionsX)
         height: parent.height
-        x: menu.open ? parent.width - width : parent.width
+        x: parent.width - width + (menu.open ? 0 : Theme.dp(34))
 
         Behavior on x {
             NumberAnimation {
@@ -144,8 +151,9 @@ Modal {
             Behavior on contentY {
                 id: listEase
                 NumberAnimation {
-                    duration: Theme.durItem
-                    easing.type: Easing.OutCubic
+                    duration: Theme.durSlide
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.slide
                 }
             }
 

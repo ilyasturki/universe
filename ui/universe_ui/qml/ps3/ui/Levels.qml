@@ -40,14 +40,16 @@ Item {
 
         Behavior on x {
             NumberAnimation {
-                duration: Theme.durDrill
-                easing.type: Easing.OutCubic
+                duration: Theme.durSlide
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.slide
             }
         }
         Behavior on opacity {
             NumberAnimation {
-                duration: Theme.durDrill
-                easing.type: Easing.OutCubic
+                duration: Theme.durSlide
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.slide
             }
         }
     }

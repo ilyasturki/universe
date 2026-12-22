@@ -182,7 +182,7 @@ Modal {
         highlightRangeMode: ListView.ApplyRange
         preferredHighlightBegin: 0
         preferredHighlightEnd: width
-        highlightMoveDuration: Theme.durItem
+        highlightMoveDuration: Theme.durSlide
         highlightMoveVelocity: -1
 
         delegate: Item {
@@ -237,8 +237,9 @@ Modal {
 
         Behavior on contentY {
             NumberAnimation {
-                duration: Theme.durItem
-                easing.type: Easing.OutCubic
+                duration: Theme.durSlide
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.slide
             }
         }
 

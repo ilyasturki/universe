@@ -9,6 +9,7 @@ import "../../kit/Details.js" as Details
 import "../../kit/Forms.js" as Forms
 import "../../kit/Radio.js" as Radio
 import "Sections.js" as Sections
+import "../ui/WaveSettings.js" as WaveSettings
 
 // The console's Settings, entered from the cross: a section's sub-sections in a column, their rows in the next.
 FocusScope {
@@ -599,6 +600,43 @@ FocusScope {
                 {
                     heading: true,
                     part: true,
+                    label: "Wave",
+                    display: ""
+                }
+            ]).concat(WaveSettings.choices.map(function (c) {
+                var shown = c.labels[Math.max(0, c.values.indexOf(Theme[c.prop]))];
+                return {
+                    label: c.label,
+                    key: c.key,
+                    type: "enum",
+                    value: shown,
+                    display: shown,
+                    action: "wave",
+                    wave: c,
+                    detail: c.detail
+                };
+            }), WaveSettings.switches.map(function (c) {
+                return {
+                    label: c.label,
+                    key: c.key,
+                    type: "bool",
+                    value: Theme[c.prop],
+                    display: "",
+                    action: "wave-switch",
+                    wave: c,
+                    detail: c.detail
+                };
+            }), [
+                {
+                    label: "Restore Original Wave",
+                    key: "wave_original",
+                    type: "action",
+                    action: "wave-restore",
+                    detail: ""
+                },
+                {
+                    heading: true,
+                    part: true,
                     label: "Font",
                     display: ""
                 },
@@ -803,6 +841,27 @@ FocusScope {
         });
     }
 
+    // The wave behind the panel shows each choice as the cursor reaches it.
+    function pickWave(c) {
+        var was = Math.max(0, c.values.indexOf(Theme[c.prop]));
+        Sound.play("ok");
+        shell.showMenu({
+            title: c.label,
+            index: was,
+            items: c.labels.map(function (label, i) {
+                return {
+                    label: label,
+                    check: i === was
+                };
+            }),
+            preview: function (i) {
+                Theme[c.prop] = c.values[i];
+            }
+        }, function (i) {
+            Theme.setWave(c.prop, c.key, c.values[i >= 0 ? i : was]);
+        });
+    }
+
     function activate(index, row) {
         if (sectionId === "security") {
             Sound.play("ok");
@@ -939,6 +998,19 @@ FocusScope {
         } else if (row.action === "sounds") {
             rows.edit(row, function (path) {
                 api.theme.soundsPath = path;
+            });
+        } else if (row.action === "wave") {
+            pickWave(row.wave);
+        } else if (row.action === "wave-switch") {
+            Sound.play("select");
+            Theme.setWave(row.wave.prop, row.wave.key, !row.value);
+        } else if (row.action === "wave-restore") {
+            Sound.play("ok");
+            WaveSettings.choices.forEach(function (c) {
+                Theme.setWave(c.prop, c.key, c.values[0]);
+            });
+            WaveSettings.switches.forEach(function (c) {
+                Theme.setWave(c.prop, c.key, c.normal);
             });
         } else if (row.action === "text-size") {
             rows.edit(row, function (label) {
