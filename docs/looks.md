@@ -30,6 +30,20 @@ The id also goes into `BUILTIN_THEMES` (`crates/universe/src/extensions.rs`), so
 7. `ui/tests/layout_allowlist/<id>.toml`: findings of the layout check that are right as drawn, each with its reason. Start without it.
 8. `site/media/takes/<id>.toml`: its docs pictures, the first one `look-<id>`. `site/README.md` has the format.
 
+## What the shell expects of the look's items
+
+`theme.qml` hands `Kit.Shell` these. Dialog, sheet, folder sheet and chooser derive from `Kit.Modal`, which gives `open`, `present(done)` and `finish(answer)`.
+
+| Item | What it has |
+|---|---|
+| `dialog` | `show({message, detail, buttons, index, danger}, done)`, `done(i)`; `finish(-1)` withdraws it; `detail` can change while open (a passkey being typed) |
+| `sheet` (text) | `show({title, value, secret, numeric, path, max}, done)`, `done(text)`; `showPair({title, labels, first, second}, done)`, `done([a, b])`; `done(null)` and `finish(null)` when cancelled |
+| `folder` | `show({title, path, files}, done)`, `done(path)`, `done(null)` when cancelled |
+| `chooser` | `open` alone for the shell, which fills it through the theme's `choose(title, items, done)` and `rechoose(items)` |
+| `splash` | `begin(game, from)` starts the launch (it calls `game.launch()`); `done()` ends it; `running`, `waiting` (launched, its window not up), `launchedSession`; signals `finished()` and `failed(game, message)` |
+
+The theme also defines `pick(spec, done)`, which the kit's pages open a list with: `{title, choices, icons, index, alt, at}`, `done(i, toAll)` with -1 when cancelled, `toAll` true for the second button, named `alt`. Its `hints` read the open item's `hints`.
+
 ## What the kit gives
 
 - `Shell.qml`: the stack, questions and menus, launching, closing and resuming a game, the power menu, pairing, components, add-ons, install proposals, journals left to write, and the keys no page took. The first block of the file is what a look overrides: `play`, `choose`, `powerItems`, `closeQuestion`, `homeBack`, and the words that differ (`machine`, `restMode`, `settingsName`).
