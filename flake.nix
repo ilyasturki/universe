@@ -103,6 +103,8 @@
               # the cli test holds docs/reference.md to the binary's commands
               || rel == "docs"
               || rel == "docs/reference.md"
+              # the extension registry's cli test packs the examples
+              || under "examples" rel
             );
       };
 
@@ -277,7 +279,7 @@
           src = coreTestSrc;
           cargoArtifacts = testDeps;
           doInstallCargoArtifacts = false;
-          postPatch = "patchShebangs sources";
+          postPatch = "patchShebangs sources examples";
           # chrono ignores TZDIR, so the zone is given as a file; a shared builder's load holds the speed budgets to their loose limits; the saves tests skip where ludusavi is missing, and the bus, sound and X tests where their server will not start, but not here
           preCheck = "export TZ=${pkgs.tzdata}/share/zoneinfo/Europe/Paris UNIVERSE_TEST_BUDGET_S=0 UNIVERSE_TEST_LUDUSAVI=1 UNIVERSE_TEST_DISPLAY=1";
           # reqwest's platform verifier refuses to build a client on an empty CA store; the NetworkManager and BlueZ tests run their own dbus-daemon, the volume keys' test its own PipeWire, the game session's an Xvfb for gamescope
