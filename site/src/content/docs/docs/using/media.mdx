@@ -56,6 +56,7 @@ After each session, an AI writes what happened and what's next. It's off until y
 Turn on **Assistant** in **Settings** › **Features**, then [ask while you play](/docs/using/playing/#ask-about-the-game). From a terminal: `universe ask "Hollow Knight" "Where do I go now?"`
 
 - It answers with the journal's model, or the one you pick in its settings: Codex, Claude, an API or Ollama.
+- If you've picked none, it uses Codex or Claude when only one of them is signed in on your computer.
 - It sees the game's picture, your play time, journal and achievements, and your save if it's plain text.
 - Nothing is sent until you ask. Add `--dry-run` to read what would be.
 - **Instructions** sets how it answers. Empty it to get the default back.
