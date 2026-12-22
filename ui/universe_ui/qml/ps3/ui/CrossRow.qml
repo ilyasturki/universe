@@ -1,0 +1,60 @@
+import QtQuick
+import "../core"
+
+// The categories' row of the cross, slid by `pos`; `xAt` places the columns under it too.
+Item {
+    id: row
+
+    property var categories: []
+    property real pos: 0
+
+    signal picked(int index)
+
+    function xAt(o) {
+        var a = Math.abs(o);
+        var reach = a <= 1 ? a * Theme.catNear : Theme.catNear + (a - 1) * Theme.catStep;
+        return Theme.dp(Theme.catX) + Theme.dp(o < 0 ? -reach : reach);
+    }
+
+    Repeater {
+        model: row.categories
+
+        Item {
+            required property var modelData
+            required property int index
+            readonly property real o: index - row.pos
+            readonly property real weight: Math.max(0, 1 - Math.abs(o))
+            readonly property real side: Theme.dp(Theme.catIcon + (Theme.catIconOn - Theme.catIcon) * weight)
+
+            x: row.xAt(o)
+            y: Theme.dp(Theme.catY)
+
+            XIcon {
+                x: -width / 2
+                y: -height / 2
+                width: parent.side
+                height: parent.side
+                kind: parent.modelData.icon
+                opacity: 0.55 + 0.45 * parent.weight
+                glow: parent.weight * 0.35
+            }
+
+            Label {
+                x: -width / 2
+                y: Theme.dp(Theme.catLabelY - Theme.catY) - height / 2
+                opacity: parent.weight
+                visible: opacity > 0.01
+                text: parent.modelData.title
+                font.pixelSize: Theme.sp(Theme.fontCat)
+            }
+
+            MouseArea {
+                x: -parent.side / 2
+                y: -parent.side / 2
+                width: parent.side
+                height: parent.side
+                onClicked: row.picked(parent.index)
+            }
+        }
+    }
+}

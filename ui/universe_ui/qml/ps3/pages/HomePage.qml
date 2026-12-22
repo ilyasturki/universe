@@ -260,12 +260,6 @@ FocusScope {
             Sound.play("edge");
     }
 
-    function xAt(o) {
-        var a = Math.abs(o);
-        var reach = a <= 1 ? a * Theme.catNear : Theme.catNear + (a - 1) * Theme.catStep;
-        return Theme.dp(Theme.catX) + Theme.dp(o < 0 ? -reach : reach);
-    }
-
     Item {
         id: cross
 
@@ -292,7 +286,7 @@ FocusScope {
 
                     focus: true
                     entries: home.entries[key]
-                    anchorX: home.xAt(slot.o)
+                    anchorX: crossRow.xAt(slot.o)
                     restTitles: key !== "game" && key !== "photo" && key !== "video"
                     lit: slot.index === home.cat
                     menued: lit && home.shell !== null && home.shell.menuUp
@@ -309,46 +303,13 @@ FocusScope {
             }
         }
 
-        Repeater {
-            model: home.categories
+        CrossRow {
+            id: crossRow
 
-            Item {
-                required property var modelData
-                required property int index
-                readonly property real o: index - home.catPos
-                readonly property real weight: Math.max(0, 1 - Math.abs(o))
-                readonly property real side: Theme.dp(Theme.catIcon + (Theme.catIconOn - Theme.catIcon) * weight)
-
-                x: home.xAt(o)
-                y: Theme.dp(Theme.catY)
-
-                XIcon {
-                    x: -width / 2
-                    y: -height / 2
-                    width: parent.side
-                    height: parent.side
-                    kind: parent.modelData.icon
-                    opacity: 0.55 + 0.45 * parent.weight
-                    glow: parent.weight * 0.35
-                }
-
-                Label {
-                    x: -width / 2
-                    y: Theme.dp(Theme.catLabelY - Theme.catY) - height / 2
-                    opacity: parent.weight
-                    visible: opacity > 0.01
-                    text: parent.modelData.title
-                    font.pixelSize: Theme.sp(Theme.fontCat)
-                }
-
-                MouseArea {
-                    x: -parent.side / 2
-                    y: -parent.side / 2
-                    width: parent.side
-                    height: parent.side
-                    onClicked: home.move(parent.index - home.cat, false)
-                }
-            }
+            anchors.fill: parent
+            categories: home.categories
+            pos: home.catPos
+            onPicked: index => home.move(index - home.cat, false)
         }
 
         Clock {}
