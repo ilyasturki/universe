@@ -85,3 +85,18 @@ def test_a_right_click_on_a_capsule_opens_its_options(deck):
     home = root.findChild(QQuickItem, "homePage")
     until(lambda: home.property("index") == 1, "a right click picks the capsule")
     until(lambda: not home.property("activeFocus"), "and opens its options")
+
+
+def test_the_librarys_first_row_keeps_its_focus_outline_whole(api):
+    look = Look(api, "steam", 1920, 1080)
+    try:
+        look.push("pages/AllSoftwarePage.qml", {})
+        grid = until(lambda: descendant(look.window.contentItem(), "grid"), "the library's grid")
+        settle(look.window)
+        outlines = lambda: [o for o in items(grid) if o.objectName() == "focusOutline" and o.property("shown") and o.property("spread") == 0]
+        outline = until(lambda: next(iter(outlines()), None), "the first capsule's outline has arrived")
+        view = next(o for o in items(grid) if o.clip() and o.width() >= grid.width())
+        until(lambda: arrived(outline), "the page has faded in")
+        assert outline.mapRectToItem(view, outline.boundingRect()).top() >= 0
+    finally:
+        look.close()

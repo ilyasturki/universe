@@ -35,7 +35,7 @@ FocusScope {
     readonly property real tile: room > 0 ? Math.min(Theme.dp(Theme.capWidth), Math.floor(room / (columns * 1.27 - 0.27))) : Theme.dp(Theme.capWidth)
     readonly property real tileHeight: groups ? tile : Math.round(tile * 1.5)
     readonly property real pitch: tile + gap
-    readonly property real inset: Theme.dp(Theme.ringRoom)
+    readonly property real inset: Math.max(Theme.dp(Theme.ringRoom), Math.ceil((tileHeight / 2 + Theme.dp(Theme.ringGap) + Theme.dp(Theme.ringLine)) * Theme.capsuleGrow - tileHeight / 2))
     readonly property real cornerRadius: Theme.dp(Theme.radiusTile)
     readonly property real cellHeight: groups ? pitch + inset + Theme.dp(64) : tileHeight + Theme.dp(61)
     readonly property int lastRow: cells > 0 ? Math.floor((cells - 1) / columns) : 0
