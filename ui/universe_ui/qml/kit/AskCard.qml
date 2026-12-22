@@ -317,7 +317,7 @@ FocusScope {
         visible: root.phase === "answered" && text !== ""
         text: root.ask.note
         size: 22
-        color: root.skin.muted
+        color: root.skin.second
         wrapMode: Text.Wrap
     }
 
@@ -337,7 +337,7 @@ FocusScope {
 
                 text: modelData.domain
                 size: sources.size
-                color: root.skin.muted
+                color: root.skin.second
             }
         }
     }
@@ -358,7 +358,7 @@ FocusScope {
     readonly property real bubbleW: answers || ask.installing ? widest : Math.min(widest, 2 * bubble.x + Math.ceil(said()))
     readonly property real panelW: Math.min(616 * unit * scaled, width - 2 * edge)
     readonly property real edge: 24 * unit
-    readonly property real bubbleH: bubble.height + 2 * bubble.y
+    readonly property real bubbleH: Math.max(bubble.height, answers ? asking.height + bubble.spacing + wave.tall : 0) + 2 * bubble.y
     // Empty, it takes only the room its line needs.
     readonly property real panelH: active && (question !== "" || ask.turns.length > 0) ? height - 2 * edge : Math.min(height - 2 * edge, panel.wanted)
 
@@ -382,9 +382,9 @@ FocusScope {
     Behavior on grow {
         enabled: !root.still
         NumberAnimation {
-            duration: 380
+            duration: 440
             easing.type: Easing.BezierSpline
-            easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1]
+            easing.bezierCurve: [0.4, 0, 0.1, 1, 1, 1]
         }
     }
     Behavior on bw {
@@ -397,7 +397,7 @@ FocusScope {
     Behavior on bh {
         enabled: !root.still
         NumberAnimation {
-            duration: 200
+            duration: 120
             easing.type: Easing.OutCubic
         }
     }
@@ -459,7 +459,7 @@ FocusScope {
             y: 26 * root.unit
             width: root.widest - 2 * x
             spacing: 14 * root.unit
-            opacity: Math.max(0, 1 - root.grow * 2.5)
+            opacity: Math.max(0, 1 - root.grow * 3.5)
             visible: opacity > 0.01
 
             Said {
@@ -472,6 +472,17 @@ FocusScope {
                 maximumLineCount: 2
                 wrapMode: Text.Wrap
                 elide: Text.ElideRight
+                onVisibleChanged: if (visible)
+                    heard.restart()
+
+                NumberAnimation on opacity {
+                    id: heard
+                    running: false
+                    from: 0
+                    to: 1
+                    duration: 260
+                    easing.type: Easing.InQuad
+                }
             }
 
             Row {
@@ -483,7 +494,7 @@ FocusScope {
                     id: wave
                     anchors.verticalCenter: parent.verticalCenter
                     ink: root.waits ? root.skin.accent : root.skin.text
-                    tall: 44 * root.unit
+                    tall: 48 * root.unit
                     level: root.ask.level
                     hearing: root.phase === "listening"
                     working: root.waits
@@ -571,13 +582,13 @@ FocusScope {
             id: panel
 
             readonly property real pad: 30 * root.unit
-            readonly property real wanted: head.height + page.anchors.topMargin + body.height + foot.height + foot.anchors.topMargin + 2 * pad
+            readonly property real wanted: head.height + page.anchors.topMargin + now.height + foot.height + foot.anchors.topMargin + 2 * pad
 
             x: pad
             y: pad
             width: root.panelW - 2 * pad
             height: root.ph - 2 * pad
-            opacity: Math.max(0, (root.grow - 0.45) / 0.55)
+            opacity: Math.max(0, (root.grow - 0.22) / 0.4)
             visible: opacity > 0.01
 
             Item {
@@ -598,7 +609,7 @@ FocusScope {
                     visible: root.active && api.home.paused
                     text: "Game paused"
                     size: 20
-                    color: root.skin.muted
+                    color: root.skin.second
                 }
             }
 
@@ -714,6 +725,17 @@ FocusScope {
                 }
             }
 
+            Veil {
+                anchors.top: page.top
+                // Nothing is hidden by the question it opens on.
+                past: page.contentY < now.y - 2 * root.unit ? page.contentY : page.contentY - now.y
+            }
+            Veil {
+                anchors.bottom: page.bottom
+                rotation: 180
+                past: page.contentHeight - page.height - page.contentY
+            }
+
             Scrollbar {
                 anchors.right: parent.right
                 anchors.top: page.top
@@ -723,6 +745,7 @@ FocusScope {
                 color: root.skin.muted
                 shortest: 40 * root.unit
                 slideMs: 0
+                opacity: root.active ? 1 : 0
             }
 
             Column {
@@ -812,6 +835,25 @@ FocusScope {
         }
     }
 
+    // Where the text goes on out of sight, instead of a line cut in half.
+    component Veil: Rectangle {
+        required property real past
+
+        width: page.width - 14 * root.unit
+        height: 44 * root.unit
+        opacity: Math.max(0, Math.min(1, past / height))
+        gradient: Gradient {
+            GradientStop {
+                position: 0
+                color: root.skin.ground
+            }
+            GradientStop {
+                position: 1
+                color: Qt.alpha(root.skin.ground, 0)
+            }
+        }
+    }
+
     component Asked: Item {
         id: asked
 
@@ -836,6 +878,7 @@ FocusScope {
                 width: Math.min(implicitWidth, asked.width * 0.88 - 40 * root.unit)
                 text: asked.line
                 size: 24
+                lineHeight: lineCount > 1 ? root.skin.leading : 1
                 wrapMode: Text.Wrap
             }
         }

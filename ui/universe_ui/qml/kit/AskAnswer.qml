@@ -61,7 +61,7 @@ Column {
                 font.family: root.skin.face("1", true)
                 font.weight: root.skin.boldWeight
                 font.pixelSize: root.size
-                lineHeight: 1.36
+                lineHeight: root.skin.leading
             }
 
             Text {
@@ -71,13 +71,13 @@ Column {
                 width: block.width - x
                 visible: block.kind !== "table"
                 text: block.body
-                textFormat: Text.StyledText
+                textFormat: root.skin.rich ? Text.RichText : Text.StyledText
                 wrapMode: Text.Wrap
                 color: root.skin.text
                 font.family: root.skin.face(block.body, block.kind === "head")
                 font.weight: block.kind === "head" ? root.skin.boldWeight : root.skin.weight
                 font.pixelSize: root.size
-                lineHeight: 1.36
+                lineHeight: root.skin.leading
             }
 
             Column {
@@ -129,13 +129,13 @@ Column {
 
                                     width: (grid.width - row.spacing * (grid.shares.length - 1)) * (grid.shares[index] || 0)
                                     text: Ask.inline(modelData, root.skin.strong)
-                                    textFormat: Text.StyledText
+                                    textFormat: root.skin.rich ? Text.RichText : Text.StyledText
                                     wrapMode: Text.Wrap
                                     color: line.index === 0 ? root.skin.second : root.skin.text
                                     font.family: root.skin.face(modelData, line.index === 0)
                                     font.weight: line.index === 0 ? root.skin.boldWeight : root.skin.weight
                                     font.pixelSize: Math.round(root.size * 0.88)
-                                    lineHeight: 1.3
+                                    lineHeight: root.skin.leading * 0.96
                                 }
                             }
                         }

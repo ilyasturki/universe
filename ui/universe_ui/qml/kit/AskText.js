@@ -19,7 +19,8 @@ function cells(line) {
 // { kind: "text" | "head" | "item" | "table", mark, text, rows }.
 function blocks(text) {
     var out = [], open = null;
-    var lines = text.split("\n");
+    // A step whose words are not there yet.
+    var lines = text.replace(/\n\s*(?:[-*+]|\d{1,2}[.)]|#{1,6})\s*$/, "").split("\n");
     for (var i = 0; i < lines.length; i++) {
         var line = lines[i], found;
         if (line.trim() === "") {

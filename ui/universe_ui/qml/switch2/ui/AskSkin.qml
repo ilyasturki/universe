@@ -13,6 +13,8 @@ Item {
     readonly property color ink: Theme.dialog
     readonly property real radius: 27
     readonly property real innerRadius: 14
+    readonly property real leading: 1.36
+    readonly property bool rich: false
     readonly property int weight: Font.Normal
     readonly property int boldWeight: Font.Medium
 

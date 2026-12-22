@@ -35,7 +35,7 @@ Row {
 
             anchors.verticalCenter: parent.verticalCenter
             width: root.tall * 0.14
-            height: root.hearing ? Math.max(width, root.tall * Math.min(1, root.level * root.jitter[index] * 1.15)) : width
+            height: root.hearing ? Math.max(width, root.tall * Math.min(1, Math.pow(root.level, 0.6) * root.jitter[index] * 1.3)) : width
             radius: width / 2
             color: root.ink
             opacity: root.working ? 0.3 + 0.7 * Math.max(0, 1 - Math.abs(root.beat - index) / 2) : 1

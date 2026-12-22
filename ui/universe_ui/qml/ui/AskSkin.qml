@@ -3,7 +3,7 @@ import "../core"
 import "../sound"
 
 Item {
-    readonly property color ground: Theme.hc(Qt.rgba(0.071, 0.075, 0.094, 0.96), "#0b0c10")
+    readonly property color ground: Theme.hc("#121318", "#0b0c10")
     readonly property color edge: Theme.surfaceBorder
     readonly property color surface: Theme.surface
     readonly property color text: Theme.text
@@ -13,6 +13,8 @@ Item {
     readonly property color ink: Theme.onLight
     readonly property real radius: 30
     readonly property real innerRadius: 18
+    readonly property real leading: 1.36
+    readonly property bool rich: false
     readonly property int weight: Font.Normal
     readonly property int boldWeight: Font.DemiBold
 
