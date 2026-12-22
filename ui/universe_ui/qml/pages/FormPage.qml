@@ -275,9 +275,7 @@ FocusScope {
         }
         var ask = components.confirm(ident, action);
         if (ask) {
-            dialog.ask(Object.assign({
-                index: 0
-            }, ask), function (yes) {
+            dialog.ask(ask, function (yes) {
                 if (yes)
                     components.act(ident, action) ? Sound.enter() : Sound.edge();
                 body.cards.forceActiveFocus();
