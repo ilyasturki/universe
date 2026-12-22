@@ -1303,6 +1303,10 @@ pub(crate) mod tests {
             let sb = sandbox();
             std::env::set_var("XDG_SESSION_TYPE", session);
             std::env::set_var("DISPLAY", ":9");
+            match session {
+                "wayland" => std::env::set_var("WAYLAND_DISPLAY", "wayland-9"),
+                _ => std::env::remove_var("WAYLAND_DISPLAY"),
+            }
             let config = sb._env.path().join("config/config.toml");
             let text = std::fs::read_to_string(&config).unwrap() + &format!("[desktop]\nprofile = \"{profile}\"\n");
             std::fs::write(config, text).unwrap();
