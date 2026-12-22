@@ -207,7 +207,7 @@ sh("pkill -f universe-ui; universe config set launch.gamescope false")
 time.sleep(3)
 
 with check("games-added"):
-    quest = add_stand_in("Quest", MAGENTA)
+    quest = add_stand_in("Quest", MAGENTA, env="export SDL_VIDEO_DRIVER=wayland\n")
     legacy = add_stand_in("Legacy", GREEN, env="export SDL_VIDEO_DRIVER=x11\n")
     window = add_stand_in("Window", CYAN, extra="--size 640x360")
 
@@ -313,6 +313,24 @@ with check("volume-drawn"):
     run("wpctl set-volume @DEFAULT_AUDIO_SINK@ 1.0")
 quit_game()
 
+if DESKTOP == "cosmic":
+    # Over a full-screen window COSMIC draws no notification unless its own settings say so.
+    with check("message-arrives"):
+        time.sleep(3)
+        before = shot("message-none")
+        run("universe osd camera-photo 'TEST message'")
+        see("message", "the message is drawn", lambda s: changed(before, s) > 0.004, 8)
+
+    with check("message-over-game-once-cosmic-allows"):
+        setting = "~/.config/cosmic/com.system76.CosmicNotifications/v1/show_over_fullscreen"
+        play("quest", MAGENTA)
+        run(f"mkdir -p $(dirname {setting}) && echo All >{setting}")
+        time.sleep(2)
+        run("universe osd camera-photo 'TEST message'")
+        see("message-over-game", "the message is drawn over the game", lambda s: share(s, MAGENTA) < 0.997, 8)
+        run(f"rm {setting}")
+    quit_game()
+
 with check("pad-screenshot"):
     run("universe module enable screenshot")
     play("quest", MAGENTA)
@@ -338,6 +356,25 @@ with check("window-recording-portal"):
 
     assert portal("AvailableSourceTypes") & 2, "the portal offers no window source"
     assert portal("version") >= 4, "the portal restores no session: it would ask at every launch"
+
+if DESKTOP == "cosmic":
+    with check("window-recording-choice-kept"):
+        cast = f"{GUEST}/python/bin/python3 {GUEST}/tools/desktop-vm/screencast.py /tmp/token"
+        play("quest", MAGENTA)
+        spawn("cast", cast)
+        see_settled("portal-picker", "the portal asks which window", lambda s: share(s, MAGENTA) < 0.99, 20)
+        hands("click 960 540")
+        time.sleep(1)
+        shot("portal-picked")
+        machine.send_key("ret")
+        until("the window is shared", lambda: not sh("test -s /tmp/token")[0], 20)
+        quit_game()
+        play("quest", MAGENTA)
+        run("universe session-window --restore /tmp/token")
+        # Ends on its own only when the portal asks nothing.
+        run(cast, 20)
+        shot("portal-restored")
+    quit_game()
 
 with check("home-launcher-and-game"):
     spawn("ui", "universe-ui --no-boot")

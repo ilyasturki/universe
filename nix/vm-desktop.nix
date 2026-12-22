@@ -21,6 +21,7 @@ let
       "mkdir -p $out/bin; $CC -O2 -Wall -o $out/bin/desktop-vm-standin ${src}/tools/desktop-vm/standin.c $(pkg-config --cflags --libs sdl3)";
   guestPython = pkgs.python3.withPackages (ps: [
     ps.evdev
+    ps.jeepney
     corePy
   ]);
   # What a desktop runs at login: the environment a program started from it gets.
