@@ -735,10 +735,12 @@ FocusScope {
                     spacing: 26 * root.unit
 
                     Repeater {
+                        id: earlier
                         model: root.turns
 
                         Column {
                             required property var modelData
+                            readonly property Item reply: replied
 
                             width: body.width
                             spacing: 16 * root.unit
@@ -747,6 +749,7 @@ FocusScope {
                                 line: modelData.question
                             }
                             AskAnswer {
+                                id: replied
                                 width: parent.width
                                 skin: root.skin
                                 size: Math.round(26 * root.text)
@@ -842,10 +845,13 @@ FocusScope {
                 id: ends
                 objectName: "askEnds"
 
-                readonly property real starts: now.y + whole.y - page.contentY
+                // While the player speaks, the answer on show is the last turn's.
+                readonly property Item turn: root.answers ? now : root.talks && root.kept > 0 && earlier.count > 0 ? earlier.itemAt(earlier.count - 1) : null
+                readonly property Item cut: !turn ? null : turn === now ? whole : turn.reply
+                readonly property real starts: cut ? turn.y + cut.y - page.contentY : 0
 
-                visible: !root.taken && root.grow === 1 && root.answers && starts + whole.height > page.height + 1 && page.contentY >= now.y - 1
-                y: page.y + starts + (visible ? whole.wholeTo(page.height - starts) : 0)
+                visible: !root.taken && root.grow === 1 && cut !== null && starts + cut.height > page.height + 1 && page.contentY >= turn.y - 1
+                y: page.y + starts + (visible ? cut.wholeTo(page.height - starts) : 0)
                 width: page.width
                 height: page.y + page.height - y
                 color: root.skin.ground

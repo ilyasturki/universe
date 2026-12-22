@@ -189,6 +189,7 @@ def test_a_follow_up_on_a_grown_panel_keeps_its_size_and_rises_to_the_new_questi
     played.pad.ask(True)
     until(lambda: played.ask.phase == "listening" and played.ask.level > 0)
     pump(ask.TAP_MS + 250)
+    assert played.shows("askEnds"), "it still ends on a whole row, over less room"
     played.shot("follow-up-listening")
     assert {round(y - at) for _t, phase, _h, y in frames if phase == "listening"} == {0}, "the last answer holds still while the player speaks"
     played.fake.core.ear.words = "Slow and the monkeys?"
@@ -566,6 +567,42 @@ def test_switched_off_one_press_turns_it_on_then_brings_the_voice_model(played):
     played.tap()
     until(lambda: played.ask.phase == "ready", "the voice model never came")
     played.say("short now")
+    played.reaches("answered")
+
+
+@in_each_look
+def test_the_first_use_goes_by_touch_alone(played):
+    played.fake.core.enable_module("assistant", False)
+    played.fake.core.ear.ready = False
+    touch = QTest.createTouchDevice()
+
+    def finger(name, held=None):
+        def drawn():
+            return next((h for h in played.shows("askHint") if h.property("held") == (held is not None) and h.property("act") == name), None)
+
+        until(drawn)
+        settle(played.window)
+        hint = drawn()
+        at = hint.mapToScene(QPointF(hint.width() - 8, hint.height() / 2)).toPoint()
+        QTest.touchEvent(played.window, touch).press(0, at).commit()
+        if held:
+            held()
+        QTest.touchEvent(played.window, touch).release(0, at).commit()
+
+    played.ask.openPanel()
+    until(lambda: played.ask.error == "off" and played.ask.active)
+    finger("Accept")
+    until(lambda: played.ask.error == "no_model")
+    finger("Accept")
+    played.reaches("ready")
+    played.shot("touch-ready")
+    played.fake.core.ear.words = "short now"
+
+    def speak():
+        until(lambda: played.ask.phase == "listening" and played.ask.level > 0)
+        pump(ask.TAP_MS + 50)
+
+    finger("", held=speak)
     played.reaches("answered")
 
 
