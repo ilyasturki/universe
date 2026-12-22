@@ -444,7 +444,7 @@ def _on_the_rule(tree):
 def _cut_by_frame(tree):
     """A text a focus frame's stroke runs through: the frame is drawn around the row the text belongs to, so a text half in and half out has outgrown it."""
     out = []
-    for f in (n for n in tree.nodes if n.kind == "frame" and not n.toast):
+    for f in (n for n in tree.nodes if n.kind == "frame" and not n.toast and not _covered(tree, n)):
         width = _stroke(f.item)
         inner = f.rect.adjusted(width, width, -width, -width)
         for t in tree.texts():

@@ -44,7 +44,7 @@ FocusScope {
     }
     // One size for every name: the longest one's.
     readonly property real labelSize: rows.reduce(function (size, t) {
-        return Math.min(size, metrics.font.pixelSize * fit.cell / metrics.advanceWidth(t.name + " ✓"));
+        return Math.min(size, metrics.font.pixelSize * fit.cell * 0.97 / metrics.advanceWidth(t.name + " ✓"));
     }, metrics.font.pixelSize)
 
     signal picked(string look)
