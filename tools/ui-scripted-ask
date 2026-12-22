@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""universe-ui on the real core with the assistant played from a script, for a docs take: the same words heard and the same answer at every release."""
+
+import sys
+
+import universe_core
+
+from universe_ui import fake_ask, host
+from universe_ui.fake_ear import FakeEar
+from universe_ui.universe_client import CoreClient
+
+HEARD = "How do I beat the Concierge?"
+ANSWER = "Roll through its leap, then hit it from behind: it takes a moment to turn. When it roars, back off until the **red aura** fades. Keep your flask for the last third."
+
+
+class Scripted:
+    def __init__(self, core):
+        self._core, self._asking, self._ear = core, fake_ask.FakeAsk(), FakeEar()
+        self._ear.ready, self._ear.words = True, HEARD
+        fake_ask.SCRIPTS["how"] = lambda: [fake_ask.THINKING, (2.4, ANSWER)]
+
+    def __getattr__(self, name):
+        return getattr(self._core, name)
+
+    def ask(self, ident, question, on_event, picture=None, dry_run=False):
+        return self._asking.play(question, picture, self._core.current()["session_id"], on_event)
+
+    def ask_cancel(self):
+        return self._asking.cancel()
+
+    def ask_history(self, ident):
+        return []
+
+    def ask_ready(self):
+        return {"on": True, "available": True, "module": "assistant"}
+
+    def listen(self, on_event, game="", input=""):
+        return self._ear.listen(on_event, input)
+
+    def listen_stop(self):
+        return self._ear.stop()
+
+    def listen_cancel(self):
+        return self._ear.cancel()
+
+    def listen_ready(self):
+        return self._ear.readiness()
+
+
+host.build_client = lambda args: CoreClient(Scripted(universe_core.Core()))
+sys.exit(host.main())

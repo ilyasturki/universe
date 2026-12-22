@@ -233,3 +233,20 @@ keys = "Wait:4 Up Wait:1 Up Wait:1 Left Wait:1 Left Wait:2 Expect: Return Wait:3
 alt = "Settings, Security: the Set PIN row and what the PIN locks"
 fake = true
 release = "0.0.21"
+
+[[take]]
+name = "ask"
+look = "reprise"
+size = "1920x1080"
+kind = "gamescope-clip"
+gap = 250
+keys = """
+Wait:6
+Up Wait Up Wait Left Wait Left Wait:3 Expect: Return
+Wait:3 Type:dead Wait:3 Up Up Wait:2 Expect:dead-cells Return
+Wait:220 Game:Return Wait:8 Game:Return Wait:6 Game:Return Wait:28
+Mark:ask AskHold Wait:7 AskRelease Wait:26
+Mark:end
+"""
+segments = ["ask..end"]
+alt = "Asking how to beat a boss over Dead Cells: the bubble listens, thinks, then writes the answer while the game runs"

@@ -665,6 +665,8 @@ def record(site: Site, names: list[str], version: str | None) -> int:
         shown = {**env, "UNIVERSE_UI_ARGS": " ".join(ui_args(take.look, False)), "UNIVERSE_UI_SIZE": take.size, "UNIVERSE_UI_GAP": str(take.gap)}
         if take.kind == "gamescope-clip":
             shown["UNIVERSE_RECORD_GAMESCOPE"] = "1"
+        if any(key.startswith("Ask") for key in take.keys):
+            shown["UI_BIN"] = str(REPO / "tools" / "ui-scripted-ask")
         raw.with_suffix(".marks").unlink(missing_ok=True)
         subprocess.run([ui_record, raw, *take.keys], env=pad_env(shown, take.pad), check=False)
         marks = read_marks(raw.with_suffix(".marks"))
