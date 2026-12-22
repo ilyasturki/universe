@@ -11,6 +11,10 @@ Item {
 
     readonly property var drawn: ({
             search: ["", "M10 3.5a6.5 6.5 0 1 1 0 13a6.5 6.5 0 1 1 0-13z M15 15l6 6"],
+            bluetooth: ["", "M7 7l10 10-5 4V3l5 4L7 17"],
+            access: ["M12 2.5a2 2 0 1 1 0 4a2 2 0 1 1 0-4z", "M4 9l8 1 8-1 M12 10v5 M9 21l3-6 3 6"],
+            drive: ["M3 6h18v12H3z M6 14v2h5v-2z", ""],
+            lock: ["M5 10h14v11H5z", "M8 10V7a4 4 0 0 1 8 0v3"],
             net: ["M12 18.5a1.5 1.5 0 1 1 0 3a1.5 1.5 0 1 1 0-3z", "M4 9a12 12 0 0 1 16 0 M7 13a8 8 0 0 1 10 0 M10 16.5a3.5 3.5 0 0 1 4 0"],
             home: ["M12 3l10 9h-3v9h-5v-6h-4v6H5v-9H2z", ""],
             grid: ["M3 3h8v8H3z M13 3h8v8h-8z M3 13h8v8H3z M13 13h8v8h-8z", ""],

@@ -23,23 +23,29 @@ Kit.GameSettingsPage {
         ];
     }
 
-    PageHeader {
-        id: header
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.right: parent.right
-        game: page.game
+    SidePanel {
+        id: side
         title: page.game ? page.game.title : ""
         subtitle: "Game Settings"
+    }
+
+    Label {
+        id: paneTitle
+        x: Theme.dp(Theme.paneX)
+        y: Theme.dp(Theme.topBarHeight + 20)
+        width: parent.width - x - Theme.dp(Theme.paneRight)
+        text: page.sections.length > 0 ? page.sections[Math.min(page.section, page.sections.length - 1)].label : ""
+        elide: Text.ElideRight
+        font.pixelSize: Theme.sp(Theme.fontTitle)
+        font.weight: Font.Bold
     }
 
     SectionList {
         id: list
 
-        x: Theme.dp(130)
-        y: header.height + Theme.dp(20)
-        width: Theme.dp(470)
-        height: parent.height - y - Theme.dp(Theme.hintBarHeight)
+        y: side.y + side.headHeight
+        width: side.width
+        height: side.y + side.height - y
         sections: page.sections
         focus: page.zone === "list"
 
@@ -50,21 +56,13 @@ Kit.GameSettingsPage {
         onEscapedRight: page.toRows()
     }
 
-    Rectangle {
-        x: Theme.dp(639)
-        y: header.height + Theme.dp(20)
-        width: 1
-        height: parent.height - y - Theme.dp(Theme.hintBarHeight) - Theme.dp(20)
-        color: Theme.hairline
-    }
-
     SettingsRows {
         id: rows
 
         shell: page.shell
-        x: Theme.dp(705)
-        y: header.height + Theme.dp(64)
-        width: parent.width - x - Theme.dp(Theme.columnRight)
+        x: Theme.dp(Theme.paneX)
+        y: paneTitle.y + paneTitle.height + Theme.dp(32)
+        width: parent.width - x - Theme.dp(Theme.paneRight)
         height: parent.height - y - Theme.dp(Theme.hintBarHeight) - Theme.dp(20)
         model: page.content
         focus: page.zone === "rows"

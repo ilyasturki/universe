@@ -148,6 +148,9 @@ QtObject {
     readonly property real columnRight: 64
     readonly property real topBarHeight: 56
     readonly property real headerHeight: 150
+    readonly property real sidebarWidth: 445
+    readonly property real paneX: 490
+    readonly property real paneRight: 45
     readonly property real hintBarHeight: 57
     readonly property real sideWidth: 340
     readonly property real rowHeight: 80

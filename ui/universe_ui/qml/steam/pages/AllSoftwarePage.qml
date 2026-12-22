@@ -10,6 +10,7 @@ FocusScope {
     id: page
 
     objectName: "allSoftwarePage"
+    readonly property bool ownHeader: true
     property var shell: null
 
     signal closeRequested

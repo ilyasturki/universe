@@ -429,6 +429,15 @@ Kit.Shell {
     // The id of the game A on the HOME row would launch, "" for none, as tools/docs-media's Expect: asks.
     readonly property var returnLaunches: modal || !onHome || homeFocus !== "home" || sessionRunning ? null : home.currentGame ? String(home.currentGame.id) : ""
 
+    function statusAction(id) {
+        if (id === "search")
+            push("pages/SettingsSearchPage.qml", {});
+        else if (id === "account")
+            push("pages/UserPage.qml", {});
+        else
+            openDrawer("quick");
+    }
+
     readonly property var hints: dialog.open ? dialog.hints : sheet.open ? sheet.hints : picker.open ? picker.hints : folder.open ? folder.hints : drawer === "menu" ? mainMenu.hints : drawer === "quick" ? quick.hints : !onHome && topPage ? topPage.hints : homeFocus === "user" ? topBar.hints : home.hints
 
     function pick(spec, done) {
@@ -521,12 +530,7 @@ Kit.Shell {
             objectName: "topBar"
             focus: root.onHome && root.homeFocus === "user"
             onActivated: function (id) {
-                if (id === "search")
-                    root.push("pages/SettingsSearchPage.qml", {});
-                else if (id === "account")
-                    root.push("pages/UserPage.qml", {});
-                else
-                    root.openDrawer("quick");
+                root.statusAction(id);
             }
             onEscapedDown: {
                 root.homeFocus = "home";
@@ -726,6 +730,18 @@ Kit.Shell {
                 root.drawer = "";
                 api.system.run("suspend");
             }
+        }
+    }
+
+    TopBar {
+        objectName: "statusBar"
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        passive: true
+        visible: !root.onHome && root.topPage !== null && root.topPage.bare !== true && root.topPage.ownHeader !== true
+        onActivated: function (id) {
+            root.statusAction(id);
         }
     }
 

@@ -10,6 +10,7 @@ FocusScope {
     // entry; `changed` marks an entry holding a value set on this page.
     property var sections: []
     property int index: 0
+    property var iconKinds: ({})
     readonly property bool cursorShown: activeFocus
 
     signal activated(int index)
@@ -149,8 +150,8 @@ FocusScope {
                     anchors.bottom: undefined
                     anchors.top: parent.top
                     anchors.topMargin: labelled ? -list.labelHeight : 0
-                    anchors.leftMargin: Theme.dp(36)
-                    anchors.rightMargin: Theme.dp(36)
+                    anchors.leftMargin: Theme.dp(34)
+                    anchors.rightMargin: Theme.dp(34)
                     visible: line.ruled
                 }
 
@@ -178,8 +179,19 @@ FocusScope {
                     color: Theme.accent
                 }
 
-                Column {
+                Icon {
+                    id: mark
                     x: Theme.dp(34)
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Theme.dp(26)
+                    height: width
+                    visible: kind !== ""
+                    kind: list.iconKinds[modelData.id] || ""
+                    tint: line.open ? Theme.text : Theme.textSecondary
+                }
+
+                Column {
+                    x: mark.visible ? mark.x + mark.width + Theme.dp(18) : Theme.dp(34)
                     anchors.verticalCenter: parent.verticalCenter
                     width: (changedDot.visible ? changedDot.x - Theme.dp(12) : parent.width - Theme.dp(24)) - x
                     spacing: Theme.dp(6)

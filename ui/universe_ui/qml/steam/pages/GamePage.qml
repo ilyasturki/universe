@@ -10,6 +10,7 @@ FocusScope {
     id: page
 
     objectName: "gamePage"
+    readonly property bool ownHeader: true
     property var shell: null
     property var args: ({})
     readonly property var game: args && args.gameId ? api.allGames.byId(args.gameId) : null

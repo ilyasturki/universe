@@ -26,8 +26,18 @@ Rectangle {
         var k = JSON.stringify(hints);
         if (k !== key) {
             key = k;
-            rep.model = hints;
+            rep.model = ordered(hints);
         }
+    }
+
+    // Steam's footer always ends on A then B.
+    function ordered(list) {
+        var rank = function (h) {
+            return h.glyph === "A" ? 1 : h.glyph === "B" ? 2 : 0;
+        };
+        return list.slice().sort(function (a, b) {
+            return rank(a) - rank(b);
+        });
     }
 
     Row {

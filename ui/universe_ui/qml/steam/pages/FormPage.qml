@@ -9,21 +9,17 @@ Kit.FormPage {
     list: list
     rows: rows
 
-    PageHeader {
-        id: header
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.right: parent.right
-        icon: page.runner ? "play" : "settings"
+    SidePanel {
+        id: side
         title: page.info.name || ""
         subtitle: page.kind
     }
 
     Label {
         id: metaLine
-        x: Theme.dp(130)
-        y: header.height + Theme.dp(24)
-        width: parent.width - x - Theme.dp(120)
+        x: Theme.dp(Theme.paneX)
+        y: Theme.dp(Theme.topBarHeight + 24)
+        width: parent.width - x - Theme.dp(Theme.paneRight)
         visible: text !== ""
         text: (page.info.meta || "") + (page.info.warning ? (page.info.meta ? " · " : "") + "<font color=\"" + Theme.danger + "\">" + page.info.warning + "</font>" : "")
         textFormat: Text.StyledText
@@ -36,9 +32,9 @@ Kit.FormPage {
 
     Label {
         id: description
-        x: Theme.dp(130)
+        x: Theme.dp(Theme.paneX)
         y: metaLine.y + (metaLine.visible ? metaLine.height + Theme.dp(8) : 0)
-        width: parent.width - x - Theme.dp(120)
+        width: parent.width - x - Theme.dp(Theme.paneRight)
         visible: text !== ""
         text: page.info.description || ""
         color: Theme.textSecondary
@@ -50,17 +46,16 @@ Kit.FormPage {
     }
 
     // The columns start under the head's text lines, when it has any.
-    readonly property real textBottom: description.visible ? description.y + description.height : metaLine.visible ? metaLine.y + metaLine.height : header.height
-    readonly property real columnsTop: textBottom + Theme.dp(64)
+    readonly property real textBottom: description.visible ? description.y + description.height : metaLine.visible ? metaLine.y + metaLine.height : Theme.dp(Theme.topBarHeight)
+    readonly property real columnsTop: textBottom + Theme.dp(32)
     readonly property real floor: parent.height - Theme.dp(Theme.hintBarHeight) - Theme.dp(20) - (qrCard.visible ? qrCard.height + Theme.dp(20) : 0)
 
     SectionList {
         id: list
 
-        x: Theme.dp(130)
-        y: page.columnsTop - Theme.dp(44)
-        width: Theme.dp(470)
-        height: page.floor - y
+        y: side.y + side.headHeight
+        width: side.width
+        height: side.y + side.height - y
         sections: page.sections
         focus: page.zone === "list"
 
@@ -71,21 +66,13 @@ Kit.FormPage {
         onEscapedRight: page.toRows()
     }
 
-    Rectangle {
-        x: Theme.dp(639)
-        y: page.columnsTop - Theme.dp(44)
-        width: 1
-        height: page.floor - y
-        color: Theme.hairline
-    }
-
     SettingsRows {
         id: rows
 
         shell: page.shell
-        x: Theme.dp(705)
+        x: Theme.dp(Theme.paneX)
         y: page.columnsTop
-        width: parent.width - x - Theme.dp(Theme.columnRight)
+        width: parent.width - x - Theme.dp(Theme.paneRight)
         height: page.floor - y
         model: page.content
         focus: page.zone === "rows"

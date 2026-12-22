@@ -13,6 +13,8 @@ FocusScope {
     signal escapedDown
     signal pointed
 
+    // Over an inner page: shown and clickable, never taking the focus from the page.
+    property bool passive: false
     property int index: 0
     readonly property var stops: ["search", "quick", "account"]
 
@@ -95,9 +97,11 @@ FocusScope {
             current: stop.focused
             action: ""
             onPicked: {
-                bar.index = bar.stops.indexOf(stop.stopId);
-                bar.pointed();
-                bar.forceActiveFocus();
+                if (!bar.passive) {
+                    bar.index = bar.stops.indexOf(stop.stopId);
+                    bar.pointed();
+                    bar.forceActiveFocus();
+                }
                 bar.pick(stop.stopId);
             }
         }
