@@ -3,7 +3,6 @@
 import pytest
 from looks import FocusTrace, Look, items, settle
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtQuick import QQuickItem
 from uitest import descendant, until
 
 

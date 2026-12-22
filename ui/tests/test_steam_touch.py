@@ -165,10 +165,10 @@ def test_a_tap_picks_every_entry_of_a_games_menu(deck):
         settle(window)
         choices = descendant(picker, "choices")
         cell = QMetaObject.invokeMethod(choices, "itemAtIndex", Q_RETURN_ARG("QQuickItem*"), Q_ARG(int, i))
-        until(lambda: cell.mapRectToItem(choices, cell.boundingRect()).bottom() <= choices.height(), "the list has scrolled to it")
+        until(lambda cell=cell, choices=choices: cell.mapRectToItem(choices, cell.boundingRect()).bottom() <= choices.height(), "the list has scrolled to it")
         title = picker.property("title")
         tap(window, cell)
-        until(lambda: picker.property("open") is False or picker.property("title") != title, f"a tap picks entry {i}")
+        until(lambda title=title: picker.property("open") is False or picker.property("title") != title, f"a tap picks entry {i}")
         assert picker.property("title") != title or picker.property("index") == i
 
 
@@ -197,7 +197,7 @@ def sweep(window, root, rows, skip=lambda entry: False):
             QTest.keyClick(window, Qt.Key.Key_Down)
         QTest.keyClick(window, Qt.Key.Key_Up)
         settle(window)
-        line = lambda: dict(lines(rows))[i]
+        line = lambda i=i: dict(lines(rows))[i]
         for _ in range(5):
             x, y = centre(line())
             if y < window.height() * 0.85:
@@ -206,7 +206,7 @@ def sweep(window, root, rows, skip=lambda entry: False):
             settle(window)
         if rows.property("index") != i:
             tap(window, line())
-            until(lambda: rows.property("index") == i, f"a tap moves to row {i}")
+            until(lambda i=i: rows.property("index") == i, f"a tap moves to row {i}")
             settle(window)
         del picked[:]
         tap(window, line())

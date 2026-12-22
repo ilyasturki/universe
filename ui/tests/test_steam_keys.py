@@ -80,14 +80,14 @@ def test_the_magnifier_of_home_searches_games_and_settings(deck):
 
 
 def test_the_side_bar_of_settings_touches_the_screens_edge(deck):
-    window, root = deck
+    _, root = deck
     invoke(root, "push", "pages/SettingsPage.qml", {})
     rail = until(lambda: root.property("topPage") and descendant(root.property("topPage"), "sectionRail"), "settings are open")
     until(lambda: rail.mapToScene(QPointF(0, 0)).x() == 0, "the rail starts at the screen's left edge")
 
 
 def test_nothing_shows_through_the_footer(deck):
-    window, root = deck
+    _, root = deck
     assert descendant(root, "hintBar").property("color").alpha() == 255
 
 
@@ -150,7 +150,7 @@ def test_the_menu_over_a_game_has_its_column_beside_the_places(deck, fake):
         while on()["id"] != act:
             QTest.keyClick(window, Qt.Key.Key_Down)
         QTest.keyClick(window, Qt.Key.Key_Return)
-        until(lambda: (p := root.property("topPage")) and p.objectName() == page, page)
+        until(lambda page=page: (p := root.property("topPage")) and p.objectName() == page, page)
         settle(window)
         root.goHome()
         settle(window)
