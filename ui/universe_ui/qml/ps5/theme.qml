@@ -1,5 +1,4 @@
 import QtQuick
-import QtMultimedia
 import "../core" as Base
 import "core"
 import "sound"
@@ -102,41 +101,9 @@ Kit.Shell {
     // The console shows no button hints: the strip comes up only over what it never had, a pick's △ for all games among them.
     readonly property bool stripShown: !launching && !dialog.open && (popup.open ? popup.alt !== "" : sheet.open || folder.open || (!onHome && topPage !== null && topPage.strip === true))
 
-    MediaPlayer {
-        id: homeMusic
-
-        readonly property bool musicEnabled: api.theme.homeMusic
-        // Qt needs an audio renderer to advance an audio-only stream.
-        readonly property bool shouldPlay: musicEnabled && (audioOutput !== null || audioBufferOutput !== null) && root.started && root.onHome && home.visible && home.activeFocus && !root.modal && !api.boot.running && api.focus.active && root.Window.active && root.Window.visibility !== Window.Hidden && root.Window.visibility !== Window.Minimized && api.home.shown === "launcher" && !api.home.open && !api.home.loading && !api.home.pending
-        readonly property MediaDevices devices: MediaDevices {}
-        readonly property AudioOutput sound: AudioOutput {
-            device: homeMusic.devices.defaultAudioOutput
-            volume: 0.28
-            muted: !homeMusic.shouldPlay || api.home.muted
-        }
-
-        objectName: "homeMusic"
-        loops: MediaPlayer.Infinite
-        audioOutput: devices.audioOutputs.length > 0 ? sound : null
-
-        function syncPlayback() {
-            if (!musicEnabled)
-                source = "";
-            else if (shouldPlay) {
-                if (source.toString() === "")
-                    source = Qt.resolvedUrl("assets/sounds/home-music.wav");
-                else if (mediaStatus !== MediaPlayer.LoadingMedia)
-                    play();
-            } else if (playbackState === MediaPlayer.PlayingState)
-                pause();
-        }
-
-        onMusicEnabledChanged: syncPlayback()
-        onShouldPlayChanged: syncPlayback()
-        onMediaStatusChanged: {
-            if (mediaStatus === MediaPlayer.LoadedMedia)
-                syncPlayback();
-        }
+    Kit.HomeMusic {
+        shell: root
+        track: Qt.resolvedUrl("assets/sounds/home-music.wav")
     }
 
     // A game picked on a page (the library, a search): home, its tile focused, its hero open, as the console's.
