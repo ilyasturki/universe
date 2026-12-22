@@ -246,7 +246,7 @@ pub async fn keep_window_choice(token_file: &Path, window: &str) -> Result<(), S
         return Ok(());
     }
     let choice = Variant::from(Structure::from((screens, vec![window.to_string()])));
-    let data = Variant::from(Structure::from((vendor, version, Variant::Variant(Box::new(choice)))));
+    let data = Variant::from(Structure::from((vendor, version, choice)));
     store.call("Set", &("screencast", false, token.trim(), apps, data)).await.map_err(said)
 }
 
@@ -495,23 +495,36 @@ mod tests {
         let portal = bus.connect().await;
         portal.object_server().at("/org/freedesktop/impl/portal/PermissionStore", store.clone()).await.unwrap();
         portal.request_name(STORE).await.unwrap();
+        // Written and read back over the bus as xdg-desktop-portal-cosmic types its restore data: (suv), the v holding (asas).
+        type Kept = (String, u32, OwnedVariant);
+        let client = bus.connect().await;
+        let permissions = zbus::Proxy::new(&client, STORE, "/org/freedesktop/impl/portal/PermissionStore", STORE).await.unwrap();
         let chosen = |screens: &[&str], windows: &[&str]| {
             let owned = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
-            let choice = Variant::from(Structure::from((owned(screens), owned(windows))));
-            let data = Variant::from(Structure::from(("COSMIC", 1u32, Variant::Variant(Box::new(choice)))));
-            (HashMap::from([("".to_string(), vec!["yes".to_string()])]), data.try_to_owned().unwrap())
+            (owned(screens), owned(windows))
         };
-        let kept = |id: &str| store.0.lock().unwrap().get(id).map(|(apps, data)| (apps.clone(), data.try_clone().unwrap()));
-        store.0.lock().unwrap().extend([("window".into(), chosen(&[], &["last-launch"])), ("screen".into(), chosen(&["DP-1"], &[]))]);
+        for (id, (screens, windows)) in [("window", chosen(&[], &["last-launch"])), ("screen", chosen(&["DP-1"], &[]))] {
+            let apps = HashMap::from([("".to_string(), vec!["yes".to_string()])]);
+            let choice = Variant::from(Structure::from((screens, windows))).try_to_owned().unwrap();
+            let data: Kept = ("COSMIC".into(), 1, choice);
+            permissions.call::<_, _, ()>("Set", &("screencast", true, id, apps, Variant::from(Structure::from(data)))).await.unwrap();
+        }
         for id in ["window", "screen", "gone"] {
             let file = env.path().join(id);
             std::fs::write(&file, id).unwrap();
             keep_window_choice(&file, "this-launch").await.unwrap();
         }
         keep_window_choice(&env.path().join("never-asked"), "this-launch").await.unwrap();
-        assert_eq!(kept("window"), Some(chosen(&[], &["this-launch"])));
-        assert_eq!(kept("screen"), Some(chosen(&["DP-1"], &[])), "a screen chosen stays chosen");
-        assert_eq!(kept("gone"), None);
+        let kept = async |id: &str| {
+            let (_, data): (HashMap<String, Vec<String>>, OwnedVariant) = permissions.call("Lookup", &("screencast", id)).await.ok()?;
+            let data = Structure::try_from(&*data).expect("(suv)");
+            let Variant::Variant(choice) = &data.fields()[2] else { panic!("(suv)") };
+            let choice = Structure::try_from(&**choice).expect("the v holds (asas) itself, not another v");
+            Some(<(Vec<String>, Vec<String>)>::try_from(Variant::from(choice)).unwrap())
+        };
+        assert_eq!(kept("window").await, Some(chosen(&[], &["this-launch"])));
+        assert_eq!(kept("screen").await, Some(chosen(&["DP-1"], &[])), "a screen chosen stays chosen");
+        assert_eq!(kept("gone").await, None);
     }
 
     #[test]
