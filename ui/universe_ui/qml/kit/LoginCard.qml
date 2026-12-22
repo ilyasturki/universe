@@ -23,8 +23,8 @@ Item {
     Accessible.name: link ? (coded ? "Source link" : "Picture") : "Sign-in link"
     Accessible.description: [link ? "" : login.status, url].filter(Boolean).join(". ")
 
-    // A picture as tall as the code, never wider than what the code leaves of the card.
+    // A picture as tall as the code, never wider than what the code and a line of text as wide leave of the card.
     function pictureWidth(pad) {
-        return picture === "" ? 0 : Math.max(0, Math.min(Math.round(qrSize * 16 / 9), width - pad * 2 - (coded ? qrSize + pad : 0)));
+        return picture === "" ? 0 : Math.max(0, Math.min(Math.round(qrSize * 16 / 9), width - pad * 2 - (coded ? 2 * (qrSize + pad) : 0)));
     }
 }
