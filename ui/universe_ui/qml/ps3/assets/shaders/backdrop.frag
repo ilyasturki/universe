@@ -27,9 +27,9 @@ float hash(vec2 p)
 float spine(float x)
 {
     float u = (x / 1920.0 + 0.05) / 1.1;
-    return 640.0 + 105.0 * sin(TAU * (0.50 * u - 0.034 * time) + 0.6)
-        + 26.0 * sin(TAU * (0.95 * u - 0.064 * time) + 2.0)
-        + 260.0 * (u - 0.5) * sin(0.045 * time + 3.9);
+    return 625.0 + 122.0 * (0.62 + 0.5 * u) * sin(TAU * (0.55 * u - 0.050 * time) + 0.6)
+        + 26.0 * sin(TAU * (0.45 * u - 0.090 * time) + 2.0)
+        + 60.0 * (u - 0.5) * sin(0.045 * time + 3.9);
 }
 
 // One layer of flakes: each cell's dot lives a few seconds, twinkles, then is born again elsewhere.
@@ -48,9 +48,10 @@ float flakes(vec2 px, float cell, vec2 drift, float seed, float size, float blur
     if (dot_ <= 0.0)
         return 0.0;
     float dy = px.y - spine(px.x);
-    float near = exp(-dy * dy / (dy > 0.0 ? 13000.0 : 9000.0));
-    float left = exp(-px.x * px.x / 120000.0);
-    float here = 0.006 + near * (0.14 + 0.60 * left);
+    float near = exp(-dy * dy / (dy > 0.0 ? 9000.0 : 7000.0));
+    // As on the console: a cloud at the left end, a few along the ribbon, hardly any elsewhere.
+    float left = exp(-px.x * px.x / 40000.0);
+    float here = 0.002 + near * (0.07 + 0.75 * left);
     if (hash(gen + 19.0) > here)
         return 0.0;
     float phase = fract(age);

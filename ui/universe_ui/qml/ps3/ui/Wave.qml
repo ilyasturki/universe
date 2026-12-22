@@ -1,7 +1,6 @@
 import QtQuick
 import "../core"
 import "Months.js" as Months
-import "Sheets.js" as Sheets
 
 // The XMB's background: the colour's backdrop, three lit sheets of silk and their flakes.
 Item {
@@ -15,6 +14,11 @@ Item {
         return Months.backdrop(Theme.waveColour, Theme.waveDayNight, new Date()).map(function (c) {
             return Qt.rgba(c[0], c[1], c[2], 1);
         });
+    }
+    // The console's ribbon is widest and greyest at dusk.
+    readonly property real evening: {
+        Theme.clock;
+        return Math.sin(Math.PI * Months.darkness(Theme.waveColour, Theme.waveDayNight, new Date()));
     }
     readonly property bool sparkling: Theme.waveStyle !== "classic" && Theme.waveSparkles
 
@@ -61,7 +65,11 @@ Item {
                     property real time: wave.time % 3600
                     property real amount: Theme.waveAmount
                     property real sheetIndex: index
+                    property real evening: wave.evening
                     property size res: Qt.size(width, height)
+                    property color midColour: wave.colours[1]
+                    property color leftColour: wave.colours[3]
+                    property color rightColour: wave.colours[4]
                     mesh: GridMesh {
                         resolution: Qt.size(180, 24)
                     }
@@ -75,46 +83,26 @@ Item {
     Component {
         id: painted
 
-        Canvas {
-            readonly property var colours: wave.colours
-            readonly property real amount: Theme.waveAmount
-            onColoursChanged: requestPaint()
-            onAmountChanged: requestPaint()
-
-            onPaint: {
-                var ctx = getContext("2d");
-                ctx.reset();
-                var back = ctx.createLinearGradient(0, 0, 0, height);
-                back.addColorStop(0, colours[0]);
-                back.addColorStop(0.5, colours[1]);
-                back.addColorStop(1, colours[2]);
-                ctx.fillStyle = back;
-                ctx.fillRect(0, 0, width, height);
-                ctx.scale(width / 1920, height / 1080);
-                for (var k = 0; k < 3; k++) {
-                    var edges = [0, 1].map(function (v) {
-                        var points = [];
-                        for (var i = 0; i <= 96; i++)
-                            points.push(Sheets.sheet(i / 96, v, k, wave.time));
-                        return points;
-                    });
-                    ctx.beginPath();
-                    edges[0].forEach(function (p, i) {
-                        if (i)
-                            ctx.lineTo(p.x, p.y);
-                        else
-                            ctx.moveTo(p.x, p.y);
-                    });
-                    edges[1].slice().reverse().forEach(function (p) {
-                        ctx.lineTo(p.x, p.y);
-                    });
-                    ctx.closePath();
-                    ctx.fillStyle = Qt.rgba(0.94, 0.93, 1, 0.07 * amount);
-                    ctx.fill();
-                    ctx.strokeStyle = Qt.rgba(0.94, 0.93, 1, 0.16 * amount);
-                    ctx.lineWidth = 2;
-                    ctx.stroke();
+        Rectangle {
+            gradient: Gradient {
+                GradientStop {
+                    position: 0
+                    color: wave.colours[0]
                 }
+                GradientStop {
+                    position: 0.5
+                    color: wave.colours[1]
+                }
+                GradientStop {
+                    position: 1
+                    color: wave.colours[2]
+                }
+            }
+
+            Image {
+                anchors.fill: parent
+                source: Qt.resolvedUrl("../assets/wave-still.png")
+                opacity: Math.min(1, Theme.waveAmount)
             }
         }
     }

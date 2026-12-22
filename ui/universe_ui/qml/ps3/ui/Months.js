@@ -17,6 +17,8 @@ var night = [
     ["27002c", "40004e", "54006f", "5f0081", "260036"], ["060000", "5c3900", "dd9100", "5c3a00", "5c3800"],
     ["0d0d0d", "4d3718", "805525", "4d3718", "4d3718"], ["0b0b0b", "311a16", "8d3225", "150e0e", "562c25"]
 ];
+// Original at midnight as the console drew it, late August.
+var seen = ["000004", "00000e", "0b0e36", "00001d", "000006"];
 var names = ["Original", "Grey", "Yellow", "Green", "Pink", "Dark Green", "Lavender", "Turquoise", "Blue", "Purple", "Gold", "Brown", "Red"];
 // The picker's swatches as the console draws them.
 var swatches = ["", "#b6beca", "#cbb818", "#72aa20", "#df6d80", "#1b7b19", "#906dbd", "#22b8a9", "#0636a6", "#8d329c", "#bf900c", "#634214", "#c8261c"];
@@ -44,11 +46,11 @@ function mixed(a, b, t) {
     });
 }
 
-// The console draws its textures darker and less saturated than they are.
-function toned(rgb, gain) {
+// The console draws its textures darker and greyer than they are; fitted on its footage at noon.
+function toned(rgb) {
     var lum = 0.3 * rgb[0] + 0.6 * rgb[1] + 0.1 * rgb[2];
-    var out = mixed([lum, lum, lum], rgb, 0.8).map(function (v) {
-        return v * gain;
+    var out = rgb.map(function (v) {
+        return 0.41 * v + 0.16 * lum + 0.044;
     });
     // White text stays readable on the pale months.
     var after = 0.3 * out[0] + 0.6 * out[1] + 0.1 * out[2];
@@ -59,21 +61,39 @@ function toned(rgb, gain) {
     return out;
 }
 
+// 0 by day to 1 at night.
+function darkness(colour, mode, now) {
+    var dark = mode === "night" ? 0.75 : mode === "day" || (mode === "console" && colour !== 0) ? 0 : nightAt(now.getHours() + now.getMinutes() / 60);
+    return Math.min(1, dark / 0.75);
+}
+
 // colour 0 is the console's "Original": the date's month, walking into the next, and the hour.
 // mode: "console" (the hour only for Original), "clock", "day" or "night". Returns 5 [r, g, b].
 function backdrop(colour, mode, now) {
     var original = colour === 0;
     var month = original ? now.getMonth() : colour - 1;
     var along = original ? (now.getDate() - 1) / (month === 1 ? 28 : new Date(now.getFullYear(), month + 1, 0).getDate()) : 0;
-    var hour = now.getHours() + now.getMinutes() / 60;
-    var dark = mode === "night" ? 1 : mode === "day" || (mode === "console" && !original) ? 0 : nightAt(hour);
+    var dark = darkness(colour, mode, now);
     var next = (month + 1) % 12;
+    // Night comes down from the top: how dark each point is, fitted on the console at 19:30 and midnight.
+    var fall = [0.75, 1.9, 3.5, 2.5, 3.2];
+    var nightGain = [0.06, 0.1, 0.42, 0.15, 0.06];
     // The next month wipes up from the bottom.
-    var lag = [0.6, 0.3, 0, 0.3, 0.3];
+    var lag = [0.2, 0.2, 0, 0.2, 0.2];
+    function late(month, i) {
+        if (original && (month === 7 || month === 8))
+            return channels(seen[i]);
+        return channels(night[month][i]).map(function (v) {
+            return v * nightGain[i];
+        });
+    }
     return [0, 1, 2, 3, 4].map(function (i) {
-        var w = Math.max(0, Math.min(1, along * 1.6 - lag[i]));
-        var d = toned(mixed(channels(day[month][i]), channels(day[next][i]), w), 0.64);
-        var n = toned(mixed(channels(night[month][i]), channels(night[next][i]), w), 0.34);
-        return mixed(d, n, dark);
+        var w = Math.max(0, Math.min(1, along * 1.2 - lag[i]));
+        var d = toned(mixed(channels(day[month][i]), channels(day[next][i]), w));
+        var n = mixed(late(month, i), late(next, i), w);
+        // Blue lingers: the console's dusk is navy, not grey.
+        return d.map(function (v, c) {
+            return v + (n[c] - v) * Math.pow(dark, fall[i] * [1, 0.85, 1.35][c]);
+        });
     });
 }
