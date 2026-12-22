@@ -342,8 +342,9 @@ with check("volume-drawn"):
     fail_unless(run("wpctl get-volume @DEFAULT_AUDIO_SINK@") != before, "the volume did not move")
     for _ in range(12):
         hands("tap paddle_p4")
-    time.sleep(1)
-    fail_unless(changed(low, shot("volume-lower")) > 0.0001, "two levels draw the same picture")
+    # Looked at straight away: the level leaves the screen 1.5 s after the last press.
+    lower = see("volume-lower", "the lower level is drawn over the game", lambda s: share(s, MAGENTA) < 0.997, 8)
+    fail_unless(changed(low, lower) > 0.0001, "two levels draw the same picture")
     run("wpctl set-volume @DEFAULT_AUDIO_SINK@ 1.0")
 quit_game()
 
