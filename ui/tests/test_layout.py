@@ -154,6 +154,27 @@ def test_a_steam_game_page_card_in_focus_shows_its_caption(api, fake):
         look.close()
 
 
+def test_down_in_the_steam_library_lands_on_the_capsule_right_below(api, fake):
+    from uitest import pump
+
+    look = Look(api, "steam", 1280, 800)
+    try:
+        grid = named_items(look.open("pages/AllSoftwarePage.qml", {}), "grid")[0]
+        view = next(i for i in grid.childItems() if i.inherits("QQuickGridView"))
+
+        def focused_x():
+            pump(800)
+            cell = next(c for c in view.property("contentItem").childItems() if c.property("focused") is True)
+            return cell.mapToScene(cell.boundingRect().center()).x()
+
+        first = focused_x()
+        look.press(Qt.Key.Key_Down)
+        assert grid.property("index") > 0
+        assert abs(focused_x() - first) < 1
+    finally:
+        look.close()
+
+
 def test_a_hub_card_with_a_long_body_stops_it_above_its_caption(api, fake):
     from PySide6.QtQml import QQmlComponent, qmlContext, qmlEngine
     from uitest import pump

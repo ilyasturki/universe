@@ -161,6 +161,8 @@ FocusScope {
 
         anchors.fill: parent
         anchors.margins: -grid.inset
+        // GridView floors its width into whole cells, the last one's trailing gap included.
+        anchors.rightMargin: -grid.inset - grid.gap
         model: grid.games
         cellWidth: grid.pitch
         cellHeight: grid.cellHeight
