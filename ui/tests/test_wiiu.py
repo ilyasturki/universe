@@ -1,3 +1,4 @@
+import itertools
 import json
 import time
 
@@ -115,6 +116,7 @@ def test_the_plaza_stands_still_behind_another_window_and_while_a_game_runs(api,
     until(walks)
 
 
+@pytest.mark.slow
 def test_a_long_title_is_read_whole_in_the_plaza(fake, request):
     for game in fake.core._data["games"]:
         game["title"] = "Xenoblade Chronicles X: Definitive Edition"
@@ -310,7 +312,7 @@ def test_a_page_turn_on_a_thousand_games_builds_only_the_pages_it_meets(fake, re
         turned(grid, to)
         assert grid.property("page") == to // 15
         art = until(lambda: landed_art(grid), "the page it lands on shows its pictures")
-        until(lambda: all(a.property("progress") == 1 for a in art), "and they are drawn")
+        until(lambda art=art: all(a.property("progress") == 1 for a in art), "and they are drawn")
     assert built and max(built) <= 4 * 15, "never the whole library's icons"
 
 
@@ -328,7 +330,7 @@ def test_a_page_turn_on_a_thousand_games_keeps_each_frame_within_its_budget(fake
         ticks.clear()
         pump(20)
         turned(grid, to)
-        worst.append(max(b - a for a, b in zip(ticks, ticks[1:], strict=False)))
+        worst.append(max(b - a for a, b in itertools.pairwise(ticks)))
     timer.stop()
     assert max(worst) < speed_limit(0.05, 1), f"a frame took {max(worst) * 1000:.0f} ms"
 
