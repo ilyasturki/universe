@@ -3,6 +3,7 @@ title: Add-ons
 description: Extra stores, features and themes.
 ---
 
+import AddOns from '../../../../components/AddOns.astro';
 import Shot from '../../../../components/Shot.astro';
 
 Add-ons are stores, features and themes made by others.
@@ -13,14 +14,19 @@ Add-ons are stores, features and themes made by others.
 An add-on runs as you, with your files and your accounts. Nothing sandboxes it.
 :::
 
-Pick **Get more…** in **Stores**, **Features** or **Appearance**. Then install, update or remove.
+Pick **Get more…** in **Stores**, **Features** or **Appearance**. Pick an add-on, then install, update or remove it.
 
 - Installing turns nothing on. Turn it on in its Settings section.
 - Add-ons never update by themselves.
+- One withdrawn from the list is turned off, and says why.
 - After updating Universe, an old add-on may read **Unavailable**. Update it, or turn it off.
 - Quit your game before updating or removing one.
 
 [Features](/docs/settings/#features) lists the seven that come with Universe.
+
+## The list
+
+<AddOns />
 
 ## Themes
 
@@ -31,3 +37,5 @@ A theme is a new look for Universe. Pick it in **Appearance** › **Theme**.
 - Stuck in one? Hold **HOME** for 5 seconds.
 
 Making your own? Put its folder in `~/.config/universe/themes/`. It shows up next time you open **Appearance**.
+
+Made one? [Share an add-on](/docs/add-ons/share/).

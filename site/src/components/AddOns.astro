@@ -1,0 +1,136 @@
+<div class="add-ons not-content">
+    <p class="state" role="status">Loading the list…</p>
+</div>
+
+<script>
+// Anyone's words end up here: text only ever goes in as text, and a link only over https.
+interface Entry {
+    id: string;
+    kind: string;
+    name: string;
+    description: string;
+    version?: string;
+    author?: string;
+    license?: string;
+    homepage?: string;
+    screenshot?: string;
+}
+
+const kinds = [
+    ['source', 'Stores', 'Stores'],
+    ['module', 'Features', 'Features'],
+    ['theme', 'Looks', 'Appearance'],
+];
+
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', name = '') {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    if (name) node.className = name;
+    return node;
+}
+
+const https = (url?: string) => (url?.startsWith('https://') ? url : undefined);
+
+function item(entry: Entry) {
+    const row = el('li');
+    const shot = https(entry.screenshot);
+    if (shot) {
+        const image = el('img');
+        image.src = shot;
+        image.alt = '';
+        image.loading = 'lazy';
+        image.referrerPolicy = 'no-referrer';
+        row.append(image);
+    }
+    const words = el('div');
+    words.append(el('h4', entry.name), el('p', entry.description));
+    const facts = el('p', [entry.author && `By ${entry.author}`, entry.license, entry.version].filter(Boolean).join(' · '), 'facts');
+    const source = https(entry.homepage);
+    if (source) {
+        const link = el('a', 'Source');
+        link.href = source;
+        link.rel = 'noreferrer';
+        facts.append(facts.textContent ? ' · ' : '', link);
+    }
+    words.append(facts);
+    row.append(words);
+    return row;
+}
+
+async function fill(box: Element) {
+    const state = box.querySelector('.state') as HTMLElement;
+    let entries: Entry[];
+    try {
+        const answer = await fetch(__UNIVERSE_INDEX__);
+        if (!answer.ok) throw new Error(String(answer.status));
+        const index = await answer.json();
+        if (index.schema !== 1) throw new Error('schema');
+        entries = index.extensions;
+    } catch {
+        state.textContent = 'The list didn’t load. Reload the page.';
+        return;
+    }
+    if (!entries.length) {
+        state.textContent = 'Nothing listed yet.';
+        return;
+    }
+    state.remove();
+    for (const [kind, title, section] of kinds) {
+        const found = entries.filter((e) => e.kind === kind).sort((a, b) => a.name.localeCompare(b.name));
+        if (!found.length) continue;
+        const list = el('ul');
+        list.append(...found.map(item));
+        box.append(el('h3', title), el('p', `To install: Settings › ${section} › Get more…`, 'how'), list);
+    }
+}
+
+document.querySelectorAll('.add-ons').forEach(fill);
+</script>
+
+<style is:global>
+.add-ons h3 {
+    font-size: var(--sl-text-h4);
+    font-weight: 600;
+    color: var(--sl-color-white);
+    margin-top: 1.5rem;
+}
+.add-ons .how,
+.add-ons .state,
+.add-ons .facts {
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+}
+.add-ons a {
+    color: var(--sl-color-text-accent);
+}
+.add-ons ul {
+    list-style: none;
+    padding: 0;
+    margin-top: 0.5rem;
+}
+.add-ons li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: flex-start;
+    padding-block: 0.9rem;
+    border-top: 1px solid var(--sl-color-gray-5);
+}
+.add-ons li > div {
+    flex: 1 1 16rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.add-ons img {
+    width: 12rem;
+    max-width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: 0.5rem;
+}
+.add-ons h4 {
+    font-size: var(--sl-text-base);
+    font-weight: 600;
+    color: var(--sl-color-white);
+}
+</style>

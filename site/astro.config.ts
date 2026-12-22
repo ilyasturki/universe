@@ -14,6 +14,7 @@ const repo = 'https://github.com/ilyasturki/universe';
 const cargo = readFileSync(new URL('../Cargo.toml', import.meta.url), 'utf8');
 const version = /^\[workspace\.package\][^[]*?^version = "([^"]+)"/ms.exec(cargo)?.[1] ?? 'unknown';
 const umami = process.env.UMAMI_WEBSITE_ID;
+const index = process.env.UNIVERSE_EXTENSIONS_INDEX || 'https://raw.githubusercontent.com/ilyasturki/universe-extensions/index/index.json';
 
 const universe: AstroIntegration = {
     name: 'universe',
@@ -39,7 +40,12 @@ export default defineConfig({
     trailingSlash: 'always',
     redirects,
     vite: {
-        define: { __UNIVERSE_VERSION__: JSON.stringify(version), __UNIVERSE_REPO__: JSON.stringify(repo), __UMAMI_WEBSITE_ID__: JSON.stringify(umami ?? '') },
+        define: {
+            __UNIVERSE_VERSION__: JSON.stringify(version),
+            __UNIVERSE_REPO__: JSON.stringify(repo),
+            __UMAMI_WEBSITE_ID__: JSON.stringify(umami ?? ''),
+            __UNIVERSE_INDEX__: JSON.stringify(index),
+        },
         server: { fs: { allow: ['..'] } },
     },
     integrations: [
@@ -100,6 +106,7 @@ export default defineConfig({
                         'docs/running/runners',
                         'docs/running/troubleshooting',
                         'docs/add-ons',
+                        'docs/add-ons/share',
                     ],
                 },
                 'docs/settings',
