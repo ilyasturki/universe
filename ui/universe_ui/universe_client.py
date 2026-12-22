@@ -86,6 +86,8 @@ class CoreClient(QObject):
     launchCalledOff = Signal(str)
     sessionShown = Signal(str, bool)
     error = Signal(str, str)
+    # An event of the question put (docs/api.md, Assistant), the last one `done` or `error`.
+    askEvent = Signal("QVariantMap")  # pyright: ignore[reportArgumentType]
 
     _deliver = Signal(object)
 
@@ -93,6 +95,7 @@ class CoreClient(QObject):
         super().__init__(parent)
         self._core = core
         self._current = None
+        self._asked = 0
         self._data = Path(core.data_home())
         self._state = Path(core.state_home())
         self._job_seq = 0
@@ -529,6 +532,37 @@ class CoreClient(QObject):
     @Slot(result=str)
     def screenshot(self, grabbed=None):
         return self._guarded("", self._core.screenshot, None if grabbed is None else lambda: self._deliver.emit(grabbed))
+
+    # Without `picture` the core takes it; "" sends none.
+    @Slot(str, str)
+    @Slot(str, str, str)
+    def ask(self, ident, question, picture=None):
+        self._asked += 1
+        asked = self._asked
+
+        def tell(event):
+            if asked == self._asked:
+                self.askEvent.emit(event)
+
+        def failed(e):
+            tell({"event": "error", "kind": "failed", "message": e.message or e.kind, "retry_at": ""})
+
+        self._call_async(lambda: self._core.ask(ident, question, lambda event: self._deliver.emit(lambda: tell(event)), picture), on_error=failed)
+
+    @Slot(result=bool)
+    def cancelAsk(self):
+        return self._guarded(False, self._core.ask_cancel)
+
+    def askPicture(self, on_reply):
+        self._call_async(self._core.ask_picture, on_reply, lambda e: on_reply(""))
+
+    @Slot(str, result="QVariantList")
+    def askHistory(self, ident):
+        return self._guarded([], self._core.ask_history, ident)
+
+    @Slot(result="QVariantMap")
+    def askReady(self):
+        return self._guarded({"on": False, "available": False, "module": ""}, self._core.ask_ready)
 
     @Slot(str, result="QVariantList")
     def screenshots(self, ident):

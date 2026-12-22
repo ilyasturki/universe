@@ -415,6 +415,32 @@ impl Core {
             .await
         })
     }
+    #[pyo3(signature = (id, question, on_event, picture=None, dry_run=false))]
+    fn ask(&self, py: Python<'_>, id: String, question: String, on_event: Py<PyAny>, picture: Option<String>, dry_run: bool) -> PyResult<Py<PyAny>> {
+        let ask = universe::ask::Ask { question, picture, dry_run };
+        self.value(py, |c| async move {
+            let mut hand_over = |event: &serde_json::Value| {
+                Python::attach(|py| {
+                    if let Err(e) = py_of(py, event).and_then(|event| on_event.call1(py, (event,))) {
+                        e.print(py);
+                    }
+                })
+            };
+            c.ask(&id, &ask, &mut hand_over).await
+        })
+    }
+    fn ask_cancel(&self) -> bool {
+        self.core.ask_cancel()
+    }
+    fn ask_picture(&self, py: Python<'_>) -> PyResult<String> {
+        self.run(py, |c| c.ask_picture())
+    }
+    fn ask_history(&self, py: Python<'_>, id: String) -> PyResult<Py<PyAny>> {
+        self.value(py, |c| async move { c.ask_history(&id).await })
+    }
+    fn ask_ready(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        self.value_infallible(py, |c| c.ask_ready())
+    }
     fn screenshots(&self, py: Python<'_>, id: String) -> PyResult<Py<PyAny>> {
         self.value(py, |c| async move { c.screenshots(&id).await })
     }

@@ -20,6 +20,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 from .errors import UniverseError
+from .fake_ask import FakeAsk
 from .fake_radios import FakeBluetooth, FakeWifi
 
 FIXTURE = Path(__file__).parent / "fixtures" / "library.json"
@@ -645,6 +646,7 @@ class FakeCore:
             {"id": "alsa_card.pci-0000_01_00.1/hdmi-output-0", "label": "HDMI / DisplayPort", "device": "TV", "current": False},
         ]
         self.wifi = FakeWifi(self._later, lambda: STEP_S)
+        self.asking = FakeAsk()
         self.bt = FakeBluetooth(self._later, lambda: STEP_S, self.session)
         self.power_list = ["suspend", "reboot", "power_off"]
         self.powered = []
@@ -1922,6 +1924,49 @@ class FakeCore:
         dest = str(self._game_dir(current["id"]) / "screenshots" / name)
         src = shots[int(time.time()) % len(shots)] if shots else os.path.join(self._cache, "screenshot.png")
         return _place(src, dest) if os.path.exists(src) else src
+
+    def _assistant(self):
+        return next((m for m in self._data.get("modules", []) if m["id"] == "assistant"), None)
+
+    def ask(self, ident, question, on_event, picture=None, dry_run=False):
+        self._game(ident)
+        if not question.strip():
+            raise UniverseError("Invalid", "ask: an empty question")
+        assistant = self._assistant()
+        if not (assistant and assistant["enabled"]):
+            event = {"event": "error", "kind": "off", "message": "no module that answers questions is on", "retry_at": ""}
+            on_event(event)
+            return event
+        current = self.current()
+        session = current["session_id"] if current and current["id"] == ident else ""
+        if picture is None:
+            picture = self.ask_picture() if session else ""
+        return self.asking.play(question.strip(), picture, session, on_event)
+
+    def ask_cancel(self):
+        return self.asking.cancel()
+
+    def ask_picture(self):
+        current = self.current()
+        if not current:
+            raise UniverseError("Unavailable", "no game is running")
+        shots = self._game(current["id"]).get("media", {}).get("screenshots") or []
+        if not shots or not os.path.exists(shots[0]):
+            raise UniverseError("Unavailable", "gamescope painted no frame")
+        return _place(shots[0], str(self._root / "state" / "ask" / "picture.png"))
+
+    def ask_history(self, ident):
+        self._game(ident)
+        current = self.current()
+        return self.asking.history(current["session_id"]) if current and current["id"] == ident else []
+
+    def ask_ready(self):
+        assistant = self._assistant()
+        return {
+            "on": bool(assistant and assistant["enabled"]),
+            "available": bool(assistant and assistant["available"]),
+            "module": "assistant" if assistant else "",
+        }
 
     def sessions(self, ident):
         idents = [self._game(ident)["id"]] if ident else [g["id"] for g in self._data["games"] if not (g.get("removed") or g.get("hidden"))]

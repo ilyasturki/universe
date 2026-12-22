@@ -112,7 +112,7 @@ def test_modules_list(api, fake):
     form = api.screens.modules
     form.load()
     *modules, more = form.rows
-    assert [r["module"] for r in modules] == ["capture", "journal", "screenshot", "controls"], "the manifests' order, sources apart"
+    assert [r["module"] for r in modules] == ["capture", "journal", "screenshot", "controls", "assistant"], "the manifests' order, sources apart"
     assert all(r["type"] == "action" and r["key"] == "module" and r["source"] is False for r in modules)
     assert all(r["meta"] == "" for r in modules), "a built-in shows no version: it is the app's own"
     assert (more["key"], more["addons"]) == ("more", "module"), "the list ends on the add-ons"

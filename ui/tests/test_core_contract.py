@@ -106,6 +106,7 @@ READS = {
     "network": ("network",),
     "bluetooth": ("bluetooth",),
     "check_lock_pin": ("check_lock_pin", "123456"),
+    "ask_ready": ("ask_ready",),
     "form-launch": ("form", "launch", "", SCREEN),
     "form-game": ("form", "game", "the-technomancer", SCREEN),
     "form-runner": ("form", "runner", "dolphin"),

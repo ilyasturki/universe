@@ -94,6 +94,48 @@ def test_the_window_wait_holds_while_the_session_lives(fake):
     assert shown == [(launched[0][0], True)] and fake.core.window_misses == 0
 
 
+def test_a_question_is_told_event_by_event_and_a_new_one_calls_it_off(fake):
+    events, ends = record(fake.askEvent), ("done", "error")
+
+    def ask(*args):
+        events.clear()
+        fake.ask("control", *args)
+        until(lambda: events and events[-1][0]["event"] in ends)
+
+    assert fake.askReady() == {"on": False, "available": True, "module": "assistant"}
+    ask("Where am I?")
+    assert [e["kind"] for (e,) in events] == ["off"]
+
+    fake.core.enable_module("assistant", True)
+    assert fake.askReady()["on"]
+    fake.launch("control", "")
+    until(lambda: fake.currentSession)
+    pictures = []
+    fake.askPicture(pictures.append)
+    until(lambda: pictures)
+    ask("search the blue ones", "/a/picture.png")
+    kinds = [e["event"] for (e,) in events]
+    assert kinds[0] == "start" and {"status", "delta"} <= set(kinds) and kinds[-2:] == ["sources", "done"]
+    assert "".join(e.get("text", "") for (e,) in events[:-1]) == events[-1][0]["text"]
+    assert fake.core.asking.asked[-1] == ("search the blue ones", "/a/picture.png")
+    assert [(t["question"], bool(t["sources"])) for t in fake.askHistory("control")] == [("search the blue ones", True)]
+
+    ask("offline please", "")
+    assert events[-1][0]["kind"] == "network" and len(fake.askHistory("control")) == 1
+
+    events.clear()
+    fake.ask("control", "slow one", "")
+    until(lambda: events)
+    ask("short one", "")
+    assert [e["event"] for (e,) in events].count("start") == 1 and events[-1][0]["event"] == "done"
+    events.clear()
+    fake.ask("control", "slow one", "")
+    until(lambda: events)
+    assert fake.cancelAsk() is True
+    until(lambda: events[-1][0]["event"] == "error")
+    assert events[-1][0]["kind"] == "cancelled" and fake.cancelAsk() is False
+
+
 def test_a_stop_ends_the_session_now(fake):
     launched, ended = record(fake.launched), record(fake.sessionEnded)
     fake.launch("control", "")
