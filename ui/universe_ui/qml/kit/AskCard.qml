@@ -851,7 +851,7 @@ FocusScope {
                 readonly property real starts: cut ? turn.y + cut.y - page.contentY : 0
 
                 visible: !root.taken && root.grow === 1 && cut !== null && starts + cut.height > page.height + 1 && page.contentY >= turn.y - 1
-                y: page.y + starts + (visible ? cut.wholeTo(page.height - starts) : 0)
+                y: page.y + starts + (visible && cut ? cut.wholeTo(page.height - starts) : 0)
                 width: page.width
                 height: page.y + page.height - y
                 color: root.skin.ground
