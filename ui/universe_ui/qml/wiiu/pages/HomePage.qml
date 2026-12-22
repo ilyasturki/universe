@@ -253,16 +253,26 @@ FocusScope {
 
     function reconcile() {
         var ids = [];
-        for (var i = 0; i < recent.count; i++)
-            ids.push(recent.get(i).id);
-        if (arriving && ids.indexOf(arriving.id) < 0)
-            ids.unshift(arriving.id);
+        for (var i = 0; i < shown.count; i++)
+            if (ids.indexOf(shown.get(i).id) < 0)
+                ids.push(shown.get(i).id);
         revision++;
         // An empty library may be one still loading: it places nothing and forgets nothing.
         if (ids.length === 0)
             slots = Layout.reconcile([], [], apps);
+        else if (settingUp && saved().length === 0)
+            // The first games arrive while the setup runs: the menu takes its places once all are there.
+            slots = Layout.reconcile([], ids, apps);
         else
             keep(Layout.reconcile(saved(), ids, apps));
+    }
+
+    readonly property bool settingUp: shell.settingUp
+    onSettingUpChanged: {
+        if (!settingUp) {
+            Qt.callLater(reconcile);
+            Qt.callLater(grid.jump, 0);
+        }
     }
 
     function open() {
@@ -341,14 +351,25 @@ FocusScope {
 
     // Back on the grid, the cursor goes to the game the plaza had in front, when it shows on the grid itself.
     function followPlaza() {
-        var game = plaza.current;
-        if (!game)
-            return;
-        for (var i = 0; i < slots.length; i++)
-            if (slots[i] && slots[i].game === game.id) {
+        if (plaza.current)
+            follow(plaza.current.id);
+    }
+
+    function follow(id) {
+        var list = inFolder ? (folderEntry ? folderEntry.items : []) : slots;
+        for (var i = 0; i < list.length; i++)
+            if (list[i] && list[i].game === id) {
                 grid.jump(i);
                 return;
             }
+    }
+
+    // Out of a game, the cursor is on its icon, as on the console.
+    property string lastPlayed: ""
+    onPlayingIdChanged: {
+        if (playingId === "" && lastPlayed !== "" && !carrying)
+            follow(lastPlayed);
+        lastPlayed = playingId;
     }
 
     function accept() {
@@ -525,9 +546,18 @@ FocusScope {
         }
     }
 
-    RecentFirstGames {
+    // The order a new menu is filled in: the recent games first, then the newest releases, as every look's home.
+    HomeRowGames {
         id: recent
         sourceModel: api.allGames
+        playingId: page.playingId
+        limit: 1000000
+    }
+
+    HeadedGames {
+        id: shown
+        source: recent
+        head: page.arriving
     }
 
     Component.onCompleted: {

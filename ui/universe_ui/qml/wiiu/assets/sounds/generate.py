@@ -134,6 +134,7 @@ SOUNDS = {
     "drop": (mix((0, tone(880, 90, 1.0, attack=2, fall=-600, to=440, glide=50)), (0, air(20, 0.3, 800, 3000, 1, -2000, 9))), -18),
     "home": (echo(notes(70, 1319, 880, ms=260, fall=-150), 140, 0.18), -15),
     "launch": (echo(notes(90, 523, 659, 784, 1047, 1319, ms=800, fall=-55), 210, 0.22), -14),
+    "boot": (echo(notes(150, 784, 1175, 1047, 1568, ms=1100, fall=-40), 240, 0.25), -15),
 }
 
 for name, (samples, level) in SOUNDS.items():

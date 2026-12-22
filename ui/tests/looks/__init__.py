@@ -229,6 +229,8 @@ class Look:
     FOCUS_BAND = None
     # The component of ui/ that draws a game without art under its title.
     ARTLESS_TILE = None
+    # A game's tile and a button of the home that both lie outside the unlock keypad.
+    OFF_KEYPAD = ("Mini Metro", "Power")
     # Where the ids of the Settings sections are declared; the layout screens the look does not show, each with why.
     SECTIONS = "pages/Sections.js"
     ABSENT = {}

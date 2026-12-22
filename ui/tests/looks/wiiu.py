@@ -10,6 +10,8 @@ class Adapter(Switch2):
 
     EMPTY_HOME_ADDS = True
     ARTLESS_TILE = "Icon"
+    # Its Power icon stands mid-screen, under the keypad's 0.
+    OFF_KEYPAD = ("Mini Metro", "All Software")
 
     def keys_to_look(self, page, ident):
         yield Qt.Key.Key_Down

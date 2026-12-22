@@ -299,7 +299,7 @@ def pointed_at(look, name):
 @pytest.mark.parametrize("asking", [False, True], ids=["locked", "asking"])
 def test_a_tap_or_a_click_anywhere_off_the_keypad_reaches_nothing_under_the_lock(universe_session, pin, look, api, fake, asking):
     home_page = look.home()
-    targets = [pointed_at(look, "Mini Metro"), pointed_at(look, "Power")]
+    targets = [pointed_at(look, name) for name in look.OFF_KEYPAD]
     if asking:
         unlock(look, api)
         api.lock.ask("Set PIN", "set")
