@@ -1664,6 +1664,80 @@ minutes old lists as `failed` with the reason `timed out`. A written entry hides
 the same session, a failed one the deferred one, and that one the pending one. Dotfiles and anything
 that is not `*.json` are ignored.
 
+## Assistant
+
+A question about a game while it runs, answered as it is written. The active module declaring the
+`ask` hook answers it (the shipped **assistant**, off by default; the first by id when several do).
+Nothing is gathered, pictured or sent before a question is asked.
+
+| Rust | Python | CLI | Role |
+|---|---|---|---|
+| `ask(id, &Ask, on_event)` | `ask(id, question, on_event, picture=None, dry_run=False)` | `universe ask <game> "question" [--picture <png>] [--no-picture] [--dry-run]` | asks, hands each event over as it comes and returns the last one; one question at a time, a new one calling off the one still running |
+| `ask_cancel()` | `ask_cancel()` | Ctrl-C, SIGTERM | calls it off: the hook's whole process group ends, `false` when none runs |
+| `ask_picture()` | `ask_picture()` | — | the running game as it is now, `<state>/ask/picture.png`, replaced at each call; `Unavailable` when nothing can take it |
+| `ask_history(id)` | `ask_history(id)` | `universe ask <game> --history` | the questions answered in the running play session, oldest first: `[{"question", "answer", "sources", "asked_at"}]` |
+| `ask_ready()` | `ask_ready()` | — | whether a module answers now: `{"on", "available", "module"}`; `module` is the one to turn on |
+
+`picture` is a path to send, `""` for none; left out, `ask` takes it itself when the game is the one
+running. A frontend that waits for the player's words takes it at the press with `ask_picture` and
+passes its path. It is the game alone: gamescope's base plane inside a gamescope, else the desktop's
+own grab of the focused window, so a frontend with no gamescope takes it before raising itself. It
+never goes to the player's screenshots, and a picture that fails leaves the question to go without.
+
+The events, a JSON object each; the CLI prints the text as it comes, or one event per line with `--json`:
+
+| `event` | Fields | |
+|---|---|---|
+| `start` | `provider`, `model`, `sent`, `sees` | what goes out: `sent` lists the parts among `game`, `play`, `memory`, `journal`, `achievements`, `save`, `history`, `picture`; `sees` is `false` when the provider takes no picture, and the answer then comes from the text |
+| `status` | `doing`, `detail` | `thinking`, `searching` (`detail` the query, when known) or `reading` (`detail` the address), until the next `status` or `delta` |
+| `delta` | `text` | the next piece of the answer, Markdown |
+| `sources` | `sources` | `[{"title", "url"}]`, the pages the answer rests on; once, before `done` |
+| `prompt` | `system`, `text`, `picture`, `provider`, `model`, `effort`, `web_search` | a dry run's: exactly what would be sent |
+| `done` | `text` | the whole answer; always last |
+| `error` | `kind`, `message`, `retry_at` | always last; what came before it stands |
+
+Every question ends with exactly one `done` or `error`. An error's `kind`:
+
+| `kind` | |
+|---|---|
+| `off` | no module that answers is on |
+| `setup` | the module has no provider, model or key to answer with, or its program is missing |
+| `signed_out` | the provider asks to sign in |
+| `quota` | its limit is reached; `retry_at` (RFC 3339) when it says until when, else empty |
+| `network` | it cannot be reached |
+| `timeout` | no end within the module's `timeout_s` |
+| `cancelled` | called off |
+| `failed` | anything else, the reason in `message` |
+
+Only an unknown game (`NotFound`) or an empty question (`Invalid`) fails the call itself. The CLI exits 1
+on an `error`, 130 once called off.
+
+An answered question joins `<state>/ask/history.json`, kept for one play session: the next session's
+first question replaces it, and a question asked with no session running is neither kept nor given
+earlier ones.
+
+**What the hook gets.** `ASK_FILE` names a JSON file, in a directory of the question's own (`ASK_DIR`,
+mode 0700) removed with the question:
+
+```json
+{"question": "Where do I go now?", "dry_run": false, "picture": "/…/picture.png",
+ "game": {"id", "title", "year", "platform", "genres", "developers"},
+ "play": {"total_s", "sessions", "first_played", "last_played", "session_started_at", "session_s"},
+ "journal": [{"started_at", "title", "text", "next_up"}],
+ "achievements": {"total", "unlocked", "earned": [{"name", "description", "unlocked_at"}], "next": [{"name", "description", "rarity"}]},
+ "saves": [{"path", "modified_at", "text", "cut"}],
+ "history": [{"question", "answer"}]}
+```
+
+A part with nothing to say is absent. `journal` holds the last three written entries, `achievements` the
+list as last read (a question fetches none), the ten last earned and the ten most common still locked;
+a hidden one has no description. `saves` are the save files that read as text (JSON, XML, INI or plain,
+UTF-8) where Universe finds the game's saves (see Saves), the last written first, 48 KB in all, `cut` when only a file's
+start fits. `picture` is `""` without one.
+
+The hook prints the events above, one a line, flushed. One that ends without a `done` or an `error` is
+a `failed`, with the last line of its stderr.
+
 ## Virtual pads
 
 The `pads` module gives an emulator one virtual pad per player, whatever pads are held: its
@@ -2276,6 +2350,7 @@ reconnect    = "bin/reconnect"    # blocking, after a pad of the running game's 
 session-end  = "bin/stop"         # short and blocking, inside the game unit's ExecStopPost; this is where a recording is filed; runs again after a crash cut it
 post-process = "bin/process"      # async (transient unit), after the session-end hooks
 screenshot   = "bin/shot"         # on demand: prints the png's path, and before it `grabbed` (flushed) the moment it holds the pixels
+ask          = "bin/ask"          # on demand: answers a question about a game in JSON lines, in a process group of its own (see Assistant)
 achievements = "bin/list"         # on demand and after each session: prints the game's achievements, one JSON object per line, for a game no store source lists (see Achievements provider)
 check        = "bin/check"        # blocking, from doctor, while the module is on (available or not) and set up: one check per stdout line
 pads         = "bin/pads"         # blocking, from `universe controller dump`, while the module is available: its view of each pad per stdout line
@@ -2351,6 +2426,8 @@ label = "Writing model"
 | `JOURNAL_REWRITE` | `1` when `journal_write` asked for this session again; the hook replaces the entry instead of leaving it alone | `post-process` |
 | `UNIVERSE_ENV_FILE` | write `KEY=VALUE` lines here to add them to the game's environment, ahead of `launch.env`; two keys are not the environment: `UNIVERSE_GAMESCOPE_ARGS` is flags for the game's gamescope (see Gamescope), `UNIVERSE_GAME_ARGS` the game's own arguments, shell-quoted, ahead of `launch.args` (the session's recorded command line holds them) | `pre-launch` |
 | `MODULE_DIR`, `MODULE_DATA_DIR` | the module's directory, `$XDG_DATA_HOME/universe/modules/<id>` | all |
+| `UNIVERSE_LIB` | the code Universe's own modules share, `modules/_lib` | all, and a setting's `choices_exec` |
+| `ASK_FILE`, `ASK_DIR` | the question and its context, and the directory made for it (see Assistant) | `ask` |
 | `UNIVERSE_BIN`, `UNIVERSE_{DATA,CONFIG,STATE}_HOME`, `UNIVERSE_{MODULES,SOURCES}_PATH`, `PATH` | the CLI to call back (`recording-file`, `journal-add`, `session-window`, `screen-mode`) and the environment that makes it open the same core | all |
 | `UNIVERSE_GAME_JSON` | the resolved `Game`, serialized | all |
 

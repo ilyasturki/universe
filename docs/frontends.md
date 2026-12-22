@@ -368,6 +368,7 @@ What it derives is derived this way, and any frontend needs the equivalent:
 
 | Signal | Derived from |
 |---|---|
+| `askEvent(event)` | each event of the question `ask(id, question, picture)` or `ask(id, question)` put (`api.md`, Assistant), the last one `done` or `error`; the one a new question called off tells nothing more. `cancelAsk()` calls it off, `askPicture(reply)` hands the game's picture's path, `""` when there is none |
 | `sessionStarted` | a successful `launch` |
 | `sessionShown` | `(session_id, ok)`: the game's window is on screen and has the focus — `wait_session_window` on a host thread, waited again for as long as the session lives (a runtime download, a launcher before the game). Inside gamescope `ok` is true once gamescope shows the game's window (a stand-in toplevel carrying the gamescope's pid when no extension lists it); on the desktop, false when nobody can tell: no GNOME, no shell extension, or the session ended first |
 | `sessionEnded` | `(session_id, id, duration_s, end)`, `end` the session row's (`quit`, `stopped`, `crashed`, `killed`): the current-session marker going empty — the `state/` watch sees `session-end` remove it (debounced 300 ms), a 2 s poll stands behind it, since the game is a systemd unit, not a child. `currentSessionChanged` fires first; the pinned tile and the badge follow that property, and only the toast, the stats refresh and a pending launch follow the signal |
