@@ -16,6 +16,9 @@ int main(int argc, char **argv) {
     unsigned long rgb = strtoul(colour, NULL, 16);
     FILE *log = log_path ? fopen(log_path, "w") : stdout;
     SDL_SetAppMetadata(title, "1", "standin");
+    // Accelerating the window surface recreates the X11 window, which drops the full screen asked at creation; Wayland has no other surface.
+    const char *driver = SDL_getenv("SDL_VIDEO_DRIVER");
+    if (driver && !SDL_strcmp(driver, "x11")) SDL_SetHint(SDL_HINT_FRAMEBUFFER_ACCELERATION, "0");
     if (!SDL_Init(SDL_INIT_VIDEO)) return fprintf(stderr, "%s\n", SDL_GetError()), 1;
     SDL_Window *window = SDL_CreateWindow(title, width ? width : 1280, height ? height : 720, width ? SDL_WINDOW_BORDERLESS : SDL_WINDOW_FULLSCREEN);
     SDL_Renderer *renderer = window ? SDL_CreateRenderer(window, "software") : NULL;

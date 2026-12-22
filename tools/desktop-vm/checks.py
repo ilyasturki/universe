@@ -94,6 +94,15 @@ def fail_unless(condition, why):
         raise AssertionError(why)
 
 
+def see_settled(name, what, predicate, timeout=30):
+    """`see`, then again once the desktop's animations are over."""
+    see(name, what, predicate, timeout)
+    time.sleep(2)
+    settled = shot(name)
+    fail_unless(predicate(settled), f"{what}: no longer once settled")
+    return settled
+
+
 @contextmanager
 def check(name):
     started = time.monotonic()
@@ -220,8 +229,10 @@ with check("keyboard-layout"):
 
 for name, ident, colour, driver in [("native", "quest", MAGENTA, "wayland"), ("x11", "legacy", GREEN, "x11")]:
     with check(f"window-found-{name}"):
-        found = play(ident, colour)
+        # Hyprland leaves SDL3's X11 full screen a floating 1280x720 window, with or without Universe.
+        found = play(ident, colour, full=driver == "wayland")
         fail_unless(found["title"] == ident.title(), f"found {found}")
+        see(f"game-{ident}", f"{ident} is on screen", lambda s, colour=colour: share(s, colour) > 0.4)
         log = run(f"cat /tmp/{ident}.log")
         fail_unless(f"driver {driver}" in log, log)
     quit_game()
@@ -261,10 +272,9 @@ with check("idle-inhibit-held"):
     held = "systemd-inhibit --list --no-pager --no-legend | grep -q Universe"
     until("logind's idle lock is held", lambda: not sh(held)[0], 10)
     if DESKTOP == "kde":
-        asked = run(
-            "busctl --user call org.freedesktop.PowerManagement /org/freedesktop/PowerManagement/Inhibit org.freedesktop.PowerManagement.Inhibit HasInhibit"
-        )
-        fail_unless("true" in asked, f"the power manager holds no inhibitor: {asked}")
+        # PowerDevil counts an inhibitor only once it has stood a few seconds.
+        asked = "busctl --user call org.freedesktop.PowerManagement /org/freedesktop/PowerManagement/Inhibit org.freedesktop.PowerManagement.Inhibit HasInhibit"
+        until("the power manager holds an inhibitor", lambda: "true" in run(asked), 20)
     quit_game()
     until("the lock is released", lambda: sh(held)[0], 10)
 quit_game()
@@ -333,14 +343,13 @@ with check("window-recording-portal"):
 
 with check("home-launcher-and-game"):
     spawn("ui", "universe-ui --no-boot")
-    home = see("home", "the UI covers the screen", covers_desktop, 90)
+    see_settled("home", "the UI covers the screen", covers_desktop, 90)
     play("quest", MAGENTA)
     time.sleep(3)
     hands("tap guide")
-    see("home-to-launcher", "HOME raises the launcher", lambda s: share(s, MAGENTA) < 0.3, 10)
-    time.sleep(2)
+    see_settled("home-to-launcher", "HOME raises the launcher", lambda s: share(s, MAGENTA) < 0.01 and covers_desktop(s), 10)
     hands("tap guide")
-    see("home-to-game", "HOME raises the game again", lambda s: share(s, MAGENTA) > 0.95, 10)
+    see_settled("home-to-game", "HOME raises the game again, full screen", lambda s: share(s, MAGENTA) > 0.999, 10)
 quit_game()
 sh("pkill -f universe-ui")
 
