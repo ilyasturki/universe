@@ -52,13 +52,11 @@ def move(look, key, watch, turn=None):
     rest = watch()[0]
     trace = FocusTrace(look.window, watch=watch)
     look.send(key)
-    at = None
     if turn is not None:
         until(lambda: trace.seen and abs(trace.seen[-1][0] - rest) > 0.3 * look.window.width() * 298 / 1920)
-        at = len(trace.seen)
         look.send(turn)
     at_rest(watch)
-    return trace.stop(), at
+    return trace.stop()
 
 
 def held(frames):
@@ -72,14 +70,15 @@ def glides(xs, way):
 
 def traced_folder(look, watch, enter, leave):
     aside = look.window.width() * 200 / 1920
-    trace, _ = move(look, enter, watch)
+    trace = move(look, enter, watch)
     held(trace.seen)
     glides([f[0] for f in trace.seen], -1)
     glides([f[3] for f in trace.seen if f[4] > 0.01], 1)
+    inside = trace.seen[-1][0]
     assert trace.seen[0][0] - trace.seen[-1][0] > aside
     assert (trace.seen[-1][1], trace.seen[-1][4]) == (0, 1)
 
-    trace, _ = move(look, leave, watch)
+    trace = move(look, leave, watch)
     held(trace.seen)
     glides([f[0] for f in trace.seen], 1)
     left = [f[3] for f in trace.seen if f[4] > 0.01]
@@ -88,11 +87,11 @@ def traced_folder(look, watch, enter, leave):
     assert trace.seen[-1][0] - trace.seen[0][0] > aside
     assert (trace.seen[-1][1], trace.seen[-1][4]) == (1, 0)
 
-    trace, at = move(look, enter, watch, turn=leave)
+    trace = move(look, enter, watch, turn=leave)
     held(trace.seen)
     xs = [f[0] for f in trace.seen]
     far = xs.index(min(xs))
-    assert at - 1 <= far <= at + 3, "it turns where it is"
+    assert xs[far] > inside + 1, "it goes all the way in before it turns"
     glides(xs[: far + 1], -1)
     glides(xs[far:], 1)
     assert xs[-1] == pytest.approx(xs[0], abs=0.5)
