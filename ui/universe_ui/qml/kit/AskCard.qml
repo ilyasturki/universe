@@ -658,30 +658,12 @@ FocusScope {
         }
 
         // A new line waits out of sight until the card has opened for it.
-        Rectangle {
+        Cover {
             x: bubble.x
-            y: root.told - bubble.y
+            from: root.told - bubble.y
             width: root.bw - 2 * x
-            height: Math.max(0, card.height - 1 - y)
             visible: bubble.visible && root.grow === 0 && root.told < root.bubbleH
-            color: root.skin.ground
-
-            Rectangle {
-                anchors.bottom: parent.top
-                width: parent.width
-                height: 18 * root.unit
-                opacity: Math.min(1, (root.bubbleH - root.told) / height)
-                gradient: Gradient {
-                    GradientStop {
-                        position: 0
-                        color: Qt.alpha(root.skin.ground, 0)
-                    }
-                    GradientStop {
-                        position: 1
-                        color: root.skin.ground
-                    }
-                }
-            }
+            past: root.bubbleH - root.told
         }
 
         // The panel
@@ -696,7 +678,8 @@ FocusScope {
             width: root.panelW - 2 * pad
             height: root.ph - 2 * pad
             opacity: Math.max(0, (root.grow - 0.22) / 0.4)
-            visible: opacity > 0.01
+            // Laid out before it shows, so its page is already at the question.
+            visible: root.grow > 0
 
             Item {
                 id: head
@@ -966,19 +949,46 @@ FocusScope {
         }
 
         // While the card is still shorter than the panel, its lines fade at the edge as they do in the page.
-        Rectangle {
+        Cover {
             x: panel.pad
-            y: card.height - 1 - height
+            from: card.height - 1 - panel.pad
             width: panel.width
-            height: panel.pad
-            visible: panel.visible && root.grow < 1 && card.height < root.ph
-            color: root.skin.ground
+            visible: panel.opacity > 0.01 && root.grow < 1 && card.height < root.ph
+            past: root.ph - card.height
+        }
+    }
 
-            Veil {
-                anchors.bottom: parent.top
-                rotation: 180
-                past: root.ph - card.height
+    // Hides what the card has no room for yet: a fade down to `from`, then its ground to the bottom edge.
+    component Cover: Item {
+        id: cover
+
+        required property real from
+        required property real past
+        readonly property real fade: 44 * root.unit
+
+        y: from - fade
+        height: Math.max(fade, card.height - 1 - y)
+
+        Rectangle {
+            width: parent.width
+            height: cover.fade
+            opacity: Math.max(0, Math.min(1, cover.past / height))
+            gradient: Gradient {
+                GradientStop {
+                    position: 0
+                    color: Qt.alpha(root.skin.ground, 0)
+                }
+                GradientStop {
+                    position: 1
+                    color: root.skin.ground
+                }
             }
+        }
+        Rectangle {
+            y: cover.fade
+            width: parent.width
+            height: parent.height - y
+            color: root.skin.ground
         }
     }
 

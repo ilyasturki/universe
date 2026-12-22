@@ -86,7 +86,7 @@ class Played:
             item = waiting.pop(0)
             if item.isVisible():
                 text = item.property("text")
-                found += [text] * (item.metaObject().className().startswith("QQuickText") and bool(text))
+                found += [text] * (bool(text) and any(map(item.inherits, ("QQuickText", "QQuickTextEdit"))))
                 waiting = item.childItems() + waiting
         return found
 
@@ -161,12 +161,12 @@ def test_asked_again_the_bubble_listens_in_place_then_grows_with_the_follow_up(p
     played.shot("again")
     page, now = (played.window.findChild(QObject, name) for name in ("askPage", "askNow"))
     strayed = []
-    page.contentYChanged.connect(lambda: played.ask.phase == "answering" and strayed.append(now.property("y") - page.property("contentY")))
+    played.window.frameSwapped.connect(lambda: played.ask.phase == "answering" and strayed.append(abs(now.property("y") - page.property("contentY"))))
     played.pad.ask(False)
     until(lambda: len(played.asked) == 2 and played.ask.phase == "answered")
     assert played.ask.mode == "panel" and played.ask.turns[0]["question"] == "Search the blue enemies", "a follow-up joins the first in the panel"
     until(lambda: played.card.property("grow") == 1 and abs(page.property("contentY") - now.property("y")) < 1, "the page opens on the new question")
-    assert max(strayed, default=0) < 1, "the question held still as its answer came in"
+    assert strayed and max(strayed) < 1, "the question held still as its answer came in"
     played.shot("again-answered")
 
 
@@ -345,6 +345,7 @@ def test_with_no_pad_a_failure_comes_back_in_the_panel_and_the_keyboard_or_a_cli
     played.reaches("error")
     QTest.mouseMove(played.window, QPoint(200, 200))
     pump(300)
+    settle(played.window)
     retry = next(h for h in played.shows("askHint") if h.property("act") == "Accept")
     at = retry.mapToScene(QPointF(retry.width() - 8, retry.height() / 2)).toPoint()
     QTest.mouseClick(played.window, Qt.MouseButton.LeftButton, pos=at)
