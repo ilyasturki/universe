@@ -136,6 +136,7 @@ class Mapper:
         self._axis = {}
         self.held = {}
         self._stick = {}
+        self.pace = (REPEAT_DELAY, REPEAT_INTERVAL)
 
     def button(self, button, pressed):
         key = BUTTON_KEYS.get(button)
@@ -178,7 +179,7 @@ class Mapper:
         if pressed:
             if key in self.held:
                 return []
-            self.held[key] = self._clock() + REPEAT_DELAY
+            self.held[key] = self._clock() + self.pace[0]
             return [(key, True, False)]
         if key not in self.held:
             return []
@@ -200,10 +201,11 @@ class Mapper:
 
     def tick(self):
         now = self._clock()
+        interval = self.pace[1]
         out = []
         for key, due in self.held.items():
             if key in REPEATING and now >= due:
-                self.held[key] = due + REPEAT_INTERVAL if now - due < REPEAT_INTERVAL else now + REPEAT_INTERVAL
+                self.held[key] = due + interval if now - due < interval else now + interval
                 out.append((key, True, True))
         return out
 
@@ -288,6 +290,14 @@ class GamepadThread(QThread):
             log.warning("mapping refused: %s", sdl.SDL_GetError())
         else:
             log.info("mapping: %s", line)
+
+    # A held direction repeats at the running look's pace.
+    def follow(self, theme):
+        def pace():
+            self.mapper.pace = tuple(theme.repeat) or (REPEAT_DELAY, REPEAT_INTERVAL)
+
+        theme.changed.connect(pace)
+        pace()
 
     # Muted or covered, a press is dropped with its release: a release on its own steps a section or answers a dialog.
     @Slot(int, bool, bool)

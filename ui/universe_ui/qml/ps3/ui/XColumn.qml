@@ -37,16 +37,19 @@ FocusScope {
     property real foot: Theme.dp(120)
     property real pickedFoot: 0
     readonly property int count: entries.length
-    readonly property var current: index >= 0 && index < count ? entries[index] : null
+    readonly property var current: index >= 0 && index < count ? entries[index] || null : null
 
     signal activated(int index, var entry)
     signal options(int index, var entry)
     signal info(int index, var entry)
-    signal escapedLeft
+    signal escapedLeft(bool held)
     // Down past the last item leaves the column instead of bumping.
     property bool downLeaves: false
     signal escapedDown
-    signal escapedRight
+    property bool walksSideways: false
+    // Its icon is away on the page it opened.
+    property bool lifted: false
+    signal escapedRight(bool held)
     signal letterRequested(int direction)
     signal pointed
 
@@ -140,11 +143,14 @@ FocusScope {
             page(api.keys.isScreenUp(event) ? -1 : 1);
         else if (api.keys.isPageUp(event) || api.keys.isPageDown(event))
             page(api.keys.isPageUp(event) ? -1 : 1);
-        else if (event.key === Qt.Key_Left)
-            column.escapedLeft();
-        else if (event.key === Qt.Key_Right)
-            column.escapedRight();
-        else if (held)
+        else if (event.key === Qt.Key_Left || event.key === Qt.Key_Right) {
+            if (held && !column.walksSideways)
+                return;
+            if (event.key === Qt.Key_Left)
+                column.escapedLeft(held);
+            else
+                column.escapedRight(held);
+        } else if (held)
             event.accepted = false;
         else if (api.keys.isAccept(event)) {
             if (current && !current.dim)
@@ -206,7 +212,7 @@ FocusScope {
 
             required property int index
             readonly property int at: column.first + (((index - column.first) % column.slots) + column.slots) % column.slots
-            readonly property var entry: at >= 0 && at < column.count ? column.entries[at] : null
+            readonly property var entry: at >= 0 && at < column.count ? column.entries[at] || null : null
             readonly property real d: at - column.pos
             readonly property real weight: Math.max(0, 1 - Math.abs(d))
             readonly property bool picked: at === column.index
@@ -241,7 +247,7 @@ FocusScope {
                 objectName: row.level ? "volumeGlyph" : ""
                 pictureName: column.pictureName
                 x: column.anchorX - width / 2
-                scale: 1 + 0.12 * column.grown * row.weight
+                scale: 1 + 0.3 * column.grown * row.weight
                 width: row.restW + (row.onW - row.restW) * row.weight
                 height: row.restH + (row.onH - row.restH) * row.weight
                 y: -height / 2
@@ -250,7 +256,7 @@ FocusScope {
                 picture: row.entry === null ? "" : row.entry.picture || ""
                 logo: row.entry !== null && row.entry.logo === true
                 tint: row.entry !== null && row.entry.tint ? row.entry.tint : "#ffffff"
-                opacity: row.faded ? 0.4 : 0.8 + 0.2 * row.weight
+                opacity: row.picked && column.lifted ? 0 : row.faded ? 0.4 : 0.8 + 0.2 * row.weight
                 glow: column.lit && row.picked ? row.weight * 0.6 : 0
             }
 
@@ -275,7 +281,7 @@ FocusScope {
             Item {
                 id: words
 
-                x: row.titleX + Theme.dp(12) * column.grown * row.weight
+                x: row.titleX + Theme.dp(48) * column.grown * row.weight
                 width: (valueText.visible ? Math.min(column.titleRight, valueText.x - Theme.dp(30)) : column.titleRight) - row.titleX
                 height: title.height
                 y: -height / 2

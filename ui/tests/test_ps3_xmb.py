@@ -2,12 +2,12 @@ import os
 
 import layout_screens
 import pytest
-from looks import Look, read, settle
-from PySide6.QtCore import QObject, Qt
+from looks import Look, invoke, read, settle
+from PySide6.QtCore import QObject, QPointF, Qt
 from PySide6.QtTest import QTest
-from uitest import descendants, until
+from uitest import descendants, pump, until
 
-from universe_ui import host
+from universe_ui import gamepad, host
 
 
 @pytest.fixture
@@ -151,3 +151,104 @@ def test_an_unlock_is_announced_by_the_consoles_own_banner(api, fake, ps3):
     api.home._unlocked({"name": "First Steps", "description": "", "icon": "", "rarityText": "", "grade": "gold"})
     name = until(lambda: descendants(overlay.contentItem(), "unlockName"))[0]
     assert name.property("text") == "First Steps"
+
+
+# Seconds of a pad's d-pad held, from press to release, through the pad's own repeat and posting.
+def hold(pad, button, seconds):
+    now = [0.0]
+    pad.mapper._clock = lambda: now[0]
+    for event in pad.mapper.button(button, True):
+        pad._post(*event)
+    while now[0] < seconds:
+        now[0] += 0.02
+        for event in pad.mapper.tick():
+            pad._post(*event)
+        pump(5)
+    for event in pad.mapper.button(button, False):
+        pad._post(*event)
+    pump(30)
+
+
+@pytest.mark.slow
+def test_a_direction_held_walks_the_cross_and_its_columns_at_the_consoles_pace(api):
+    look = Look(api, "ps3")
+    pad = gamepad.GamepadThread()
+    pad.follow(api.theme)
+    try:
+        assert pad.mapper.pace == (0.3, pytest.approx(1 / 15))
+        home = until(look.shown_home)
+        last = len(read(home, "categories")) - 1
+        hold(pad, gamepad.BTN_DPAD_LEFT, 2.5)
+        assert home.property("cat") == 0
+        hold(pad, gamepad.BTN_DPAD_RIGHT, 2.5)
+        assert home.property("cat") == last
+        hold(pad, gamepad.BTN_DPAD_LEFT, 0.31)
+        assert home.property("cat") == last - 2, "a press, then the first repeat at 300 ms"
+        hold(pad, gamepad.BTN_DPAD_LEFT, 2.5)
+        hold(pad, gamepad.BTN_DPAD_RIGHT, 0.01)
+        assert home.property("cat") == 1
+        column = home.property("currentColumn")
+        hold(pad, gamepad.BTN_DPAD_DOWN, 2.5)
+        assert column.property("index") == column.property("count") - 1
+        hold(pad, gamepad.BTN_DPAD_UP, 2.5)
+        assert column.property("index") == 0
+
+        page = look.open("pages/ChangelogPage.qml")
+        hold(pad, gamepad.BTN_DPAD_LEFT, 1.5)
+        assert look.root.property("topPage") != page
+        assert home.property("cat") == 1, "the hold that closed the page walks no further"
+    finally:
+        look.close()
+
+
+def test_accept_on_every_row_of_the_cross_opens_it(api):
+    look = Look(api, "ps3")
+    try:
+        home = until(look.shown_home)
+        for cat in range(len(read(home, "categories"))):
+            invoke(home, "move", cat - home.property("cat"), False)
+            until(lambda c=cat: home.property("cat") == c and home.property("currentColumn").property("activeFocus"))
+            column = home.property("currentColumn")
+            for i, entry in enumerate(read(column, "entries")):
+                if entry.get("wide") or entry.get("heading"):
+                    continue
+                invoke(column, "jumpTo", i)
+                look.press(Qt.Key.Key_Return)
+                until(lambda: not home.property("activeFocus"), f"{entry['title']} opens nothing")
+                for _ in range(3):
+                    look.press(Qt.Key.Key_Backspace)
+                    pump(50)
+                    if home.property("activeFocus"):
+                        break
+                until(lambda c=column: c.property("activeFocus"), f"{entry['title']} does not come back")
+    finally:
+        look.close()
+
+
+def test_a_column_that_shrinks_under_its_pick_raises_nothing(api):
+    look = Look(api, "ps3")
+    try:
+        home = until(look.shown_home)
+        column = home.property("currentColumn")
+        invoke(column, "jumpTo", column.property("count") - 1)
+        pump(100)
+        column.setProperty("entries", read(column, "entries")[:2])
+        pump(100)
+        assert column.property("count") == 2
+    finally:
+        look.close()
+
+
+def test_a_tap_on_a_pages_icon_goes_back(api):
+    look = Look(api, "ps3")
+    try:
+        home = until(look.shown_home)
+        page = look.open("pages/StatsPage.qml")
+        icon = until(lambda: descendants(page, "trailBack"))[0]
+        settle(look.window)
+        QTest.mouseClick(
+            look.window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, icon.mapToScene(QPointF(icon.width() / 2, icon.height() / 2)).toPoint()
+        )
+        until(lambda: home.property("activeFocus"), "the icon does not go back")
+    finally:
+        look.close()

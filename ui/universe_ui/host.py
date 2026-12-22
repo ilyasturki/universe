@@ -623,6 +623,7 @@ def run(argv=None):
         api.home.changed.connect(cover)
         api.focus.changed.connect(cover)
         cover()
+        gamepad.follow(api.theme)
         gamepad.start()
     named = os.environ.get("UNIVERSE_FAKE_PAD")
     if named if args.no_gamepad else args.fake:

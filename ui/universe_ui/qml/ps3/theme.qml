@@ -319,18 +319,43 @@ Kit.Shell {
         id: homeLayer
 
         anchors.fill: parent
-        opacity: root.onHome && !root.launching ? 1.0 : 0.0
         visible: opacity > 0.01
 
-        Behavior on opacity {
-            enabled: !api.screens.onboarding.resuming
+        states: State {
+            name: "away"
+            when: !root.onHome || root.launching
 
-            NumberAnimation {
-                duration: Theme.durSlide
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Theme.slide
+            PropertyChanges {
+                homeLayer.opacity: 0
             }
         }
+
+        transitions: [
+            Transition {
+                to: "away"
+                enabled: !api.screens.onboarding.resuming
+
+                NumberAnimation {
+                    property: "opacity"
+                    duration: Theme.durSlide
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.slide
+                }
+            },
+            Transition {
+                from: "away"
+                enabled: !api.screens.onboarding.resuming
+
+                NumberAnimation {
+                    property: "opacity"
+                    // The page left behind is gone at once: from nothing would show a bare wave.
+                    from: 0.35
+                    duration: Theme.durSlide
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.slide
+                }
+            }
+        ]
 
         HomePage {
             id: home

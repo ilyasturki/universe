@@ -157,7 +157,13 @@ FocusScope {
             memory[category] = currentEntry.key;
     }
 
+    // A hold that began elsewhere, such as the Left that closed a page, does not walk.
+    property bool walking: false
+
     function move(d, held) {
+        if (held && !walking)
+            return;
+        walking = true;
         var next = Math.max(0, Math.min(categories.length - 1, cat + d));
         if (next === cat) {
             if (!held)
@@ -177,6 +183,8 @@ FocusScope {
 
     onActiveFocusChanged: if (activeFocus)
         Qt.callLater(focusColumn)
+    else
+        walking = false
 
     function land(key, entry, animated) {
         var i = categories.findIndex(function (c) {
@@ -287,7 +295,7 @@ FocusScope {
 
                 anchors.fill: parent
                 active: Math.abs(o) < 1.5 || index === home.cat
-                opacity: Math.max(0, 1 - Math.abs(o))
+                opacity: Math.pow(Math.max(0, 1 - Math.abs(o)), 2)
                 focus: index === home.cat
 
                 sourceComponent: KeptColumn {
@@ -306,8 +314,10 @@ FocusScope {
                     onActivated: (i, entry) => home.activate(entry)
                     onOptions: (i, entry) => home.options(entry)
                     onInfo: (i, entry) => entry && entry.gameId ? home.shell.openInfo(entry.gameId) : Sound.play("edge")
-                    onEscapedLeft: home.move(-1, false)
-                    onEscapedRight: home.move(1, false)
+                    walksSideways: true
+                    lifted: home.shell !== null && home.shell.topPage !== null && home.shell.topPage.objectName === "softwareInfoPage"
+                    onEscapedLeft: held => home.move(-1, held)
+                    onEscapedRight: held => home.move(1, held)
                     onIndexChanged: if (slot.index === home.cat)
                         Qt.callLater(home.remember)
                 }

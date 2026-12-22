@@ -38,6 +38,7 @@ FocusScope {
     readonly property bool playing: game !== null && game.id === (shell ? shell.playingId : "")
     property int shotIndex: 0
     property real flight: 1
+    readonly property real axis: Theme.dp(820)
     readonly property alias viewerOpen: viewer.open
     property var record: ({})
 
@@ -163,7 +164,8 @@ FocusScope {
     Keys.onPressed: function (event) {
         var vertical = event.key === Qt.Key_Up || event.key === Qt.Key_Down;
         var screen = api.keys.isScreenUp(event) ? -1 : api.keys.isScreenDown(event) ? 1 : 0;
-        if (event.isAutoRepeat && !vertical && !screen)
+        var sideways = event.key === Qt.Key_Left || event.key === Qt.Key_Right;
+        if (event.isAutoRepeat && !vertical && !screen && !sideways)
             return;
         if (screen || vertical) {
             event.accepted = true;
@@ -174,12 +176,11 @@ FocusScope {
         } else if (api.keys.isMenu(event) || api.keys.isFilters(event)) {
             event.accepted = true;
             options();
-        } else if (event.key === Qt.Key_Left || event.key === Qt.Key_Right) {
+        } else if (sideways) {
             event.accepted = true;
-            if (screenshots.length === 0)
-                Sound.play("edge");
-            else
-                shotIndex = Sound.stepped(shotIndex, event.key === Qt.Key_Left ? -1 : 1, screenshots.length);
+            var d = event.key === Qt.Key_Left ? -1 : 1;
+            if (!event.isAutoRepeat || (d < 0 ? shotIndex > 0 : shotIndex < screenshots.length - 1))
+                shotIndex = Sound.stepped(shotIndex, d, screenshots.length);
         }
     }
 
@@ -228,7 +229,7 @@ FocusScope {
             XIcon {
                 id: head
 
-                anchors.horizontalCenter: parent.horizontalCenter
+                x: page.axis - width / 2
                 width: Theme.dp(Theme.gameW * 0.7)
                 height: Theme.dp(Theme.gameH * 0.7)
                 kind: "pad"
@@ -241,7 +242,7 @@ FocusScope {
                         yScale: 1 + page.flight * 3 / 7
                     },
                     Translate {
-                        x: (Theme.dp(Theme.catX) - page.width / 2) * page.flight
+                        x: (Theme.dp(Theme.catX) - page.axis) * page.flight
                         y: (Theme.dp(Theme.itemY) - flick.y - body.y - head.height / 2) * page.flight
                     }
                 ]
@@ -249,8 +250,8 @@ FocusScope {
 
             Label {
                 opacity: page.flight < 0.05 ? 1 : 0
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: Math.min(implicitWidth, parent.width - Theme.dp(192))
+                x: page.axis - width / 2
+                width: Math.min(implicitWidth, 2 * (page.axis - Theme.dp(96)))
                 text: page.game ? page.game.title : ""
                 wrapMode: Text.WordWrap
                 horizontalAlignment: Text.AlignHCenter
@@ -261,7 +262,6 @@ FocusScope {
             Column {
                 opacity: page.flight < 0.05 ? 1 : 0
                 width: parent.width
-                spacing: Theme.dp(6)
 
                 Repeater {
                     model: page.facts
@@ -273,17 +273,16 @@ FocusScope {
                         height: fact.height
 
                         Label {
-                            width: body.width / 2 - Theme.dp(20)
+                            width: page.axis - Theme.dp(20)
                             horizontalAlignment: Text.AlignRight
                             text: parent.modelData.label
-                            color: Theme.textSecondary
                             font.pixelSize: Theme.sp(Theme.fontRow)
                         }
 
                         Label {
                             id: fact
 
-                            x: body.width / 2 + Theme.dp(18)
+                            x: page.axis + Theme.dp(18)
                             width: parent.width - x - Theme.dp(96)
                             text: parent.modelData.value
                             wrapMode: Text.WrapAtWordBoundaryOrAnywhere

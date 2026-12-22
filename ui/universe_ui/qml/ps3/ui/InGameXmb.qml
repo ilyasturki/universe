@@ -350,10 +350,11 @@ FocusScope {
         catEase.enabled = true;
     }
 
-    function move(d) {
+    function move(d, held) {
         var next = cat + d;
         if (next < 0 || next >= categories.length) {
-            Sound.play("edge");
+            if (!held)
+                Sound.play("edge");
             return;
         }
         picked = "";
@@ -805,17 +806,18 @@ FocusScope {
                     onActivated: (i, entry) => xmb.activate(entry)
                     onOptions: (i, entry) => xmb.scoped(entry) ? xmb.allGames(entry) : xmb.gameOptions(entry)
                     onInfo: (i, entry) => Sound.play("edge")
-                    onEscapedLeft: {
+                    walksSideways: true
+                    onEscapedLeft: held => {
                         if (xmb.picked !== "")
                             xmb.step(-1);
                         else
-                            xmb.move(-1);
+                            xmb.move(-1, held);
                     }
-                    onEscapedRight: {
+                    onEscapedRight: held => {
                         if (xmb.picked !== "")
                             xmb.step(1);
                         else
-                            xmb.move(1);
+                            xmb.move(1, held);
                     }
                     onIndexChanged: {
                         if (slot.index !== xmb.cat)
