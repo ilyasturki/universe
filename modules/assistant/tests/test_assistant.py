@@ -26,7 +26,8 @@ if sys.argv[1] == "auth":
     print(json.dumps({"loggedIn": "claude" in os.environ.get("SIGNED_IN", "")}))
     sys.exit()
 asked = json.loads(sys.stdin.readline())
-json.dump({"args": sys.argv[1:], "content": asked["message"]["content"]}, open(os.environ["ASKED"], "w"))
+modes = {n: oct(os.stat(os.path.join("..", n)).st_mode & 0o777) for n in os.listdir("..") if n.startswith("picture")}
+json.dump({"args": sys.argv[1:], "content": asked["message"]["content"], "modes": modes}, open(os.environ["ASKED"], "w"))
 says = os.environ.get("SAYS", "")
 def out(**e): print(json.dumps(e), flush=True)
 def piece(**e): out(type="stream_event", event=e)
@@ -180,6 +181,7 @@ def test_claude_answers_as_it_writes_with_the_picture_and_the_pages_it_links(des
     assert events[-2]["sources"] == [PAGE]
     asked = desk.sent()
     image, text = asked["content"]
+    assert asked["modes"] == {"picture.jpg": "0o600"}, "the player's alone"
     assert image["source"]["media_type"] == "image/jpeg" and text["text"].endswith("Where am I?")
     args = asked["args"]
     assert args[args.index("--model") + 1] == "sonnet" and args[args.index("--effort") + 1] == "low"
@@ -337,6 +339,17 @@ def test_a_long_save_is_cut_and_the_answer_still_comes_without_one(desk):
     desk.shim("ludusavi", "raise SystemExit(1)")
     (desk.root / "state" / "ask" / "saves.json").unlink()
     assert desk.ask("--no-picture")[-1]["event"] == "done" and "save" not in desk.ask("--no-picture")[0]["sent"]
+
+
+def test_a_save_no_model_can_read_is_told_apart_from_the_journal(desk):
+    desk.set(provider="claude")
+    (desk.saves / "slot.dat").write_bytes(b"\0\1\2")
+    assert "slot.dat" in desk.ask("--dry-run")[0]["text"]
+    assert "save" not in desk.ask("--no-picture")[0]["sent"], "named, not sent"
+    desk.write("saves/progress.json", {"level": 14})
+    (desk.root / "state" / "ask" / "saves.json").unlink()
+    text = desk.ask("--dry-run")[0]["text"]
+    assert '"level": 14' in text and "slot.dat" not in text
 
 
 @pytest.fixture

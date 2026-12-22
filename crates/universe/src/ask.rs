@@ -222,6 +222,13 @@ impl Drop for Desk {
     }
 }
 
+#[derive(Default)]
+struct Saves {
+    read: Vec<Value>,
+    /// The last one written, when there are some and none reads as text.
+    unread: Option<Value>,
+}
+
 /// The module at work before it has the question, and what goes with it being looked for.
 pub(crate) struct Begun {
     game: String,
@@ -231,7 +238,7 @@ pub(crate) struct Begun {
     hook: JoinHandle<Result<modules::HookOutcome>>,
     lines: mpsc::UnboundedReceiver<String>,
     pack: PathBuf,
-    saves: JoinHandle<Vec<Value>>,
+    saves: JoinHandle<Saves>,
     picture: Option<watch::Receiver<Option<String>>>,
 }
 
@@ -358,7 +365,7 @@ fn readable(bytes: &[u8], room: usize) -> Option<(String, bool)> {
     (!text.is_empty() && !encoded && !binary).then(|| (text.to_string(), head.len() < bytes.len()))
 }
 
-fn read_saves(paths: &[String]) -> Vec<Value> {
+fn read_saves(paths: &[String]) -> Saves {
     use std::io::Read;
     let mut dated: Vec<(std::time::SystemTime, &str)> = paths
         .iter()
@@ -371,19 +378,26 @@ fn read_saves(paths: &[String]) -> Vec<Value> {
     // One of each file name: the slots beside the last one written tell older states of the same game.
     let mut names = std::collections::HashSet::new();
     dated.retain(|&(_, path)| names.insert(path.rsplit('/').next().unwrap_or(path)));
+    let told = |modified: std::time::SystemTime, path: &str| {
+        let modified: chrono::DateTime<chrono::Local> = modified.into();
+        json!({"path": path, "modified_at": modified.to_rfc3339_opts(chrono::SecondsFormat::Secs, false)})
+    };
+    let last = dated.first().map(|&(modified, path)| told(modified, path));
     let (mut out, mut room) = (Vec::new(), SAVE_BYTES);
     for (modified, path) in dated {
         let mut bytes = Vec::new();
         let read = std::fs::File::open(path).and_then(|f| f.take(room as u64 + 1).read_to_end(&mut bytes));
         let Some((text, cut)) = read.ok().and_then(|_| readable(&bytes, room)) else { continue };
         room -= text.len().min(room);
-        let modified: chrono::DateTime<chrono::Local> = modified.into();
-        out.push(json!({"path": path, "modified_at": modified.to_rfc3339_opts(chrono::SecondsFormat::Secs, false), "text": text, "cut": cut}));
+        let mut save = told(modified, path);
+        save["text"] = json!(text);
+        save["cut"] = json!(cut);
+        out.push(save);
         if room == 0 {
             break;
         }
     }
-    out
+    Saves { unread: last.filter(|_| out.is_empty()), read: out }
 }
 
 /// The game's own gamescope's display, which the desktop around it cannot picture alone: `universe splash` wrote it for the overlay.
@@ -639,15 +653,26 @@ impl Core {
         let running = self.current().await.filter(|c| c.id == r.game.id);
         let asked_at = chrono::Local::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, false);
         let gathered = async { tokio::join!(self.picture_of(ask, coming, running.as_ref()), tokio::time::timeout(patience, saves)) };
-        let saves = tokio::select! {
-            biased;
-            () = crate::called_off(called_off) => {
-                let _ = hook.await;
-                return Ok(error("cancelled", "called off"));
-            }
-            (shown, saves) = gathered => {
-                *picture = shown;
-                saves.inspect_err(|_| tracing::warn!("ask: the saves were not found within {patience:?}")).ok().and_then(|s| s.ok()).unwrap_or_default()
+        tokio::pin!(gathered);
+        let saves = loop {
+            tokio::select! {
+                biased;
+                () = crate::called_off(called_off) => {
+                    let _ = hook.await;
+                    return Ok(error("cancelled", "called off"));
+                }
+                // One that cannot answer says so before it has the question: nothing is waited for.
+                Some(line) = lines.recv() => {
+                    if let Some(event) = serde_json::from_str::<Value>(&line).ok().filter(ends) {
+                        return Ok(event);
+                    }
+                    tracing::debug!("{}:{HOOK}: {line}", hooker.id());
+                }
+                (shown, saves) = &mut gathered => {
+                    *picture = shown;
+                    let found = saves.inspect_err(|_| tracing::warn!("ask: the saves were not found within {patience:?}"));
+                    break found.ok().and_then(|s| s.ok()).unwrap_or_default();
+                }
             }
         };
         forget_before(picture);
@@ -657,7 +682,8 @@ impl Core {
             ("play", play_part(r, running.as_ref())),
             ("journal", journal_part(r)),
             ("achievements", achievements_part(r)),
-            ("saves", (!saves.is_empty()).then(|| json!(saves))),
+            ("saves", (!saves.read.is_empty()).then(|| json!(saves.read))),
+            ("unread_save", saves.unread),
             ("history", (!history.is_empty()).then(|| history.iter().map(|t| json!({"question": t.question, "answer": t.answer})).collect())),
         ] {
             if let Some(part) = part {
@@ -760,7 +786,7 @@ async fn find_saves(game: &Game, cfg: &Config, session: &str) -> Result<Vec<Stri
 }
 
 /// Runs on past the question that did not wait for it: where they are is kept for the next one.
-async fn saves_of(game: Game, cfg: Config, session: String) -> Vec<Value> {
+async fn saves_of(game: Game, cfg: Config, session: String) -> Saves {
     let read = async { blocking(find_saves(&game, &cfg, &session).await.map(|paths| move || Ok(read_saves(&paths)))?).await };
     read.await.inspect_err(|e| tracing::debug!("ask: no save: {e}")).unwrap_or_default()
 }
@@ -933,6 +959,10 @@ mod tests {
         std::fs::File::open(super::located_file()).unwrap().set_modified(old).unwrap();
         asked(&core, "and now?", Some("")).await;
         assert_eq!(looks(), 1, "found once for the whole session");
+        slot("slot1.json", "SAVE\0\u{1}");
+        slot("slot2.json", "SAVE\0\u{2}");
+        let pack = asked(&core, "how many badges?", Some("")).await;
+        assert!(pack.get("saves").is_none() && pack["unread_save"]["path"].is_string(), "there, and no model could read it: {pack}");
 
         std::fs::remove_file(super::located_file()).unwrap();
         std::fs::remove_file(state.join("pack.json")).unwrap();
@@ -952,6 +982,11 @@ mod tests {
         assert!(!core.ask_cancel(2));
         assert_eq!(core.ask("sample", &second, &mut |_| {}).await.unwrap()["kind"], "cancelled", "before the core had it");
         assert!(!state.join("pack.json").exists(), "neither reached the module");
+        let answers = std::fs::read_to_string(module.join("bin/ask")).unwrap();
+        script(&module.join("bin/ask"), "echo '{\"event\":\"error\",\"kind\":\"no_provider\",\"message\":\"none\"}'");
+        let ask = Ask { question: "hello?".into(), picture: Some(String::new()), dry_run: true, number: 0 };
+        assert_eq!(core.ask("sample", &ask, &mut |_| {}).await.unwrap()["kind"], "no_provider", "said while the save is still looked for");
+        std::fs::write(module.join("bin/ask"), answers).unwrap();
         std::fs::remove_file(&held).unwrap();
         assert_eq!(asked(&core, "really?", Some("")).await["question"], "really?");
 

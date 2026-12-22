@@ -33,12 +33,18 @@ class Printed(stream.Events):
         emit(event, **fields)
 
 
+def shrunk(picture, folder):
+    path = os.path.join(folder, "picture.jpg")
+    os.close(os.open(path, os.O_CREAT | os.O_WRONLY, 0o600))
+    return pictures.as_jpeg(picture, path)
+
+
 def question(opts, folder):
     """The question with its context, once the player has said it, and the picture as it is sent."""
     with open(os.environ["ASK_FILE"], encoding="utf-8") as f:
         pack = json.load(f)
     picture = pack.get("picture") or ""
-    shown = pictures.as_jpeg(picture, os.path.join(folder, "picture.jpg")) if picture else None
+    shown = shrunk(picture, folder) if picture else None
     return pack, shown, *build(pack, shown, opts.web_search)
 
 

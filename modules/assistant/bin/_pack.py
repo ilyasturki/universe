@@ -75,6 +75,13 @@ def about_saves(saves):
     return "The game's save, as it is on the disk:\n\n" + "\n\n".join(blocks)
 
 
+def about_unread_save(save):
+    return (
+        f"The game's last save, {os.path.basename(save['path'])}, written {day(save.get('modified_at'))}, is in a form that cannot be read here."
+        " A level, a count or an item you take from the journal is then as old as its entry: when the answer gives one, say in a few words that it comes from the journal."
+    )
+
+
 def about_history(turns):
     return "Asked earlier in this session:\n\n" + "\n\n".join(f"Q: {t['question']}\nA: {t['answer']}" for t in turns[-HISTORY_TURNS:])
 
@@ -98,13 +105,16 @@ def build(pack, picture, web_search):
     ]
     held = [(name, tell(value)) for name, value, tell in parts if value]
     blocks = [f"It is {datetime.now().strftime('%Y-%m-%d %H:%M')}. What Universe, the player's game library, knows:", *(text for _, text in held)]
+    if pack.get("unread_save"):
+        blocks.append(about_unread_save(pack["unread_save"]))
     if picture:
         blocks.append(
             "The picture is the player's screen right now. Read where they are and what they face from it first: the notes above are older, and the player may have moved on since."
         )
     if web_search:
         blocks.append(
-            "Answer at once from what is above and what you know. Search the web only when that leaves you unable to answer: once, and from what the search gives, without opening its pages."
+            "Answer at once from what is above and what you know of the game. Where the player is, what they have done and where to go next are never on the web: do not search for them."
+            " Search only for a precise fact you do not know, or one that changes, such as an update: once, and from what the search gives, without opening its pages."
             " Link a page in the sentence that rests on it, never in a list of sources at the end: the player sees that list already."
         )
     blocks.append(f"The player asks: {pack['question']}")

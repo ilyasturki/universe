@@ -1721,7 +1721,8 @@ never goes to the player's screenshots, and a picture that fails leaves the ques
 Gathering says nothing: `start` comes once the provider answers. A question that was prepared leaves out
 what is not there 3 s after the press and 500 ms after it is put, the picture or the saves; one that was not waits for them up to
 3 s, then for the provider's own start. What `ask_prepare` started serves for a minute. An `error` can come without any `start`
-before it (`off`, `setup`, a provider that refuses at once). A question ends within the module's
+before it (`off`, `setup`, a provider that refuses at once), and one the hook prints before it was handed the question ends
+it there, nothing waited for: a dry run says at once whether the module has a provider. A question ends within the module's
 `timeout_s`, 180 s for the assistant.
 
 The events, a JSON object each; the CLI prints the text as it comes, or one event per line with `--json`:
@@ -1770,6 +1771,7 @@ can be readied without it (a program, a connection) is started first, nothing se
  "journal": [{"started_at", "title", "text", "next_up"}],
  "achievements": {"total", "unlocked", "earned": [{"name", "description", "unlocked_at"}], "next": [{"name", "description", "rarity"}]},
  "saves": [{"path", "modified_at", "text", "cut"}],
+ "unread_save": {"path", "modified_at"},
  "history": [{"question", "answer"}]}
 ```
 
@@ -1777,7 +1779,7 @@ A part with nothing to say is absent, and so is `sessions` when some of the time
 list as last read (a question fetches none), the ten last earned and the ten most common still locked;
 a hidden one has no description. `saves` are the save files that read as text (JSON, XML, INI or plain,
 UTF-8) where Universe finds the game's saves (see Saves), the last written first and one per file name,
-48 KB in all, `cut` when only a file's start fits; a game's options files are left out. `picture` is `""` without one.
+48 KB in all, `cut` when only a file's start fits; a game's options files are left out. `unread_save` is the last written of a game whose saves are all binary or encoded, there in place of `saves`. `picture` is `""` without one.
 
 The hook prints the events above, one a line, flushed. One that ends without a `done` or an `error` is
 a `failed`, with the last line of its stderr.
