@@ -3,6 +3,7 @@ import os
 import re
 import shutil
 from datetime import datetime
+from itertools import islice
 
 import shiboken6
 from PySide6.QtCore import QLocale, QObject, QProcess, QTimer, QUrl, Signal, Slot
@@ -548,6 +549,10 @@ class MediaTimeline(QObject):
         if self._rows_out is None:
             self._rows_out = [dict(r) for r in self._rows]
         return self._rows_out
+
+    @Slot(str, int, result=list)
+    def latest(self, kind, limit):
+        return [dict(r) for r in islice((r for r in self._rows if r["kind"] == kind), limit)]
 
     rows = Property(list, _rows_list, notify=rowsChanged)
     count = Property(int, lambda self: len(self._rows), notify=rowsChanged)

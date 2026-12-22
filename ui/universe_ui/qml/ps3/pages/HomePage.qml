@@ -134,8 +134,9 @@ FocusScope {
     readonly property var entries: ({
             users: Entries.users(api, games.length),
             settings: Sections.entries(api.system),
-            photo: (api.screens.thumbs.version, Entries.media(api, api.screens.media.rows, "shot")),
-            video: Entries.media(api, api.screens.media.rows, "recording"),
+            // `count` is read for its signal: `latest` is a call, which no binding follows.
+            photo: (api.screens.thumbs.version, api.screens.media.count, Entries.media(api, "shot")),
+            video: (api.screens.media.count, Entries.media(api, "recording")),
             game: Entries.game(games, shell ? shell.playingId : "", api.allGames.count),
             network: Entries.network(api)
         })

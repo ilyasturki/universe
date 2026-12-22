@@ -55,13 +55,10 @@ function game(games, playingId, total) {
     }));
 }
 
-function media(api, rows, kind) {
+function media(api, kind) {
     var video = kind === "recording";
     var out = [{ key: "all", icon: video ? "film" : "camera", title: video ? "All Videos" : "All Pictures", act: "gallery", tab: kind, first: true }];
-    var shown = rows.filter(function (r) {
-        return r.kind === kind;
-    }).slice(0, 30);
-    return out.concat(shown.map(function (r) {
+    return out.concat(api.screens.media.latest(kind, 30).map(function (r) {
         var still = video || !r.thumb ? "" : api.screens.thumbs.url(r.thumb);
         return { key: r.key, icon: video ? "film" : "camera", get picture() { return video ? (api.screens.media.imageVersion, api.screens.media.image(r.session)) : still !== "" ? still : r.url; }, wide: true, title: r.gameTitle, desc: r.dateText + (r.durationText ? "   " + r.durationText : ""), act: "media", media: r };
     }));

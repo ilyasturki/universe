@@ -158,7 +158,10 @@ FocusScope {
             if (g)
                 out.push(g);
         }
-        games = out;
+        if (out.length !== games.length || out.some(function (g, i) {
+            return g !== games[i];
+        }))
+            games = out;
     }
 
     function refill() {
@@ -180,9 +183,14 @@ FocusScope {
             folder = "";
     }
 
-    Component.onCompleted: {
-        rebuild();
-        refill();
+    Component.onCompleted: if (column.entries !== shown)
+        refill()
+
+    // Creating the page, sorting 1,000 games and listing them each take a turn: together they miss frames.
+    Timer {
+        interval: 16
+        running: true
+        onTriggered: sorted.sourceModel = api.allGames
     }
 
     function toTop() {
@@ -411,27 +419,33 @@ FocusScope {
 
     SortedGames {
         id: sorted
-        sourceModel: api.allGames
         sortRoleName: page.sorts[page.sortMode].role
         descending: page.sorts[page.sortMode].desc
+    }
+
+    // Not Qt.callLater, which would list the rows in the same turn as their sort.
+    Timer {
+        id: relist
+        interval: 16
+        onTriggered: page.rebuild()
     }
 
     Connections {
         target: sorted
         function onCountChanged() {
-            Qt.callLater(page.rebuild);
+            relist.restart();
         }
         function onRowsMoved() {
-            Qt.callLater(page.rebuild);
+            relist.restart();
         }
         function onLayoutChanged() {
-            Qt.callLater(page.rebuild);
+            relist.restart();
         }
         function onModelReset() {
-            Qt.callLater(page.rebuild);
+            relist.restart();
         }
         function onDataChanged() {
-            Qt.callLater(page.rebuild);
+            relist.restart();
         }
     }
 

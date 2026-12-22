@@ -1,4 +1,5 @@
 import os
+import shutil
 
 import layout_screens
 import pytest
@@ -252,3 +253,22 @@ def test_a_tap_on_a_pages_icon_goes_back(api):
         until(lambda: home.property("activeFocus"), "the icon does not go back")
     finally:
         look.close()
+
+
+def test_the_photo_column_follows_the_captures(api, fake, ps3):
+    media = api.screens.media
+    home = until(ps3[0].shown_home)
+
+    def column():
+        return [e["key"] for e in read(home, "entries")["photo"]][1:]
+
+    def newest():
+        return [r["key"] for r in media.latest("shot", 30)]
+
+    until(lambda: not media.loading and newest())
+    until(lambda: column() == newest())
+    before = column()
+    taken = fake.screenshots("")[0]
+    shutil.copy(taken["path"], os.path.join(os.path.dirname(taken["path"]), "20991231-235959.png"))
+    media.load()
+    until(lambda: column() != before and column() == newest())
