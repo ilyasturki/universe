@@ -105,8 +105,10 @@ FocusScope {
 
     // A move too long to watch lands at once.
     function jumpTo(i) {
-        var next = Math.max(0, Math.min(count - 1, i));
-        while (next < count - 1 && entries[next] && entries[next].heading)
+        // `count` lags a model swap.
+        var n = entries.length;
+        var next = Math.max(0, Math.min(n - 1, i));
+        while (next < n - 1 && entries[next] && entries[next].heading)
             next++;
         var far = Math.abs(next - index) > 6;
         ease.enabled = !far;
@@ -340,6 +342,7 @@ FocusScope {
                 anchors.fill: undefined
                 visible: row.entry !== null && !row.heading
                 current: row.picked && column.activeFocus
+                menu: column.menuKeys
                 onPicked: {
                     column.jumpTo(row.at);
                     if (!column.activeFocus) {
