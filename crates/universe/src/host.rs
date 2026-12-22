@@ -227,6 +227,11 @@ impl Units {
                 let job = match manager.call::<_, _, OwnedObjectPath>("StartTransientUnit", &(name.as_str(), "fail", &props, &aux)).await {
                     Ok(job) => job,
                     Err(e) if is_dbus_error(&e, UNIT_EXISTS) => return Err(Error::Busy(format!("{name} is already running"))),
+                    // 249 (Ubuntu 22.04) refuses the ExitType every game's unit asks for.
+                    Err(e) if e.to_string().contains("property ExitType") => {
+                        let min = crate::doctor::SYSTEMD_MIN;
+                        return Err(Error::Unavailable(format!("this system's systemd is too old to start a game: Universe needs {min} or newer")));
+                    }
                     Err(e) => return Err(Error::Io(format!("StartTransientUnit({name}): {e}"))),
                 };
                 match wait_job(&mut jobs, &job, START_WAIT).await.as_deref() {
@@ -879,6 +884,32 @@ mod cgroup {
     use tokio::process::ChildStdout;
 
     const UNIT: &str = "universe-game-stand-in-1.service";
+
+    struct Old;
+
+    #[zbus::interface(name = "org.freedesktop.systemd1.Manager")]
+    impl Old {
+        fn start_transient_unit(
+            &self,
+            _name: String,
+            _mode: String,
+            _props: Vec<(String, zbus::OwnedVariant)>,
+            _aux: Vec<(String, Vec<(String, zbus::OwnedVariant)>)>,
+        ) -> zbus::fdo::Result<zbus::OwnedObjectPath> {
+            Err(zbus::fdo::Error::PropertyReadOnly("Cannot set property ExitType, or unknown property.".into()))
+        }
+    }
+
+    #[tokio::test]
+    async fn a_systemd_too_old_for_a_games_unit_is_said_in_plain_words() {
+        let Some(bus) = Bus::start() else { return };
+        let conn = bus.connect().await;
+        conn.object_server().at("/org/freedesktop/systemd1", Old).await.unwrap();
+        conn.request_name("org.freedesktop.systemd1").await.unwrap();
+        let spec = UnitSpec { name: UNIT.into(), program: "sh".into(), ..Default::default() };
+        let said = Units::Systemd(Systemd::on(bus.connect().await)).start(&spec).await;
+        assert!(matches!(&said, Err(Error::Unavailable(m)) if m.contains("250") && !m.contains("property")), "{said:?}");
+    }
 
     const IGNORES_TERM: &str = r#"
 import resource, signal, time

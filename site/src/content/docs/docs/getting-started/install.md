@@ -3,7 +3,7 @@ title: Install
 description: Install, update or remove Universe.
 ---
 
-You need x86_64 Linux with systemd 250 or newer. Install **gamescope**, which runs each game in its own screen. It gives you the dock, a menu over a running game, and the [Universe session](/docs/getting-started/universe-session/). Fedora and NixOS bring it.
+You need x86_64 Linux with systemd 250 or newer. Ubuntu 22.04 is too old. Install **gamescope**, which runs each game in its own screen. It gives you the dock, a menu over a running game, and the [Universe session](/docs/getting-started/universe-session/). Fedora and NixOS bring it.
 
 You get two apps on one library. **Universe Big Screen** is for a controller. **Universe Desktop** is for mouse and keyboard.
 

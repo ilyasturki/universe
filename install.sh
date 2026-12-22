@@ -298,6 +298,11 @@ if ! command -v pw-record >/dev/null || ! command -v pw-dump >/dev/null || ! "$v
     say "note: voice questions need pw-record, pw-dump and libgomp (Debian, Ubuntu: pipewire-bin libgomp1; Fedora: pipewire-utils libgomp; Arch: pipewire-audio libgomp)"
 fi
 
+systemd=$(systemctl --version 2>/dev/null | awk 'NR == 1 { print $2 + 0 }') || systemd=
+if [ -n "$systemd" ] && [ "$systemd" -lt 250 ]; then
+    say "note: games need systemd 250 or newer to start, and this one is $systemd (Ubuntu 22.04's is too old)"
+fi
+
 remove_installed
 rm -rf "${lib:?}/bin" "$lib/modules" "$lib/sources" "$lib/system"
 install -Dm755 "$dist/bin/universe" "$lib/bin/universe"

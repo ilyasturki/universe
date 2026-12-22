@@ -7,7 +7,7 @@ use crate::modules::{Hooker, Module};
 use crate::sources::Source;
 
 /// ExitType=cgroup, which ends a game's unit with its last process rather than the one it started.
-const SYSTEMD_MIN: u32 = 250;
+pub(crate) const SYSTEMD_MIN: u32 = 250;
 
 /// `check` is the stable id the docs cite; `detail` is the problem when `ok` is false, and `fix` is empty when it is true.
 /// `module` is the module or source the check belongs to, `core`, `runners`, `media` or `controller` otherwise.

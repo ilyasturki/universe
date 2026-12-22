@@ -52,6 +52,7 @@ def test_install_stops_on_a_host_without_a_library_the_ui_loads(tmp_path):
 done""",
     )
     script(shims / "sudo", "exit 1")
+    script(shims / "systemctl", "echo 'systemd 249 (249.11-0ubuntu3)'")
     env = {**os.environ, "HOME": str(tmp_path), "PATH": f"{shims}:{os.environ['PATH']}"}
 
     def install():
@@ -73,6 +74,7 @@ done""",
 
     assert run.returncode == 0, run.stderr
     assert all(name in run.stdout + run.stderr for name in ("pw-record", "pipewire-bin libgomp1", "pipewire-utils", "pipewire-audio"))
+    assert "systemd 250" in run.stdout and "this one is 249" in run.stdout
     assert (prefix / "bin/universe-ui").exists()
 
 
