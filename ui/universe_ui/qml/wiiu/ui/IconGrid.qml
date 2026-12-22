@@ -253,6 +253,13 @@ Item {
             visible: grid.page + modelData >= 0 && grid.page + modelData < grid.pages
             x: grid.originX + Theme.dp(pointsLeft ? 0 : 1720)
             y: Theme.dp(373)
+            objectName: pointsLeft ? "pageBack" : "pageNext"
+
+            Kit.Touch {
+                direct: true
+                action: ""
+                onPicked: grid.pointed(grid.index + modelData * grid.perPage)
+            }
         }
     }
 }

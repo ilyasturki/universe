@@ -2,9 +2,9 @@ import json
 
 import pytest
 from looks import Look, read, settle
-from PySide6.QtCore import QObject, QRectF, Qt
+from PySide6.QtCore import QObject, QPointF, QRectF, Qt
 from PySide6.QtTest import QTest
-from uitest import pump, until
+from uitest import descendants, pump, until
 from universe_ui import host
 
 
@@ -97,6 +97,17 @@ def test_a_folder_made_on_an_empty_slot_takes_the_game_put_on_it(api, looks):
     look.press(Qt.Key.Key_Return)
     folder = until(lambda: next((s for s in kept(api) if s and s.get("folder") == name and s["items"]), None))
     assert [i["game"] for i in folder["items"]] == [first]
+
+
+def test_a_click_on_the_page_arrow_turns_the_page(api, looks):
+    api.memory.set("wiiu.grid", json.dumps([None] * 15 + [{"app": "settings"}]))
+    look = looks()
+    look.home()
+    grid = look.find("homeGrid")
+    [arrow] = until(lambda: descendants(grid, "pageNext"))
+    middle = arrow.mapToScene(QPointF(arrow.property("width") / 2, arrow.property("height") / 2))
+    QTest.mouseClick(look.window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, middle.toPoint())
+    until(lambda: grid.property("page") == 1)
 
 
 @pytest.mark.slow
