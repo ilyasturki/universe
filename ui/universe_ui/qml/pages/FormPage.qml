@@ -10,7 +10,7 @@ FocusScope {
     focus: true
 
     // { runner } | { module } | { source } | { updates }: one runner's, one module's or one source's settings (a game's is
-    // GameSettingsPage), or the games with an update;
+    // GameSettingsPage), or the games with an update; { addons: kind } the add-ons to browse, { addon: id } one's own page;
     // `key` (and a module setting's `settingModule`) lands the cursor on that row, Advanced turned on if it sits behind it;
     // `returnGame` on the row of that game, back from its settings.
     property var args: ({})
@@ -18,6 +18,8 @@ FocusScope {
     readonly property string module: args.module || ""
     readonly property string source: args.source || ""
     readonly property bool updates: args.updates === true
+    readonly property bool store: args.addons !== undefined
+    readonly property string addon: args.addon || ""
     readonly property var form: formOf(args)
     readonly property var info: form.info === undefined ? null : form.info
     readonly property var login: api.screens.login
@@ -25,12 +27,13 @@ FocusScope {
     property string landModule: ""
 
     function formOf(a) {
-        return a.runner ? api.screens.runner : a.source ? api.screens.source : a.updates ? api.screens.updates : api.screens.module;
+        return a.runner ? api.screens.runner : a.source ? api.screens.source : a.updates ? api.screens.updates : a.addons !== undefined ? api.screens.store : a.addon ? api.screens.addon : api.screens.module;
     }
 
     signal closeRequested
     signal settingsRequested(var game)
     signal message(string text)
+    signal addonRequested(string id)
 
     // One sidebar entry per card; Advanced only adds rows inside them.
     readonly property var groups: form.groups
@@ -49,7 +52,11 @@ FocusScope {
             "Settings": "sliders",
             "Sign-in": "user",
             "Updates available": "download",
-            "Can't tell": "info"
+            "Can't tell": "info",
+            "Features": "sliders",
+            "Stores": "download",
+            "Looks": "eye",
+            "All add-ons": "library"
         })
 
     readonly property var row: body.currentRow
@@ -115,19 +122,22 @@ FocusScope {
             api.screens.runner.load("");
         if (page.updates)
             api.screens.updates.close();
+        if (page.store || page.addon !== "")
+            page.form.close();
     }
 
     // The derived runner/module/source are still stale here: read the args themselves. The cursor settles once the page is
     // laid out: the row a game's settings were opened from comes back, a search hit lands, anything else starts on the sidebar.
     onArgsChanged: {
-        var id = args.runner || args.module || args.source || "";
+        var id = args.runner || args.module || args.source || args.addon || args.addons || "";
         // The next page's args, handed over as this one goes.
-        if (id === "" && args.updates !== true)
+        if (id === "" && args.updates !== true && args.addons === undefined)
             return;
         landKey = args.returnGame ? "" : args.key || "";
         landModule = args.settingModule || "";
-        body.section = 0;
-        body.zone = "side";
+        var browsing = args.addons !== undefined || args.addon !== undefined;
+        body.section = args.addons !== undefined ? api.screens.store.section(args.addons) : 0;
+        body.zone = browsing ? "rows" : "side";
         formOf(args).load(id);
         settling.restart();
     }
@@ -142,6 +152,20 @@ FocusScope {
     function settle() {
         if (!landBack() && !landNow())
             body.reset();
+    }
+
+    function addonAct(row) {
+        var addons = api.screens.addons;
+        var ask = addons.confirm(row.addon, row["do"]);
+        if (!ask) {
+            addons.act(row.addon, row["do"]) ? Sound.enter() : Sound.edge();
+            return;
+        }
+        dialog.ask(ask, function (yes) {
+            if (yes)
+                addons.act(row.addon, row["do"]) ? Sound.enter() : Sound.edge();
+            body.cards.forceActiveFocus();
+        });
     }
 
     function landBack() {
@@ -260,6 +284,13 @@ FocusScope {
         var cards = body.cards;
         if (row.disabled === true || row.type === "info") {
             Sound.edge();
+        } else if (row.addon !== undefined && row["do"] !== undefined) {
+            addonAct(row);
+        } else if (row.addon !== undefined) {
+            page.addonRequested(row.addon);
+        } else if (row.key === "retry") {
+            Sound.enter();
+            form.retry();
         } else if (row.map === true) {
             Sound.panel();
             editor.promptPair(row.label.replace(/…$/, ""), row.fields, "", "", function (name, value) {
@@ -373,7 +404,7 @@ FocusScope {
             spacing: Theme.dp(4)
 
             CapsLabel {
-                text: page.runner !== "" ? "RUNNER" : page.source !== "" ? "SOURCE" : page.updates ? "GAME DEFAULTS" : "MODULE"
+                text: page.runner !== "" ? "RUNNER" : page.source !== "" ? "SOURCE" : page.updates ? "GAME DEFAULTS" : page.store ? "GET MORE" : page.addon !== "" ? "ADD-ON" : "MODULE"
             }
 
             Text {
@@ -428,6 +459,7 @@ FocusScope {
         groups: page.groups
         sections: page.sections
         dimmed: editor.open || menu.open || dialog.open
+        backCloses: page.addon !== ""
 
         onActivated: function (index, row) {
             page.activate(index, row);
@@ -443,6 +475,10 @@ FocusScope {
         x: body.mainX
         width: body.mainWidth
         source: page.source
+        link: page.addon !== "" && page.info ? {
+            url: page.info.link || "",
+            picture: page.info.picture || ""
+        } : null
     }
 
     HintBar {

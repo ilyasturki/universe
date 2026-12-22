@@ -1457,7 +1457,7 @@ layout, the API number and the index's format.
 | `extensions::themes()` | `themes()` | — | the installed themes, read off the disk alone (no index): `[{id, name, version, description, author, license, origin, dir, entry, overlay, screenshot, incompatible}]` by id, `entry` the path of its `theme.qml`, `overlay` of its `overlay.qml` (`""` without one) and `screenshot` of the manifest's picture (`""` when it is missing or outside the folder), `incompatible` as in `Extension` (a withdrawn theme says so there) |
 
 `Extension` = `{id, kind: module|source|theme, name, description, version (the index's, else the installed
-one's), author, license, homepage, source (the homepage, else the repository of its GitHub release, else
+one's), author, trust (the sentence a confirmation says), license, homepage, source (the homepage, else the repository of its GitHub release, else
 its address), screenshot (the index's address, else an installed theme's file), size, listed, installed,
 installed_version, origin: registry|unlisted|"", from, update (the index's version when it is newer than an
 index install's, for an api this Universe reads, else ""), enabled (false for a theme), incompatible (why its

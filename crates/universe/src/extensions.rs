@@ -877,6 +877,7 @@ fn row(listed: Option<&Listed>, mine: Option<&Installed>, enabled: bool) -> serd
         "description": pick(|l| &l.description, |i| &i.description),
         "version": listed.map(|l| l.version.clone()).unwrap_or_else(|| pick(|l| &l.version, |i| &i.version)),
         "author": said(|l| &l.author, |i| &i.author),
+        "trust": trust(&said(|l| &l.author, |i| &i.author)),
         "license": said(|l| &l.license, |i| &i.license),
         "homepage": homepage,
         "source": source,

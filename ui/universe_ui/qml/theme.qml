@@ -419,7 +419,7 @@ FocusScope {
     }
 
     function openSub(source, args) {
-        if (!args.game && !args.runner && !args.module && !args.source && !args.add && !args.setup && !args.updates)
+        if (!args.game && !args.runner && !args.module && !args.source && !args.add && !args.setup && !args.updates && !args.addon && args.addons === undefined)
             return;
         Sound.enter();
         showSub(source, args);
@@ -1095,6 +1095,11 @@ FocusScope {
                                 source: source
                             });
                         }
+                        function onAddonsRequested(kind) {
+                            root.openSub("pages/FormPage.qml", {
+                                addons: kind
+                            });
+                        }
                         function onUpdatesRequested() {
                             root.openSub("pages/FormPage.qml", {
                                 updates: true
@@ -1353,6 +1358,14 @@ FocusScope {
                         });
                     else
                         root.openSettings(section);
+                }
+                function onAddonRequested(id) {
+                    root.pushSub("pages/FormPage.qml", {
+                        addon: id
+                    }, {
+                        key: "addon",
+                        settingModule: id
+                    });
                 }
                 function onSettingsRequested(game) {
                     root.pushSub("pages/GameSettingsPage.qml", {

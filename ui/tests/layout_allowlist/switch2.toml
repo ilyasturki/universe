@@ -153,3 +153,9 @@ item = 'Label "ABC"'
 reason = "the keyboard's mode keys sit on their own strip, a rule between them"
 
 # Held at larger text once the look cleared its own: what stays, and why.
+
+[[allow]]
+kind = "elided"
+screen = "addons:list"
+item = "Label"
+reason = "an add-on's author and line stop at the row's width, as the eShop cuts a listing; its page has the whole text"

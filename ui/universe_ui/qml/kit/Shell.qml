@@ -38,9 +38,6 @@ FocusScope {
     // items: [{ label, act, glyph, detail, danger, gap }], `done(i)`, -1 when cancelled.
     function choose(title, items, done) {
     }
-    // The items of an open `choose`, changed under it.
-    function rechoose(items) {
-    }
     function powerItems() {
         return [];
     }
@@ -575,68 +572,6 @@ FocusScope {
             if (i === 1)
                 api.screens.components.installFor(gameId, component);
         });
-    }
-
-    // The kind whose add-ons the menu lists while it is open, "" otherwise, and the items it shows.
-    property string addonsShown: ""
-    property var addonsItems: []
-    function addonsRows(kind) {
-        addonsItems = api.screens.addons.items(kind);
-        return addonsItems.map(function (i) {
-            return {
-                label: i.label,
-                glyph: i.icon || "",
-                detail: i.detail || ""
-            };
-        });
-    }
-    function addonsMenu(kind) {
-        var addons = api.screens.addons;
-        root.play("ok");
-        addonsShown = kind;
-        root.choose("Add-ons", addonsRows(kind), function (i) {
-            var ident = i >= 0 ? root.addonsItems[i].action : "";
-            root.addonsShown = "";
-            if (ident === "")
-                return;
-            var actions = addons.actions(ident);
-            if (actions.length === 0)
-                root.play("edge");
-            else if (actions.length === 1)
-                root.addonAction(ident, actions[0].action);
-            else
-                menu("", asItems(actions), function (action) {
-                    root.addonAction(ident, action);
-                });
-        });
-    }
-    function addonAction(ident, action) {
-        var addons = api.screens.addons;
-        var ask = addons.confirm(ident, action);
-        if (!ask) {
-            root.play("edge");
-            return;
-        }
-        dialogAsk({
-            message: ask.message,
-            detail: ask.detail,
-            buttons: [ask.no, ask.yes],
-            danger: ask.danger === true ? 1 : -1
-        }, function (i) {
-            if (i === 1)
-                root.play(addons.act(ident, action) ? "ok" : "edge");
-        });
-    }
-
-    Connections {
-        target: api.screens.addons
-        function onMessage(text) {
-            Base.Notices.show(text);
-        }
-        function onListingChanged() {
-            if (root.addonsShown !== "" && root.chooser.open)
-                root.rechoose(root.addonsRows(root.addonsShown));
-        }
     }
 
     Connections {

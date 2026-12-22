@@ -126,3 +126,9 @@ kind = "shrunk"
 screen = "settings:bluetooth"
 item = "Label"
 reason = "a device's own name shrinks to fit its row"
+
+[[allow]]
+kind = "shrunk"
+screen = "addons:list"
+item = 'Label "Extraordinarily'
+reason = "an add-on's own long name shrinks to fit its row"

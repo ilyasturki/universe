@@ -731,6 +731,10 @@ class FakeCore:
             self._index = json.load(f)["extensions"]
         # Installed extensions by id, as their sidecars hold them.
         self._extensions = {}
+        # What a test turns: the index out of reach, ids the registry withdrew with their reason, links whose file changed (id → version).
+        self.index_offline = False
+        self.withdrawn = {}
+        self.changed_links = {}
         for c in self._components["components"]:
             if c.get("recent"):
                 c["recent"]["at"] = _now()
@@ -2853,10 +2857,15 @@ class FakeCore:
         newer = listed and mine and mine["origin"] == "registry" and _newer(listed["version"], mine["version"]) and listed["api"] == EXTENSION_API
         update = listed["version"] if newer else ""
         enabled = any(e["id"] == either["id"] and e.get("enabled") for e in self._data.get(either["kind"] + "s", []))
+        said = {k: (listed or {}).get(k) or (mine or {}).get(k, "") for k in ("author", "license", "homepage", "screenshot")}
+        who = f"{said['author']} wrote it" if said["author"] else "Its author is not named"
         return {
             **{k: either[k] for k in ("id", "kind", "name", "description")},
             "version": (listed or mine)["version"],
-            "homepage": (listed or {}).get("homepage", ""),
+            **said,
+            "trust": f"{who}, and it runs with your rights: your files and your accounts.",
+            "source": said["homepage"] or (mine or {}).get("from", ""),
+            "withdrawn": (mine or {}).get("withdrawn", ""),
             "size": (listed or {}).get("size", 0),
             "listed": listed is not None,
             "installed": mine is not None,
@@ -2869,12 +2878,33 @@ class FakeCore:
         }
 
     def extensions(self):
+        withdrawn = [] if self.index_offline else self.extension_sweep()
         with self._lock:
-            rows = [self._extension_row(listed, self._extensions.get(listed["id"])) for listed in self._index]
-            listed = {e["id"] for e in self._index}
+            shown = [e for e in self._index if e["id"] not in self.withdrawn]
+            rows = [self._extension_row(listed, self._extensions.get(listed["id"])) for listed in shown]
+            listed = {e["id"] for e in shown}
             rows += [self._extension_row(None, mine) for ident, mine in self._extensions.items() if ident not in listed]
         rows.sort(key=lambda r: (r["kind"], r["name"].lower()))
-        return {"index": {"url": EXTENSION_INDEX, "error": ""}, "extensions": copy.deepcopy(rows)}
+        index = {"url": EXTENSION_INDEX, "error": "Couldn't reach the index" if self.index_offline else "", "stale": self.index_offline}
+        return {"index": index, "extensions": copy.deepcopy(rows), "withdrawn": withdrawn}
+
+    def extension_sweep(self):
+        newly = []
+        with self._lock:
+            for ident, mine in self._extensions.items():
+                reason = self.withdrawn.get(ident, "")
+                if mine["origin"] == "registry" and reason and not mine.get("withdrawn"):
+                    mine["withdrawn"] = reason
+                    newly.append({"id": ident, "kind": mine["kind"], "name": mine["name"], "reason": reason})
+                    for entry in self._data.get(mine["kind"] + "s", []):
+                        if entry["id"] == ident:
+                            entry.update(enabled=False, available=False)
+        return newly
+
+    def extension_picture(self, url):
+        from .fixtures.art import paint_candidate
+
+        return paint_candidate(self._cache, "addon", "screenshot", url)
 
     def _themes_dir(self):
         return Path(self.data_home()) / "extensions" / "theme"
@@ -2945,6 +2975,7 @@ class FakeCore:
     def _place_extension(self, listed, origin, source, folder=None):
         kind = listed["kind"] + "s"
         mine = {**{k: listed[k] for k in ("id", "kind", "name", "version", "description", "api")}, "origin": origin, "from": source}
+        mine.update({k: listed[k] for k in ("author", "license", "homepage") if listed.get(k)})
         self._extensions[listed["id"]] = mine
         if listed["kind"] == "theme":
             self._place_theme(listed, folder)
@@ -2958,10 +2989,19 @@ class FakeCore:
             entry["login"] = {"kind": "code", "hint": "Open the link, sign in, then enter the code it shows.", "purpose": "install games"}
         entries[:] = [e for e in entries if e["id"] != listed["id"]] + [entry]
 
-    def extension_update(self, ident="", progress=None):
+    def extension_update(self, ident="", accept="", progress=None):
         if ident and ident not in self._extensions:
             raise UniverseError("NotFound", f"{ident} is not an installed extension")
         out = []
+        if ident in self.changed_links:
+            mine, version = self._extensions[ident], self.changed_links[ident]
+            found = {"id": ident, "kind": mine["kind"], "name": mine["name"], "version": version}
+            if accept != f"sha-{version}":
+                return [{**found, "installed_version": mine["version"], "changed": True, "sha256": f"sha-{version}", "from": mine["from"]}]
+            with self._lock:
+                self._place_extension({**mine, "version": version}, mine["origin"], mine["from"])
+            del self.changed_links[ident]
+            return [found]
         for row in self.extensions()["extensions"]:
             if (ident and row["id"] != ident) or not row["update"]:
                 continue

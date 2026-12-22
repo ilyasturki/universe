@@ -107,5 +107,9 @@ Kit.FormPage {
         anchors.bottomMargin: Theme.dp(Theme.hintBarHeight) + Theme.dp(20)
         width: rows.width
         source: page.source ? page.args.source : ""
+        link: page.addon && page.info.name !== undefined ? {
+            url: page.info.link || "",
+            picture: page.info.picture || ""
+        } : null
     }
 }

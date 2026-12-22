@@ -37,9 +37,6 @@ Kit.Shell {
             items: items
         }, done);
     }
-    function rechoose(items) {
-        popup.refresh(items);
-    }
     function choosePower(items, done) {
         showMenu({
             title: "Power",

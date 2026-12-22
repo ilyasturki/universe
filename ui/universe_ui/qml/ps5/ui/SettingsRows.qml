@@ -40,15 +40,21 @@ FocusScope {
         return /^[\/~]/.test(text);
     }
 
+    // An add-on's author and line sit where a row's detail does.
+    function detailOf(r) {
+        return r.detail || (r.addon !== undefined && r.secondary) || "";
+    }
+
     function heightOf(i) {
         var r = model[i];
         if (!r)
             return 0;
         if (r.heading)
             return headingHeight;
-        if (r.fix || r.wraps || (r.detail && ((i === index && cursorShown) || isPath(r.detail) || Theme.textScale > 1)))
+        var detail = detailOf(r);
+        if (r.fix || r.wraps || (detail && ((i === index && cursorShown) || isPath(detail) || Theme.textScale > 1)))
             return rowHeight + (fixHeights[i] !== undefined ? fixHeights[i] : detailLine);
-        return rowHeight + (r.detail ? detailLine : 0);
+        return rowHeight + (detail ? detailLine : 0);
     }
 
     function measured(i, h) {
@@ -250,7 +256,7 @@ FocusScope {
 
                 Accessible.role: entry.type === "bool" ? Accessible.CheckBox : info || entry.type === "static" ? Accessible.StaticText : Accessible.Button
                 Accessible.name: entry.label || ""
-                Accessible.description: [entry.display, entry.detail].filter(Boolean).join(". ")
+                Accessible.description: [entry.display, rows.detailOf(entry)].filter(Boolean).join(". ")
                 Accessible.checked: entry.value === true
                 Accessible.focusable: !info
                 Accessible.focused: focused
@@ -259,10 +265,11 @@ FocusScope {
                 readonly property bool focused: rows.cursorShown && index === rows.index
                 readonly property bool disabled: entry.disabled === true
                 readonly property bool info: entry.type === "info"
-                readonly property bool hasDetail: entry.detail !== undefined && entry.detail !== ""
+                readonly property string detail: rows.detailOf(entry)
+                readonly property bool hasDetail: detail !== ""
                 readonly property bool hasFix: entry.fix !== undefined && entry.fix !== ""
                 // The row under the cursor reads its whole description, and a folder path always does, wrapped where it must; at Large and Larger text every row does; the others keep one line.
-                readonly property bool explains: hasFix || entry.wraps === true || (hasDetail && (focused || rows.isPath(entry.detail) || Theme.textScale > 1))
+                readonly property bool explains: hasFix || entry.wraps === true || (hasDetail && (focused || rows.isPath(detail) || Theme.textScale > 1))
                 readonly property bool hasGlyph: entry.slot !== undefined && String(entry.slot) !== "" && entry.family !== undefined
                 // An icon naming a file (a runner's logo) is drawn whole; a bare name is a Glyph kind.
                 readonly property bool iconIsFile: entry.icon !== undefined && entry.icon !== null && String(entry.icon).indexOf("/") >= 0
@@ -584,7 +591,7 @@ FocusScope {
                         width: parent.width - x
                         height: rows.detailLine
                         verticalAlignment: Text.AlignTop
-                        text: row.entry.detail || ""
+                        text: row.detail
                         color: Theme.textMuted
                         elide: Text.ElideRight
                         font.pixelSize: Theme.sp(Theme.fontSmall)
@@ -610,7 +617,7 @@ FocusScope {
 
                         Label {
                             width: parent.width
-                            text: row.entry.detail || ""
+                            text: row.detail
                             wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                             lineHeight: 1.2
                             color: row.focused || row.hasFix || row.entry.wraps === true ? Theme.textSecondary : Theme.textMuted

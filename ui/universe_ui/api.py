@@ -617,6 +617,8 @@ class Api(QObject):
         for radio in radios:
             radio.changed.connect(lambda: self._system.setRadios(*(r.available for r in radios)))
         self._screens.addons.settled.connect(self._theme.rescan)
+        if not overlay_only:
+            self._screens.addons.sweep()
         controller = self._screens.controller
         self._keys.seedMode(controller.seen)
         controller.devicesChanged.connect(lambda: self._keys.seedMode(controller.seen))

@@ -73,3 +73,9 @@ kind = "shrunk"
 screen = "page:JournalPage"
 item = 'Item/SessionRow/Column/Text'
 reason = "a journal entry's own reason shrinks to fit its row"
+
+[[allow]]
+kind = "elided"
+screen = "addons:list"
+item = "rowSecondary"
+reason = "an add-on's author and line stop at the row's width; its page has the whole text"

@@ -5,7 +5,7 @@ from PySide6.QtCore import QObject
 from ..qt import Property
 from .achievements import AchievementsList
 from .add import AddGameForm
-from .addons import AddonsForm
+from .addons import AddonForm, AddonsForm, StoreForm
 from .artwork import ArtworkForm, ArtworkOverview
 from .bluetooth import BluetoothScreen
 from .changelog import Changelog
@@ -44,6 +44,8 @@ class Screens(QObject):
         self._bluetooth = BluetoothScreen(client, busy, self)
         self._gameSettings = GameSettingsForm(client, screen_mode, self)
         self._addons = AddonsForm(client, self)
+        self._store = StoreForm(client, self._addons, self)
+        self._addon = AddonForm(client, self._addons, self)
         self._modules = ModulesForm(client, self, self._addons)
         self._module = ModuleForm(client, self)
         self._sourceList = SourcesForm(client, self, self._addons)
@@ -89,6 +91,8 @@ class Screens(QObject):
 
     gameSettings = Property(QObject, lambda self: self._gameSettings, constant=True)
     addons = Property(QObject, lambda self: self._addons, constant=True)
+    store = Property(QObject, lambda self: self._store, constant=True)
+    addon = Property(QObject, lambda self: self._addon, constant=True)
     modules = Property(QObject, lambda self: self._modules, constant=True)
     module = Property(QObject, lambda self: self._module, constant=True)
     sourceList = Property(QObject, lambda self: self._sourceList, constant=True)

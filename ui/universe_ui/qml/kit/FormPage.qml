@@ -11,18 +11,56 @@ FormColumns {
 
     readonly property bool runner: args.runner !== undefined
     readonly property bool source: args.source !== undefined
+    // The add-ons to browse (`args.addons`, the kind to open on) and one add-on's own page (`args.addon`).
+    readonly property bool store: args.addons !== undefined
+    readonly property bool addon: args.addon !== undefined
     readonly property var info: form.info
     readonly property var login: api.screens.login
-    readonly property string kind: runner ? "Runner" : source ? "Source" : "Module"
+    readonly property string kind: runner ? "Runner" : source ? "Source" : store ? "Get more" : addon ? "Add-on" : "Module"
 
-    form: runner ? api.screens.runner : source ? api.screens.source : api.screens.module
+    form: runner ? api.screens.runner : source ? api.screens.source : store ? api.screens.store : addon ? api.screens.addon : api.screens.module
     resets: runner
+    backCloses: addon
 
-    Component.onDestruction: if (page.runner)
-        api.screens.runner.load("")
+    Component.onDestruction: {
+        if (page.runner)
+            api.screens.runner.load("");
+        else if (page.store || page.addon)
+            page.form.close();
+    }
 
+    // Read off `args`: the bindings above are still the page's previous ones while its arguments change.
     function load() {
-        (args.runner ? api.screens.runner : args.source ? api.screens.source : api.screens.module).load(args.runner || args.source || args.module);
+        if (args.addons !== undefined)
+            api.screens.store.load(args.addons);
+        else
+            (args.runner ? api.screens.runner : args.source ? api.screens.source : args.addon ? api.screens.addon : api.screens.module).load(args.runner || args.source || args.addon || args.module);
+    }
+
+    function firstSection() {
+        return args.addons !== undefined ? api.screens.store.section(args.addons) : 0;
+    }
+
+    function opensRows() {
+        return args.addons !== undefined || args.addon !== undefined;
+    }
+
+    function addonAct(row) {
+        var addons = api.screens.addons;
+        var ask = addons.confirm(row.addon, row["do"]);
+        if (!ask) {
+            shell.play(addons.act(row.addon, row["do"]) ? "ok" : "edge");
+            return;
+        }
+        shell.dialogAsk({
+            message: ask.message,
+            detail: ask.detail,
+            buttons: [ask.no, ask.yes],
+            danger: ask.danger === true ? 1 : -1
+        }, function (i) {
+            if (i === 1)
+                shell.play(addons.act(row.addon, row["do"]) ? "ok" : "edge");
+        });
     }
 
     function row(i) {
@@ -98,7 +136,17 @@ FormColumns {
     }
 
     function activate(index, row) {
-        if (row.map === true) {
+        if (row.addon !== undefined && row["do"] !== undefined) {
+            addonAct(row);
+        } else if (row.addon !== undefined) {
+            shell.play("ok");
+            shell.push("pages/FormPage.qml", {
+                addon: row.addon
+            });
+        } else if (row.key === "retry") {
+            shell.play("ok");
+            form.retry();
+        } else if (row.map === true) {
             shell.play("ok");
             Forms.addEntry(shell, row, function (name, value) {
                 form.setMapEntry(row.form, name, value);

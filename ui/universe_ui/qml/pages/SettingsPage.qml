@@ -23,6 +23,7 @@ FocusScope {
     signal moduleRequested(string module)
     signal sourceRequested(string source)
     signal updatesRequested
+    signal addonsRequested(string kind)
     signal setupRequested
     signal changelogRequested
     signal powerRequested
@@ -94,8 +95,6 @@ FocusScope {
     readonly property var modulesForm: api.screens.modules
     readonly property var sourceList: api.screens.sourceList
     readonly property var addons: api.screens.addons
-    // The kind whose add-ons the menu lists while it is open, "" otherwise.
-    property string addonsShown: ""
     readonly property var listForm: sectionId === "modules" ? modulesForm : sectionId === "sources" ? sourceList : null
     readonly property var launch: api.screens.launch
     readonly property var runners: api.screens.runners
@@ -1193,42 +1192,6 @@ FocusScope {
         }
     }
 
-    function addonsMenu(kind) {
-        Sound.panel();
-        addonsShown = kind;
-        menu.show(addons.items(kind), cards, cards.focusRect, "Add-ons", function (ident) {
-            addonsShown = "";
-            if (ident === "") {
-                cards.forceActiveFocus();
-                return;
-            }
-            var actions = addons.actions(ident);
-            if (actions.length === 0) {
-                Sound.edge();
-                cards.forceActiveFocus();
-            } else if (actions.length === 1) {
-                page.addonAction(ident, actions[0].action);
-            } else {
-                menu.show(actions, cards, cards.focusRect, "", function (action) {
-                    page.addonAction(ident, action);
-                });
-            }
-        });
-    }
-
-    function addonAction(ident, action) {
-        var ask = addons.confirm(ident, action);
-        if (!ask) {
-            Sound.edge();
-            return;
-        }
-        dialog.ask(ask, function (yes) {
-            if (yes)
-                addons.act(ident, action) ? Sound.enter() : Sound.edge();
-            cards.forceActiveFocus();
-        });
-    }
-
     function activate(index, row) {
         if (row.key === "advanced" && sectionId === "controller") {
             Sound.panel();
@@ -1238,7 +1201,7 @@ FocusScope {
             return;
         }
         if (row.key === "more" && row.addons) {
-            addonsMenu(row.addons);
+            page.addonsRequested(row.addons);
         } else if (sectionId === "modules") {
             cards.forceActiveFocus();
             openedModule = row.module;
@@ -1799,17 +1762,6 @@ FocusScope {
     }
 
     Connections {
-        target: page.addons
-        function onMessage(text) {
-            page.message(text);
-        }
-        function onListingChanged() {
-            if (page.addonsShown !== "" && menu.open)
-                menu.refresh(page.addons.items(page.addonsShown));
-        }
-    }
-
-    Connections {
         target: page.modulesForm
         function onDoctorChanged() {
             if (page.sectionId === "doctor")
@@ -2205,7 +2157,6 @@ FocusScope {
         z: 4
 
         onDismissed: {
-            page.addonsShown = "";
             cards.forceActiveFocus();
         }
     }

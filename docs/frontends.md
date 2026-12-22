@@ -1187,21 +1187,23 @@ folder` by its `origin`, and `unlisted` is also its `tag`. The consoles mark the
 for their chevron. Each list ends on a
 "Get more…" row of its own card (`key: "more"`, `addons` the kind, `module` or `source`; no switch,
 `toggle` leaves it); each look's Settings › Appearance builds one of its own, `addons: "theme"` (see
-"Themes"). Picking it opens `api.screens.addons` (`AddonsForm`, over the core's
-`extensions()`, fetched again when a list loads, or at once after an install or a removal, once a
-minute at most) in the look's menu: `items(kind)` is one item per add-on of the kind, its `action`
-the add-on's id, an empty one picking nothing, its `state` saying why (`loading`, `error` as
-"Couldn't load add-ons", `empty`). The open list takes `items(kind)` again on `listingChanged`, in
-place (`addonsShown` names its kind while it is open).
-`actions(id)` is what the pick does: Install for one not installed, nothing for one written for
-another Universe (`incompatible`), Remove for an installed one, after Update when the index lists
-another version. A single action goes straight to its confirmation, more open a menu
-(`addonsMenu(kind)` and `addonAction(id, action)`: the Universe look's Settings page's, the stacked looks'
-root). `confirm(id, action)` is the question: an install's names the kind, that it runs programs as
-you, and its origin, the index's host (`kind`, `origin`, `runsAsYou` say the same to a test).
-`act(id, action)` installs or updates as a client job, or removes off the UI thread. Each one
-ends in a `message`, a `modulesChanged` plus `sourcesChanged` that reloads both lists, and `settled`,
-on which `api.theme` reads the installed themes again. The UI
+"Themes"). Picking it pushes `pages/FormPage.qml` with `{ addons: kind }`, on `api.screens.store`
+(`StoreForm`): the groups Features, Stores, Looks and All add-ons, opened on the kind's, one row per
+add-on (`key: "addon"`, `addon` its id, `display` its state), an info row while the list loads or
+holds none, and Try again when it cannot be read. `info.meta` says when the list is the last one seen.
+A row pushes `{ addon: id }`, on `api.screens.addon` (`AddonForm`): its head (author, kind, version,
+a warning when withdrawn or written for another Universe, `picture`, `link`, shown as a QR code),
+then its actions as rows (`do`: `install`, `update`, `remove`, `check` for a link's new file and
+`replace` once one is found) and who wrote it, what it does, licence, size and source. Both are read
+again when the index lands (`listingChanged`), and B on the add-on's page goes back to the list.
+`api.screens.addons` (`AddonsForm`, over the core's `extensions()`, fetched again when a list loads,
+or at once after a job, once a minute at most) holds what they share. `confirm(id, action)` is the
+question each action but `check` asks first: its `detail` is the row's `trust` sentence (who wrote it,
+and that it runs with your rights) and its origin (`kind`, `origin`, `runsAsYou` say the same to a
+test). `act(id, action)` runs it as a client job, or removes off the UI thread; each ends in a
+notice, a `modulesChanged` plus `sourcesChanged` that reloads both lists, and `settled`, on which
+`api.theme` reads the installed themes again. `sweep()`, run at start and after each fetch, turns off
+what the index withdrew and says so in a notice. The UI
 installs from the index only: `universe extension install` takes a URL, an archive or a folder.
 `pages/FormPage.qml` with `{ module }` or `{ source }` (`theme.qml` `openSub`;
 `switch2/pages/FormPage.qml` on the stack; both lay the form out as the game settings page does, a
@@ -1765,11 +1767,12 @@ rescans, the art fetched again, the store's catalogue search and the GNOME Shell
   description, its Markdown drawn (`rows::marked`), or what keeps it from working (a setting it waits
   on by its label), Off beside the chevron when it is off: the switch is on its page, and coming back
   reads the list again in place, the focus kept. An unlisted extension says Unlisted there. Both end
-  on "Get more…": a subpage (`addons.rs`) of the index's add-ons of that kind, each opening an
-  `AdwAlertDialog` (an install's names the kind, that it runs programs as you, and the index's
-  host; an installed one's is its removal, with its update beside it), the list and the page
-  read again once it lands. `app.preferences-page` takes `addons-module` and `addons-source` to
-  open there. What was not a preference left it for a dialog of
+  on "Get more…": a subpage (`addons.rs`) of the index's add-ons, filtered to that kind by a toggle
+  group (All, Features, Stores, Looks), with a banner when the list is the last one seen. A row opens
+  the add-on's own page (`addons.open`): description, author, licence, source, what it does, and its
+  actions (`addons.act`), each but the check asking first in an `AdwAlertDialog` that says who wrote it,
+  that it runs with your rights and where it comes from. `app.preferences-page` takes `addons-module`
+  and `addons-source` to open there. What was not a preference left it for a dialog of
   its own, each an `AdwPreferencesDialog` of one page so a toast lands on it: Library Artwork
   (`dialogs/library_artwork.rs`), System Check (`dialogs/system_check.rs`, `universe doctor`'s checks;
   on GNOME the Shell extension's sits in a System Setup group of its own, and nowhere else) and

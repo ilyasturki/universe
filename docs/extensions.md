@@ -93,12 +93,14 @@ universe extension install ./now-playing.tar.gz
 universe extension install ~/src/now-playing    # a folder, copied
 universe extension update [id]              # every installed one when no id is given
 universe extension remove now-playing
+universe extension pack ~/src/now-playing   # the archive and the entry to propose (below, Sharing)
 ```
 
 An install asks first. It names the extension's kind, says it runs programs as you, and says where
 it comes from: the index, or Unlisted for a URL, an archive or a folder. `--yes` accepts without
 asking. An archive is a tar (plain, gzip or xz) or a zip, holding the folder at its root or in its
-one folder, as a release archive does. URLs are https:// only. A path holds a `/` (`./now-playing`):
+one folder, as a release archive does, 50 MB at most. URLs are https:// only, or http:// on this
+machine (`127.0.0.1`, `localhost`). A path holds a `/` (`./now-playing`):
 a bare word is always an id of the index. Replacing an installed extension waits until no game
 runs.
 
@@ -106,7 +108,8 @@ Installing does not switch an extension on: `universe module enable <id>` or
 `universe source enable <id>` does, and so do the Features and Stores pages. A theme is picked in
 Settings › Appearance. An update replaces the folder in place. An index install takes the index's
 version when it is newer: X.Y.Z compared as numbers, so an index that goes back offers nothing (a
-version that is not X.Y.Z offers any other). Any other install is fetched again from its URL, archive or folder. Removing
+version that is not X.Y.Z offers any other). Any other install is fetched again from its URL, archive or folder. When a
+link's file is no longer the one installed, `update` asks before replacing it (`--yes` accepts). Removing
 switches a module or a source off, then
 deletes its folder; removing the theme in use puts the default look back. What it saved under
 `$XDG_DATA_HOME/universe/{modules,sources}/<id>/` stays. A theme in your own folder is not removed
@@ -117,10 +120,21 @@ way out, because it breaks once running or offers no other look, is left by hold
 pad for 5 s: Universe reads that hold itself, whatever the theme's QML does, puts the default look
 back with the same notice, and no longer remembers the theme as the look to start on.
 
-In the UI, the Features and Stores pages of every look end on a "Get more…" row, and Settings ›
-Appearance has one after the looks. It lists the index's add-ons of that kind and installs one after the
-same confirmation. The UI installs from the index only. An unlisted extension installed from the
-CLI shows an Unlisted tag in the lists and can be removed there.
+In the UI, the Features and Stores pages of every look end on a "Get more…" row, Settings ›
+Appearance has one after the looks, and Universe Desktop has one in Stores and in Features. It opens
+the list of add-ons, and each one's page: what it does, its author, licence and source, then Install
+after a confirmation that names the author and says it runs with your rights. The UI installs from the
+index only. An unlisted extension installed from the CLI shows an Unlisted tag in the lists; its page
+checks its link for a new file, asks before replacing it, and removes it.
+
+## Sharing
+
+`universe extension pack <folder>` checks the folder (the manifest's fields, its `api`, an id no
+shipped one holds, programs that are executable, a `screenshot` inside it), then writes
+`<id>-<version>.tar.gz`, the screenshot, and `<id>.toml`, the registry entry. Attach the archive (and
+the screenshot) to a release, then propose the entry on the page it opens. The archive's address is
+guessed from a GitHub `homepage`; `--url` sets it, `--out` says where the files go (the current
+folder), `--no-open` keeps the browser closed. `examples/` has one folder of each kind to start from.
 
 ## By hand
 
@@ -157,9 +171,12 @@ When empty it is the one the registry (below) publishes,
       "url": "https://example.org/now-playing-1.2.0.tar.gz",
       "sha256": "…",
       "size": 48000,
-      "homepage": "https://example.org/now-playing"
+      "homepage": "https://example.org/now-playing",
+      "author": "Ada Moreau",
+      "license": "MIT"
     }
-  ]
+  ],
+  "removed": [{"id": "old-thing", "reason": "it sent data without saying so"}]
 }
 ```
 
@@ -167,7 +184,15 @@ When empty it is the one the registry (below) publishes,
 whose digest differs is refused, and so is one whose manifest holds another id, kind or version than
 its entry. A `url` that names a file is only read from an index that is a file itself. An update that
 the index lists for another `api` is not offered. The index is HTTPS plus these pins, with no
-signature. Universe reads schema 1 and refuses a newer one.
+signature. Universe reads schema 1 and refuses a newer one. `author`, `license`, `screenshot` (an
+https:// picture) and `removed` are optional.
+
+An installed add-on of this index that `removed` names is turned off, with a notice carrying the
+reason. Nothing is deleted: its page removes it. This is checked when Universe starts and when the
+list is read.
+
+Universe keeps the last index it read in its cache folder. When the index cannot be reached, that
+list is shown and marked as the last one seen; installing still needs the network.
 
 The registry is [ilyasturki/universe-extensions](https://github.com/ilyasturki/universe-extensions).
 To list an extension there, open a pull request adding `extensions/<id>.toml` to its `main` branch.

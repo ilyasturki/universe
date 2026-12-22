@@ -14,6 +14,7 @@ FocusScope {
     property var groups: []
     property var sections: []
     property bool dimmed: false
+    property bool backCloses: false
     property real columnsTop: 0
     property real floor: height
     property real sideMargin: Theme.dp(90)
@@ -138,6 +139,10 @@ FocusScope {
                 return;
             if (api.keys.isCancel(event)) {
                 event.accepted = true;
+                if (view.backCloses) {
+                    view.cancelled();
+                    return;
+                }
                 Sound.cancel();
                 view.zone = "side";
             }

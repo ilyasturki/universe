@@ -458,7 +458,7 @@ FocusScope {
                         color: row.ink
                         elide: Text.ElideRight
                         wrapMode: Text.WordWrap
-                        maximumLineCount: 2
+                        maximumLineCount: row.hasSecondary ? 1 : 2
                         lineHeight: 1.2
                     }
 

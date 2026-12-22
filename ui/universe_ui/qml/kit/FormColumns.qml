@@ -81,6 +81,15 @@ FocusScope {
     function pageKey(event) {
         return false;
     }
+    // The section the page opens on, and whether the cursor starts on its rows.
+    function firstSection() {
+        return 0;
+    }
+    function opensRows() {
+        return false;
+    }
+    // B on the rows leaves the page instead of going back to a one-section list.
+    property bool backCloses: false
 
     // `args.key` lands the cursor on that row, Advanced turned on if it sits behind it; a source's rows come back from a thread.
     property string landKey: ""
@@ -89,9 +98,9 @@ FocusScope {
     onArgsChanged: {
         landKey = args && args.key ? args.key : "";
         landModule = args && args.settingModule ? args.settingModule : "";
-        section = 0;
-        list.index = 0;
-        zone = "list";
+        section = firstSection();
+        list.index = section;
+        zone = opensRows() ? "rows" : "list";
         load();
         Qt.callLater(landNow);
     }
@@ -183,7 +192,7 @@ FocusScope {
         if (event.isAutoRepeat)
             return;
         event.accepted = true;
-        if (api.keys.isCancel(event) && page.zone === "rows") {
+        if (api.keys.isCancel(event) && page.zone === "rows" && !page.backCloses) {
             page.shell.play("back");
             page.toList();
         } else if (api.keys.isFilters(event))

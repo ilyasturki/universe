@@ -32,9 +32,6 @@ Kit.Shell {
             })
         }, done);
     }
-    function rechoose(items) {
-        picker.refresh(choices(items));
-    }
     function choices(items) {
         return items.map(function (i) {
             return i.detail ? i.label + " · " + i.detail : i.label;

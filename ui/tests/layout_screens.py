@@ -264,6 +264,21 @@ OVERLAYS = {
 }
 
 
+def _addons(look, what):
+    """The add-ons browsed, or one's own page, on the longest words an index may hand over."""
+    index = look.api.universe.core._index
+    theme = next(e for e in index if e["id"] == "midnight")
+    theme["homepage"] = "https://github.com/someone-with-a-long-name/universe-theme-midnight-shelf-of-covers"
+    theme["description"] = "A dark shelf of covers, one row per platform, with its own sounds and a clock in the corner. " * 3
+    long = {**theme, "id": "long", "kind": "module", "name": "Extraordinarily Long Add-on Name That Goes On And On", "screenshot": ""}
+    index.append(long)
+    args = {"addons": ""} if what == "list" else {"addon": "midnight"}
+    page = arrived(look, push(look, "pages/FormPage.qml", args) if look.stacked else look.open("pages/FormPage.qml", args))
+    form = look.api.screens.store if what == "list" else look.api.screens.addon
+    until(lambda: form.rows, "the add-ons never came")
+    return arrived(look, page)
+
+
 def setup_steps():
     """The steps the setup plans, read from the quoted ids of its `_plan`."""
     text = (host.QML_DIR.parent / ONBOARDING).read_text()
@@ -276,6 +291,7 @@ def catalog(name):
     out += [Screen(f"page:{stem}") for stem in pages(name)]
     out += [Screen(f"setup:{step}") for step in setup_steps()]
     out.append(Screen("window:overlay"))
+    out += [Screen("addons:list"), Screen("addons:page")]
     out += [Screen(f"settings:{s}") for s in sections(name)]
     out += [Screen("search"), Screen("game:menu")]
     out += [Screen(f"overlay:{k}") for k in OVERLAYS]
@@ -376,6 +392,8 @@ def show(look, screen):
         return open_page(look, what)
     if kind == "settings":
         return _settings(look, what)
+    if kind == "addons":
+        return _addons(look, what)
     if kind == "setup":
         return _setup(look, what)
     if kind == "window":

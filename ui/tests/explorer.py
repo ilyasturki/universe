@@ -59,7 +59,6 @@ NOT_CURSOR = {
     "openSound",
     "title",
     "alt",
-    "addonsShown",
     "subSource",
     "lastShown",
     "settingsLanding",
