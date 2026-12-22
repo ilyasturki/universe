@@ -41,6 +41,7 @@ OPTIONAL_ARGS = {
     "shot",
     "start",
     "tab",
+    "test",
     "updates",
     "walk",
 }
