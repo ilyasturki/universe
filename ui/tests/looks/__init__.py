@@ -233,6 +233,7 @@ class Look:
     OFF_KEYPAD = ("Mini Metro", "Power")
     # Where the ids of the Settings sections are declared; the layout screens the look does not show, each with why.
     SECTIONS = "pages/Sections.js"
+    NEXT_GAME = Qt.Key.Key_Right
     ABSENT = {}
     # The font weights its text keeps to; the layout kinds it is not held to.
     WEIGHTS = None
@@ -349,7 +350,7 @@ class Look:
 
     def play_another(self):
         """A second launch asked from there: the next game on the home."""
-        self.press(Qt.Key.Key_Right)
+        self.press(self.NEXT_GAME)
         self.press(Qt.Key.Key_Return)
 
     def game(self, game_id):

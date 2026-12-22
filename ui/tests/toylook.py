@@ -16,7 +16,7 @@ FocusScope {
     Item { id: question; objectName: "dialog"; property bool open: false }
 }
 """
-PLACEHOLDERS = [("steam", "Steam Big Picture", "#1a9fff"), ("wiiu", "Wii U", "#009ac7"), ("ps3", "PS3", "#5a5a66")]
+PLACEHOLDERS = [("steam", "Steam Big Picture", "#1a9fff"), ("wiiu", "Wii U", "#009ac7"), ("xbox360", "Xbox 360", "#5dc21e")]
 
 
 def row(ident, name, accent, folder):

@@ -73,8 +73,8 @@ def test_a_game_played_and_quit_leads_the_home_row_with_the_selection_on_it(fres
     played = before[3]
     for _ in range(3):
         step = page.property("currentGame").id
-        fresh.press(Qt.Key.Key_Right)
-        until(lambda step=step: page.property("currentGame").id != step, "Right moves along the row")
+        fresh.press(fresh.NEXT_GAME)
+        until(lambda step=step: page.property("currentGame").id != step, "one press moves along the row")
     assert page.property("currentGame").id == played
     fresh.launch(played)
     until(lambda: fresh_api.universe.currentSession)

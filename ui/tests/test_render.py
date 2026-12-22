@@ -1035,12 +1035,13 @@ def _record_a_thousand_sessions(fake, tmp_path, game="the-technomancer", cold=0)
 
 # A card grid's view, once its scroll has stopped: longer than a scroll's ease, as two frames can swap within one tick of it.
 def _at_rest(grid, message):
-    view = next(v for v in grid.findChildren(QQuickItem) if v.inherits("QQuickGridView"))
+    # A look without a card grid scrolls its column by `pos`.
+    view, scroll = next(((v, "contentY") for v in grid.findChildren(QQuickItem) if v.inherits("QQuickGridView")), (grid, "pos"))
 
     def still():
-        y = view.property("contentY")
+        y = view.property(scroll)
         pump(250)
-        return view.property("contentY") == y
+        return view.property(scroll) == y
 
     until(still, message)
     return view
