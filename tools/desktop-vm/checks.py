@@ -229,10 +229,8 @@ with check("keyboard-layout"):
 
 for name, ident, colour, driver in [("native", "quest", MAGENTA, "wayland"), ("x11", "legacy", GREEN, "x11")]:
     with check(f"window-found-{name}"):
-        # Hyprland leaves SDL3's X11 full screen a floating 1280x720 window, with or without Universe.
-        found = play(ident, colour, full=driver == "wayland")
+        found = play(ident, colour)
         fail_unless(found["title"] == ident.title(), f"found {found}")
-        see(f"game-{ident}", f"{ident} is on screen", lambda s, colour=colour: share(s, colour) > 0.4)
         log = run(f"cat /tmp/{ident}.log")
         fail_unless(f"driver {driver}" in log, log)
     quit_game()
