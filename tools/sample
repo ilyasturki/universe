@@ -82,7 +82,8 @@ if [ -n "$grab" ]; then
 fi
 
 sleep "$delay"
-# Vulkan, not mpv's default: MangoHud's layer sees the frames only there.
+# MangoHud's Vulkan layer crashes mpv 0.42.
+export DISABLE_MANGOHUD=1
 exec "$mpv" --no-config --no-terminal --really-quiet --ao=null \
     --vo=gpu-next --gpu-api=vulkan \
     --fs --title="$title" --cursor-autohide=always --osc=no --osd-level=0 \
