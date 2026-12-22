@@ -39,6 +39,7 @@ A user-facing change updates its page, and its take when the screen changed, in 
 
 - Each section of the app's Settings (`ui/universe_ui/qml/ui/Sections.js`) has a heading in `settings/index.mdx`, named as the app names it.
 - Every page under `/docs/` is in the menu.
+- No page stands at an address `scripts/redirects.ts` sends elsewhere.
 - Links are absolute (`/docs/running/runners/`) and land on a page and an anchor that exist, redirects included.
 - The site links of `README.md` and `docs/*.md` land on a real page, not a redirect. The site's GitHub links to repo files exist.
 - Every page names the share image `og.png`.

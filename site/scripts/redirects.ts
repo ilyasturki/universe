@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+
 const github = 'https://github.com/ilyasturki/universe/blob/main/docs';
 
 const moved: Record<string, string[]> = {
@@ -70,3 +72,11 @@ export const redirects: Record<string, string> = Object.fromEntries([
     ...Object.entries(moved).flatMap(([to, from]) => from.map((page) => [`/docs/${page}`, to])),
     ...Object.entries(settings).map(([page, anchor]) => [`/docs/settings/${page}`, `/docs/settings/#${anchor}`]),
 ]);
+
+/** A page where a redirect stands only gets a warning from Astro, and the redirect is published over it. */
+export function checkRedirects(content: URL) {
+    const hidden = Object.keys(redirects)
+        .flatMap((from) => ['.md', '.mdx', '/index.md', '/index.mdx'].map((end) => `.${from}${end}`))
+        .filter((file) => existsSync(new URL(file, content)));
+    if (hidden.length) throw new Error(`Pages at an address scripts/redirects.ts sends elsewhere:\n${hidden.join('\n')}`);
+}

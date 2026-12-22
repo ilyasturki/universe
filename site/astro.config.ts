@@ -5,7 +5,7 @@ import { defineConfig } from 'astro/config';
 import starlightLinksValidator from 'starlight-links-validator';
 import { checkBuiltLinks, checkMenu, checkRepoLinks, checkShareImage, writeCname } from './scripts/built';
 import { generate, generatedFrom } from './scripts/generate';
-import { redirects } from './scripts/redirects';
+import { checkRedirects, redirects } from './scripts/redirects';
 import { checkSettings } from './scripts/settings';
 import { shareTags } from './src/lib/share';
 
@@ -23,6 +23,7 @@ const universe: AstroIntegration = {
             if (command === 'preview') return;
             checkSettings();
             generate();
+            checkRedirects(new URL('./src/content/docs/', import.meta.url));
             for (const file of generatedFrom) addWatchFile(file);
         },
         'astro:build:done': ({ dir }) => {
