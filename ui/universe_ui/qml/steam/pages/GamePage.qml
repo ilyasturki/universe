@@ -10,7 +10,6 @@ FocusScope {
     id: page
 
     objectName: "gamePage"
-    readonly property bool ownHeader: true
     property var shell: null
     property var args: ({})
     readonly property var game: args && args.gameId ? api.allGames.byId(args.gameId) : null
@@ -30,6 +29,10 @@ FocusScope {
     Behavior on lift {
         Ease {}
     }
+
+    readonly property bool launching: shell !== null && shell.launching && shell.splash.game === game
+    // While the art grows over the screen, everything under it leaves by the bottom.
+    readonly property real push: launching ? shell.splash.grown * (height - bar.y) : 0
 
     readonly property var hints: zone === "bar" ? [
         {
@@ -151,6 +154,8 @@ FocusScope {
     function playLabel() {
         if (!game)
             return "Play";
+        if (launching)
+            return "Cancel";
         if (game.installing)
             return "Installing";
         return playing ? "Resume" : "Play";
@@ -277,6 +282,31 @@ FocusScope {
         color: Theme.gameGround
     }
 
+    // The art, washed out into the ground below it.
+    Image {
+        y: hero.height - page.lift
+        width: parent.width
+        height: parent.height - y
+        source: page.art
+        sourceSize.width: 24
+        asynchronous: true
+        opacity: 0.22
+
+        Rectangle {
+            anchors.fill: parent
+            gradient: Gradient {
+                GradientStop {
+                    position: 0.0
+                    color: "#00000000"
+                }
+                GradientStop {
+                    position: 1.0
+                    color: Theme.gameGround
+                }
+            }
+        }
+    }
+
     Item {
         id: hero
 
@@ -365,7 +395,7 @@ FocusScope {
         }
 
         Kit.Touch {
-            current: square.focused
+            direct: true
             action: ""
             onPicked: {
                 page.zone = "bar";
@@ -376,108 +406,301 @@ FocusScope {
     }
 
     Item {
-        id: bar
+        anchors.fill: parent
+        transform: Translate {
+            y: page.push
+        }
 
-        y: Theme.dp(521) - page.lift
-        width: parent.width
-        height: Theme.dp(70)
+        Item {
+            id: bar
 
-        Rectangle {
-            id: playButton
-            objectName: "playButton"
+            y: Theme.dp(521) - page.lift
+            width: parent.width
+            height: Theme.dp(70)
 
-            readonly property bool focused: page.activeFocus && page.zone === "bar" && page.barIndex === 0
+            Rectangle {
+                id: playButton
+                objectName: "playButton"
 
-            x: Theme.dp(54)
-            width: Math.max(Theme.dp(300), playWord.width + Theme.dp(120))
-            height: parent.height
-            radius: Theme.dp(Theme.radiusTile)
-            color: page.playing ? Theme.accent : focused ? Theme.playLit : Theme.play
+                readonly property bool focused: page.activeFocus && page.zone === "bar" && page.barIndex === 0
 
-            Accessible.role: Accessible.Button
-            Accessible.name: page.playLabel()
-            Accessible.focusable: true
-            Accessible.focused: focused
+                x: Theme.dp(54)
+                width: Math.max(Theme.dp(297), playWord.width + Theme.dp(120))
+                height: parent.height
+                radius: Theme.dp(Theme.radiusTile)
+                color: page.launching || page.playing ? Theme.accent : focused ? Theme.playLit : Theme.play
 
-            Row {
-                anchors.centerIn: parent
-                spacing: Theme.dp(16)
-
-                Icon {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: Theme.dp(26)
-                    height: width
-                    kind: "play"
-                    tint: Theme.text
+                Behavior on color {
+                    ColorAnimation {
+                        duration: 150
+                    }
                 }
 
-                Label {
-                    id: playWord
+                Accessible.role: Accessible.Button
+                Accessible.name: page.playLabel()
+                Accessible.focusable: true
+                Accessible.focused: focused
+
+                Row {
+                    x: Theme.dp(36)
                     anchors.verticalCenter: parent.verticalCenter
-                    text: page.playLabel()
-                    font.pixelSize: Theme.sp(30)
+                    spacing: Theme.dp(22)
+
+                    Icon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Theme.dp(26)
+                        height: width
+                        kind: page.launching ? "close" : "play"
+                        tint: Theme.text
+                    }
+
+                    Label {
+                        id: playWord
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: page.playLabel()
+                        font.pixelSize: Theme.sp(25)
+                        font.weight: Font.Bold
+                    }
+                }
+
+                FocusOutline {
+                    target: playButton
+                    cornerRadius: playButton.radius
+                    shown: playButton.focused
+                    shine: false
+                }
+
+                Kit.Touch {
+                    direct: true
+                    action: ""
+                    onPicked: {
+                        page.zone = "bar";
+                        page.forceActiveFocus();
+                        if (page.launching)
+                            page.shell.splash.cancel();
+                        else
+                            page.press(0);
+                    }
+                }
+            }
+
+            Row {
+                x: playButton.x + playButton.width + Theme.dp(34)
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: Theme.dp(48)
+
+                Label {
+                    visible: page.launching
+                    text: "Launching"
+                    color: Theme.textMuted
+                    font.pixelSize: Theme.sp(15)
                     font.weight: Font.ExtraBold
                     font.capitalization: Font.AllUppercase
                 }
+
+                Stat {
+                    head: "Last played"
+                    value: page.game ? Format.lastPlayed(page.game.lastPlayed) : ""
+                }
+
+                Stat {
+                    head: "Play time"
+                    value: page.game ? Format.playTime(page.game.playTime) : ""
+                }
+
+                Stat {
+                    head: "Achievements"
+                    value: page.game && page.game.achievementsTotal > 0 && !page.game.achievementsNoted ? page.game.achievementsUnlocked + "/" + page.game.achievementsTotal : ""
+                }
             }
 
-            FocusOutline {
-                target: playButton
-                cornerRadius: playButton.radius
-                shown: playButton.focused
-                shine: false
-            }
+            Row {
+                anchors.right: parent.right
+                anchors.rightMargin: Theme.dp(54)
+                spacing: Theme.dp(13)
 
-            Kit.Touch {
-                current: playButton.focused
-                action: ""
-                onPicked: {
-                    page.zone = "bar";
-                    page.forceActiveFocus();
-                    page.press(0);
+                Square {
+                    objectName: "controllerButton"
+                    kind: "pad"
+                    name: "Controllers"
+                    place: 1
+                }
+
+                Square {
+                    objectName: "gearButton"
+                    kind: "gear"
+                    name: "Options"
+                    place: 2
                 }
             }
         }
 
-        Row {
-            x: playButton.x + playButton.width + Theme.dp(34)
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: Theme.dp(48)
-
-            Stat {
-                head: "Last played"
-                value: page.game ? Format.lastPlayed(page.game.lastPlayed) : ""
+        Label {
+            objectName: "gameStatus"
+            x: Theme.dp(54)
+            y: Theme.dp(599) - page.lift
+            width: parent.width - x * 2
+            text: {
+                if (!page.game)
+                    return "";
+                if (page.game.installing)
+                    return page.game.progress >= 0 ? "Installing " + Math.round(page.game.progress * 100) + "%" : "Installing";
+                if (page.playing)
+                    return "Running";
+                return Format.updateMark(page.updateMark);
             }
-
-            Stat {
-                head: "Play time"
-                value: page.game ? Format.playTime(page.game.playTime) : ""
-            }
-
-            Stat {
-                head: "Achievements"
-                value: page.game && page.game.achievementsTotal > 0 && !page.game.achievementsNoted ? page.game.achievementsUnlocked + "/" + page.game.achievementsTotal : ""
-            }
+            elide: Text.ElideRight
+            color: page.updateMark ? Theme.accent : Theme.textSecondary
+            font.pixelSize: Theme.sp(Theme.fontTiny)
         }
 
         Row {
-            anchors.right: parent.right
-            anchors.rightMargin: Theme.dp(54)
-            spacing: Theme.dp(13)
+            id: pills
 
-            Square {
-                objectName: "controllerButton"
-                kind: "pad"
-                name: "Controllers"
-                place: 1
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: Theme.dp(629) - page.lift
+            spacing: Theme.dp(8)
+
+            Repeater {
+                model: page.tabs
+
+                Rectangle {
+                    id: pill
+
+                    readonly property bool open: index === page.tab
+                    readonly property bool focused: page.activeFocus && page.zone === "tabs" && open
+
+                    width: word.width + Theme.dp(56)
+                    height: Math.max(Theme.dp(46), word.height + Theme.dp(12))
+                    radius: height / 2
+                    color: focused ? Theme.text : open ? Theme.pill : "#00ffffff"
+
+                    Label {
+                        id: word
+                        anchors.centerIn: parent
+                        text: modelData
+                        color: pill.focused ? Theme.lightInk : pill.open ? Theme.text : Theme.textSecondary
+                        font.pixelSize: Theme.sp(Theme.fontTab)
+                        font.weight: Font.Bold
+                        font.capitalization: Font.AllUppercase
+                        font.letterSpacing: Theme.dp(1)
+                    }
+
+                    Kit.Touch {
+                        current: pill.open
+                        action: ""
+                        onPicked: {
+                            page.zone = "tabs";
+                            page.forceActiveFocus();
+                            page.setTab(index - page.tab);
+                        }
+                    }
+                }
+            }
+        }
+
+        ListView {
+            id: feed
+            objectName: "gameCards"
+
+            x: 0
+            y: pills.y + pills.height + Theme.dp(20)
+            width: parent.width
+            height: parent.height - y - Theme.dp(Theme.hintBarHeight)
+            visible: page.tab !== 2
+            orientation: ListView.Horizontal
+            model: page.cards
+            spacing: Theme.dp(Theme.tileGap)
+            leftMargin: Theme.dp(54)
+            rightMargin: Theme.dp(54)
+            interactive: false
+            keyNavigationEnabled: false
+            highlightFollowsCurrentItem: false
+            currentIndex: page.cardIndex
+
+            onCurrentIndexChanged: {
+                var pitch = Theme.dp(Theme.cardWidth) + spacing;
+                var shift = Math.max(0, Math.min(currentIndex * pitch - pitch, count * pitch - spacing - width + leftMargin + rightMargin));
+                contentX = shift - leftMargin;
             }
 
-            Square {
-                objectName: "gearButton"
-                kind: "gear"
-                name: "Options"
-                place: 2
+            Behavior on contentX {
+                Ease {}
             }
+
+            delegate: Card {
+                entry: modelData
+                focused: page.activeFocus && page.zone === "content" && index === page.cardIndex
+                onPicked: {
+                    page.zone = "content";
+                    page.forceActiveFocus();
+                    page.openCard(index);
+                }
+            }
+        }
+
+        Flickable {
+            id: info
+            objectName: "gameInfo"
+
+            x: Theme.dp(54)
+            y: feed.y
+            width: parent.width - x * 2
+            height: feed.height
+            visible: page.tab === 2
+            contentHeight: facts.height
+            interactive: false
+            clip: true
+
+            Behavior on contentY {
+                id: infoEase
+                Ease {}
+            }
+
+            Column {
+                id: facts
+
+                width: parent.width
+                spacing: Theme.dp(14)
+
+                Label {
+                    width: Math.min(parent.width, Theme.dp(1100))
+                    visible: text !== ""
+                    text: page.game ? (page.game.description || page.game.summary || "") : ""
+                    wrapMode: Text.WordWrap
+                    color: Theme.textSecondary
+                    lineHeight: 1.25
+                    font.pixelSize: Theme.sp(Theme.fontSmall)
+                }
+
+                Repeater {
+                    model: page.facts
+
+                    Row {
+                        spacing: Theme.dp(16)
+
+                        Label {
+                            width: Theme.dp(180)
+                            text: modelData[0]
+                            color: Theme.textMuted
+                            font.pixelSize: Theme.sp(Theme.fontSmall)
+                            font.weight: Font.Bold
+                        }
+
+                        Label {
+                            width: info.width - Theme.dp(196)
+                            text: modelData[1]
+                            elide: Text.ElideRight
+                            font.pixelSize: Theme.sp(Theme.fontSmall)
+                        }
+                    }
+                }
+            }
+        }
+
+        Kit.Swipe {
+            flickable: info
+            ease: infoEase
         }
     }
 
@@ -501,179 +724,5 @@ FocusScope {
             font.pixelSize: Theme.sp(Theme.fontSmall)
             font.weight: Font.DemiBold
         }
-    }
-
-    Hairline {
-        x: Theme.dp(54)
-        y: Theme.dp(618) - page.lift
-        width: parent.width - x * 2
-    }
-
-    Label {
-        objectName: "gameStatus"
-        x: Theme.dp(54)
-        y: Theme.dp(626) - page.lift
-        width: parent.width - x * 2
-        text: {
-            if (!page.game)
-                return "";
-            if (page.game.installing)
-                return page.game.progress >= 0 ? "Installing " + Math.round(page.game.progress * 100) + "%" : "Installing";
-            if (page.playing)
-                return "Running";
-            return Format.updateMark(page.updateMark);
-        }
-        elide: Text.ElideRight
-        color: page.updateMark ? Theme.accent : Theme.textSecondary
-        font.pixelSize: Theme.sp(Theme.fontTiny)
-    }
-
-    Row {
-        id: pills
-
-        x: Theme.dp(54)
-        y: Theme.dp(668) - page.lift
-        spacing: Theme.dp(8)
-
-        Repeater {
-            model: page.tabs
-
-            Rectangle {
-                id: pill
-
-                readonly property bool open: index === page.tab
-                readonly property bool focused: page.activeFocus && page.zone === "tabs" && open
-
-                width: word.width + Theme.dp(56)
-                height: Math.max(Theme.dp(46), word.height + Theme.dp(12))
-                radius: height / 2
-                color: focused ? Theme.text : open ? Theme.pill : "#00ffffff"
-
-                Label {
-                    id: word
-                    anchors.centerIn: parent
-                    text: modelData
-                    color: pill.focused ? Theme.lightInk : pill.open ? Theme.text : Theme.textSecondary
-                    font.pixelSize: Theme.sp(Theme.fontTab)
-                    font.weight: Font.Bold
-                    font.capitalization: Font.AllUppercase
-                    font.letterSpacing: Theme.dp(1)
-                }
-
-                Kit.Touch {
-                    current: pill.open
-                    action: ""
-                    onPicked: {
-                        page.zone = "tabs";
-                        page.forceActiveFocus();
-                        page.setTab(index - page.tab);
-                    }
-                }
-            }
-        }
-    }
-
-    ListView {
-        id: feed
-        objectName: "gameCards"
-
-        x: 0
-        y: pills.y + pills.height + Theme.dp(20)
-        width: parent.width
-        height: parent.height - y - Theme.dp(Theme.hintBarHeight)
-        visible: page.tab !== 2
-        orientation: ListView.Horizontal
-        model: page.cards
-        spacing: Theme.dp(Theme.tileGap)
-        leftMargin: Theme.dp(54)
-        rightMargin: Theme.dp(54)
-        interactive: false
-        keyNavigationEnabled: false
-        highlightFollowsCurrentItem: false
-        currentIndex: page.cardIndex
-
-        onCurrentIndexChanged: {
-            var pitch = Theme.dp(Theme.cardWidth) + spacing;
-            var shift = Math.max(0, Math.min(currentIndex * pitch - pitch, count * pitch - spacing - width + leftMargin + rightMargin));
-            contentX = shift - leftMargin;
-        }
-
-        Behavior on contentX {
-            Ease {}
-        }
-
-        delegate: Card {
-            entry: modelData
-            focused: page.activeFocus && page.zone === "content" && index === page.cardIndex
-            onPicked: {
-                page.zone = "content";
-                page.forceActiveFocus();
-                page.openCard(index);
-            }
-        }
-    }
-
-    Flickable {
-        id: info
-        objectName: "gameInfo"
-
-        x: Theme.dp(54)
-        y: feed.y
-        width: parent.width - x * 2
-        height: feed.height
-        visible: page.tab === 2
-        contentHeight: facts.height
-        interactive: false
-        clip: true
-
-        Behavior on contentY {
-            id: infoEase
-            Ease {}
-        }
-
-        Column {
-            id: facts
-
-            width: parent.width
-            spacing: Theme.dp(14)
-
-            Label {
-                width: Math.min(parent.width, Theme.dp(1100))
-                visible: text !== ""
-                text: page.game ? (page.game.description || page.game.summary || "") : ""
-                wrapMode: Text.WordWrap
-                color: Theme.textSecondary
-                lineHeight: 1.25
-                font.pixelSize: Theme.sp(Theme.fontSmall)
-            }
-
-            Repeater {
-                model: page.facts
-
-                Row {
-                    spacing: Theme.dp(16)
-
-                    Label {
-                        width: Theme.dp(180)
-                        text: modelData[0]
-                        color: Theme.textMuted
-                        font.pixelSize: Theme.sp(Theme.fontSmall)
-                        font.weight: Font.Bold
-                    }
-
-                    Label {
-                        width: info.width - Theme.dp(196)
-                        text: modelData[1]
-                        elide: Text.ElideRight
-                        font.pixelSize: Theme.sp(Theme.fontSmall)
-                    }
-                }
-            }
-        }
-    }
-
-    Kit.Swipe {
-        flickable: info
-        ease: infoEase
     }
 }

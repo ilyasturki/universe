@@ -53,8 +53,9 @@ Kit.FormPage {
     SectionList {
         id: list
 
+        x: Theme.dp(Theme.sidebarX)
         y: side.y + side.headHeight
-        width: side.width
+        width: Theme.dp(Theme.sidebarWidth)
         height: side.y + side.height - y
         sections: page.sections
         focus: page.zone === "list"
@@ -66,23 +67,27 @@ Kit.FormPage {
         onEscapedRight: page.toRows()
     }
 
-    SettingsRows {
-        id: rows
+    PaneSwap {
+        section: page.section
 
-        shell: page.shell
-        x: Theme.dp(Theme.paneX)
-        y: page.columnsTop
-        width: parent.width - x - Theme.dp(Theme.paneRight)
-        height: page.floor - y
-        model: page.content
-        focus: page.zone === "rows"
+        SettingsRows {
+            id: rows
 
-        onActivated: function (index, row) {
-            page.activate(index, row);
+            shell: page.shell
+            x: Theme.dp(Theme.paneX)
+            y: page.columnsTop
+            width: parent.width - x - Theme.dp(Theme.paneRight)
+            height: page.floor - y
+            model: page.content
+            focus: page.zone === "rows"
+
+            onActivated: function (index, row) {
+                page.activate(index, row);
+            }
+            onEscapedDown: page.shell.play("edge")
+            onPointed: page.zone = "rows"
+            onEscapedLeft: page.toList()
         }
-        onEscapedDown: page.shell.play("edge")
-        onPointed: page.zone = "rows"
-        onEscapedLeft: page.toList()
     }
 
     LoginCard {

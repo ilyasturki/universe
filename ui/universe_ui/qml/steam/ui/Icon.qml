@@ -38,6 +38,7 @@ Item {
             exit: ["", "M10 4H4v16h6 M15 8l4 4-4 4 M19 12H9"],
             info: ["M12 2a10 10 0 1 1 0 20a10 10 0 1 1 0-20z M10.5 10v8h3v-8z M12 5a2 2 0 1 0 0 4a2 2 0 1 0 0-4z", ""],
             back: ["", "M19 12H5 M11 6l-6 6 6 6"],
+            close: ["", "M5 5l14 14 M19 5L5 19"],
             resume: ["M6 4h4v16H6z M14 4h4v16h-4z", ""]
         })
     readonly property var paths: drawn[kind] || ["", ""]

@@ -126,7 +126,7 @@ Column {
         }
 
         Kit.Touch {
-            current: card.focused
+            direct: true
             action: ""
             onPicked: card.picked()
         }

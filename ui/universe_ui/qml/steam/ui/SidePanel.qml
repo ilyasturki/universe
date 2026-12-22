@@ -1,25 +1,31 @@
 import QtQuick
 import "../core"
 
-// The darker column a settings screen keeps its sections in, under the status bar.
+// The column a settings screen keeps its sections in, the darker gutter to its left.
 Rectangle {
     id: panel
 
     property string title: ""
     property string subtitle: ""
-    readonly property real headHeight: head.visible ? head.height + Theme.dp(36) : Theme.dp(8)
+    readonly property real headHeight: Theme.dp(Theme.topBarHeight) + (head.visible ? head.height + Theme.dp(36) : Theme.dp(8))
 
-    y: Theme.dp(Theme.topBarHeight)
-    width: Theme.dp(Theme.sidebarWidth)
-    height: parent.height - y - Theme.dp(Theme.hintBarHeight)
-    color: Theme.bar
+    width: Theme.dp(Theme.sidebarX + Theme.sidebarWidth)
+    height: parent.height - Theme.dp(Theme.hintBarHeight)
+    color: Theme.gutter
+
+    Rectangle {
+        x: Theme.dp(Theme.sidebarX)
+        width: Theme.dp(Theme.sidebarWidth)
+        height: parent.height
+        color: Theme.bar
+    }
 
     Column {
         id: head
 
-        x: Theme.dp(34)
-        y: Theme.dp(20)
-        width: parent.width - x * 2
+        x: Theme.dp(Theme.sidebarX + 34)
+        y: Theme.dp(Theme.topBarHeight + 20)
+        width: Theme.dp(Theme.sidebarWidth - 68)
         visible: panel.title !== ""
         spacing: Theme.dp(4)
 

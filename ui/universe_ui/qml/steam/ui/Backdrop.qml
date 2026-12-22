@@ -6,6 +6,8 @@ Item {
     id: back
 
     property var game: null
+    // How strongly the art shows; its fade into the ground is unchanged.
+    property real strength: 1
     property color ground: Theme.ground
     clip: true
     readonly property string art: {
@@ -32,7 +34,7 @@ Item {
         readonly property bool up: front && picture.status === Image.Ready
 
         anchors.fill: parent
-        opacity: up ? 0.34 : 0
+        opacity: up ? 0.34 * back.strength : 0
         onFrontChanged: {
             (front ? leave : enter).stop();
             (front ? enter : leave).restart();

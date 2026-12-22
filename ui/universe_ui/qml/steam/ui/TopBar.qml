@@ -94,7 +94,7 @@ FocusScope {
         Accessible.onPressAction: bar.pick(stopId)
 
         Kit.Touch {
-            current: stop.focused
+            direct: true
             action: ""
             onPicked: {
                 if (!bar.passive) {
@@ -190,7 +190,7 @@ FocusScope {
                 anchors.centerIn: parent
                 width: Theme.dp(40)
                 height: width
-                radius: width / 2
+                radius: Theme.dp(Theme.radiusTile)
                 color: Theme.card
 
                 Image {

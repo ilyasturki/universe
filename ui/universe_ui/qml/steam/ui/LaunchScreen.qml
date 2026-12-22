@@ -17,6 +17,8 @@ Item {
 
     property rect origin: Qt.rect(0, 0, width, height)
     property real grown: 0
+    // Started from a full-width picture: what is under it stays in sight and leaves as it grows.
+    readonly property bool pushes: origin.width >= width
 
     function begin(target, from) {
         if (running)
@@ -34,6 +36,7 @@ Item {
         block.drop = -Theme.dp(300);
         block.opacity = 0;
         Sound.play("launch");
+        hold.duration = from && pushes ? 300 : 0;
         entrance.restart();
         sequence.restart();
     }
@@ -50,6 +53,16 @@ Item {
     function done() {
         reset();
         finished();
+    }
+
+    // The player called it off.
+    function cancel() {
+        if (!running)
+            return;
+        sequence.stop();
+        if (waiting && launchedSession === "")
+            api.home.stop();
+        done();
     }
 
     function abort(message) {
@@ -95,7 +108,10 @@ Item {
         visible: opacity > 0.001
 
         Rectangle {
-            anchors.fill: parent
+            x: screen.pushes ? hero.x : 0
+            y: screen.pushes ? hero.y : 0
+            width: screen.pushes ? hero.width : parent.width
+            height: screen.pushes ? hero.height : parent.height
             color: Theme.launchGround
         }
 
@@ -130,8 +146,8 @@ Item {
 
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: block.middle - Theme.dp(195) - height / 2
-                width: Theme.dp(420)
-                height: Theme.dp(160)
+                width: Theme.dp(340)
+                height: Theme.dp(130)
                 source: screen.game ? screen.game.assets.logo : ""
                 fillMode: Image.PreserveAspectFit
                 asynchronous: true
@@ -216,8 +232,12 @@ Item {
         }
     }
 
-    ParallelAnimation {
+    SequentialAnimation {
         id: entrance
+
+        PauseAnimation {
+            id: hold
+        }
 
         NumberAnimation {
             target: frame
@@ -226,39 +246,34 @@ Item {
             duration: 130
         }
 
-        SequentialAnimation {
-            PauseAnimation {
-                duration: 130
+        ParallelAnimation {
+            NumberAnimation {
+                target: screen
+                property: "grown"
+                to: 1
+                duration: 800
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.curvePageIn
             }
-            ParallelAnimation {
-                NumberAnimation {
-                    target: screen
-                    property: "grown"
-                    to: 1
-                    duration: 800
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Theme.curvePageIn
-                }
-                NumberAnimation {
-                    target: hero
-                    property: "opacity"
-                    to: 0.2
-                    duration: 800
-                }
-                NumberAnimation {
-                    target: block
-                    property: "drop"
-                    to: 0
-                    duration: 800
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Theme.curvePageIn
-                }
-                NumberAnimation {
-                    target: block
-                    property: "opacity"
-                    to: 1
-                    duration: 400
-                }
+            NumberAnimation {
+                target: hero
+                property: "opacity"
+                to: 0.2
+                duration: 800
+            }
+            NumberAnimation {
+                target: block
+                property: "drop"
+                to: 0
+                duration: 800
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.curvePageIn
+            }
+            NumberAnimation {
+                target: block
+                property: "opacity"
+                to: 1
+                duration: 400
             }
         }
     }

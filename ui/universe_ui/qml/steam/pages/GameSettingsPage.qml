@@ -29,22 +29,27 @@ Kit.GameSettingsPage {
         subtitle: "Game Settings"
     }
 
-    Label {
-        id: paneTitle
-        x: Theme.dp(Theme.paneX)
-        y: Theme.dp(Theme.topBarHeight + 20)
-        width: parent.width - x - Theme.dp(Theme.paneRight)
-        text: page.sections.length > 0 ? page.sections[Math.min(page.section, page.sections.length - 1)].label : ""
-        elide: Text.ElideRight
-        font.pixelSize: Theme.sp(Theme.fontTitle)
-        font.weight: Font.Bold
+    PaneSwap {
+        section: page.section
+
+        Label {
+            id: paneTitle
+            x: Theme.dp(Theme.paneX)
+            y: Theme.dp(Theme.topBarHeight + 20)
+            width: parent.width - x - Theme.dp(Theme.paneRight)
+            text: page.sections.length > 0 ? page.sections[Math.min(page.section, page.sections.length - 1)].label : ""
+            elide: Text.ElideRight
+            font.pixelSize: Theme.sp(Theme.fontTitle)
+            font.weight: Font.Bold
+        }
     }
 
     SectionList {
         id: list
 
+        x: Theme.dp(Theme.sidebarX)
         y: side.y + side.headHeight
-        width: side.width
+        width: Theme.dp(Theme.sidebarWidth)
         height: side.y + side.height - y
         sections: page.sections
         focus: page.zone === "list"
@@ -56,22 +61,26 @@ Kit.GameSettingsPage {
         onEscapedRight: page.toRows()
     }
 
-    SettingsRows {
-        id: rows
+    PaneSwap {
+        section: page.section
 
-        shell: page.shell
-        x: Theme.dp(Theme.paneX)
-        y: paneTitle.y + paneTitle.height + Theme.dp(32)
-        width: parent.width - x - Theme.dp(Theme.paneRight)
-        height: parent.height - y - Theme.dp(Theme.hintBarHeight) - Theme.dp(20)
-        model: page.content
-        focus: page.zone === "rows"
+        SettingsRows {
+            id: rows
 
-        onActivated: function (index, row) {
-            page.activate(index, row);
+            shell: page.shell
+            x: Theme.dp(Theme.paneX)
+            y: paneTitle.y + paneTitle.height + Theme.dp(32)
+            width: parent.width - x - Theme.dp(Theme.paneRight)
+            height: parent.height - y - Theme.dp(Theme.hintBarHeight) - Theme.dp(20)
+            model: page.content
+            focus: page.zone === "rows"
+
+            onActivated: function (index, row) {
+                page.activate(index, row);
+            }
+            onEscapedDown: page.shell.play("edge")
+            onPointed: page.zone = "rows"
+            onEscapedLeft: page.toList()
         }
-        onEscapedDown: page.shell.play("edge")
-        onPointed: page.zone = "rows"
-        onEscapedLeft: page.toList()
     }
 }

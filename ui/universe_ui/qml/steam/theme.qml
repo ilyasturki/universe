@@ -431,6 +431,12 @@ Kit.Shell {
         value: root.height / 1080
     }
 
+    Binding {
+        target: Theme
+        property: "wide"
+        value: root.height > 0 ? root.width * 1080 / root.height : 1920
+    }
+
     property string homeFocus: "home"
     // The id of the game A on the HOME row would launch, "" for none, as tools/docs-media's Expect: asks.
     readonly property var returnLaunches: modal || !onHome || homeFocus !== "home" || sessionRunning ? null : home.currentGame ? String(home.currentGame.id) : ""
@@ -444,7 +450,13 @@ Kit.Shell {
             openDrawer("quick");
     }
 
-    readonly property var hints: dialog.open ? dialog.hints : sheet.open ? sheet.hints : picker.open ? picker.hints : folder.open ? folder.hints : drawer === "menu" ? mainMenu.hints : drawer === "quick" ? quick.hints : !onHome && topPage ? topPage.hints : homeFocus === "user" ? topBar.hints : home.hints
+    readonly property var launchHints: launchScreen.waiting ? [
+        {
+            glyph: "B",
+            label: "Cancel"
+        }
+    ] : []
+    readonly property var hints: launching && !dialog.open && !sheet.open && !picker.open ? launchHints : dialog.open ? dialog.hints : sheet.open ? sheet.hints : picker.open ? picker.hints : folder.open ? folder.hints : drawer === "menu" ? mainMenu.hints : drawer === "quick" ? quick.hints : !onHome && topPage ? topPage.hints : homeFocus === "user" ? topBar.hints : home.hints
 
     function pick(spec, done) {
         picker.show(spec, after(done));
@@ -764,7 +776,7 @@ Kit.Shell {
         passive: true
         // Above the shade of a side menu and over the launch screen: the header stays lit.
         z: root.launching ? 12.5 : root.drawerShade > 0 ? 9.5 : 0
-        visible: root.launching || (root.onHome ? root.drawerShade > 0 : root.topPage !== null && root.topPage.bare !== true && root.topPage.ownHeader !== true)
+        visible: root.launching || (root.onHome ? root.drawerShade > 0 || homeLayer.opacity < 0.99 : root.topPage !== null && root.topPage.bare !== true && root.topPage.ownHeader !== true)
         onActivated: function (id) {
             root.statusAction(id);
         }
@@ -776,12 +788,21 @@ Kit.Shell {
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.right: parent.right
-        z: 11.5
+        // Over the launch screen too.
+        z: root.launching ? 12.3 : 11.5
         hints: root.hints
         menuLabel: root.setupUp ? "" : "Menu"
-        onMenuTapped: root.drawer !== "" ? root.closeDrawer() : root.openDrawer("menu")
+        onMenuTapped: {
+            if (root.launching) {
+                if (launchScreen.waiting)
+                    api.home.openDock();
+            } else if (root.drawer !== "")
+                root.closeDrawer();
+            else
+                root.openDrawer("menu");
+        }
         hairline: !root.onHome && !sheet.open && !(root.topPage && root.topPage.bare === true)
-        visible: !root.launching && !(root.topPage && root.topPage.bare === true && !dialog.open && !sheet.open)
+        visible: !(root.topPage && root.topPage.bare === true && !dialog.open && !sheet.open)
     }
 
     TextSheet {

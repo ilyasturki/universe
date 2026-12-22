@@ -193,7 +193,7 @@ Drawer {
                         }
 
                         Kit.Touch {
-                            current: line.focused
+                            direct: true
                             action: ""
                             onPicked: menu.choose(line.index)
                         }

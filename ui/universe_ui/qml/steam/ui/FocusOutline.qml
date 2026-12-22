@@ -145,7 +145,8 @@ Item {
         id: edge
 
         anchors.fill: parent
-        radius: ring.cornerRadius + ring.pad + ring.spread
+        // A card's outline keeps square corners; a round target's stays round.
+        radius: (ring.cornerRadius > Theme.dp(12) ? ring.cornerRadius + ring.pad : ring.cornerRadius) + ring.spread
         color: "transparent"
         border.width: ring.lineWidth + ring.spread
         border.color: Theme.ringInk

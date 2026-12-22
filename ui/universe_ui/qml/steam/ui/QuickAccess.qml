@@ -447,7 +447,7 @@ Drawer {
                     }
 
                     Kit.Touch {
-                        current: tab.focused
+                        direct: true
                         action: ""
                         onPicked: {
                             quick.group = tab.modelData.id;
@@ -621,7 +621,7 @@ Drawer {
                     }
 
                     Kit.Touch {
-                        current: line.focused
+                        direct: true
                         action: ""
                         onPicked: {
                             quick.zone = "panel";

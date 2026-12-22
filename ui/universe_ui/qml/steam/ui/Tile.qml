@@ -30,6 +30,7 @@ Item {
         });
     }
     property int candidate: 0
+    readonly property url picture: candidate < candidates.length ? candidates[candidate][1] : ""
     readonly property string shown: candidate < candidates.length ? candidates[candidate][0] : "none"
 
     onCandidatesChanged: candidate = 0

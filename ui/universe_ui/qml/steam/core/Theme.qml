@@ -7,6 +7,8 @@ QtObject {
     id: t
 
     property real vscale: 1.0
+    // The screen's width in design units.
+    property real wide: 1920
     readonly property bool software: Base.Theme.software
     readonly property bool covered: Base.Theme.covered
     onCoveredChanged: {
@@ -44,13 +46,14 @@ QtObject {
     readonly property color gameGround: "#1c2128"
     readonly property color bar: "#23262e"
     readonly property color slot: "#23262e"
-    readonly property color card: "#2d3b49"
+    readonly property color card: "#32353c"
     readonly property color dialog: "#23262e"
     readonly property color focusFill: "#3d4450"
     readonly property color button: "#3d4450"
-    readonly property color pill: "#445260"
-    readonly property color footer: "#000000"
+    readonly property color pill: "#3d4047"
+    readonly property color footer: "#f0171a21"
     readonly property color drawer: "#f70e141b"
+    readonly property color gutter: "#090d13"
     readonly property color rowFocus: hc("#26ffffff", "#4dffffff")
     readonly property color rowFlash: "#40ffffff"
     readonly property color capsuleEdge: hc("#b0ffffff", "#ffffffff")
@@ -143,22 +146,24 @@ QtObject {
     readonly property real ringRoom: 14
     readonly property real ringRoomTight: 6
     readonly property real capsuleGrow: 1.055
-    readonly property real capsuleGrowWide: 1.03
+    readonly property real capsuleGrowWide: 1.02
 
     readonly property real edgeMargin: 54
     readonly property real columnRight: 64
     readonly property real topBarHeight: 56
     readonly property real headerHeight: 150
-    readonly property real sidebarWidth: 445
-    readonly property real paneX: 490
-    readonly property real paneRight: 45
+    // Settings sit inset from a 16:9 screen's edges; large text and narrower screens take the room back.
+    readonly property real sidebarX: textScale > 1 ? 0 : Math.max(0, Math.min(180, (wide - 1560) / 2))
+    readonly property real sidebarWidth: textScale > 1 ? 445 : 363
+    readonly property real paneX: sidebarX + sidebarWidth + (textScale > 1 ? 45 : 54)
+    readonly property real paneRight: Math.max(45, sidebarX + 52)
     readonly property real listX: 120
     readonly property real hintBarHeight: 57
     readonly property real sideWidth: 340
     readonly property real rowHeight: 80
     readonly property real tileSize: 362
     readonly property real tileGap: 18
-    readonly property real tileRowY: 134
+    readonly property real tileRowY: 139
     readonly property real tileRowX: 44
     readonly property real barHeight: 0
     readonly property real barY: 0

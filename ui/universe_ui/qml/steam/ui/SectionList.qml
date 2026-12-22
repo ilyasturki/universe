@@ -19,7 +19,7 @@ FocusScope {
 
     // A row holds a label of two lines and a detail line at the largest text, so rows and group labels grow with the text size.
     readonly property real grown: Math.max(1, Theme.textScale)
-    readonly property real rowHeight: Theme.dp(78) * grown + (grown > 1 ? Theme.sp(Theme.fontBody) : 0)
+    readonly property real rowHeight: grown > 1 ? Theme.dp(78) * grown + Theme.sp(Theme.fontBody) : Theme.dp(60)
     readonly property real labelHeight: Theme.dp(34) * grown
     readonly property real room: Theme.dp(Theme.ringRoom)
 
@@ -181,7 +181,7 @@ FocusScope {
 
                 Icon {
                     id: mark
-                    x: Theme.dp(34)
+                    x: Theme.dp(44)
                     anchors.verticalCenter: parent.verticalCenter
                     width: Theme.dp(26)
                     height: width
@@ -191,7 +191,7 @@ FocusScope {
                 }
 
                 Column {
-                    x: mark.visible ? mark.x + mark.width + Theme.dp(18) : Theme.dp(34)
+                    x: mark.visible ? mark.x + mark.width + Theme.dp(24) : Theme.dp(44)
                     anchors.verticalCenter: parent.verticalCenter
                     width: (changedDot.visible ? changedDot.x - Theme.dp(12) : parent.width - Theme.dp(24)) - x
                     spacing: Theme.dp(2)
@@ -203,19 +203,20 @@ FocusScope {
                         color: line.open ? Theme.text : Theme.textSecondary
                         font.weight: Font.DemiBold
                         wrapMode: Text.WordWrap
-                        maximumLineCount: 2
+                        maximumLineCount: list.grown === 1 && detail.visible ? 1 : 2
                         lineHeight: 1.15
                         elide: Text.ElideRight
                     }
 
                     Label {
+                        id: detail
                         objectName: "sectionDetail"
                         width: parent.width
                         visible: modelData.detail !== undefined && modelData.detail !== ""
                         text: modelData.detail || ""
                         color: Theme.textSecondary
                         wrapMode: Text.WordWrap
-                        maximumLineCount: 2
+                        maximumLineCount: list.grown > 1 ? 2 : 1
                         lineHeight: 1.15
                         elide: Text.ElideRight
                         font.pixelSize: Theme.sp(Theme.fontSmall)

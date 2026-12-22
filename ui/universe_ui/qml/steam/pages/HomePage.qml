@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import Universe
 import "../core"
 import "../sound"
@@ -403,11 +404,7 @@ FocusScope {
         height: Theme.dp(640)
         game: caption.game
         direction: page.direction
-        opacity: page.zone === "row" ? 1 : 0.45
-
-        Behavior on opacity {
-            Ease {}
-        }
+        strength: page.zone === "row" ? 1 : 0.45
     }
 
     // The page scrolls under the hint bar, never into it.
@@ -432,10 +429,48 @@ FocusScope {
 
             Label {
                 x: Theme.dp(Theme.edgeMargin)
-                y: Math.min(Theme.dp(76), page.rowY - height - Theme.dp(26))
+                y: Math.min(Theme.dp(78), page.rowY - height - Theme.dp(26))
                 text: page.empty ? "Welcome" : "Recent Games"
-                font.pixelSize: Theme.sp(35)
+                color: Theme.textMuted
+                font.pixelSize: Theme.sp(32)
                 font.weight: Font.Bold
+            }
+
+            // The focused capsule's art, spilled around it under the row.
+            Item {
+                x: page.xOf(page.shownIndex) - row.contentX - Theme.dp(60)
+                y: page.rowY - Theme.dp(60)
+                width: page.widthOf(page.shownIndex) + Theme.dp(120)
+                height: page.wideHeight + Theme.dp(120)
+                opacity: !Theme.software && page.activeFocus && page.zone === "row" && page.shownIndex < page.gameCount ? (page.shownIndex === 0 ? 0.35 : 0.5) : 0
+                visible: opacity > 0.01
+                layer.enabled: visible
+                layer.effect: MultiEffect {
+                    autoPaddingEnabled: false
+                    blurEnabled: true
+                    blurMax: 64
+                    blur: 1
+                    saturation: 0.5
+                }
+
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: 400
+                        easing.type: Easing.InOutSine
+                    }
+                }
+
+                Image {
+                    anchors.fill: parent
+                    anchors.margins: Theme.dp(60)
+                    source: {
+                        var cell = row.count > 0 ? row.itemAtIndex(page.shownIndex) : null;
+                        return cell ? cell.tileArt.picture : "";
+                    }
+                    fillMode: Image.PreserveAspectCrop
+                    sourceSize.width: 96
+                    asynchronous: true
+                }
             }
 
             ListView {
@@ -623,7 +658,7 @@ FocusScope {
                 }
 
                 x: Math.max(Theme.dp(Theme.edgeMargin), Math.min(wanted + Theme.dp(6), page.width - width - Theme.dp(Theme.edgeMargin)))
-                y: page.rowY + page.wideHeight + Theme.dp(22 + 60 * Math.max(0, Theme.textScale - 1))
+                y: page.rowY + page.wideHeight + Theme.dp(14 + 60 * Math.max(0, Theme.textScale - 1))
                 width: Math.max(titleLabel.width, meta.width)
                 visible: page.zone === "row"
 
@@ -633,7 +668,7 @@ FocusScope {
                     width: Math.min(implicitWidth, page.width - Theme.dp(Theme.edgeMargin) * 2)
                     text: page.shownIndex === page.allIndex + 1 ? "Add a store" : page.shownIndex === page.allIndex ? (page.empty ? "Add a game" : "View Library") : caption.game ? caption.game.title : ""
                     elide: Text.ElideRight
-                    font.pixelSize: Theme.sp(30)
+                    font.pixelSize: Theme.sp(27)
                     font.weight: Font.Bold
                 }
 
@@ -682,11 +717,47 @@ FocusScope {
                 color: Theme.textSecondary
             }
 
+            // Scrolled to the cards, the tabs sit on their own band under the status bar, a bumper at each end.
+            Rectangle {
+                y: -content.y
+                width: parent.width
+                height: pills.y + pills.height + Theme.dp(18) - y
+                color: "#f20e0f12"
+                opacity: page.zone === "cards" && !page.empty ? 1 : 0
+                visible: opacity > 0.01
+
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: Theme.durZone
+                    }
+                }
+
+                Repeater {
+                    model: ["LB", "RB"]
+
+                    HintGlyph {
+                        required property int index
+                        required property string modelData
+
+                        x: index === 0 ? Theme.dp(Theme.edgeMargin) : parent.width - width - Theme.dp(Theme.edgeMargin)
+                        y: parent.height - Theme.dp(18) - (pills.height + height) / 2
+                        glyph: modelData
+                        unit: Theme.dp(38)
+
+                        Kit.Touch {
+                            direct: true
+                            action: ""
+                            onPicked: page.setTab(parent.index === 0 ? -1 : 1)
+                        }
+                    }
+                }
+            }
+
             Row {
                 id: pills
 
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: page.rowY + page.wideHeight + Theme.dp(120) * Math.max(1, Theme.textScale)
+                y: page.rowY + page.wideHeight + Theme.dp(112) * Math.max(1, Theme.textScale)
                 spacing: Theme.dp(8)
                 visible: !page.empty
 
