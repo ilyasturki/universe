@@ -18,6 +18,7 @@ from _common import (
     timeline,
     wait_recorder,
     with_flag,
+    without_flags,
 )
 
 # A monitor that just came up has no CRTC for a few seconds: gsr exits at once until it does.
@@ -74,6 +75,9 @@ class Recorder:
 
     def run(self):
         self.spawn()
+        return self.watch_screen()
+
+    def watch_screen(self):
         while True:
             time.sleep(self.poll_s)
             code = self.proc.poll()
@@ -106,19 +110,29 @@ class Recorder:
             self.restart(screen)
 
     def follow(self, window):
-        """A window recording through the portal, started again on the game's window each time the recorded one is left."""
+        """A window recording through the portal, started again on the game's window each time the recorded one is left; where that
+        would ask the player to pick it in the middle of the game, on the whole screen."""
         self.spawn()
         while True:
             left = self.until_left(window)
             if not left:
                 return self.proc.wait()
-            window = self.next_window()
-            if not window:
+            found = self.next_window()
+            if not found:
                 return self.proc.wait()
+            window = found["id"]
             if self.alive():
                 self.save()
             if not self.park():
                 return self.proc.returncode
+            if found.get("asks"):
+                log("the game went on in another window, which this desktop would ask to pick again: recording the whole screen")
+                screen = self.wait_screen()
+                if screen is None:
+                    return 0
+                self.argv = without_flags(self.argv, "-restore-portal-session", "-portal-session-token-filepath")
+                self.restart(screen)
+                return self.watch_screen()
             log(f"recording the game's next window: {window}")
             self.attempt()
 
@@ -150,7 +164,7 @@ class Recorder:
         while not self.session_stopping():
             found = cli_json(["session-window", "--wait", str(WINDOW_WAIT_S), "--restore", token], timeout=WINDOW_WAIT_S + 30)
             if found and found.get("id"):
-                return found["id"]
+                return found
             time.sleep(self.poll_s)
         return None
 
@@ -204,6 +218,7 @@ class Recorder:
                 return None
 
     def restart(self, screen):
+        windowed = self.screen == "portal"
         self.screen = screen
         self.argv = with_flag(self.argv, "-w", screen)
         size = self.first_part_size()
@@ -212,9 +227,9 @@ class Recorder:
         self.switched = True
         self.tries = 0
         log(f"recording {screen}: {' '.join(self.argv)}")
-        self.attempt()
+        self.attempt(windowed)
 
-    def attempt(self):
+    def attempt(self, windowed=False):
         """One run on the new monitor or window: the gap closes with its first frame, a frozen game pauses it right away."""
         self.spawn()
         wait_recorder(self.session_id, alive=self.alive)
@@ -238,7 +253,7 @@ class Recorder:
                 if pause := open_pause(state):
                     pause[1] = first
         if not portal:
-            show_osd(f"Recording {self.screen}")
+            show_osd("Another window: recording the whole screen" if windowed else f"Recording {self.screen}")
 
     def first_part_size(self):
         with timeline(self.data_dir, self.session_id) as state:

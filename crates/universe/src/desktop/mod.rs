@@ -450,6 +450,11 @@ pub async fn show_osd(profile: Profile, icon: &str, label: &str, level: Option<f
     }
 }
 
+/// Whether a recording can go to another window with no dialog of the portal's over the game.
+pub fn moves_recording(profile: Profile) -> bool {
+    profile == Profile::Cosmic
+}
+
 /// Where the portal forgets a recorded window once it closes, the choice behind `token_file` is moved to `window`.
 pub async fn keep_window_choice(profile: Profile, token_file: &std::path::Path, window: &str) -> Result<(), String> {
     match profile {

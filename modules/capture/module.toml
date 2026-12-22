@@ -34,7 +34,7 @@ key = "source"
 type = "enum"
 default = "screen"
 label = "Capture"
-description = "A window is picked once, in the desktop's dialog."
+description = "A window is picked once, in the desktop's dialog. If the game goes on in another, COSMIC follows it; elsewhere the whole screen is recorded from there."
 keywords = ["window", "screen", "capture", "picker"]
 choice_labels = { screen = "The whole screen", window = "One window" }
 scope = "game"

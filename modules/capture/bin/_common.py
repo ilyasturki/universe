@@ -346,6 +346,11 @@ def with_flag(argv, flag, value):
     return [*out[:at], flag, value, *out[at:]]
 
 
+def without_flags(argv, *flags):
+    """argv less each of `flags` and its value."""
+    return [a for i, a in enumerate(argv) if a not in flags and (i == 0 or argv[i - 1] not in flags)]
+
+
 def part_path(output, n):
     """`<session>.part<n>.<ext>` beside `output`."""
     stem, ext = os.path.splitext(output)

@@ -877,7 +877,7 @@ def test_active_outputs_and_argv_edits(tmp_path):
     assert _common.part_path("/p/20260911-120000.mkv", 2) == "/p/20260911-120000.part2.mkv"
 
 
-def _desktop(livebin):
+def _desktop(livebin, asks="false"):
     """`universe session-window`: window 7 is left once `closed` exists, the next one is 8."""
     logs = livebin["logs"]
     _write_shim(
@@ -886,7 +886,7 @@ def _desktop(livebin):
 case "$*" in
   *--left\\ 7*) while [ ! -e "{logs}/closed" ]; do sleep 0.05; done; echo true;;
   *--left*) while [ ! -e "{logs}/over" ]; do sleep 0.05; done; echo false;;
-  *--restore*) echo '{{"id":"8"}}';;
+  *--restore*) echo '{{"id":"8","asks":{asks}}}';;
 esac''',
     )
 
@@ -906,6 +906,19 @@ def test_record_starts_again_on_the_games_next_window_once_the_recorded_one_is_l
     _common.gsr_cli(SESSION_ID, "stop")
     thread.join(timeout=10)
     assert done == [0] and len(_gsr_runs(livebin)) == 2
+
+
+def test_record_takes_the_screen_where_another_window_would_ask_the_player(tmp_path, livebin, monkeypatch):
+    _desktop(livebin, asks="true")
+    env, thread, done = _supervise(tmp_path, livebin, monkeypatch, window="7")
+    (livebin["logs"] / "closed").touch()
+    assert _wait_for(lambda: len(_gsr_runs(livebin)) == 2 and (livebin["logs"] / "gsr.current").exists())
+    second = _gsr_runs(livebin)[1]
+    assert flag_values(second, "-w") == ["DP-1"] and not any("portal" in a for a in second), "no dialog over the game"
+    assert _wait_for(lambda: _timeline(tmp_path).get("screen") == "DP-1" and not _timeline(tmp_path)["paused"])
+    assert _wait_for(lambda: any(c.startswith("osd ") for c in universe_calls(livebin))), "said on screen"
+    _end_session(env, thread)
+    assert done == [0]
 
 
 def test_record_gives_up_with_a_recorder_that_fails_while_its_window_is_still_there(tmp_path, livebin, monkeypatch):

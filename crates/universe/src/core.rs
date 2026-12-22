@@ -910,21 +910,27 @@ impl Core {
 
     /// The running game's window, as the desktop sees it: `None` before it maps; `Unavailable` where no window list is reachable.
     pub async fn session_window(&self) -> Result<Option<crate::desktop::Toplevel>> {
+        if self.current().await.is_none() {
+            return Err(Error::NotFound("no session running".into()));
+        }
+        let windows = crate::desktop::list_windows(self.desktop().await).await.map_err(Error::Unavailable)?;
+        self.session_window_of(&windows).await
+    }
+
+    async fn session_window_of(&self, windows: &[crate::desktop::Toplevel]) -> Result<Option<crate::desktop::Toplevel>> {
         let Some(c) = self.current().await else { return Err(Error::NotFound("no session running".into())) };
-        let profile = self.desktop().await;
-        let windows = crate::desktop::list_windows(profile).await.map_err(Error::Unavailable)?;
-        if profile == crate::desktop::Profile::Cosmic {
+        if self.desktop().await == crate::desktop::Profile::Cosmic {
             let before = windows_before_launch();
             return Ok(match c.gamescope_pid {
-                0 => before.and_then(|before| crate::desktop::game_window(&windows, &before)),
-                _ => crate::desktop::launcher_window(&windows, &before.unwrap_or_default(), true),
+                0 => before.and_then(|before| crate::desktop::game_window(windows, &before)),
+                _ => crate::desktop::launcher_window(windows, &before.unwrap_or_default(), true),
             });
         }
         if c.gamescope_pid != 0 {
-            return Ok(crate::desktop::pick_window(&windows, |pid| pid == i64::from(c.gamescope_pid)));
+            return Ok(crate::desktop::pick_window(windows, |pid| pid == i64::from(c.gamescope_pid)));
         }
         let Some(cg) = self.host.units.cgroup(&c.unit).await else { return Ok(None) };
-        Ok(crate::desktop::pick_window(&windows, |pid| crate::desktop::pid_in_cgroup(pid, &cg)))
+        Ok(crate::desktop::pick_window(windows, |pid| crate::desktop::pid_in_cgroup(pid, &cg)))
     }
 
     /// Waits for the session's window, then focuses it; `None` once the session ended or `timeout` ran out.
@@ -968,22 +974,25 @@ impl Core {
         }
     }
 
-    /// The window a recording takes: HOME's pick once it is the game's, full screen or unchanged for `grace` (a windowed
-    /// game), so that a launcher the game opens first is waited out. A launcher still there at `timeout` is taken.
+    /// The window a recording takes: HOME's pick at once when it is the game's only one or full screen, else once unchanged for
+    /// `grace`. A launcher that opened first is left for the game's window later (`wait_window_left`).
     pub async fn wait_recorded_window(&self, session_id: &str, timeout: Duration, grace: Duration) -> Result<Option<crate::desktop::Toplevel>> {
         // gamescope's own window shows the launcher and the game alike.
         if self.current().await.is_some_and(|c| c.gamescope_pid != 0) {
             return self.wait_session_window(session_id, timeout).await;
         }
-        crate::desktop::list_windows(self.desktop().await).await.map_err(Error::Unavailable)?;
+        let profile = self.desktop().await;
         let deadline = Instant::now() + timeout;
         let mut seen: Option<(String, Instant)> = None;
         while self.current().await.is_some_and(|c| c.session_id == session_id) {
             let late = Instant::now() >= deadline;
-            match self.session_window().await? {
+            let mut windows = crate::desktop::list_windows(profile).await.map_err(Error::Unavailable)?;
+            match self.session_window_of(&windows).await? {
                 Some(w) => {
+                    windows.retain(|other| other.id != w.id);
+                    let alone = self.session_window_of(&windows).await?.is_none();
                     let since = seen.as_ref().filter(|(id, _)| *id == w.id).map_or_else(Instant::now, |(_, at)| *at);
-                    if w.fullscreen || since.elapsed() >= grace || late {
+                    if alone || w.fullscreen || since.elapsed() >= grace || late {
                         return Ok(Some(w));
                     }
                     seen = Some((w.id, since));
@@ -998,19 +1007,25 @@ impl Core {
         Ok(None)
     }
 
-    /// Waits until a recording of `window` should move on: it closed, or it was not full screen and the game now is, in another.
-    /// `false` once the session ended or `timeout` ran out.
+    /// Waits until a recording of `window` should move on: it closed, or it was not full screen and the game now is, in another,
+    /// or HOME's pick stays another for `SETTLED` polls. `false` once the session ended or `timeout` ran out.
     pub async fn wait_window_left(&self, session_id: &str, window: &str, timeout: Duration, poll: Duration) -> Result<bool> {
+        const SETTLED: u32 = 5;
         let profile = self.desktop().await;
         crate::desktop::list_windows(profile).await.map_err(Error::Unavailable)?;
         let deadline = Instant::now() + timeout;
+        let mut passed_over = 0;
         while self.current().await.is_some_and(|c| c.session_id == session_id) {
             // A list that fails says nothing of the window: a locked GNOME turns the extension off.
             if let Ok(windows) = crate::desktop::list_windows(profile).await {
                 match windows.iter().find(|w| w.id == window) {
                     None => return Ok(true),
-                    Some(w) if !w.fullscreen && self.session_window().await.ok().flatten().is_some_and(|g| g.id != window && g.fullscreen) => return Ok(true),
-                    Some(_) => {}
+                    Some(w) if w.fullscreen || w.minimized || w.hidden => passed_over = 0,
+                    Some(_) => match self.session_window_of(&windows).await.ok().flatten().filter(|g| g.id != window) {
+                        Some(g) if g.fullscreen || passed_over >= SETTLED => return Ok(true),
+                        Some(_) => passed_over += 1,
+                        None => passed_over = 0,
+                    },
                 }
             }
             if Instant::now() >= deadline {

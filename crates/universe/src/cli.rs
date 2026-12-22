@@ -1460,7 +1460,11 @@ pub async fn run(cli: Cli) -> anyhow::Result<()> {
                 }
             }
             if json {
-                return print_json(&window);
+                let mut said = serde_json::to_value(&window)?;
+                if let (true, Some(w)) = (restore.is_some(), said.as_object_mut()) {
+                    w.insert("asks".into(), (!crate::desktop::moves_recording(core.desktop().await)).into());
+                }
+                return print_json(&said);
             }
             match window {
                 Some(w) => println!("{}", w.title.unwrap_or_default()),
