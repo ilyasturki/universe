@@ -474,9 +474,19 @@ impl Core {
             .await
         })
     }
-    #[pyo3(signature = (id, question, on_event, picture=None, dry_run=false))]
-    fn ask(&self, py: Python<'_>, id: String, question: String, on_event: Py<PyAny>, picture: Option<String>, dry_run: bool) -> PyResult<Py<PyAny>> {
-        let ask = universe::ask::Ask { question, picture, dry_run };
+    #[pyo3(signature = (id, question, on_event, picture=None, dry_run=false, number=0))]
+    #[allow(clippy::too_many_arguments)]
+    fn ask(
+        &self,
+        py: Python<'_>,
+        id: String,
+        question: String,
+        on_event: Py<PyAny>,
+        picture: Option<String>,
+        dry_run: bool,
+        number: u64,
+    ) -> PyResult<Py<PyAny>> {
+        let ask = universe::ask::Ask { question, picture, dry_run, number };
         self.value(py, |c| async move {
             let mut hand_over = |event: &serde_json::Value| {
                 Python::attach(|py| {
@@ -488,8 +498,12 @@ impl Core {
             c.ask(&id, &ask, &mut hand_over).await
         })
     }
-    fn ask_cancel(&self) -> bool {
-        self.core.ask_cancel()
+    #[pyo3(signature = (number=0))]
+    fn ask_cancel(&self, number: u64) -> bool {
+        self.core.ask_cancel(number)
+    }
+    fn ask_locate(&self, py: Python<'_>, id: String) -> PyResult<usize> {
+        self.run(py, |c| async move { c.ask_locate(&id).await })
     }
     fn ask_prepare(&self, py: Python<'_>, id: String) -> PyResult<String> {
         self.run(py, |c| async move { c.ask_prepare(&id).await })

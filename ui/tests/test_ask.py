@@ -85,6 +85,7 @@ def played(request, api, fake, monkeypatch):
 
 @in_each_look
 def test_a_question_spoken_over_the_game_is_answered_in_the_bubble_and_leaves_by_itself(played, monkeypatch):
+    until(lambda: played.fake.core.asking.located == [GAME], "its save is looked for as the game starts")
     phases = []
     played.ask.changed.connect(lambda: phases.append(played.ask.phase) if not phases or phases[-1] != played.ask.phase else None)
     played.pad.ask(True)
@@ -204,7 +205,7 @@ def test_a_question_under_way_is_called_off_and_kept(played, monkeypatch):
     monkeypatch.setattr(fake_ask, "PACE", 1.0)
     played.ask.openPanel()
     played.ask.askText("slow one")
-    played.reaches("thinking")
+    until(lambda: played.asked)
     played.shot("thinking")
     played.key("Details")
     played.reaches("error")
@@ -213,6 +214,39 @@ def test_a_question_under_way_is_called_off_and_kept(played, monkeypatch):
     played.key("Accept")
     played.reaches("answered")
     assert played.asked == ["slow one", "slow one"]
+
+
+@in_each_look
+def test_home_or_a_cancel_while_it_listens_sends_nothing(played):
+    played.pad.ask(True)
+    until(lambda: played.ask.phase == "listening" and played.ask.level > 0)
+    pump(ask.TAP_MS + 50)
+    played.api.home.openDock()
+    until(lambda: played.api.home.open and played.ask.mode == "")
+    played.pad.ask(False)
+    played.api.home.closeDock()
+    until(lambda: not played.api.home.open)
+    played.ask.openPanel()
+    until(lambda: played.ask.active)
+    played.key("Filters", True)
+    until(lambda: played.ask.phase == "listening" and played.ask.level > 0)
+    played.ask.cancel()
+    played.key("Filters", False)
+    until(lambda: played.fake.core.asking.prepared is None)
+    pump(200)
+    assert played.asked == [] and (played.ask.mode, played.ask.phase) == ("panel", "idle")
+
+
+@in_each_look
+def test_asked_again_while_it_answers_what_was_said_stays_above(played, monkeypatch):
+    monkeypatch.setattr(fake_ask, "PACE", 0.2)
+    played.say("Long way up")
+    until(lambda: len(played.ask.answer) > 100)
+    played.say("Short, and the monkeys?")
+    until(lambda: len(played.asked) == 2 and played.ask.phase == "answered")
+    first = played.ask.turns[0]
+    assert first["question"] == "Long way up" and fake_ask.LONG.startswith(first["answer"].removesuffix(" …")) and first["answer"].endswith(" …")
+    played.shot("interrupted")
 
 
 @pytest.mark.parametrize(
@@ -228,7 +262,11 @@ def test_a_failure_says_what_happened_and_keeps_the_question(played, script, kin
     played.shot(f"error-{script}")
     if offer == "retry":
         picture = played.fake.core.asking.asked[0][1]
+        played.ask.dismiss()
         played.tap()
+        until(lambda: played.ask.active)
+        assert (played.ask.question, played.ask.offer) == (script, "retry"), "left, it waits in the panel"
+        played.key("Accept")
         until(lambda: len(played.asked) == 2)
         assert played.fake.core.asking.asked[1] == (script, picture) and picture
 

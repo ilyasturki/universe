@@ -1573,7 +1573,7 @@ pub async fn run(cli: Cli) -> anyhow::Result<()> {
                 None => no_picture.then(String::new),
             };
             let id = core.resolve_one(&name).await?;
-            put_question(&core, &id, crate::ask::Ask { question: question.unwrap_or_default(), picture, dry_run }, json).await?;
+            put_question(&core, &id, crate::ask::Ask { question: question.unwrap_or_default(), picture, dry_run, number: 0 }, json).await?;
         }
         Cmd::Stop => {
             core.stop("").await?;
@@ -3465,7 +3465,7 @@ async fn put_question(core: &Core, id: &str, ask: crate::ask::Ask, json: bool) -
                 _ = int.recv() => {}
                 _ = term.recv() => {}
             }
-            core.ask_cancel();
+            core.ask_cancel(0);
         }
     };
     if last["event"] == "error" {

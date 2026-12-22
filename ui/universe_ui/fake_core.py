@@ -1947,7 +1947,7 @@ class FakeCore:
     def _assistant(self):
         return next((m for m in self._data.get("modules", []) if m["id"] == "assistant"), None)
 
-    def ask(self, ident, question, on_event, picture=None, dry_run=False):
+    def ask(self, ident, question, on_event, picture=None, dry_run=False, number=0):
         self._game(ident)
         if not question.strip():
             raise UniverseError("Invalid", "ask: an empty question")
@@ -1961,10 +1961,15 @@ class FakeCore:
         if picture is None:
             picture = (self.asking.prepared or self._ask_picture()) if session else ""
         self.asking.prepared = None
-        return self.asking.play(question.strip(), picture, session, on_event)
+        return self.asking.play(question.strip(), picture, session, on_event, number)
 
-    def ask_cancel(self):
-        return self.asking.cancel()
+    def ask_cancel(self, number=0):
+        return self.asking.cancel(number)
+
+    def ask_locate(self, ident):
+        self._game(ident)
+        self.asking.located.append(ident)
+        return 0
 
     def ask_prepare(self, ident):
         self._game(ident)

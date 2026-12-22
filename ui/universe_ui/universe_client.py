@@ -98,9 +98,8 @@ class CoreClient(QObject):
         self._core = core
         self._current = None
         self._asked = 0
-        self._ask_called_off = -1
         self._prepared = 0
-        self._dropped = 0
+        self._put_away = 0
         self._listened = 0
         self._released = self._dropped = False
         self._data = Path(core.data_home())
@@ -611,22 +610,24 @@ class CoreClient(QObject):
         asked = self._asked
 
         def tell(event):
-            if asked != self._asked:
-                return
-            # Called off before the core had the question: that call reached nothing.
-            if self._ask_called_off == asked and event["event"] not in ("done", "error"):
-                self._core.ask_cancel()
-            self.askEvent.emit(event)
+            if asked == self._asked:
+                self.askEvent.emit(event)
 
         def failed(e):
             tell({"event": "error", "kind": "failed", "message": e.message or e.kind, "retry_at": ""})
 
-        self._call_async(lambda: self._core.ask(ident, question, lambda event: self._deliver.emit(lambda: tell(event)), picture), on_error=failed)
+        def put():
+            return self._core.ask(ident, question, lambda event: self._deliver.emit(lambda: tell(event)), picture, number=asked)
+
+        self._call_async(put, on_error=failed)
 
     @Slot(result=bool)
     def cancelAsk(self):
-        self._ask_called_off = self._asked
-        return self._guarded(False, self._core.ask_cancel)
+        return self._guarded(False, self._core.ask_cancel, self._asked)
+
+    # Where the game's saves are takes a second to find: known before the first question.
+    def locateAsk(self, ident):
+        self._call_async(lambda: self._core.ask_locate(ident), on_error=lambda e: log.info("the game's saves: %s", e.message))
 
     def prepareAsk(self, ident, on_picture):
         self._prepared += 1
@@ -634,14 +635,14 @@ class CoreClient(QObject):
 
         def ready(path):
             # Dropped before the core had it: that call reached nothing.
-            if self._dropped == prepared == self._prepared:
+            if self._put_away == prepared == self._prepared:
                 self._core.ask_drop()
             on_picture(path)
 
         self._call_async(lambda: self._core.ask_prepare(ident), ready, lambda e: on_picture(""))
 
     def dropAsk(self):
-        self._dropped = self._prepared
+        self._put_away = self._prepared
         return self._guarded(False, self._core.ask_drop)
 
     @Slot(str, result="QVariantList")

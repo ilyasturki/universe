@@ -5,7 +5,7 @@ from PySide6.QtCore import QObject
 from .ask import BUBBLE_CHARS, needs_room
 
 OPEN, ACT, CLOSED = "open", "act", "closed"
-OFFER_LABELS = {"turn_on": "Turn on", "download": "Download", "settings": "Open Settings", "type": "Type instead", "retry": "Try again"}
+OFFER_LABELS = {"turn_on": "Turn on", "download": "Download", "settings": "Open Settings", "choose": "Choose one", "type": "Type instead", "retry": "Try again"}
 
 
 def plain(text):

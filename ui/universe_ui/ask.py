@@ -22,9 +22,20 @@ MORE = "Tell me more, in the same language as your last answer."
 MORE_SHOWN = "Tell me more"
 BLOCK = re.compile(r"(?m)^\s*(?:[-*+] |\d+[.)] |#{1,6} |\|)")
 
-OFFERS = {"off": "turn_on", "no_model": "download", "setup": "settings", "signed_out": "settings", "no_microphone": "type"}
+OFFERS = {
+    "off": "turn_on",
+    "no_model": "download",
+    "no_provider": "choose",
+    "setup": "settings",
+    "signed_out": "settings",
+    "no_microphone": "type",
+    "microphone_lost": "type",
+    "microphone": "type",
+    "silence": "type",
+}
 ERRORS = {
     "off": "The assistant is off.",
+    "no_provider": "No model is chosen to answer.",
     "setup": "The assistant needs a key or a sign-in.",
     "signed_out": "{provider} is signed out.",
     "quota": "{provider} has reached its limit.",
@@ -102,6 +113,8 @@ class Ask(QObject):
         self._held = False
         self._failed_before = False
         self._follows = False
+        # The failed question a press may turn out to reopen.
+        self._left = None
         # The microphone records from the press; a tap throws it away.
         self._hearing = False
         self._early = None
@@ -147,6 +160,12 @@ class Ask(QObject):
         self._forget()
         self._turns = []
         self.turnsChanged.emit()
+        self._locate()
+
+    def _locate(self):
+        session = self._session()
+        if session and self._client.askReady().get("on"):
+            self._client.locateAsk(str(session["id"]))
 
     def _forget(self):
         self._call_off()
@@ -188,12 +207,16 @@ class Ask(QObject):
             self._hearing = False
             self._client.cancelListening()
 
-    # Behind the dock or the launcher nobody reads: its time starts over once the game is back.
+    # Behind the dock or the launcher nobody reads: its time starts over once the game is back. Words still being said are not a question.
     def _on_home(self):
-        if not self._mode or self._active:
+        if self._active or not (self._mode or self._held):
+            return
+        away = self._home.open or self._home.shown != "game"
+        if away and (self._held or self._phase in ("listening", "reading")):
+            self.dismiss()
             return
         self._tell()
-        if self._home.open or self._home.shown != "game":
+        if away:
             self._life.stop()
         elif not self._life.isActive():
             self._rest()
@@ -262,7 +285,13 @@ class Ask(QObject):
                 self.more()
         elif self._phase == "listening":
             self._mode, self._phase = "", "idle"
-            if self._turns:
+            if self._left:
+                self._question, self._put_text, self._arrived, self._error, self._picture = self._left
+                self._answer = self._arrived
+                self._turns.pop()
+                self.turnsChanged.emit()
+                self.textChanged.emit()
+            if self._turns or self._question:
                 self.openPanel()
             else:
                 self._show("bubble", "hint")
@@ -283,19 +312,21 @@ class Ask(QObject):
         if self._phase == "listening":
             return
         early, self._early = self._early, None
-        if early is not None:
-            self._heard(early)
-            return
-        if not self._hearing:
+        if early is None and not self._hearing:
             return
         if self._phase in ("thinking", "answering"):
             self._client.cancelAsk()
-        self._follows = self._mode == "panel" or self._phase == "answered"
+        self._follows = self._mode == "panel" or bool(self._mode and self._arrived)
         self._reveal.stop()
+        self._wait.stop()
+        self._left = (self._question, self._put_text, self._arrived, self._error, self._picture) if self._phase == "idle" and self._error else None
         self._file()
         self._question = self._arrived = self._answer = self._error = ""
         self._sources, self._sent, self._picture = [], [], self._taken
         self.textChanged.emit()
+        if early is not None:
+            self._heard(early)
+            return
         self._level = 0.0
         self._show(self._mode or "bubble", "listening")
 
@@ -382,10 +413,11 @@ class Ask(QObject):
         if self._question:
             self._put(self._put_text, self._question)
 
-    # The answer on screen joins the conversation above the next one.
+    # The question on screen joins the conversation above the next one, with as much of its answer as came.
     def _file(self):
-        if self._phase == "answered" and self._question:
-            self._turns.append({"question": self._question, "answer": self._arrived, "sources": list(self._sources)})
+        if self._question:
+            cut = " …" if self._arrived and not self._done else ""
+            self._turns.append({"question": self._question, "answer": self._arrived.rstrip() + cut, "sources": list(self._sources)})
             self.turnsChanged.emit()
 
     def _put(self, text, shown):
@@ -506,7 +538,7 @@ class Ask(QObject):
             self.turnOn()
         elif offer == "download":
             self.installVoice()
-        elif offer == "settings":
+        elif offer in ("settings", "choose"):
             self.dismiss()
             self._home.toLauncher("assistant")
         elif offer == "type":
@@ -532,6 +564,7 @@ class Ask(QObject):
             self._fail("no_model")
         else:
             self.openPanel()
+        self._locate()
 
     @Slot()
     def installVoice(self):
@@ -567,7 +600,10 @@ class Ask(QObject):
             self._turns = [{**t, "answer": uncited(str(t.get("answer") or ""))} for t in self._client.askHistory(str(session["id"]))]
             self.turnsChanged.emit()
         self._life.stop()
-        self._error = "off" if not self._client.askReady().get("on") else self._error
+        if not self._client.askReady().get("on"):
+            self._error = "off"
+        elif self._error == "off":
+            self._error = ""
         phase = "error" if self._error else ("idle" if self._phase in ("hint", "ready") else self._phase)
         self._show("panel", phase, active=True)
 
@@ -583,18 +619,26 @@ class Ask(QObject):
     # The question under way is called off and kept, to be asked again.
     @Slot()
     def cancel(self):
-        if self._phase in ("thinking", "answering"):
+        if self._phase in ("listening", "reading"):
+            if self._active:
+                self._call_off()
+                self._show("panel", "idle", active=True)
+            else:
+                self.dismiss()
+        elif self._phase in ("thinking", "answering"):
             self._client.cancelAsk()
             self._fail("stopped")
 
+    # A failed question stays at hand: the panel opens on it again.
     @Slot()
     def dismiss(self):
+        self._call_off()
         if not self._mode:
             return
-        self._call_off()
         self._mode = ""
-        self._file()
-        self._question = ""
+        if self._phase != "error" or not self._question:
+            self._file()
+            self._question = self._error = ""
         self._show("", "idle")
 
     # ---- What the bubble says ----

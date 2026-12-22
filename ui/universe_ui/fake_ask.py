@@ -84,12 +84,15 @@ class FakeAsk:
         # The picture of what `ask_prepare` started, `None` with nothing under way.
         self.prepared: str | None = None
         self.pictures = 0
+        self.located = []
+        self._called_off = 0
         self._session, self._turns = "", []
         self._lock = threading.Lock()
         self._running = None
 
-    def cancel(self):
+    def cancel(self, number=0):
         with self._lock:
+            self._called_off = max(self._called_off, number)
             running, self._running = self._running, None
         if running is None:
             return False
@@ -99,8 +102,12 @@ class FakeAsk:
     def history(self, session):
         return [dict(t) for t in self._turns] if session and session == self._session else []
 
-    def play(self, question, picture, session, on_event):
+    def play(self, question, picture, session, on_event, number=0):
         self.cancel()
+        if 0 < number <= self._called_off:
+            event = failure("cancelled", "called off")
+            on_event(event)
+            return event
         called_off = threading.Event()
         with self._lock:
             self._running = called_off

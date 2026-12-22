@@ -1602,7 +1602,7 @@ gamescope (`GAMESCOPE_WAYLAND_DISPLAY` set) its hook asks gamescope itself, what
 and execs into `universe nest-shot <path> [--overlays]`, which sets `GAMESCOPECTRL_REQUEST_SCREENSHOT` on its root,
 prints `grabbed` one frame later at the panel's refresh (`GAMESCOPE_DISPLAY_REFRESH_RATE_FEEDBACK`,
 60 Hz when unset; gamescope composites a request at its next vblank), two with `--overlays` so a cue
-drawn after it stays out of the overlay layers, then copies the `/tmp/gamescope.png` it writes and
+drawn after it stays out of the overlay layers, then moves the `/tmp/gamescope.png` it writes and
 prints the path — the game alone at its render size with `window = true`,
 the overlay layers (mangoapp's HUD) too with `false`. gamescope takes one shot at a time: a
 screenshot pressed while HOME's frame of the game is being encoded is dropped, and the frame that
@@ -1697,9 +1697,10 @@ Nothing is gathered or pictured before the player asks, and nothing sent before 
 
 | Rust | Python | CLI | Role |
 |---|---|---|---|
-| `ask(id, &Ask, on_event)` | `ask(id, question, on_event, picture=None, dry_run=False)` | `universe ask <game> "question" [--picture <png>] [--no-picture] [--dry-run]` | asks, hands each event over as it comes and returns the last one; one question at a time, a new one calling off the one still running |
-| `ask_cancel()` | `ask_cancel()` | Ctrl-C, SIGTERM | calls it off: the hook's whole process group ends, `false` when none runs |
-| `ask_prepare(id)` | `ask_prepare(id)` | — | at the press, before the words exist: starts the module and looks for the saves, and returns the running game's picture as it is now (`""` without one), a file of the user's alone (0600, in `$XDG_RUNTIME_DIR/universe/ask/`), removed once a question is answered, else at the next start. The next `ask` of the same game takes it all over; a new call replaces it |
+| `ask(id, &Ask, on_event)` | `ask(id, question, on_event, picture=None, dry_run=False, number=0)` | `universe ask <game> "question" [--picture <png>] [--no-picture] [--dry-run]` | asks, hands each event over as it comes and returns the last one; one question at a time, a new one calling off the one still running. `number` is the caller's own count of its questions, from 1 |
+| `ask_cancel(number)` | `ask_cancel(number=0)` | Ctrl-C, SIGTERM | calls off that question and any before it, even one the core has yet to receive (0: the one running): nothing more is sent, the hook's whole process group ends; `false` when none runs |
+| `ask_locate(id)` | `ask_locate(id)` | — | as the game starts, looks for where its saves are, kept for the session: a question then only reads them. How many files, 0 with no module on |
+| `ask_prepare(id)` | `ask_prepare(id)` | — | at the press, before the words exist: starts the module 300 ms later, unless put away by then, and looks for the saves, and returns the running game's picture as it is now (`""` without one), a file of the user's alone (0600, in `$XDG_RUNTIME_DIR/universe/ask/`), removed once a question is answered, else at the next start. The next `ask` of the same game takes it all over; a new call replaces it |
 | `ask_drop()` | `ask_drop()` | — | puts away what `ask_prepare` started, picture included, for a press that asked nothing; `false` when nothing was |
 | `ask_history(id)` | `ask_history(id)` | `universe ask <game> --history` | the questions answered in the running play session, oldest first: `[{"question", "answer", "sources", "asked_at"}]` |
 | `ask_ready()` | `ask_ready()` | — | whether a module answers now: `{"on", "available", "module"}`; `module` is the one to turn on |
@@ -1711,7 +1712,7 @@ desktop that cannot name the game's window, or grab it alone, gives none rather 
 never goes to the player's screenshots, and a picture that fails leaves the question to go without.
 
 Gathering says nothing: `start` comes once the provider answers. A question that was prepared leaves out
-what is not there 500 ms after it is put, the picture or the saves; one that was not waits for them up to
+what is not there 3 s after the press and 500 ms after it is put, the picture or the saves; one that was not waits for them up to
 3 s, then for the provider's own start. What `ask_prepare` started serves for a minute. An `error` can come without any `start`
 before it (`off`, `setup`, a provider that refuses at once). A question ends within the module's
 `timeout_s`, 180 s for the assistant.
@@ -1746,7 +1747,7 @@ on an `error`, 130 once called off.
 
 An answered question joins `<state>/ask/history.json`, kept for one play session: the next session's
 first question replaces it, and a question asked with no session running is neither kept nor given
-earlier ones.
+earlier ones. One called off while it was being answered joins it with what had come, ending in ` …`.
 
 **What the hook gets.** `ASK_FILE` names a pipe holding one JSON object, in a directory of the question's own (`ASK_DIR`,
 mode 0700, in `$XDG_RUNTIME_DIR/universe/ask/`) removed with the question, or at the next start when the

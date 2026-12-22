@@ -22,8 +22,8 @@ class Scripted:
     def __getattr__(self, name):
         return getattr(self._core, name)
 
-    def ask(self, ident, question, on_event, picture=None, dry_run=False):
-        return self._asking.play(question, picture, self._core.current()["session_id"], on_event)
+    def ask(self, ident, question, on_event, picture=None, dry_run=False, number=0):
+        return self._asking.play(question, picture, self._core.current()["session_id"], on_event, number)
 
     def ask_prepare(self, ident):
         return ""
@@ -31,8 +31,11 @@ class Scripted:
     def ask_drop(self):
         return False
 
-    def ask_cancel(self):
-        return self._asking.cancel()
+    def ask_locate(self, ident):
+        return 0
+
+    def ask_cancel(self, number=0):
+        return self._asking.cancel(number)
 
     def ask_history(self, ident):
         return []
