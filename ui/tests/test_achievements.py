@@ -49,7 +49,7 @@ def test_a_game_added_by_hand_is_asked_for_its_achievements_once(api, monkeypatc
     assert asked == ["super-mario-strikers"]
 
 
-@pytest.mark.parametrize("name", ["ps5", "switch2", "wiiu"])
+@pytest.mark.parametrize("name", ["ps5", "switch2", "wiiu", "steam"])
 def test_a_console_look_asks_for_the_achievements_of_the_game_in_front(api, monkeypatch, name):
     asked = []
     monkeypatch.setattr(api._client, "achievementsAsync", lambda ident, *rest: asked.append(ident))
@@ -59,7 +59,7 @@ def test_a_console_look_asks_for_the_achievements_of_the_game_in_front(api, monk
         if name == "ps5":
             call(shown.root, "openGame", "mirrors-edge")
         else:
-            call(shown.root, "push", "pages/SoftwareInfoPage.qml", {"gameId": "mirrors-edge"})
+            call(shown.root, "push", "pages/GamePage.qml" if name == "steam" else "pages/SoftwareInfoPage.qml", {"gameId": "mirrors-edge"})
         until(lambda: "mirrors-edge" in asked)
     finally:
         shown.close()
