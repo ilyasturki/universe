@@ -351,6 +351,11 @@ mod tests {
                 .stdin(std::process::Stdio::piped())
                 .spawn()
                 .unwrap();
+            // `spawn` returns before the kernel has laid out the new command line.
+            let cmdline = format!("/proc/{}/cmdline", running.id());
+            while !std::fs::read(&cmdline).unwrap().ends_with(b"config.kdl\0") {
+                std::thread::yield_now();
+            }
             let socket = dir.join(format!("niri.wayland-1.{}.sock", running.id()));
             std::fs::write(&socket, "").unwrap();
             std::env::set_var("NIRI_SOCKET", &socket);
