@@ -5,7 +5,7 @@ import pytest
 from looks import Look, read, settle
 from PySide6.QtCore import QObject, Qt
 from PySide6.QtTest import QTest
-from uitest import until
+from uitest import descendants, until
 
 from universe_ui import host
 
@@ -141,3 +141,13 @@ def test_a_recording_picked_on_the_cross_opens_the_gallery_on_it(api):
         until(lambda: (current_of(grid) or {}).get("key") == picked["key"], "the gallery lands on the recording")
     finally:
         look.close()
+
+
+@pytest.mark.slow
+def test_an_unlock_is_announced_by_the_consoles_own_banner(api, fake, ps3):
+    _, overlay = ps3
+    fake.launch("the-technomancer", "")
+    until(lambda: api.home.shown == "game")
+    api.home._unlocked({"name": "First Steps", "description": "", "icon": "", "rarityText": "", "grade": "gold"})
+    name = until(lambda: descendants(overlay.contentItem(), "unlockName"))[0]
+    assert name.property("text") == "First Steps"

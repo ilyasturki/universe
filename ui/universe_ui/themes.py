@@ -100,7 +100,9 @@ THEMES = [
         "name": "PS3",
         "entry": "ps3/theme.qml",
         "overlay": "ps3/ui/InGameXmb.qml",
-        "osd": "ui/VolumePill.qml",
+        "osd": "ps3/ui/VolumeBar.qml",
+        "unlock_card": "ps3/ui/TrophyBanner.qml",
+        "unlock_top": True,
         "frame": False,
         "ground": "#1b1830",
         "accent": "#8fc6ff",
@@ -411,6 +413,8 @@ class ThemeSelector(QObject):
     osd = Property(str, lambda self: self._current["osd"], notify=changed)
     # The look's own card for an achievement unlocked mid-game, raised from the bottom; empty for the overlay's.
     unlockCard = Property(str, lambda self: self._current.get("unlock_card") or "", notify=changed)
+    # Unlock cards come down from the top without a card of the look's own, or where it asks to.
+    unlockTop = Property(bool, lambda self: bool(self._current.get("unlock_top") or not self._current.get("unlock_card")), notify=changed)
     # Whether the look bridges the swap with the game's last frame; without it HOME need not wait for one.
     frame = Property(bool, lambda self: bool(self._current["frame"]), notify=changed)
     ground = Property(str, lambda self: self._tone("ground"), notify=schemeChanged)

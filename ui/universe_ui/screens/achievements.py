@@ -237,5 +237,6 @@ class UnlockWatch(QObject):
                 "description": str(item.get("description") or ""),
                 "icon": str(item.get("icon") or ""),
                 "rarityText": _rarity(item.get("rarity")),
+                "grade": _grade(item.get("grade")),
             }
         )

@@ -46,8 +46,8 @@ Window {
 
         readonly property var look: api.theme.card
 
-        anchors.top: api.theme.unlockCard === "" ? parent.top : undefined
-        anchors.bottom: api.theme.unlockCard === "" ? undefined : parent.bottom
+        anchors.top: api.theme.unlockTop ? parent.top : undefined
+        anchors.bottom: api.theme.unlockTop ? undefined : parent.bottom
         anchors.topMargin: 36 * s
         anchors.bottomMargin: 36 * s + ask.fromBottom
         anchors.right: parent.right
@@ -113,6 +113,8 @@ Window {
                         item.description = model.description;
                         item.icon = model.icon;
                         item.rarityText = model.rarityText;
+                        if ("grade" in item)
+                            item.grade = model.grade || "";
                         item.unit = Qt.binding(() => unlocks.s);
                         item.shown = Qt.binding(() => card.opacity);
                     }
