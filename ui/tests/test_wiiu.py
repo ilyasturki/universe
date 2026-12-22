@@ -86,6 +86,17 @@ def test_x_exchanges_the_grid_for_the_plaza_and_the_choice_is_remembered(api, lo
     assert looks().shown_home().property("view") == "plaza"
 
 
+def test_a_long_title_is_read_whole_in_the_plaza(fake, request):
+    for game in fake.core._data["games"]:
+        game["title"] = "Xenoblade Chronicles X: Definitive Edition"
+    look = request.getfixturevalue("looks")()
+    home = look.home()
+    look.press(Qt.Key.Key_I)
+    until(lambda: home.property("screen") == "plaza" and not home.property("moving"))
+    [title] = descendants(look.find("focusedSpeech"), "speechTitle")
+    assert title.property("text").endswith("Edition") and not title.property("truncated")
+
+
 @pytest.mark.slow
 def test_a_cursor_move_at_4k_draws_within_its_budget(looks, speed_limit):
     look = looks(3840, 2160)

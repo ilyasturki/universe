@@ -145,7 +145,7 @@ Item {
 
     // Whether a bubble would hide a game other than its own.
     function covers(bubble, own) {
-        var top = bubble.y - Theme.dp(34);
+        var top = bubble.y - bubble.rise - Theme.dp(2);
         // The clock and battery stand in the top right corner.
         if (bubble.x + bubble.width > width - Theme.dp(340) && top < Theme.dp(100))
             return true;
@@ -393,6 +393,8 @@ Item {
 
         property var game: null
         property point tip: Qt.point(0, 0)
+        // How far the title's tag stands above the plate.
+        readonly property real rise: tag.height - Theme.dp(22)
 
         width: plate.width
         height: plate.height
@@ -456,19 +458,23 @@ Item {
         Rectangle {
             id: tag
             x: Theme.dp(14)
-            y: -height * 0.6
+            y: -speech.rise
             width: name.width + Theme.dp(38)
-            height: Theme.dp(54)
-            radius: height / 2
+            height: Math.max(Theme.dp(54), name.height + Theme.dp(10))
+            radius: Theme.dp(27)
             color: "#3f3f3d"
 
             Text {
                 id: name
+                objectName: "speechTitle"
                 anchors.centerIn: parent
                 width: Math.min(implicitWidth, Theme.dp(560))
                 text: speech.game ? speech.game.title : ""
                 color: "white"
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.Wrap
                 elide: Text.ElideRight
+                maximumLineCount: 2
                 font.family: Theme.sans
                 font.weight: Font.Medium
                 font.pixelSize: Theme.sp(32)
@@ -496,7 +502,7 @@ Item {
         readonly property bool clear: plaza.talker >= 0 && plaza.talker !== plaza.index && Math.abs(at.x - 960) > 420 && !plaza.covers(other, plaza.talker)
         game: plaza.games[plaza.talker] || null
         // The turning ring can bring the two together: then only the focused game's one shows.
-        visible: opacity > 0 && !(said.visible && x < said.x + said.width && said.x < x + width && y - Theme.dp(30) < said.y + said.height + Theme.dp(30) && said.y - Theme.dp(30) < y + height)
+        visible: opacity > 0 && !(said.visible && x < said.x + said.width && said.x < x + width && y - rise < said.y + said.height + Theme.dp(30) && said.y - said.rise < y + height)
         opacity: clear ? 0.96 : 0
         tip: Qt.point(at.x * plaza.ux, (at.y - 232 * at.s * 0.6) * plaza.uy)
     }
