@@ -325,6 +325,7 @@ class Keys(QObject):
     mode = Property(str, lambda self: self._mode, notify=modeChanged)
     # Pad glyph → key label ("A" → "Enter"), for the hints under a keyboard.
     labels = Property("QVariantMap", lambda self: {glyph: key_label(KEYS[action][0]) for glyph, action in GLYPH_ACTIONS.items()}, constant=True)
+    actions = Property("QVariantMap", lambda self: dict(GLYPH_ACTIONS), constant=True)
     # The physical keyboard's rows for the on-screen ones (`keyboard.rows`): `name`, `rows` (`AE`, `AD`, `AC`, `AB` of `{value, shift}`).
     layout = Property("QVariantMap", lambda self: self._layout, constant=True)
 

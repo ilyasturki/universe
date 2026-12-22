@@ -35,7 +35,7 @@ Modal {
     }
 
     carded: false
-    scrimOpacity: 0.9
+    scrimOpacity: 0.95
 
     Keys.onPressed: function (event) {
         event.accepted = true;

@@ -134,6 +134,7 @@ Modal {
             model: dialog.buttons
 
             PillButton {
+                objectName: "dialogButton"
                 text: modelData
                 focused: dialog.open && index === dialog.index
                 danger: index === dialog.dangerIndex

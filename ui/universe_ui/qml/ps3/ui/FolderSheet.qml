@@ -43,7 +43,7 @@ Modal {
 
     carded: false
     scrimColor: "black"
-    scrimOpacity: 0.82
+    scrimOpacity: 0.95
 
     function show(spec, done) {
         title = spec.title || "Choose a folder";

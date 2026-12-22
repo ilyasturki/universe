@@ -1,7 +1,10 @@
 import os
+import re
 import shutil
+from pathlib import Path
 
 import layout_screens
+import looks.ps3 as ps3_look
 import pytest
 from looks import Look, invoke, read, settle
 from PySide6.QtCore import QObject, QPointF, Qt
@@ -269,6 +272,74 @@ def test_the_play_records_stay_above_the_foots_rule_at_the_largest_text(api, fak
         assert rows.y() + rows.height() <= frame.property("contentBottom")
     finally:
         look.close()
+
+
+NOT_LEFT = {"home", "overlay:lock", *ps3_look.Adapter.ABSENT}
+LEFT_BY_TOUCH = [s for s in layout_screens.catalog("ps3") if s.id not in NOT_LEFT and not s.id.startswith(("home:", "window:"))]
+
+
+def way_out(look):
+    def shown(name):
+        found = [i for i in descendants(look.window.contentItem(), name) if i.isVisible() and i.width() > 0]
+        return [i.mapToScene(QPointF(i.width() / 2, i.height() / 2)) for i in found]
+
+    if look.window.findChild(QObject, "lockScreen").isVisible():
+        return shown("lockKey")[-1]
+    if look.root.property("menuUp"):
+        return QPointF(6, look.window.height() / 2)
+    ways = shown("dialogButton")[-1:] + (shown("hintX") if look.root.property("modal") else []) + shown("hintB") + shown("trailBack")
+    return ways[0] if ways else None
+
+
+@pytest.mark.slow
+@pytest.mark.qt_log_ignore("Could not open media")
+@pytest.mark.parametrize("screen", LEFT_BY_TOUCH, ids=str)
+def test_every_page_and_overlay_is_left_by_touch_alone(api, screen):
+    look = Look(api, "ps3")
+
+    def home():
+        return look.root.property("onHome") and not look.root.property("modal") and not look.window.findChild(QObject, "lockScreen").isVisible()
+
+    try:
+        layout_screens.show(look, screen)
+        assert not home()
+        for _ in range(8):
+            pump(400)
+            if home():
+                return
+            way = way_out(look)
+            if way is not None:
+                gamepad.touch(look.window, [(way.x(), way.y())])
+        pump(400)
+        assert home(), "no tap gets out of it"
+    finally:
+        layout_screens.close(look)
+
+
+@pytest.mark.slow
+def test_the_cross_over_a_game_is_left_by_touch_and_by_the_mouse(api, fake, ps3):
+    _shown, overlay = ps3
+    xmb = open_xmb(api, fake, overlay, "mirrors-edge")
+    pump(400)
+    gamepad.touch(overlay, [(40, overlay.height() - 40)])
+    until(lambda: xmb.property("open") is False, "a tap outside leaves the cross up")
+    api.home.openDock()
+    until(lambda: xmb.property("open") is True)
+    pump(400)
+    QTest.mouseClick(overlay, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPointF(40, overlay.height() - 40).toPoint())
+    until(lambda: xmb.property("open") is False, "a click outside leaves the cross up")
+
+
+SHIPPED = Path(__file__).resolve().parents[2]
+
+
+def test_no_shipped_file_of_the_look_uses_the_console_makers_own_names():
+    files = [f for f in (host.QML_DIR / "ps3").rglob("*") if f.suffix in (".qml", ".js")]
+    files += [SHIPPED / "site/media/takes/ps3.toml", SHIPPED / "site/src/content/docs/docs/using/looks.mdx", SHIPPED / "README.md"]
+    names = re.compile(r"\bXMB\b|XrossMediaBar|Rodin|\bSCE\b|PlayStation|DualShock")
+    allowed = re.compile(r"trademark|controllers/supported")
+    found = [f"{f.name}: {line.strip()}" for f in files for line in f.read_text().splitlines() if names.search(line) and not allowed.search(line)]
+    assert found == []
 
 
 def test_the_photo_column_follows_the_captures(api, fake, ps3):

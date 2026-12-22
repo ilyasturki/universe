@@ -143,6 +143,7 @@ Modal {
 
             Item {
                 id: button
+                objectName: "dialogButton"
 
                 readonly property bool focused: index === dialog.index
                 readonly property bool danger: index === dialog.dangerIndex

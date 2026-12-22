@@ -77,6 +77,11 @@ Modal {
         }
     }
 
+    Kit.Block {
+        onTapped: if (menu.open)
+            api.keys.press("Cancel")
+    }
+
     Item {
         id: panel
 
@@ -93,17 +98,7 @@ Modal {
 
         Rectangle {
             anchors.fill: parent
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop {
-                    position: 0
-                    color: Theme.alpha(Theme.panel, 0.8)
-                }
-                GradientStop {
-                    position: 1
-                    color: Theme.alpha(Theme.panel, 0.9)
-                }
-            }
+            color: Theme.alpha(Theme.panel, 0.97)
         }
         Rectangle {
             width: Theme.dp(2)
@@ -161,6 +156,11 @@ Modal {
                 required property int index
                 readonly property bool focused: menu.open && index === menu.index
                 readonly property string detail: modelData.detail || ""
+
+                // Inside Touch, `menu` is its own bool.
+                function take() {
+                    menu.index = index;
+                }
 
                 width: list.width
                 height: body.height + (modelData.gap ? Theme.dp(26) : 0)
@@ -238,7 +238,7 @@ Modal {
 
                     Kit.Touch {
                         direct: true
-                        onPicked: menu.index = row.index
+                        onPicked: row.take()
                     }
                 }
             }

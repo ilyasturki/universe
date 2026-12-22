@@ -1,5 +1,6 @@
 import QtQuick
 import "../core"
+import "../../kit" as Kit
 
 Item {
     id: bar
@@ -42,6 +43,14 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         glyph: modelData
                         dim: entry.modelData.dim === true
+
+                        Kit.Touch {
+                            objectName: "hint" + parent.modelData
+                            anchors.topMargin: -Theme.dp(20)
+                            anchors.bottomMargin: -Theme.dp(20)
+                            direct: true
+                            action: api.keys.actions[parent.modelData]
+                        }
                     }
                 }
 
@@ -50,6 +59,13 @@ Item {
                     text: entry.modelData.label
                     color: entry.modelData.dim === true ? Theme.textDisabled : Theme.text
                     font.pixelSize: Theme.sp(Theme.fontSmall)
+
+                    Kit.Touch {
+                        anchors.topMargin: -Theme.dp(20)
+                        anchors.bottomMargin: -Theme.dp(20)
+                        direct: true
+                        action: api.keys.actions[entry.modelData.glyph] || ""
+                    }
                 }
             }
         }

@@ -20,6 +20,7 @@ Row {
 
         Item {
             id: choice
+            objectName: "dialogButton"
 
             required property int index
             readonly property string label: choices.buttons[index] || ""

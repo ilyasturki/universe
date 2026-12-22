@@ -62,6 +62,11 @@ FocusScope {
         }
     }
 
+    Kit.Block {
+        onTapped: if (panel.open)
+            api.keys.press("Cancel")
+    }
+
     Rectangle {
         id: box
 

@@ -1,6 +1,7 @@
 import QtQuick
 import "../core"
 import "../sound"
+import "../../kit" as Kit
 import "../../core" as Base
 import "../../core/Format.js" as Format
 import "../../ui/Controls.js" as Controls
@@ -91,7 +92,7 @@ FocusScope {
             {
                 key: "home",
                 icon: "users",
-                title: "Go to the XMB",
+                title: "Go to the Home Menu",
                 desc: "The game keeps running",
                 first: true
             }
@@ -738,7 +739,8 @@ FocusScope {
 
         anchors.fill: parent
         color: "black"
-        opacity: xmb.shown ? 0.87 : 0
+        // gamescope blends in linear light: the game's white is left at 13 %.
+        opacity: xmb.shown ? 0.985 : 0
 
         Behavior on opacity {
             SequentialAnimation {
@@ -753,7 +755,8 @@ FocusScope {
         }
 
         TapHandler {
-            acceptedButtons: Qt.RightButton
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            gesturePolicy: TapHandler.ReleaseWithinBounds
             onTapped: xmb.close()
         }
     }
@@ -841,31 +844,44 @@ FocusScope {
 
         Clock {}
 
-        Row {
+        Item {
             objectName: "xmbScope"
             anchors.horizontalCenter: parent.horizontalCenter
             y: parent.height - Theme.dp(96)
-            spacing: Theme.dp(14)
+            width: scope.width
+            height: scope.height
             visible: xmb.column !== null && xmb.scoped(xmb.column.current)
 
-            Label {
-                anchors.verticalCenter: parent.verticalCenter
-                width: Math.min(implicitWidth, xmb.width * 0.6)
-                text: "For " + (xmb.session && xmb.session.title ? xmb.session.title : "this game") + " only"
-                color: Theme.textSecondary
-                font.pixelSize: Theme.sp(Theme.fontSmall)
+            Kit.Touch {
+                anchors.margins: -Theme.dp(14)
+                direct: true
+                action: "Filters"
             }
 
-            HintGlyph {
-                anchors.verticalCenter: parent.verticalCenter
-                glyph: "Y"
-                unit: Theme.dp(30)
-            }
+            Row {
+                id: scope
 
-            Label {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "All Games"
-                font.pixelSize: Theme.sp(Theme.fontSmall)
+                spacing: Theme.dp(14)
+
+                Label {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.min(implicitWidth, xmb.width * 0.6)
+                    text: "For " + (xmb.session && xmb.session.title ? xmb.session.title : "this game") + " only"
+                    color: Theme.textSecondary
+                    font.pixelSize: Theme.sp(Theme.fontSmall)
+                }
+
+                HintGlyph {
+                    anchors.verticalCenter: parent.verticalCenter
+                    glyph: "Y"
+                    unit: Theme.dp(30)
+                }
+
+                Label {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "All Games"
+                    font.pixelSize: Theme.sp(Theme.fontSmall)
+                }
             }
         }
     }

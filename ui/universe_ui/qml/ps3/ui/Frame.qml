@@ -1,5 +1,6 @@
 import QtQuick
 import "../core"
+import "../../kit" as Kit
 
 Item {
     id: frame
@@ -30,6 +31,19 @@ Item {
         width: parent.width - x - Theme.dp(96)
         text: frame.title
         font.pixelSize: Theme.sp(Theme.fontRow)
+    }
+
+    Item {
+        objectName: "trailBack"
+        x: Theme.dp(80)
+        y: frame.titleY - height / 2
+        width: name.x + name.contentWidth + Theme.dp(30) - x
+        height: Theme.dp(80)
+
+        Kit.Touch {
+            direct: true
+            action: "Cancel"
+        }
     }
 
     Rectangle {
