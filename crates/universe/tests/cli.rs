@@ -2571,11 +2571,26 @@ fn a_packed_extension_is_served_listed_installed_updated_withdrawn_and_seen_offl
     };
     let listed = |rows: &serde_json::Value, id: &str| rows["extensions"].as_array().unwrap().iter().find(|r| r["id"] == id).cloned();
 
+    // A starter as copied is refused; its address and its picture replaced, it packs.
+    let own = |kind: &str| {
+        let to = dir.path().join("mine").join(kind);
+        assert!(std::process::Command::new("cp").arg("-r").arg(examples.join(kind)).arg(&to).status().unwrap().success());
+        let left = |to: &std::path::Path| text(&run(&["extension", "pack", to.to_str().unwrap(), "--out", out.to_str().unwrap()]).stderr);
+        assert!(left(&to).contains("YOU/REPO"), "{kind}: {}", left(&to));
+        let manifest = to.join(format!("{kind}.toml"));
+        std::fs::write(&manifest, std::fs::read_to_string(&manifest).unwrap().replace("YOU/REPO", "ada/addon")).unwrap();
+        if kind == "theme" {
+            assert!(left(&to).contains("starter's picture"), "{}", left(&to));
+            std::fs::copy(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/steam/icon.png"), to.join("screenshot.png")).unwrap();
+        }
+        to
+    };
+    std::fs::create_dir_all(dir.path().join("mine")).unwrap();
     let packed: Vec<serde_json::Value> =
-        [("module", "log.tar.gz"), ("source", "store.tar.gz"), ("theme", "theme.tar.gz")].iter().map(|(kind, name)| pack(&examples.join(kind), name)).collect();
+        [("module", "log.tar.gz"), ("source", "store.tar.gz"), ("theme", "theme.tar.gz")].iter().map(|(kind, name)| pack(&own(kind), name)).collect();
     let entries: Vec<serde_json::Value> = packed.iter().map(|p| indexed(p["entry"].as_str().unwrap(), "1.0.0")).collect();
     site.index(&entries, serde_json::json!([]));
-    assert!(packed.iter().all(|p| p["submit_url"].as_str().unwrap().contains("/new/main?filename=extensions%2F") && p["placeholder"] == false), "{packed:?}");
+    assert!(packed.iter().all(|p| p["submit_url"].as_str().unwrap().contains("/new/main?filename=extensions%2F")), "{packed:?}");
 
     let ls = json(&["extension", "ls", "--json"]);
     assert_eq!((ls["extensions"].as_array().unwrap().len(), &ls["index"]["error"]), (3, &"".into()));
@@ -2584,10 +2599,14 @@ fn a_packed_extension_is_served_listed_installed_updated_withdrawn_and_seen_offl
     assert!(theme["screenshot"].as_str().unwrap().ends_with(".png"), "{theme}");
 
     let asked = run(&["extension", "install", "session-log"]);
-    assert!(!asked.status.success() && text(&asked.stderr).contains("Ilyas Turki wrote it, and it runs with your rights"), "{}", text(&asked.stderr));
+    assert!(
+        !asked.status.success() && text(&asked.stderr).contains("\nIt runs with your rights: your files and your accounts.\nBy Ilyas Turki\n"),
+        "{}",
+        text(&asked.stderr)
+    );
     for id in ["session-log", "sample-store", "sample"] {
         let installed = run(&["extension", "install", id, "--yes"]);
-        assert!(installed.status.success(), "{id}: {}", text(&installed.stderr));
+        assert!(installed.status.success() && text(&installed.stderr).contains("runs with your rights"), "{id}: {}", text(&installed.stderr));
     }
     assert!(run(&["module", "enable", "session-log"]).status.success());
     assert!(run(&["source", "enable", "sample-store"]).status.success());
@@ -2598,14 +2617,15 @@ fn a_packed_extension_is_served_listed_installed_updated_withdrawn_and_seen_offl
     let newer = dir.path().join("work/session-log");
     std::fs::create_dir_all(newer.join("bin")).unwrap();
     for file in ["module.toml", "bin/end"] {
-        std::fs::copy(examples.join("module").join(file), newer.join(file)).unwrap();
+        std::fs::copy(dir.path().join("mine/module").join(file), newer.join(file)).unwrap();
     }
     let manifest = std::fs::read_to_string(newer.join("module.toml")).unwrap().replace("1.0.0", "1.1.0");
     std::fs::write(newer.join("module.toml"), manifest).unwrap();
     let next = indexed(pack(&newer, "log-1.1.tar.gz")["entry"].as_str().unwrap(), "1.1.0");
     site.index(&[next.clone(), entries[1].clone(), entries[2].clone()], serde_json::json!([]));
     assert_eq!(listed(&json(&["extension", "ls", "--json"]), "session-log").unwrap()["update"], "1.1.0");
-    assert!(run(&["extension", "update"]).status.success());
+    let updated = run(&["extension", "update"]);
+    assert!(updated.status.success() && text(&updated.stderr).contains("runs with your rights"), "{}", text(&updated.stderr));
     assert_eq!(listed(&json(&["extension", "ls", "--json"]), "session-log").unwrap()["installed_version"], "1.1.0");
 
     // Withdrawn: off and said so, its folder kept.
@@ -2616,6 +2636,13 @@ fn a_packed_extension_is_served_listed_installed_updated_withdrawn_and_seen_offl
     let module = json(&["module", "ls", "--json"]).as_array().unwrap().iter().find(|m| m["id"] == "session-log").cloned().unwrap();
     assert!(module["incompatible"].as_str().unwrap().contains("it sent titles away"), "{module}");
     assert!(dir.path().join("data/extensions/module/session-log/module.toml").is_file());
+    let on = run(&["module", "enable", "session-log"]);
+    assert!(!on.status.success() && text(&on.stderr).contains("it sent titles away"), "{}", text(&on.stderr));
+    site.index(&[next, entries[2].clone()], serde_json::json!([]));
+    let lifted = listed(&json(&["extension", "ls", "--json"]), "session-log").unwrap();
+    assert_eq!((&lifted["withdrawn"], &lifted["enabled"]), (&"".into(), &false.into()), "lifted, it stays off");
+    site.index(&[entries[2].clone()], serde_json::json!([{"id": "session-log", "reason": "it sent titles away"}]));
+    json(&["extension", "ls", "--json"]);
     let refused = run(&["extension", "install", "session-log", "--yes"]);
     assert!(!refused.status.success() && text(&refused.stderr).contains("withdrawn"), "{}", text(&refused.stderr));
 
@@ -2636,7 +2663,9 @@ fn a_link_whose_file_changed_is_replaced_only_when_accepted_and_an_oversized_one
     let folder = dir.path().join("work/hello");
     std::fs::create_dir_all(&folder).unwrap();
     let serve = |version: &str| {
-        let manifest = format!("api = 2\nid = \"hello\"\nname = \"Hello\"\nversion = \"{version}\"\ndescription = \"Says hello.\"\n");
+        let manifest = format!(
+            "api = 2\nid = \"hello\"\nname = \"Hello\"\nversion = \"{version}\"\ndescription = \"Says hello.\"\nhomepage = \"https://github.com/ada/hello\"\n"
+        );
         std::fs::write(folder.join("module.toml"), manifest).unwrap();
         let out = universe(&dir, &["extension", "pack", folder.to_str().unwrap(), "--out", dir.path().join("packed").to_str().unwrap(), "--json"], &env);
         let packed: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap_or_else(|e| panic!("{e}: {}", text(&out.stderr)));

@@ -3330,14 +3330,13 @@ async fn extension(core: Core, action: ExtensionCmd, json: bool) -> anyhow::Resu
             let mut p = progress_printer(json);
             let origin = crate::extensions::resolve(&config, &what).await?;
             let staged = crate::extensions::prepare(origin, Some(&mut p), &std::sync::atomic::AtomicBool::new(false)).await?;
-            if !yes {
-                if json || !std::io::IsTerminal::is_terminal(&std::io::stdin()) {
-                    return Err(Stop::Usage(format!("{}\npass --yes to accept it and install", staged.warning())).into());
-                }
-                eprintln!("{}", staged.warning().yellow());
-                if !confirm(&format!("install {}?", staged.name)) {
-                    return declined();
-                }
+            let asks = !json && std::io::IsTerminal::is_terminal(&std::io::stdin());
+            if !yes && !asks {
+                return Err(Stop::Usage(format!("{}\npass --yes to accept it and install", staged.warning())).into());
+            }
+            eprintln!("{}", staged.warning().yellow());
+            if !yes && !confirm(&format!("install {}?", staged.name)) {
+                return declined();
             }
             let placed = core.extension_place(staged).await?;
             let (kind, id) = (s(&placed, "kind"), s(&placed, "id"));
@@ -3346,17 +3345,26 @@ async fn extension(core: Core, action: ExtensionCmd, json: bool) -> anyhow::Resu
         }
         ExtensionCmd::Update { id, yes } => {
             let mut p = progress_printer(json);
-            let list = core.extension_update(id.as_deref().unwrap_or(""), if yes { "*" } else { "" }, Some(&mut p)).await?;
-            let (changed, mut done): (Vec<Value>, Vec<Value>) = list.into_iter().partition(|r| r["changed"] == true);
             let asks = !json && std::io::IsTerminal::is_terminal(&std::io::stdin());
-            let mut waiting = Vec::new();
-            for row in changed {
-                let (name, from) = (s(&row, "name"), s(&row, "from"));
-                eprintln!("{}", format!("{name}: the file at {from} changed since you installed it").yellow());
-                if asks && confirm(&format!("replace {name} {} with {}?", s(&row, "installed_version"), s(&row, "version"))) {
-                    done.extend(core.extension_update(&s(&row, "id"), &s(&row, "sha256"), Some(&mut p)).await?);
-                } else {
-                    waiting.push(row);
+            let named = id.as_deref().unwrap_or("");
+            let (mut done, mut waiting) = (Vec::new(), Vec::new());
+            for update in core.extension_updates(named, Some(&mut p)).await? {
+                let placed = match update.staged {
+                    Err(e) => Err(e),
+                    Ok(staged) => {
+                        eprintln!("{}", staged.warning().yellow());
+                        let was = &update.was;
+                        if update.asks && !yes && !(asks && confirm(&format!("replace {} {} with {}?", was.name, was.version, staged.version))) {
+                            waiting.push(crate::extensions::waiting(was, &staged));
+                            continue;
+                        }
+                        core.extension_place(staged).await
+                    }
+                };
+                match placed {
+                    Ok(row) => done.push(row),
+                    Err(e) if !named.is_empty() => return Err(e.into()),
+                    Err(e) => done.push(crate::extensions::failed(&update.was, &e)),
                 }
             }
             if waiting.is_empty() {
@@ -3366,7 +3374,7 @@ async fn extension(core: Core, action: ExtensionCmd, json: bool) -> anyhow::Resu
                     item(json, s(u, "error").is_empty(), &format!("{} {}", s(u, "name"), s(u, "version")));
                 }
                 let failed = done.iter().any(|u| !s(u, "error").is_empty());
-                let message = format!("{} left as installed: --yes replaces with the changed files", waiting.len());
+                let message = format!("{} left as installed: --yes accepts what changed", waiting.len());
                 done.extend(waiting);
                 outcome(json, !failed, message, &done)?;
             }
@@ -3376,13 +3384,17 @@ async fn extension(core: Core, action: ExtensionCmd, json: bool) -> anyhow::Resu
             if json {
                 return print_json(&serde_json::to_value(&packed)?);
             }
-            println!("{} {} {} packed", packed.kind, packed.id, packed.version);
-            println!("\n1. Attach to a release:\n   {}", packed.file.display());
+            println!("{} {} {} packed:", packed.kind, packed.id, packed.version);
+            packed.files.iter().for_each(|f| println!("   {}", f.display()));
+            if !packed.left_out.is_empty() {
+                println!("left out, hidden:");
+                packed.left_out.iter().for_each(|f| println!("   {}", f.display()));
+            }
+            println!("\n1. Attach to a release tagged v{}:\n   {}", packed.version, packed.file.display());
             if !packed.screenshot.as_os_str().is_empty() {
                 println!("   {}", packed.screenshot.display());
             }
-            let fix = if packed.placeholder { ", with the real address of the archive" } else { ", after checking the address of the archive" };
-            println!("2. Propose its entry ({}){fix}:\n   {}", packed.entry_file.display(), packed.submit_url);
+            println!("2. Propose its entry ({}), after checking the address of the archive:\n   {}", packed.entry_file.display(), packed.submit_url);
             if !no_open && std::io::IsTerminal::is_terminal(&std::io::stdin()) {
                 core.open_url(&packed.submit_url).await?;
             }

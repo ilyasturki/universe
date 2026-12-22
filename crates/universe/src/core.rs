@@ -375,6 +375,7 @@ impl Core {
     pub async fn open_with(config: Config, host: Host) -> Result<Core> {
         std::fs::create_dir_all(paths::games_dir())?;
         crate::ask::sweep();
+        crate::extensions::sweep();
         let core = Core::new(config, host);
         if let Err(e) = core.reconcile().await {
             tracing::warn!("session left open: {e}");
@@ -1894,14 +1895,26 @@ impl Core {
     }
 
     pub async fn enable_module(&self, id: &str, enabled: bool) -> Result<()> {
-        self.module_or_hint(id).await?;
+        let found = self.module_or_hint(id).await?;
+        if enabled {
+            let why = crate::extensions::withdrawn_why("module", &found.dir);
+            if !why.is_empty() {
+                return Err(Error::Invalid(format!("{id} was {why}: it stays off")));
+            }
+        }
         let list = self.config.read().await.modules.enabled.clone();
         Config::set_key(&paths::config_file(), "modules.enabled", &Self::enabled_list(list, id, enabled))?;
         self.reload_config().await
     }
 
     pub async fn enable_source(&self, id: &str, enabled: bool) -> Result<()> {
-        self.source_or_hint(id).await?;
+        let found = self.source_or_hint(id).await?;
+        if enabled {
+            let why = crate::extensions::withdrawn_why("source", &found.dir);
+            if !why.is_empty() {
+                return Err(Error::Invalid(format!("{id} was {why}: it stays off")));
+            }
+        }
         let list = self.config.read().await.sources.enabled.clone();
         Config::set_key(&paths::config_file(), "sources.enabled", &Self::enabled_list(list, id, enabled))?;
         self.reload_config().await

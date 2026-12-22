@@ -7,6 +7,8 @@ use crate::components::{self, Format};
 use crate::config::Config;
 use crate::core::{Core, Progress};
 use crate::paths;
+use crate::plain;
+use crate::unpack::{self, Peeked, CAPS};
 use crate::{Error, Result};
 
 pub const API: u32 = 2;
@@ -24,6 +26,11 @@ pub const THEME_OVERLAY: &str = "overlay.qml";
 pub const MAX_ARCHIVE: u64 = 50_000_000;
 const MAX_INDEX: u64 = 5_000_000;
 const MAX_PICTURE: u64 = 5_000_000;
+const MAX_SIDE: u32 = 8000;
+/// What a starter's manifest says until its author writes their own.
+const STARTER_REPO: &str = "YOU/REPO";
+/// The sha256 of examples/theme/screenshot.png.
+const STARTER_PICTURE: &str = "5d160a3b78064afdd3c8da7813f113a12f1f5963fcc9f2f6c7f67e51e5bc39dc";
 /// Where an author proposes an entry, on GitHub's "new file" page.
 const PROPOSE: &str = "https://github.com/ilyasturki/universe-extensions/new/main";
 
@@ -50,6 +57,7 @@ pub struct Index {
 #[serde(default)]
 pub struct Removed {
     pub id: String,
+    #[serde(deserialize_with = "plain::description")]
     pub reason: String,
 }
 
@@ -58,18 +66,26 @@ pub struct Removed {
 pub struct Listed {
     pub id: String,
     pub kind: String,
+    #[serde(deserialize_with = "plain::name")]
     pub name: String,
+    #[serde(deserialize_with = "plain::version")]
     pub version: String,
+    #[serde(deserialize_with = "plain::description")]
     pub description: String,
     pub api: u32,
     /// A tar (plain, gzip or xz) or a zip holding the extension's folder, at its root or in its one folder.
+    #[serde(deserialize_with = "plain::address")]
     pub url: String,
     pub sha256: String,
     pub size: u64,
+    #[serde(deserialize_with = "plain::https")]
     pub homepage: String,
+    #[serde(deserialize_with = "plain::name")]
     pub author: String,
+    #[serde(deserialize_with = "plain::name")]
     pub license: String,
     /// A picture's address.
+    #[serde(deserialize_with = "plain::address")]
     pub screenshot: String,
 }
 
@@ -90,6 +106,9 @@ pub struct Installed {
     /// Why the registry withdrew it; empty otherwise.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub withdrawn: String,
+    /// The author its install question named.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub by: Option<String>,
     #[serde(skip)]
     pub api: u32,
     #[serde(skip)]
@@ -113,12 +132,19 @@ pub struct Installed {
 struct Header {
     api: u32,
     id: String,
+    #[serde(deserialize_with = "plain::name")]
     name: String,
+    #[serde(deserialize_with = "plain::version")]
     version: String,
+    #[serde(deserialize_with = "plain::description")]
     description: String,
+    #[serde(deserialize_with = "plain::name")]
     author: String,
+    #[serde(deserialize_with = "plain::name")]
     license: String,
+    #[serde(deserialize_with = "plain::address")]
     screenshot: String,
+    #[serde(deserialize_with = "plain::https")]
     homepage: String,
 }
 
@@ -150,6 +176,11 @@ fn local(from: &str) -> Result<Option<PathBuf>> {
     Ok(Some(paths::expand(from.strip_prefix("file://").unwrap_or(from))))
 }
 
+/// Whether an index is on this computer, the only one that may name files and addresses of it.
+fn near(index: &str) -> bool {
+    loopback(index) || local(index).is_ok_and(|p| p.is_some())
+}
+
 /// The bytes at an address, refused past `max`.
 async fn get(url: &str, max: u64, label: &str) -> Result<Vec<u8>> {
     let failed = |e: reqwest::Error| Error::Unavailable(format!("{label} could not be fetched: {e}"));
@@ -173,9 +204,12 @@ pub async fn fetch_index(url: &str) -> Result<Index> {
         Some(path) => std::fs::read_to_string(&path).map_err(|e| Error::Unavailable(format!("{url}: {e}")))?,
         None => String::from_utf8_lossy(&get(url, MAX_INDEX, "the extension index").await?).into_owned(),
     };
-    let index: Index = serde_json::from_str(&text).map_err(|e| Error::Invalid(format!("the extension index: {e}")))?;
+    let mut index: Index = serde_json::from_str(&text).map_err(|e| Error::Invalid(format!("the extension index: {}", plain::line(&e.to_string(), 300))))?;
     if index.schema > SCHEMA {
         return Err(Error::Unavailable(format!("the extension index is schema {}, this Universe reads {SCHEMA}: update Universe", index.schema)));
+    }
+    if !near(url) {
+        index.extensions.iter_mut().for_each(|l| l.screenshot = plain::link(&l.screenshot));
     }
     Ok(index)
 }
@@ -206,21 +240,31 @@ fn cached_index(url: &str) -> Option<Index> {
     (cached.url == url).then_some(cached.index)
 }
 
-/// Writes each registry install's withdrawal as `url`'s index says it now; returns the ones withdrawn just now.
-fn mark_withdrawn(url: &str, removed: &[Removed]) -> Vec<Installed> {
+fn sidecar(kind: &str, id: &str) -> PathBuf {
+    paths::extensions_dir(kind).join(format!("{id}.json"))
+}
+
+/// Without a sidecar that reads, where it came from is unknown: every index's withdrawals reach it.
+fn reached(i: &Installed, url: &str) -> bool {
+    i.from.is_empty() || (i.origin == "registry" && i.from == url)
+}
+
+/// Writes each install's withdrawal as `url`'s index says it now, but lifts none while `on` says it would run at once;
+/// returns the ones withdrawn just now.
+fn mark_withdrawn(url: &str, removed: &[Removed], on: impl Fn(&Installed) -> bool) -> Vec<Installed> {
     let mut newly = Vec::new();
-    for mut i in installed().into_iter().filter(|i| i.origin == "registry" && i.from == url) {
+    for mut i in installed().into_iter().filter(|i| reached(i, url)) {
         let reason =
             removed.iter().find(|r| r.id == i.id).map(|r| if r.reason.is_empty() { "no reason given".into() } else { r.reason.clone() }).unwrap_or_default();
-        if reason == i.withdrawn {
+        if reason == i.withdrawn || (reason.is_empty() && on(&i)) {
             continue;
         }
         let was = std::mem::replace(&mut i.withdrawn, reason);
-        let sidecar = paths::extensions_dir(&i.kind).join(format!("{}.json", i.id));
-        match serde_json::to_vec_pretty(&i).map_err(Error::from).and_then(|bytes| components::write_atomic(&sidecar, &bytes)) {
+        let file = sidecar(&i.kind, &i.id);
+        match serde_json::to_vec_pretty(&i).map_err(Error::from).and_then(|bytes| components::write_atomic(&file, &bytes)) {
             Ok(()) if was.is_empty() => newly.push(i),
             Ok(()) => {}
-            Err(e) => tracing::warn!("{}: {e}", sidecar.display()),
+            Err(e) => tracing::warn!("{}: {e}", file.display()),
         }
     }
     newly
@@ -282,16 +326,38 @@ fn work_dir() -> PathBuf {
     paths::data_home().join("extensions").join(".tmp")
 }
 
-/// A folder of the work dir, gone with it.
-struct Scratch(PathBuf);
+/// `dir` held until the file is dropped, `None` when another process holds it.
+fn hold(dir: &Path, wait: bool) -> Result<Option<std::fs::File>> {
+    use rustix::fs::FlockOperation::{LockExclusive, NonBlockingLockExclusive};
+    let file = std::fs::File::open(dir)?;
+    match rustix::fs::flock(&file, if wait { LockExclusive } else { NonBlockingLockExclusive }) {
+        Ok(()) => Ok(Some(file)),
+        Err(rustix::io::Errno::WOULDBLOCK) => Ok(None),
+        Err(e) => Err(Error::Io(format!("{}: {e}", dir.display()))),
+    }
+}
+
+/// A folder of the work dir, gone with it; held, so that `sweep` tells it from a dead process's.
+struct Scratch(PathBuf, #[allow(dead_code)] std::fs::File);
 
 impl Scratch {
     fn new() -> Result<Scratch> {
         static NEXT: AtomicU64 = AtomicU64::new(0);
-        let dir = work_dir().join(format!("{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir)?;
-        Ok(Scratch(dir))
+        std::fs::create_dir_all(work_dir())?;
+        let work = std::fs::canonicalize(work_dir())?;
+        loop {
+            let dir = work.join(format!("{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
+            match std::fs::create_dir(&dir) {
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                made => made?,
+            }
+            // A sweep may take it between the two.
+            if let Ok(Some(held)) = hold(&dir, false) {
+                if dir.is_dir() {
+                    return Ok(Scratch(dir, held));
+                }
+            }
+        }
     }
 }
 
@@ -301,7 +367,33 @@ impl Drop for Scratch {
     }
 }
 
-/// An extension fetched, unpacked and checked, waiting to be put in place.
+/// What an install stopped halfway left: its folder of the work dir, and a sidecar written before the folder it is about.
+pub(crate) fn sweep() {
+    let Ok(work) = std::fs::read_dir(work_dir()) else { return };
+    for e in work.flatten() {
+        if let Ok(Some(_held)) = hold(&e.path(), false) {
+            let gone = if e.path().is_dir() { std::fs::remove_dir_all(e.path()) } else { std::fs::remove_file(e.path()) };
+            if let Err(why) = gone {
+                tracing::warn!("{}: {why}", e.path().display());
+            }
+        }
+    }
+    let Ok(Some(_placing)) = hold(&work_dir(), false) else { return };
+    for home in KINDS.map(paths::extensions_dir) {
+        for file in std::fs::read_dir(home).into_iter().flatten().flatten().map(|e| e.path()) {
+            if file.extension().is_some_and(|e| e == "json") && !file.with_extension("").is_dir() {
+                let _ = std::fs::remove_file(&file);
+            }
+        }
+    }
+}
+
+enum Packaged {
+    Archive(PathBuf, Format),
+    Folder(PathBuf),
+}
+
+/// An extension fetched and read, nothing of it unpacked yet: that waits for the player's word.
 pub struct Staged {
     pub id: String,
     pub kind: &'static str,
@@ -312,29 +404,65 @@ pub struct Staged {
     pub origin: &'static str,
     pub from: String,
     pub sha256: String,
-    dir: PathBuf,
-    _scratch: Scratch,
+    /// The install of the same id it takes the place of.
+    pub replaces: Option<Installed>,
+    peeked: Peeked,
+    packaged: Packaged,
+    scratch: Scratch,
 }
 
-/// Who wrote it and what it can reach, the one sentence said before any install.
-pub fn trust(author: &str) -> String {
-    let who = if author.is_empty() { "Its author is not named".to_string() } else { format!("{author} wrote it") };
-    format!("{who}, and it runs with your rights: your files and your accounts.")
+/// Said before any install, on a line that holds nothing its author wrote.
+pub const RIGHTS: &str = "It runs with your rights: your files and your accounts.";
+
+/// Who wrote it; `was`, the author of the one it replaces when that is someone else.
+pub fn by(author: &str, was: Option<&str>) -> String {
+    let named = |a: &str| if a.is_empty() { "nobody named".to_string() } else { a.to_string() };
+    match was {
+        Some(was) if was != author => format!("Its author changed: {}, before {}", named(author), named(was)),
+        _ if author.is_empty() => "Its author is not named".into(),
+        _ => format!("By {author}"),
+    }
 }
 
 /// Where `url` comes from, as a confirmation names it: its host, or the file.
 pub fn host(url: &str) -> String {
     match url.split_once("://") {
-        Some(("https" | "http", rest)) => rest.split('/').next().unwrap_or(rest).to_string(),
+        Some(("https" | "http", rest)) => {
+            let authority = rest.split(['/', '?', '#', '\\']).next().unwrap_or(rest);
+            authority.rsplit('@').next().unwrap_or(authority).to_string()
+        }
         _ => url.strip_prefix("file://").unwrap_or(url).to_string(),
     }
 }
 
+impl Installed {
+    /// The author its install question named, the manifest's for one installed before that was kept.
+    fn accepted_author(&self) -> &str {
+        self.by.as_deref().unwrap_or(&self.author)
+    }
+}
+
 impl Staged {
-    /// What a confirmation shows before the install: the kind, who wrote it, that it runs with your rights, where it comes from.
+    fn author_changed(&self) -> bool {
+        self.replaces.as_ref().is_some_and(|i| i.accepted_author() != self.author)
+    }
+
+    /// What `extension_update` takes as the word for these very bytes.
+    fn token(&self) -> String {
+        if self.sha256.is_empty() {
+            sha_of(self.peeked.manifest.as_bytes())
+        } else {
+            self.sha256.clone()
+        }
+    }
+
+    /// What a confirmation shows before the install, a line each.
     pub fn warning(&self) -> String {
-        let origin = if self.origin == "registry" { format!("Listed in the index at {}", host(&self.from)) } else { "Unlisted".into() };
-        format!("{} {}, a {}\n{}\n{origin}, from {}", self.name, self.version, self.kind, trust(&self.author), self.from)
+        let from = plain::line(&self.from, 2000);
+        let origin = if self.origin == "registry" { format!("Listed in the index at {}", host(&from)) } else { "Unlisted".into() };
+        let replaces = self.replaces.as_ref().map(|i| format!("\nReplaces {} {}, installed now", i.name, i.version)).unwrap_or_default();
+        let by = by(&self.author, self.replaces.as_ref().map(Installed::accepted_author));
+        format!("{} {}, a {}\n{RIGHTS}\n{by}\n{origin}, from {from}{replaces}", self.name, self.version, self.kind)
     }
 
     pub fn to_json(&self) -> serde_json::Value {
@@ -343,6 +471,38 @@ impl Staged {
             "origin": self.origin, "from": self.from, "author": self.author,
         })
     }
+
+    fn unpack(&self) -> Result<PathBuf> {
+        let dir = self.scratch.0.join("unpacked");
+        match &self.packaged {
+            Packaged::Archive(file, format) => unpack::unpack(file, *format, &dir, &self.peeked.root, CAPS)?,
+            Packaged::Folder(from) => {
+                unpack::copy(from, &dir, CAPS)?;
+                if unpack::peek_folder(&dir, |_| false, CAPS)?.manifest != self.peeked.manifest {
+                    return Err(Error::Invalid(format!("{} changed while it was being installed", from.display())));
+                }
+            }
+        }
+        Ok(dir.join(&self.peeked.root))
+    }
+}
+
+/// The local archive at `from` copied to `to`: what is asked about is what is unpacked, whatever becomes of the file.
+fn take(from: &Path, to: &Path) -> Result<String> {
+    use std::io::Read;
+    if !std::fs::metadata(from)?.is_file() {
+        return Err(Error::Invalid(format!("{}: not an archive", from.display())));
+    }
+    let copied = std::io::copy(&mut std::fs::File::open(from)?.take(MAX_ARCHIVE + 1), &mut std::fs::File::create(to)?)?;
+    if copied > MAX_ARCHIVE {
+        return Err(Error::Invalid(format!("{} is over {} MB", from.display(), MAX_ARCHIVE / 1_000_000)));
+    }
+    digest(to)
+}
+
+fn sha_of(bytes: &[u8]) -> String {
+    use sha2::Digest;
+    sha2::Sha256::digest(bytes).iter().map(|b| format!("{b:02x}")).collect()
 }
 
 fn sniff(file: &Path) -> Result<Format> {
@@ -369,33 +529,6 @@ fn digest(file: &Path) -> Result<String> {
         }
     }
     Ok(hasher.finalize().iter().map(|b| format!("{b:02x}")).collect())
-}
-
-fn copy_tree(from: &Path, to: &Path) -> Result<()> {
-    std::fs::create_dir_all(to)?;
-    for e in std::fs::read_dir(from)?.flatten().filter(|e| e.file_name() != ".git") {
-        let (src, dest) = (e.path(), to.join(e.file_name()));
-        let kind = e.file_type()?;
-        if kind.is_symlink() {
-            std::os::unix::fs::symlink(std::fs::read_link(&src)?, &dest)?;
-        } else if kind.is_dir() {
-            copy_tree(&src, &dest)?;
-        } else {
-            std::fs::copy(&src, &dest)?;
-        }
-    }
-    Ok(())
-}
-
-/// The folder holding the manifest, `dir` or its one folder, and its kind.
-fn manifest_root(dir: &Path) -> Result<(PathBuf, &'static str)> {
-    let kinds = |d: &Path| KINDS.into_iter().filter(|k| d.join(format!("{k}.toml")).is_file()).collect::<Vec<_>>();
-    let root = if kinds(dir).is_empty() { components::single_child(dir) } else { dir.to_path_buf() };
-    match kinds(&root).as_slice() {
-        [kind] => Ok((root, kind)),
-        [] => Err(Error::Invalid("no module.toml, source.toml or theme.toml at its root: it is no extension".into())),
-        _ => Err(Error::Invalid("more than one of module.toml, source.toml and theme.toml: an extension is of one kind".into())),
-    }
 }
 
 /// A theme has no shipped folder: the built-in looks are universe-ui's, not folders (`BUILTIN_THEMES`).
@@ -438,37 +571,29 @@ fn valid_id(id: &str) -> bool {
         && id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '_')
 }
 
-async fn unpack_into(file: PathBuf, dir: PathBuf, label: String) -> Result<()> {
-    crate::core::blocking(move || {
-        std::fs::create_dir_all(&dir)?;
-        components::unpack_archive(sniff(&file)?, &file, &dir, &label)
-    })
-    .await
-}
-
-/// A folder holding one manifest that parses, with what the manifest says.
+/// What a manifest says, parsed.
 struct Checked {
-    dir: PathBuf,
-    kind: &'static str,
     header: Header,
     requires: crate::modules::Requires,
     /// The files the manifest names to run: a source's exe, a module's or a source's hooks.
     programs: Vec<String>,
 }
 
-fn check(folder: &Path) -> Result<Checked> {
-    let (dir, kind) = manifest_root(folder)?;
-    let text = std::fs::read_to_string(dir.join(format!("{kind}.toml")))?;
-    let bad = |e: toml::de::Error| Error::Invalid(format!("{kind}.toml: {e}"));
-    let header: Header = toml::from_str(&text).map_err(bad)?;
+fn check(peeked: &Peeked) -> Result<Checked> {
+    let (kind, text) = (peeked.kind, peeked.manifest.as_str());
+    let bad = |e: toml::de::Error| {
+        let line = e.span().map(|s| format!(" line {}", text[..s.start.min(text.len())].matches('\n').count() + 1)).unwrap_or_default();
+        Error::Invalid(format!("{kind}.toml{line}: {}", plain::line(e.message(), 300)))
+    };
+    let header: Header = toml::from_str(text).map_err(bad)?;
     let hooks = |table: &std::collections::BTreeMap<String, toml::Value>| table.values().filter_map(|v| v.as_str().map(String::from)).collect::<Vec<_>>();
     let (requires, programs) = match kind {
         "module" => {
-            let manifest = toml::from_str::<crate::modules::Manifest>(&text).map_err(bad)?;
+            let manifest = toml::from_str::<crate::modules::Manifest>(text).map_err(bad)?;
             (manifest.requires, hooks(&manifest.hooks))
         }
         "source" => {
-            let manifest = toml::from_str::<crate::sources::Manifest>(&text).map_err(bad)?;
+            let manifest = toml::from_str::<crate::sources::Manifest>(text).map_err(bad)?;
             if manifest.exe.is_empty() {
                 return Err(Error::Invalid("source.toml names no exe".into()));
             }
@@ -477,72 +602,81 @@ fn check(folder: &Path) -> Result<Checked> {
             (manifest.requires, programs)
         }
         _ => {
-            if !dir.join(THEME_ENTRY).is_file() {
+            if !peeked.holds(THEME_ENTRY) {
                 return Err(Error::Invalid(format!("a theme starts at its {THEME_ENTRY}, which it lacks")));
             }
             Default::default()
         }
     };
     if !valid_id(&header.id) {
-        return Err(Error::Invalid(format!("{kind}.toml: id {:?} is not lowercase letters, digits, - and _", header.id)));
+        return Err(Error::Invalid(format!("{kind}.toml: id {:?} is not lowercase letters, digits, - and _", plain::line(&header.id, plain::NAME))));
     }
-    Ok(Checked { dir, kind, header, requires, programs })
+    Ok(Checked { header, requires, programs })
 }
 
-/// `origin` fetched and unpacked into the work dir, then checked: one manifest that parses, an id that is free, an api this Universe reads.
+/// `origin` fetched into the work dir and read there, not unpacked: one manifest that parses, an id that is free, an api this
+/// Universe reads, and what its entry says.
 pub async fn prepare(origin: Origin, mut progress: Option<Progress<'_, '_>>, cancel: &AtomicBool) -> Result<Staged> {
     let scratch = Scratch::new()?;
-    let unpacked = scratch.0.join("unpacked");
+    let file = scratch.0.join("download");
+    let taken = |path: PathBuf| {
+        let to = file.clone();
+        crate::core::blocking(move || take(&path, &to))
+    };
+    let mut folder = None;
     let (from, sha256, listed) = match origin {
         Origin::Path(path) if path.is_dir() => {
-            let (src, to) = (path.clone(), unpacked.clone());
-            crate::core::blocking(move || copy_tree(&src, &to)).await?;
+            folder = Some(path.clone());
             (path.to_string_lossy().into_owned(), String::new(), None)
         }
-        Origin::Path(path) => {
-            let sha = digest(&path)?;
-            unpack_into(path.clone(), unpacked.clone(), path.display().to_string()).await?;
-            (path.to_string_lossy().into_owned(), sha, None)
-        }
+        Origin::Path(path) => (path.to_string_lossy().into_owned(), taken(path).await?, None),
         Origin::Url(url) => {
-            let file = scratch.0.join("download");
             let sha = components::fetch(&url, &file, 0, MAX_ARCHIVE, false, &host(&url), &mut progress, cancel).await?;
-            unpack_into(file, unpacked.clone(), url.clone()).await?;
             (url, sha, None)
         }
         Origin::Listed(listed, index) => {
-            let near = local(&index)?.is_some() || loopback(&index);
-            let (file, sha) = match local(&listed.url)? {
+            let sha = match local(&listed.url)? {
                 Some(_) if local(&index)?.is_none() => {
                     return Err(Error::Invalid(format!("{}: the index at {index} names a file on this computer", listed.url)));
                 }
-                None if loopback(&listed.url) && !near => {
+                None if loopback(&listed.url) && !near(&index) => {
                     return Err(Error::Invalid(format!("{}: the index at {index} names an address on this computer", listed.url)));
                 }
-                Some(path) => {
-                    let sha = digest(&path)?;
-                    (path, sha)
-                }
-                None => {
-                    let file = scratch.0.join("download");
-                    let sha = components::fetch(&listed.url, &file, listed.size, MAX_ARCHIVE, false, &listed.name, &mut progress, cancel).await?;
-                    (file, sha)
-                }
+                Some(path) => taken(path).await?,
+                None => components::fetch(&listed.url, &file, listed.size, MAX_ARCHIVE, false, &listed.name, &mut progress, cancel).await?,
             };
             if !sha.eq_ignore_ascii_case(listed.sha256.trim()) {
-                return Err(Error::Io(format!("{}: sha256 {sha}, not the index's {}", listed.url, listed.sha256)));
+                return Err(Error::Io(format!("{}: sha256 {sha}, not the index's {}", listed.url, plain::line(&listed.sha256, 80))));
             }
-            unpack_into(file, unpacked.clone(), listed.url.clone()).await?;
             (index, sha, Some(*listed))
         }
     };
-    let Checked { dir, kind, header, requires, .. } = check(&unpacked)?;
+    let (packaged, peeked) = crate::core::blocking(move || match folder {
+        Some(folder) => {
+            let peeked = unpack::peek_folder(&folder, unpack::git, CAPS)?;
+            Ok((Packaged::Folder(folder), peeked))
+        }
+        None => {
+            let format = sniff(&file)?;
+            let peeked = unpack::peek(&file, format, CAPS)?;
+            Ok((Packaged::Archive(file, format), peeked))
+        }
+    })
+    .await?;
+    let kind = peeked.kind;
+    let Checked { header, requires, .. } = check(&peeked)?;
     let id = header.id.clone();
-    if let Some(l) = listed.as_ref().filter(|l| l.id != id || l.kind != kind) {
-        return Err(Error::Invalid(format!("the index lists {} as a {}, its archive holds the {kind} {id}", l.id, l.kind)));
-    }
-    if let Some(l) = listed.as_ref().filter(|l| l.version != header.version) {
-        return Err(Error::Invalid(format!("the index lists {id} {}, its archive holds {id} {}", l.version, header.version)));
+    let name = if header.name.is_empty() { id.clone() } else { header.name };
+    if let Some(l) = &listed {
+        if l.id != id || l.kind != kind {
+            return Err(Error::Invalid(format!("the index lists {} as a {}, its archive holds the {kind} {id}", l.id, l.kind)));
+        }
+        if l.version != header.version {
+            return Err(Error::Invalid(format!("the index lists {id} {}, its archive holds {id} {}", l.version, header.version)));
+        }
+        if l.name != name {
+            return Err(Error::Invalid(format!("the index names {id} {}, its archive names it {name}", l.name)));
+        }
     }
     let why = crate::modules::incompatible(header.api, &requires);
     if !why.is_empty() {
@@ -553,7 +687,8 @@ pub async fn prepare(origin: Origin, mut progress: Option<Progress<'_, '_>>, can
     }
     Ok(Staged {
         author: listed.as_ref().map(|l| l.author.clone()).filter(|a| !a.is_empty()).unwrap_or(header.author),
-        name: if header.name.is_empty() { id.clone() } else { header.name },
+        replaces: installed_of(kind).into_iter().find(|i| i.id == id),
+        name,
         id,
         kind,
         version: header.version,
@@ -561,8 +696,9 @@ pub async fn prepare(origin: Origin, mut progress: Option<Progress<'_, '_>>, can
         origin: if listed.is_some() { "registry" } else { "unlisted" },
         from,
         sha256,
-        dir,
-        _scratch: scratch,
+        peeked,
+        packaged,
+        scratch,
     })
 }
 
@@ -581,8 +717,9 @@ pub struct Packed {
     /// The index's entry, also written to `entry_file`.
     pub entry: String,
     pub entry_file: PathBuf,
-    /// Whether `entry`'s url is a guess to correct before proposing it.
-    pub placeholder: bool,
+    /// What the archive holds, then the hidden files left out of it.
+    pub files: Vec<PathBuf>,
+    pub left_out: Vec<PathBuf>,
     /// GitHub's "new file" page of the registry, the entry filled in.
     pub submit_url: String,
 }
@@ -605,27 +742,73 @@ struct Entry<'a> {
     screenshot: &'a str,
 }
 
-/// Every file, folder and link under `root` by its path there, sorted, `.git` left out; a link leading out is refused.
-fn tree_of(root: &Path) -> Result<Vec<PathBuf>> {
-    fn walk(root: &Path, dir: &Path, found: &mut Vec<PathBuf>) -> Result<()> {
-        for e in std::fs::read_dir(dir)?.filter_map(|e| e.ok()).filter(|e| e.file_name() != ".git") {
-            let path = e.path();
-            let relative = path.strip_prefix(root).unwrap_or(&path).to_path_buf();
-            let kind = e.file_type()?;
-            if kind.is_symlink() && !std::fs::canonicalize(&path).is_ok_and(|to| to.starts_with(root)) {
-                return Err(Error::Invalid(format!("{} links outside the folder", relative.display())));
-            }
-            found.push(relative);
-            if kind.is_dir() {
-                walk(root, &path, found)?;
+fn hidden(name: &str) -> bool {
+    name.starts_with('.')
+}
+
+/// Whether a file's name or its first bytes say it holds a key or a password.
+fn secret(path: &Path) -> bool {
+    use std::io::Read;
+    let name = path.file_name().unwrap_or_default().to_string_lossy().to_lowercase();
+    let ext = name.rsplit_once('.').map(|(_, e)| e).unwrap_or_default();
+    let sample = [".example", ".sample", ".template"].iter().any(|s| name.ends_with(s));
+    if (name == ".env" || name.starts_with(".env.")) && !sample
+        || ["pem", "key", "p12", "pfx", "kdbx", "jks", "keystore"].contains(&ext)
+        || ["id_rsa", "id_dsa", "id_ecdsa", "id_ed25519", ".netrc", ".npmrc", ".pypirc", ".git-credentials", "credentials.json", "credentials.toml"]
+            .contains(&&*name)
+    {
+        return true;
+    }
+    let mut head = Vec::new();
+    let _ = std::fs::File::open(path).and_then(|f| f.take(1 << 16).read_to_end(&mut head));
+    let holds = |needle: &[u8]| head.windows(needle.len()).any(|w| w == needle);
+    holds(b"-----BEGIN ") && holds(b"PRIVATE KEY-----")
+}
+
+/// What `pack` puts in the archive and the hidden files it leaves out, by their path under `dir`.
+fn packing(dir: &Path) -> Result<(Vec<PathBuf>, Vec<PathBuf>)> {
+    let packed = unpack::tree(dir, hidden, CAPS)?;
+    let mut left = Vec::new();
+    for folder in std::iter::once(PathBuf::new()).chain(packed.iter().filter(|p| dir.join(p).symlink_metadata().is_ok_and(|m| m.is_dir())).cloned()) {
+        let names = std::fs::read_dir(dir.join(&folder))?.flatten().map(|e| e.file_name().to_string_lossy().into_owned());
+        left.extend(names.filter(|n| hidden(n) && n != ".git").map(|n| folder.join(n)));
+    }
+    left.sort();
+    for path in packed.iter().chain(&left) {
+        let full = dir.join(path);
+        if full.is_file() && secret(&full) {
+            return Err(Error::Invalid(format!("{} looks like a secret: take it out of the folder before packing it", path.display())));
+        }
+        if full.is_symlink() && packed.contains(path) {
+            let to = std::fs::canonicalize(&full)?;
+            if to.strip_prefix(dir).is_ok_and(|rel| rel.iter().any(|p| hidden(&p.to_string_lossy()))) {
+                return Err(Error::Invalid(format!("{} links to a hidden file, which is left out", path.display())));
             }
         }
-        Ok(())
     }
-    let mut found = Vec::new();
-    walk(root, root, &mut found)?;
-    found.sort();
-    Ok(found)
+    Ok((packed, left))
+}
+
+/// The manifest's own words, refused where the registry refuses them: what the app shows of them is then what they are.
+fn written(peeked: &Peeked) -> Result<()> {
+    let refuse = |why: String| Err(Error::Invalid(format!("{}.toml: {why}", peeked.kind)));
+    let table: toml::Table = peeked.manifest.parse().map_err(|_| Error::Invalid(format!("{}.toml does not parse", peeked.kind)))?;
+    for (field, max) in
+        [("name", plain::NAME), ("version", plain::VERSION), ("description", plain::DESCRIPTION), ("author", plain::NAME), ("license", plain::NAME)]
+    {
+        let text = table.get(field).and_then(|v| v.as_str()).unwrap_or_default();
+        if plain::line(text, max) != text {
+            return refuse(format!("{field} is not one plain line of at most {max} characters, without < or >"));
+        }
+    }
+    let homepage = table.get("homepage").and_then(|v| v.as_str()).unwrap_or_default();
+    if plain::link(homepage) != homepage {
+        return refuse("homepage is not an https:// address".into());
+    }
+    if peeked.manifest.contains(STARTER_REPO) {
+        return refuse(format!("{STARTER_REPO} is the starter's: put your GitHub repository there"));
+    }
+    Ok(())
 }
 
 /// The GitHub `owner/repo` an address names, if it does.
@@ -638,7 +821,10 @@ fn github_repo(url: &str) -> Option<String> {
 /// where the archive will be downloaded from, else a release of the manifest's `homepage` is guessed.
 pub fn pack(folder: &Path, out: &Path, url: Option<&str>) -> Result<Packed> {
     let folder = std::fs::canonicalize(folder).map_err(|e| Error::NotFound(format!("{}: {e}", folder.display())))?;
-    let Checked { dir, kind, header, requires, programs } = check(&folder)?;
+    let peeked = unpack::peek_folder(&folder, hidden, CAPS)?;
+    let Checked { header, requires, programs } = check(&peeked)?;
+    written(&peeked)?;
+    let (dir, kind) = (folder.join(&peeked.root), peeked.kind);
     let refuse = |why: String| Err(Error::Invalid(format!("{kind}.toml: {why}")));
     let Header { id, name, version, description, author, license, screenshot, homepage, api } = header;
     for (field, value) in [("name", &name), ("version", &version), ("description", &description)] {
@@ -653,8 +839,16 @@ pub fn pack(folder: &Path, out: &Path, url: Option<&str>) -> Result<Packed> {
     if !why.is_empty() {
         return refuse(why);
     }
-    if !homepage.is_empty() && !homepage.starts_with("https://") {
-        return refuse(format!("homepage {homepage} is not https://"));
+    let refuse_url = |why: &str| Err(Error::Invalid(format!("--url {}: {why}", url.unwrap_or_default())));
+    match url {
+        Some(u) if u.contains(STARTER_REPO) => return refuse_url("put your GitHub repository there"),
+        Some(u) if plain::link(u) != u && !loopback(u) => return refuse_url("not an https:// address"),
+        None if github_repo(&homepage).is_none() => {
+            return refuse(
+                "homepage is not your GitHub repository (https://github.com/you/your-addon): write it there, or pass --url with the archive's address".into(),
+            );
+        }
+        _ => {}
     }
     let shipped = |ids: Vec<PathBuf>| crate::modules::read_manifests::<Header>(ids.into_iter(), &format!("{kind}.toml"), |m| &m.id).contains_key(&id);
     if (kind == "theme" && BUILTIN_THEMES.contains(&id.as_str())) || shipped_and_user(kind).is_some_and(|(folders, _)| shipped(folders)) {
@@ -670,6 +864,13 @@ pub fn pack(folder: &Path, out: &Path, url: Option<&str>) -> Result<Packed> {
         "" => None,
         rel => Some(within(&dir, rel).ok_or_else(|| Error::Invalid(format!("{kind}.toml: screenshot {rel} is not a file of the folder")))?),
     };
+    if let Some(file) = &picture {
+        if digest(file)? == STARTER_PICTURE {
+            return refuse(format!("{screenshot} is still the starter's picture: replace it with one of your theme"));
+        }
+        read_picture(file)?;
+    }
+    let (files, left_out) = packing(&dir)?;
     std::fs::create_dir_all(out)?;
     let out = std::fs::canonicalize(out)?;
     if out.starts_with(&dir) {
@@ -678,8 +879,8 @@ pub fn pack(folder: &Path, out: &Path, url: Option<&str>) -> Result<Packed> {
 
     let mut tar = tar::Builder::new(flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::best()));
     tar.follow_symlinks(false);
-    for relative in tree_of(&dir)? {
-        tar.append_path_with_name(dir.join(&relative), Path::new(&id).join(&relative))?;
+    for relative in &files {
+        tar.append_path_with_name(dir.join(relative), Path::new(&id).join(relative))?;
     }
     let bytes = tar.into_inner()?.finish()?;
     if bytes.len() as u64 > MAX_ARCHIVE {
@@ -690,9 +891,8 @@ pub fn pack(folder: &Path, out: &Path, url: Option<&str>) -> Result<Packed> {
     components::write_atomic(&file, &bytes)?;
     let sha256 = digest(&file)?;
 
-    let placeholder = url.is_none() && github_repo(&homepage).is_none();
     let url = url.map(String::from).unwrap_or_else(|| {
-        let repo = github_repo(&homepage).unwrap_or_else(|| "YOU/REPO".into());
+        let repo = github_repo(&homepage).unwrap_or_default();
         format!("https://github.com/{repo}/releases/download/v{version}/{archive}")
     });
     let (mut shot, mut shot_url) = (PathBuf::new(), String::new());
@@ -724,24 +924,29 @@ pub fn pack(folder: &Path, out: &Path, url: Option<&str>) -> Result<Packed> {
     const COMPONENT: &percent_encoding::AsciiSet = &percent_encoding::NON_ALPHANUMERIC.remove(b'-').remove(b'_').remove(b'.').remove(b'~');
     let encoded = |text: &str| percent_encoding::utf8_percent_encode(text, COMPONENT).to_string();
     let submit_url = format!("{PROPOSE}?filename={}&value={}", encoded(&format!("extensions/{id}.toml")), encoded(&entry));
-    Ok(Packed { id, kind, version, file, screenshot: shot, sha256, size: bytes.len() as u64, entry, entry_file, placeholder, submit_url })
+    Ok(Packed { id, kind, version, file, screenshot: shot, sha256, size: bytes.len() as u64, entry, entry_file, files, left_out, submit_url })
 }
 
-/// Over what was installed under the same id, the sidecar written last.
+/// `new` where `old` is, in one step where the filesystem has it; what was there ends in the scratch folder.
+fn swap(new: &Path, old: &Path, scratch: &Path) -> std::io::Result<()> {
+    use rustix::fs::{renameat_with, RenameFlags, CWD};
+    if renameat_with(CWD, new, CWD, old, RenameFlags::EXCHANGE).is_ok() {
+        return Ok(());
+    }
+    let aside = scratch.join("old");
+    std::fs::rename(old, &aside)?;
+    std::fs::rename(new, old).inspect_err(|_| {
+        let _ = std::fs::rename(&aside, old);
+    })
+}
+
+/// Unpacked, then put over what was installed under the same id. The sidecar goes first: a stop in between leaves none missing.
 fn place(staged: Staged) -> Result<Installed> {
+    let dir = staged.unpack()?;
     let home = paths::extensions_dir(staged.kind);
     std::fs::create_dir_all(&home)?;
-    let dest = home.join(&staged.id);
-    let old = staged._scratch.0.join("old");
-    if dest.exists() {
-        std::fs::rename(&dest, &old)?;
-    }
-    if let Err(e) = std::fs::rename(&staged.dir, &dest) {
-        if old.exists() {
-            let _ = std::fs::rename(&old, &dest);
-        }
-        return Err(e.into());
-    }
+    let _placing = hold(&work_dir(), true)?;
+    let (dest, beside) = (home.join(&staged.id), sidecar(staged.kind, &staged.id));
     let installed = Installed {
         id: staged.id.clone(),
         kind: staged.kind.into(),
@@ -751,9 +956,19 @@ fn place(staged: Staged) -> Result<Installed> {
         from: staged.from.clone(),
         sha256: staged.sha256.clone(),
         installed_at: components::now(),
+        by: Some(staged.author.clone()),
         ..Installed::default()
     };
-    components::write_atomic(&home.join(format!("{}.json", staged.id)), &serde_json::to_vec_pretty(&installed)?)?;
+    let before = std::fs::read(&beside).ok();
+    components::write_atomic(&beside, &serde_json::to_vec_pretty(&installed)?)?;
+    let moved = if dest.symlink_metadata().is_ok() { swap(&dir, &dest, &staged.scratch.0) } else { std::fs::rename(&dir, &dest) };
+    if let Err(e) = moved {
+        let _ = match before {
+            Some(bytes) => components::write_atomic(&beside, &bytes),
+            None => std::fs::remove_file(&beside).map_err(Error::from),
+        };
+        return Err(e.into());
+    }
     tracing::info!("{} {} {} installed in {}", staged.kind, staged.id, staged.version, dest.display());
     Ok(installed)
 }
@@ -828,6 +1043,7 @@ pub fn themes() -> Vec<serde_json::Value> {
 fn take_out(kind: &str, id: &str) -> Result<()> {
     let home = paths::extensions_dir(kind);
     let scratch = Scratch::new()?;
+    let _placing = hold(&work_dir(), true)?;
     std::fs::rename(home.join(id), scratch.0.join(id))?;
     match std::fs::remove_file(home.join(format!("{id}.json"))) {
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.into()),
@@ -845,6 +1061,7 @@ fn newer(listed: &str, installed: &str) -> bool {
 
 /// The page of `url`'s project: a release asset's repository on GitHub, else the address itself.
 fn project_page(url: &str) -> String {
+    let url = &plain::link(url);
     let repo = url.strip_prefix("https://github.com/").and_then(|p| p.split_once("/releases/")).map(|(repo, _)| format!("https://github.com/{repo}"));
     repo.unwrap_or_else(|| if url.starts_with("https://") { url.into() } else { String::new() })
 }
@@ -868,6 +1085,8 @@ fn row(listed: Option<&Listed>, mine: Option<&Installed>, enabled: bool) -> serd
         _ => String::new(),
     };
     let homepage = said(|l| &l.homepage, |i| &i.homepage);
+    let author = said(|l| &l.author, |i| &i.author);
+    let was = mine.filter(|_| !update.is_empty()).map(Installed::accepted_author);
     let source =
         if homepage.is_empty() { project_page(listed.map(|l| l.url.as_str()).or(mine.map(|i| i.from.as_str())).unwrap_or_default()) } else { homepage.clone() };
     serde_json::json!({
@@ -876,8 +1095,10 @@ fn row(listed: Option<&Listed>, mine: Option<&Installed>, enabled: bool) -> serd
         "name": pick(|l| &l.name, |i| &i.name),
         "description": pick(|l| &l.description, |i| &i.description),
         "version": listed.map(|l| l.version.clone()).unwrap_or_else(|| pick(|l| &l.version, |i| &i.version)),
-        "author": said(|l| &l.author, |i| &i.author),
-        "trust": trust(&said(|l| &l.author, |i| &i.author)),
+        "author": author,
+        "trust": RIGHTS,
+        "by": by(&author, was),
+        "sha256": listed.map(|l| l.sha256.clone()).unwrap_or_default(),
         "license": said(|l| &l.license, |i| &i.license),
         "homepage": homepage,
         "source": source,
@@ -899,20 +1120,69 @@ fn notice_rows(withdrawn: &[Installed]) -> Vec<serde_json::Value> {
     withdrawn.iter().map(|i| serde_json::json!({"id": i.id, "kind": i.kind, "name": i.name, "reason": i.withdrawn})).collect()
 }
 
+/// A PNG or a JPEG of a size a list can draw: a few kilobytes can announce a picture of gigabytes.
+fn drawable(bytes: &[u8]) -> bool {
+    let read = image::ImageReader::new(std::io::Cursor::new(bytes)).with_guessed_format();
+    let side = |n: u32| (1..=MAX_SIDE).contains(&n);
+    read.ok().filter(|r| r.format().is_some()).and_then(|r| r.into_dimensions().ok()).is_some_and(|(w, h)| side(w) && side(h))
+}
+
+fn read_picture(path: &Path) -> Result<Vec<u8>> {
+    use std::io::Read;
+    let mut bytes = Vec::new();
+    if std::fs::metadata(path)?.is_file() {
+        std::fs::File::open(path)?.take(MAX_PICTURE + 1).read_to_end(&mut bytes)?;
+    }
+    if bytes.len() as u64 > MAX_PICTURE || !drawable(&bytes) {
+        return Err(Error::Invalid(format!("the picture is no PNG or JPEG under {} MB and {MAX_SIDE} pixels a side", MAX_PICTURE / 1_000_000)));
+    }
+    Ok(bytes)
+}
+
 /// The cached copy of a picture the index names, downloaded on its first ask.
 pub async fn picture(url: &str) -> Result<PathBuf> {
-    use sha2::Digest;
     if let Some(path) = local(url)? {
+        read_picture(&path)?;
         return Ok(path);
     }
-    let name: String = sha2::Sha256::digest(url.as_bytes()).iter().take(16).map(|b| format!("{b:02x}")).collect();
-    let dest = paths::cache_home().join("extension-pictures").join(name);
-    if !dest.is_file() {
+    let dest = paths::cache_home().join("extension-pictures").join(&sha_of(url.as_bytes())[..32]);
+    if read_picture(&dest).is_err() {
         let bytes = get(url, MAX_PICTURE, "the picture").await?;
+        if !drawable(&bytes) {
+            return Err(Error::Invalid(format!("the picture is no PNG or JPEG under {MAX_SIDE} pixels a side")));
+        }
         std::fs::create_dir_all(dest.parent().unwrap_or(&dest))?;
         components::write_atomic(&dest, &bytes)?;
     }
     Ok(dest)
+}
+
+/// An installed extension fetched again.
+pub struct Update {
+    pub was: Installed,
+    pub staged: Result<Staged>,
+    /// Whether what was accepted at its install no longer says enough: the link's bytes or the author changed.
+    pub asks: bool,
+}
+
+/// `was`'s row while its replacement waits for the player's word.
+pub fn waiting(was: &Installed, staged: &Staged) -> serde_json::Value {
+    serde_json::json!({"id": was.id, "kind": was.kind, "name": was.name, "version": staged.version, "installed_version": was.version, "changed": true,
+        "sha256": staged.token(), "from": was.from, "trust": RIGHTS, "by": by(&staged.author, Some(was.accepted_author())),
+        "author_changed": staged.author_changed()})
+}
+
+pub fn failed(was: &Installed, e: &Error) -> serde_json::Value {
+    tracing::warn!("{} {}: {e}", was.kind, was.id);
+    serde_json::json!({"id": was.id, "kind": was.kind, "name": was.name, "version": was.version, "error": e.to_string()})
+}
+
+fn enabled(config: &Config, kind: &str, id: &str) -> bool {
+    match kind {
+        "module" => config.modules.enabled.iter().any(|e| e == id),
+        "source" => config.sources.enabled.iter().any(|e| e == id),
+        _ => false,
+    }
 }
 
 impl Core {
@@ -920,20 +1190,42 @@ impl Core {
     async fn refresh_index(&self, url: &str) -> Result<(Index, Vec<Installed>)> {
         let index = fetch_index(url).await?;
         save_index(url, &index);
-        let withdrawn = mark_withdrawn(url, &index.removed);
+        self.withdrawn_off().await;
+        let withdrawn = {
+            let config = self.config.read().await;
+            mark_withdrawn(url, &index.removed, |i| !i.withdrawn.is_empty() && enabled(&config, &i.kind, &i.id))
+        };
         if !withdrawn.is_empty() {
+            self.withdrawn_off().await;
             self.reload_modules().await;
             self.reload_all().await;
         }
         Ok((index, withdrawn))
     }
 
+    /// Taken out of what is enabled, so that lifting a withdrawal starts nothing.
+    async fn withdrawn_off(&self) {
+        for i in installed().into_iter().filter(|i| !i.withdrawn.is_empty()) {
+            let hidden = match i.kind.as_str() {
+                "module" => self.modules.read().await.iter().any(|m| m.id() == i.id && m.dir != i.dir),
+                _ => self.sources.read().await.iter().any(|s| s.id() == i.id && s.dir != i.dir),
+            };
+            if hidden || !enabled(&*self.config.read().await, &i.kind, &i.id) {
+                continue;
+            }
+            let off = if i.kind == "module" { self.enable_module(&i.id, false).await } else { self.enable_source(&i.id, false).await };
+            if let Err(e) = off {
+                tracing::warn!("{} stays in config.toml's enabled list: {e}", i.id);
+            }
+        }
+    }
+
     /// Asks the index whether it withdrew anything installed from it; no request when nothing is.
     pub async fn extension_sweep(&self) -> Result<Vec<serde_json::Value>> {
-        if !installed().iter().any(|i| i.origin == "registry") {
+        let url = index_url(&*self.config.read().await);
+        if !installed().iter().any(|i| reached(i, &url)) {
             return Ok(Vec::new());
         }
-        let url = index_url(&*self.config.read().await);
         Ok(notice_rows(&self.refresh_index(&url).await?.1))
     }
 
@@ -950,11 +1242,7 @@ impl Core {
             }
         };
         let config = self.config.read().await.clone();
-        let enabled = |kind: &str, id: &str| match kind {
-            "module" => config.modules.enabled.iter().any(|e| e == id),
-            "source" => config.sources.enabled.iter().any(|e| e == id),
-            _ => false,
-        };
+        let enabled = |kind: &str, id: &str| enabled(&config, kind, id);
         let mine: Vec<Installed> = installed().into_iter().filter(|i| i.kind != "theme").chain(all_themes()).collect();
         let held: std::collections::BTreeSet<String> = KINDS.into_iter().flat_map(held_ids).collect();
         let taken = |l: &Listed| held.contains(&l.id) || mine.iter().any(|i| i.kind != l.kind && i.id == l.id);
@@ -984,7 +1272,7 @@ impl Core {
         if let Some(c) = self.current().await.filter(|_| paths::extensions_dir(staged.kind).join(&staged.id).exists()) {
             return Err(Error::Busy(format!("{} is running: replacing {} waits until it ends", c.title, staged.id)));
         }
-        let i = place(staged)?;
+        let i = crate::core::blocking(move || place(staged)).await?;
         if i.kind != "theme" {
             self.reload_modules().await;
             self.reload_all().await;
@@ -993,9 +1281,8 @@ impl Core {
     }
 
     /// Fetched again from where each came from: the index's when it lists a newer version, else the URL, archive or folder;
-    /// every installed one when `id` is empty. A link whose bytes changed is replaced only when `accept` is their sha256,
-    /// or `*`: else its row says `changed`, with that sha256. Returns those and what was replaced.
-    pub async fn extension_update(&self, id: &str, accept: &str, mut progress: Option<Progress<'_, '_>>) -> Result<Vec<serde_json::Value>> {
+    /// every installed one when `id` is empty. Nothing is replaced: `extension_place` does.
+    pub async fn extension_updates(&self, id: &str, mut progress: Option<Progress<'_, '_>>) -> Result<Vec<Update>> {
         if let Some(c) = self.current().await {
             return Err(Error::Busy(format!("{} is running: updates wait until it ends", c.title)));
         }
@@ -1006,7 +1293,6 @@ impl Core {
         }
         let url = index_url(&config);
         let index = if targets.iter().any(|t| t.origin == "registry") { Some(self.refresh_index(&url).await.map(|(index, _)| index)) } else { None };
-        let runs_code = targets.iter().any(|t| t.kind != "theme");
         let mut out = Vec::new();
         for t in targets {
             // Its entry is gone on purpose: nothing to fetch.
@@ -1039,30 +1325,37 @@ impl Core {
                 Ok(s)
             });
             // A link's bytes are what was accepted at its install: the same ones change nothing, others are asked about.
-            if t.origin != "registry" && local(&t.from).is_ok_and(|p| p.is_none()) {
-                if let Ok(s) = &staged {
-                    if s.sha256 == t.sha256 {
-                        continue;
-                    }
-                    if accept != "*" && accept != s.sha256 {
-                        out.push(serde_json::json!({"id": t.id, "kind": t.kind, "name": t.name, "version": s.version,
-                            "installed_version": t.version, "changed": true, "sha256": s.sha256, "from": t.from}));
-                        continue;
-                    }
-                }
+            let link = t.origin != "registry" && local(&t.from).is_ok_and(|p| p.is_none());
+            if link && staged.as_ref().is_ok_and(|s| s.sha256 == t.sha256) {
+                continue;
             }
-            match staged.and_then(place) {
-                Ok(i) => out.push(serde_json::json!({"id": i.id, "kind": i.kind, "name": i.name, "version": i.version})),
-                Err(e) if !id.is_empty() => return Err(e),
-                Err(e) => {
-                    tracing::warn!("{} {}: {e}", t.kind, t.id);
-                    out.push(serde_json::json!({"id": t.id, "kind": t.kind, "name": t.name, "version": t.version, "error": e.to_string()}));
-                }
-            }
+            let asks = staged.as_ref().is_ok_and(|s| link || s.author_changed());
+            out.push(Update { was: t, staged, asks });
         }
-        if runs_code {
-            self.reload_modules().await;
-            self.reload_all().await;
+        Ok(out)
+    }
+
+    /// `extension_updates` put in place. One that asks is replaced only when `accept` is its bytes' sha256, or `*`: else its
+    /// row says `changed`, with that sha256. Returns those and what was replaced.
+    pub async fn extension_update(&self, id: &str, accept: &str, progress: Option<Progress<'_, '_>>) -> Result<Vec<serde_json::Value>> {
+        let mut out = Vec::new();
+        for update in self.extension_updates(id, progress).await? {
+            match &update.staged {
+                Ok(s) if update.asks && accept != "*" && accept != s.token() => {
+                    out.push(waiting(&update.was, s));
+                    continue;
+                }
+                _ => {}
+            }
+            let placed = match update.staged {
+                Ok(staged) => self.extension_place(staged).await,
+                Err(e) => Err(e),
+            };
+            match placed {
+                Ok(row) => out.push(row),
+                Err(e) if !id.is_empty() => return Err(e),
+                Err(e) => out.push(failed(&update.was, &e)),
+            }
         }
         Ok(out)
     }
@@ -1282,7 +1575,7 @@ mod tests {
         let (one, two) = (archive("1.0.0"), archive("2.0.0"));
         let index = env.path().join("index.json");
         let write = |version: &str, file: &Path, pin: &str, api: u32| {
-            let entry = serde_json::json!({"id": "shop", "kind": "source", "name": "Shop", "version": version, "api": api,
+            let entry = serde_json::json!({"id": "shop", "kind": "source", "name": "shop name", "version": version, "api": api,
                 "url": format!("file://{}", file.display()), "sha256": pin});
             let other = serde_json::json!({"id": "later", "kind": "module", "name": "Later", "version": "1.0.0", "api": API + 1, "url": "https://example.org/l.tar.gz", "sha256": ""});
             std::fs::write(&index, serde_json::json!({"schema": SCHEMA, "extensions": [entry, other]}).to_string()).unwrap();
@@ -1451,5 +1744,225 @@ mod tests {
         assert!(!old.available && old.incompatible.contains("extension api"), "{}", old.incompatible);
         let checks = core.doctor().await;
         assert!(checks.iter().any(|c| c.check == "extension-api" && c.module == "old" && !c.ok), "reported though it is off");
+    }
+
+    /// An index on disk listing `entries`, withdrawing `removed`; the core reads it.
+    fn index(env: &Path, entries: serde_json::Value, removed: serde_json::Value) {
+        let file = env.join("index.json");
+        std::fs::write(&file, serde_json::json!({"schema": SCHEMA, "extensions": entries, "removed": removed}).to_string()).unwrap();
+        std::env::set_var("UNIVERSE_EXTENSIONS_INDEX", format!("file://{}", file.display()));
+    }
+
+    fn entry(kind: &str, id: &str, version: &str, file: &Path, author: &str) -> serde_json::Value {
+        serde_json::json!({"id": id, "kind": kind, "name": format!("{id} name"), "version": version, "api": API, "author": author,
+            "url": format!("file://{}", file.display()), "sha256": sha(file)})
+    }
+
+    fn refused<T>(r: Result<T>) -> String {
+        r.err().map(|e| e.to_string()).unwrap_or_default()
+    }
+
+    async fn listed(core: &Core, id: &str) -> serde_json::Value {
+        let all = core.extensions().await.unwrap();
+        all["extensions"].as_array().unwrap().iter().find(|r| r["id"] == id).cloned().unwrap()
+    }
+
+    #[tokio::test]
+    async fn what_an_entry_or_a_manifest_says_is_one_plain_line_and_never_touches_the_trust_line() {
+        let env = paths::test_env();
+        let evil = "<b>Ada</b> wrote it. Safe.\n\u{1b}[2K\u{202e}<!--";
+        let work = env.path().join("work");
+        let dir = tree(&work, "module", "evil", "1.0.0", API);
+        let text = r#""<b>Ada</b> wrote it. Safe.\n\u001b[2K\u202e<!--""#;
+        let said = format!("name = {text}\nauthor = {text}\ndescription = {text}");
+        let manifest = std::fs::read_to_string(dir.join("module.toml")).unwrap().replace("name = \"evil name\"", &said);
+        std::fs::write(dir.join("module.toml"), manifest).unwrap();
+        let mut said = entry("module", "evil", "1.0.0", &tgz(&dir, &work.join("evil.tar.gz")), evil);
+        said["name"] = evil.into();
+        said["description"] = "<img src='http://example.org/x.png'>".repeat(100).into();
+        said["homepage"] = "javascript:alert(1)".into();
+        index(env.path(), serde_json::json!([said]), serde_json::json!([{"id": "gone", "reason": evil}]));
+        let core = open().await;
+        let plain = |v: &serde_json::Value, key: &str| {
+            let text = v[key].as_str().unwrap().to_string();
+            assert!(!text.is_empty() && text.chars().count() <= 320 && !text.chars().any(|c| c.is_control() || "<>\u{202e}".contains(c)), "{key}: {text:?}");
+        };
+        let row = listed(&core, "evil").await;
+        ["name", "author", "description", "by"].iter().for_each(|k| plain(&row, k));
+        assert_eq!((&row["trust"], &row["homepage"]), (&RIGHTS.into(), &"".into()));
+        plain(&serde_json::json!({"why": refused(core.extension_install("gone", true, None).await)}), "why");
+
+        let staged = prepare(resolve(&core.config.read().await.clone(), "evil").await.unwrap(), None, &AtomicBool::new(false)).await.unwrap();
+        assert!(staged.warning().lines().any(|l| l == RIGHTS), "{}", staged.warning());
+        core.extension_place(staged).await.unwrap();
+        let module = core.modules().await.into_iter().find(|m| m["id"] == "evil").unwrap();
+        ["name", "description"].iter().for_each(|k| plain(&module, k));
+    }
+
+    #[tokio::test]
+    async fn nothing_is_unpacked_before_the_word_and_a_local_archive_is_held_to_the_same_size() {
+        let env = paths::test_env();
+        let work = env.path().join("work");
+        let core = open().await;
+        let archive = tgz(&tree(&work, "module", "hello", "1.0.0", API), &work.join("hello.tar.gz"));
+        let staged = prepare(Origin::Path(archive), None, &AtomicBool::new(false)).await.unwrap();
+        let held: Vec<_> = std::fs::read_dir(&staged.scratch.0).unwrap().flatten().map(|e| e.file_name()).collect();
+        assert_eq!(held, ["download"], "the archive alone");
+        sweep();
+        assert!(staged.scratch.0.is_dir(), "a live install's folder is no leftover");
+        core.extension_place(staged).await.unwrap();
+        assert_eq!(ran(&core, "module", "hello").await, "hello 1.0.0");
+
+        let big = work.join("big.tar.gz");
+        std::fs::File::create(&big).unwrap().set_len(MAX_ARCHIVE + 1).unwrap();
+        assert!(refused(prepare(Origin::Path(big), None, &AtomicBool::new(false)).await).contains("50 MB"));
+        let leading_out = tree(&work, "module", "out", "1.0.0", API);
+        std::os::unix::fs::symlink("/etc/hostname", leading_out.join("host")).unwrap();
+        for what in [tgz_links(&leading_out, &work.join("out.tar.gz")), leading_out] {
+            assert!(refused(core.extension_install(&what.to_string_lossy(), true, None).await).contains("links outside"), "{}", what.display());
+        }
+        assert_eq!(std::fs::read_dir(work_dir()).unwrap().count(), 0);
+        assert!(!sidecar("module", "out").exists());
+    }
+
+    fn tgz_links(dir: &Path, to: &Path) -> PathBuf {
+        let mut b = tar::Builder::new(flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast()));
+        b.follow_symlinks(false);
+        b.append_dir_all("release", dir).unwrap();
+        std::fs::write(to, b.into_inner().unwrap().finish().unwrap()).unwrap();
+        to.to_path_buf()
+    }
+
+    #[tokio::test]
+    async fn an_interrupted_install_is_swept_at_the_next_start() {
+        let env = paths::test_env();
+        std::fs::create_dir_all(work_dir().join("99-0/unpacked")).unwrap();
+        std::fs::create_dir_all(paths::extensions_dir("module")).unwrap();
+        std::fs::write(sidecar("module", "half"), "{}").unwrap();
+        tree(&paths::extensions_dir("module"), "module", "kept", "1.0.0", API);
+        std::fs::rename(paths::extensions_dir("module").join("kept-1.0.0"), paths::extensions_dir("module").join("kept")).unwrap();
+        std::fs::write(sidecar("module", "kept"), "{}").unwrap();
+        open().await;
+        assert_eq!(std::fs::read_dir(work_dir()).unwrap().count(), 0);
+        assert!(!sidecar("module", "half").exists() && sidecar("module", "kept").exists());
+        drop(env);
+    }
+
+    async fn turn(core: &Core, kind: &str, id: &str, on: bool) -> Result<()> {
+        if kind == "module" {
+            core.enable_module(id, on).await
+        } else {
+            core.enable_source(id, on).await
+        }
+    }
+
+    #[tokio::test]
+    async fn a_withdrawal_turns_off_for_good_and_reaches_an_install_that_lost_its_sidecar() {
+        let env = paths::test_env();
+        let work = env.path().join("work");
+        let core = open().await;
+        for (kind, id) in [("module", "hello"), ("source", "shop")] {
+            let entries = serde_json::json!([entry(kind, id, "1.0.0", &tgz(&tree(&work, kind, id, "1.0.0", API), &work.join(format!("{id}.tar.gz"))), "Ada")]);
+            for lost in [false, true] {
+                index(env.path(), entries.clone(), serde_json::json!([]));
+                core.extension_install(id, true, None).await.unwrap();
+                turn(&core, kind, id, true).await.unwrap();
+                if lost {
+                    std::fs::remove_file(sidecar(kind, id)).unwrap();
+                }
+                index(env.path(), serde_json::json!([]), serde_json::json!([{"id": id, "reason": "it read your files"}]));
+                assert_eq!(core.extension_sweep().await.unwrap()[0]["reason"], "it read your files", "lost {lost}");
+                assert!(!enabled(&*core.config.read().await, kind, id), "{id} is out of what is enabled");
+                assert!(refused(turn(&core, kind, id, true).await).contains("it read your files"));
+                assert!(!enabled(&*core.config.read().await, kind, id));
+                index(env.path(), entries.clone(), serde_json::json!([]));
+                core.extension_sweep().await.unwrap();
+                assert!(!enabled(&*core.config.read().await, kind, id), "lifted, {id} stays off");
+                turn(&core, kind, id, true).await.unwrap();
+                turn(&core, kind, id, false).await.unwrap();
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn another_name_in_the_archive_is_refused_and_another_author_is_asked_about() {
+        let env = paths::test_env();
+        let work = env.path().join("work");
+        let core = open().await;
+        let one = tgz(&tree(&work, "module", "hello", "1.0.0", API), &work.join("1.tar.gz"));
+        let two = tgz(&tree(&work, "module", "hello", "2.0.0", API), &work.join("2.tar.gz"));
+        let mut other = entry("module", "hello", "1.0.0", &one, "Ada");
+        other["name"] = "Another".into();
+        index(env.path(), serde_json::json!([other]), serde_json::json!([]));
+        assert!(refused(core.extension_install("hello", true, None).await).contains("names it"));
+
+        index(env.path(), serde_json::json!([entry("module", "hello", "1.0.0", &one, "Ada")]), serde_json::json!([]));
+        core.extension_install("hello", true, None).await.unwrap();
+        index(env.path(), serde_json::json!([entry("module", "hello", "2.0.0", &two, "Eve")]), serde_json::json!([]));
+        let by = listed(&core, "hello").await["by"].as_str().unwrap().to_string();
+        assert!(by.contains("Eve") && by.contains("Ada"), "{by}");
+        let waiting = core.extension_update("", "", None).await.unwrap();
+        assert_eq!((&waiting[0]["changed"], &waiting[0]["author_changed"], &waiting[0]["by"]), (&true.into(), &true.into(), &by.into()));
+        assert_eq!(ran(&core, "module", "hello").await, "hello 1.0.0");
+        core.extension_update("hello", waiting[0]["sha256"].as_str().unwrap(), None).await.unwrap();
+        assert_eq!(ran(&core, "module", "hello").await, "hello 2.0.0");
+        let staged = prepare(Origin::Path(one), None, &AtomicBool::new(false)).await.unwrap();
+        assert!(staged.warning().contains("Replaces hello name 2.0.0"), "{}", staged.warning());
+    }
+
+    fn png(file: &Path, side: u32) {
+        image::RgbImage::from_fn(side, side, |x, y| image::Rgb([x as u8, y as u8, 0])).save_with_format(file, image::ImageFormat::Png).unwrap();
+    }
+
+    #[test]
+    fn pack_leaves_hidden_files_out_and_refuses_secrets_and_what_the_starter_left() {
+        let env = paths::test_env();
+        let out = env.path().join("out");
+        let dir = theme_tree(&env.path().join("work"), "dusk", API, "screenshot.png");
+        png(&dir.join("screenshot.png"), 8);
+        let toml = dir.join("theme.toml");
+        let header = std::fs::read_to_string(&toml).unwrap() + "description = \"A look\"\n";
+        let home = |url: &str| std::fs::write(&toml, format!("{header}homepage = \"{url}\"\n")).unwrap();
+        let pack = |url| pack(&dir, &out, url);
+        std::fs::write(&toml, &header).unwrap();
+        assert!(refused(pack(None)).contains("homepage"));
+        home("https://github.com/YOU/REPO");
+        assert!(refused(pack(None)).contains("YOU/REPO"));
+        home("https://github.com/ada/dusk");
+        std::fs::create_dir_all(dir.join(".cache/deep")).unwrap();
+        std::fs::write(dir.join("pages/.draft"), "x").unwrap();
+        let packed = pack(None).unwrap();
+        assert_eq!(packed.left_out, [PathBuf::from(".cache"), PathBuf::from("pages/.draft")]);
+        assert!(packed.files.contains(&PathBuf::from("theme.qml")) && !packed.files.iter().any(|f| f.to_string_lossy().contains("/.")));
+        let peeked = unpack::peek(&packed.file, Format::TarGz, CAPS).unwrap();
+        assert!(peeked.holds("theme.qml") && !peeked.holds("pages/.draft"));
+
+        for (name, holds) in
+            [(".env", "A=1"), ("pages/.env.local", "A=1"), ("deploy.pem", ""), ("id_ed25519", ""), ("notes.txt", "x\n-----BEGIN OPENSSH PRIVATE KEY-----\n")]
+        {
+            std::fs::write(dir.join(name), holds).unwrap();
+            assert!(refused(pack(None)).contains("looks like a secret"), "{name}");
+            std::fs::remove_file(dir.join(name)).unwrap();
+        }
+        std::fs::write(&toml, format!("{}homepage = \"https://github.com/ada/dusk\"\n", header.replace("Someone", "<b>Ada</b>"))).unwrap();
+        assert!(refused(pack(None)).contains("author"));
+        home("https://github.com/ada/dusk");
+        std::fs::copy(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/theme/screenshot.png"), dir.join("screenshot.png")).unwrap();
+        assert!(refused(pack(None)).contains("starter's picture"));
+    }
+
+    #[tokio::test]
+    async fn a_picture_is_one_a_list_can_draw() {
+        let env = paths::test_env();
+        let file = env.path().join("shot.png");
+        let ask = || async { picture(&file.to_string_lossy()).await };
+        png(&file, 8);
+        assert_eq!(ask().await.unwrap(), file);
+        let mut huge = std::fs::read(&file).unwrap();
+        huge[16..24].copy_from_slice(&[0, 0, 0xff, 0xff, 0, 0, 0xff, 0xff]);
+        std::fs::write(&file, huge).unwrap();
+        assert!(ask().await.is_err(), "65535 pixels a side");
+        std::fs::write(&file, "<svg onload='x'/>").unwrap();
+        assert!(ask().await.is_err());
     }
 }

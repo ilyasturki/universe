@@ -16,8 +16,11 @@ pub const HOOKS: [&str; 7] = ["pre-launch", "post-launch", "freeze", "thaw", "se
 pub struct Manifest {
     pub api: u32,
     pub id: String,
+    #[serde(deserialize_with = "crate::plain::name")]
     pub name: String,
+    #[serde(deserialize_with = "crate::plain::version")]
     pub version: String,
+    #[serde(deserialize_with = "crate::plain::description")]
     pub description: String,
     pub exe: String,
     pub requires: Requires,
@@ -44,7 +47,9 @@ pub struct Tool {
 #[serde(default)]
 pub struct Login {
     pub kind: String,
+    #[serde(deserialize_with = "crate::plain::setting")]
     pub hint: String,
+    #[serde(deserialize_with = "crate::plain::setting")]
     pub purpose: String,
 }
 

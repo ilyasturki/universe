@@ -12,8 +12,11 @@ use crate::paths;
 pub struct Manifest {
     pub api: u32,
     pub id: String,
+    #[serde(deserialize_with = "crate::plain::name")]
     pub name: String,
+    #[serde(deserialize_with = "crate::plain::version")]
     pub version: String,
+    #[serde(deserialize_with = "crate::plain::description")]
     pub description: String,
     pub requires: Requires,
     pub hooks: BTreeMap<String, toml::Value>,
@@ -96,11 +99,14 @@ pub struct Setting {
     #[serde(rename = "type")]
     pub kind: String,
     pub default: toml::Value,
+    #[serde(deserialize_with = "crate::plain::setting")]
     pub label: String,
+    #[serde(deserialize_with = "crate::plain::setting")]
     pub description: String,
     pub scope: String,
     pub choices: Vec<String>,
     /// What a choice reads as, by stored value; a value without one reads as itself.
+    #[serde(deserialize_with = "crate::plain::labels")]
     pub choice_labels: BTreeMap<String, String>,
     pub choices_exec: String,
     pub advanced: bool,
@@ -378,7 +384,7 @@ pub fn incompatible(api: u32, requires: &Requires) -> String {
     match core_fits(&requires.core, crate::VERSION) {
         Ok(true) => String::new(),
         Ok(false) => format!("needs Universe {}, this is {}", requires.core.trim(), crate::VERSION),
-        Err(e) => e,
+        Err(e) => crate::plain::line(&e, crate::plain::DESCRIPTION),
     }
 }
 

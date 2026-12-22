@@ -5,6 +5,7 @@ version = "1.0.0"
 description = "Writes one line per game session to a file: the starter for a feature."
 author = "Ilyas Turki"
 license = "MIT"
+homepage = "https://github.com/YOU/REPO"
 
 [hooks]
 session-end = "bin/end"
