@@ -3,7 +3,8 @@ import time
 
 import pytest
 from looks import Look, focus_names, read, settle
-from PySide6.QtCore import QObject, QPointF, QRectF, Qt
+from PySide6.QtCore import QCoreApplication, QEvent, QObject, QPointF, QRectF, Qt
+from PySide6.QtGui import QKeyEvent
 from PySide6.QtTest import QTest
 from uitest import descendants, pump, until
 
@@ -177,6 +178,40 @@ def test_a_opens_every_dock_icon_the_user_button_and_every_plaza_game(api, looks
         api.home.stop()
         until(lambda: api.universe.currentSession is None and home.property("activeFocus"))
         look.press(Qt.Key.Key_Right)
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("folder", [False, True], ids=["menu", "folder"])
+def test_a_held_direction_walks_the_grid_to_its_end_at_the_consoles_pace(api, fake, looks, folder):
+    games = [{"game": g["id"]} for g in fake.core._data["games"]]
+    spread = (games[:1] + [None] * 3) * 9
+    api.memory.set("wiiu.grid", json.dumps([{"folder": "All", "color": 0, "items": spread}] if folder else spread))
+    look = looks()
+    home = look.home() if not folder else look.shown_home()
+    grid = look.find("homeGrid")
+    until(lambda: home.property("activeFocus"))
+    if folder:
+        look.press(Qt.Key.Key_Return)
+        until(lambda: home.property("inFolder") and not home.property("moving"))
+    grid.setProperty("index", 0)
+    walked = []
+    grid.indexChanged.connect(lambda: walked.append(grid.property("index")))
+
+    def hold(key, repeats):
+        for n in range(repeats + 1):
+            QCoreApplication.sendEvent(look.window, QKeyEvent(QEvent.Type.KeyPress, key, Qt.KeyboardModifier.NoModifier, "", n > 0))
+            pump(90)
+        QCoreApplication.sendEvent(look.window, QKeyEvent(QEvent.Type.KeyRelease, key, Qt.KeyboardModifier.NoModifier))
+
+    began = time.monotonic()
+    hold(Qt.Key.Key_Right, 9)
+    assert 3 <= len(walked) <= (time.monotonic() - began) / 0.14 + 1, "one step for each console beat, not for each repeat of the pad"
+    hold(Qt.Key.Key_Right, 40)
+    assert grid.property("page") == grid.property("pages") - 1 and grid.property("column") == 4, "pages turn under it, and it stops at the end"
+    hold(Qt.Key.Key_Down, 6)
+    assert grid.property("row") == 2 and home.property("zone") == "grid", "held, it stops at the bottom row"
+    hold(Qt.Key.Key_Up, 6)
+    assert grid.property("row") == 0 and home.property("zone") == "grid"
 
 
 def test_the_art_makes_room_for_the_word_as_the_icon_swells(looks):

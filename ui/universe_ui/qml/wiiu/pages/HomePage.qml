@@ -539,19 +539,29 @@ FocusScope {
         return true;
     }
 
-    function step(dx, dy) {
+    property double stepped: 0
+
+    // `held` is a repeat of the pad's: it walks at the console's pace and never leaves its zone.
+    function step(dx, dy, held) {
+        if (held && (Date.now() - stepped < 140 || !grid.settled))
+            return;
+        stepped = Date.now();
         if (zone === "grid") {
-            grid.step(dx, dy);
+            grid.step(dx, dy, held);
         } else if (zone === "dock") {
-            if (dy < 0) {
-                Sound.play("tick");
-                zone = "grid";
-            } else if (dy > 0 || dockIndex + dx < 0 || dockIndex + dx >= dockItems.length) {
-                Sound.play("edge");
-            } else {
+            if (dx && dockIndex + dx >= 0 && dockIndex + dx < dockItems.length) {
                 Sound.play("tick-tile");
                 dockIndex += dx;
+            } else if (held) {
+                return;
+            } else if (dy < 0) {
+                Sound.play("tick");
+                zone = "grid";
+            } else {
+                Sound.play("edge");
             }
+        } else if (held) {
+            return;
         } else if (dy > 0 || dx > 0) {
             Sound.play("tick");
             zone = "grid";
@@ -621,9 +631,7 @@ FocusScope {
         if (dx || dy) {
             event.accepted = true;
             hold.stop();
-            // Held on the dock or the user's button, the focus stops at the zone's edge.
-            if (!event.isAutoRepeat)
-                step(dx, dy);
+            step(dx, dy, event.isAutoRepeat);
             return;
         }
         if (api.keys.isCancel(event)) {

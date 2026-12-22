@@ -26,7 +26,6 @@ Item {
     property bool jumping: false
     property color tint: "transparent"
     property real slide: 0
-    property double stepped: 0
 
     readonly property real originX: Math.round((width - Theme.dp(1920)) / 2)
     readonly property real pitchX: Theme.dp(282)
@@ -69,35 +68,24 @@ Item {
         bubble.appear();
     }
 
-    function step(dx, dy) {
+    // A held direction stops at the edge, in silence.
+    function step(dx, dy, held) {
         if (dx) {
             if (column + dx >= 0 && column + dx < cols)
                 go(index + dx);
             else if (page + dx >= 0 && page + dx < pages)
                 go(index + dx * (perPage - cols + 1));
-            else
+            else if (!held)
                 edgeSide();
         } else if (row + dy >= 0 && row + dy < rows) {
             go(index + dy * cols);
+        } else if (held) {
+            return;
         } else if (dy < 0) {
             edgeUp();
         } else {
             edgeDown();
         }
-    }
-
-    // The console steps a held direction every 150 to 180 ms; the pad repeats faster.
-    Keys.onPressed: event => {
-        var dx = event.key === Qt.Key_Left ? -1 : event.key === Qt.Key_Right ? 1 : 0;
-        var dy = event.key === Qt.Key_Up ? -1 : event.key === Qt.Key_Down ? 1 : 0;
-        if (!dx && !dy)
-            return;
-        event.accepted = true;
-        var now = Date.now();
-        if (event.isAutoRepeat && now - stepped < 140)
-            return;
-        stepped = now;
-        step(dx, dy);
     }
 
     onPageChanged: {
