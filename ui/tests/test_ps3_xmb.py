@@ -3,7 +3,7 @@ import shutil
 
 import layout_screens
 import pytest
-from looks import Look, invoke, read, settle
+from looks import Look, current_row, invoke, read, settle
 from PySide6.QtCore import QObject, QPointF, Qt
 from PySide6.QtTest import QTest
 from uitest import descendants, pump, until
@@ -283,4 +283,36 @@ def test_a_long_text_is_edited_over_several_lines(api):
         field = until(lambda: next((f for f in descendants(look.window.contentItem(), "fieldValue") if f.isVisible()), None))
         until(lambda: field.property("lineCount") > 1)
     finally:
+        look.close()
+
+
+@pytest.mark.slow
+def test_the_waves_settings_change_it_live_and_a_running_game_stops_it(api, fake):
+    look = Look(api, "ps3")
+    try:
+        page = look.settings("themes")
+        wave = look.find("wave")
+        assert wave.property("sparkling") is True and wave.property("running") is True
+
+        parts = read(page, "parts")
+        at = next(i for i, part in enumerate(parts) if any(r.get("key") == "ps3Sparkles" for r in part["rows"]))
+        look.press(Qt.Key.Key_Down, at)
+        look.press(Qt.Key.Key_Return)
+        rows = until(lambda: (f := look.window.activeFocusItem()) and f.property("currentRow") is not None and f, "in the wave's rows")
+
+        def pick(key):
+            keys = [r.get("key") for r in read(rows, "model")]
+            look.press(Qt.Key.Key_Down if keys.index(key) > rows.property("index") else Qt.Key.Key_Up, abs(keys.index(key) - rows.property("index")))
+            assert read(rows, "currentRow")["key"] == key
+            look.press(Qt.Key.Key_Return)
+
+        pick("ps3Sparkles")
+        until(lambda: wave.property("sparkling") is False)
+        pick("wave_original")
+        until(lambda: wave.property("sparkling") is True)
+        fake.launch("control", "")
+        until(lambda: wave.property("running") is False)
+    finally:
+        api.home.stop()
+        until(lambda: api.universe.currentSession is None)
         look.close()

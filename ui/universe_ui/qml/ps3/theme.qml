@@ -311,6 +311,7 @@ Kit.Shell {
     }
 
     Wave {
+        objectName: "wave"
         running: !root.sessionRunning && !Theme.covered
         anchors.fill: parent
     }
