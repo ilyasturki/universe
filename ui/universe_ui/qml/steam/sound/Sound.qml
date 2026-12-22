@@ -19,13 +19,6 @@ Base.SoundPool {
             tab: 2,
             open: 1,
             home: 1,
-            launch: 1,
-            "icon-grid": 1,
-            "icon-news": 1,
-            "icon-shop": 1,
-            "icon-album": 1,
-            "icon-controllers": 1,
-            "icon-settings": 1,
-            "icon-power": 1
+            launch: 1
         })
 }

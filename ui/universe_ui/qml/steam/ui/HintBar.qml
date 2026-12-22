@@ -40,29 +40,36 @@ Rectangle {
         });
     }
 
-    Row {
+    Item {
         anchors.left: parent.left
         anchors.leftMargin: Theme.dp(Theme.edgeMargin)
         anchors.verticalCenter: parent.verticalCenter
-        spacing: Theme.dp(12)
+        width: menuRow.width
+        height: bar.height
         visible: bar.menuLabel !== ""
 
-        HintGlyph {
+        Row {
+            id: menuRow
             anchors.verticalCenter: parent.verticalCenter
-            glyph: "Home"
-            visible: api.keys.mode === "pad"
-            unit: Theme.dp(31)
-            fill: bar.glyphFill
-            ink: bar.glyphInk
-        }
+            spacing: Theme.dp(12)
 
-        Label {
-            anchors.verticalCenter: parent.verticalCenter
-            text: bar.menuLabel.toUpperCase()
-            color: bar.ink
-            font.pixelSize: bar.textSize
-            font.weight: Font.Bold
-            font.letterSpacing: Theme.dp(1)
+            HintGlyph {
+                anchors.verticalCenter: parent.verticalCenter
+                glyph: "Home"
+                visible: api.keys.mode === "pad"
+                unit: Theme.dp(31)
+                fill: bar.glyphFill
+                ink: bar.glyphInk
+            }
+
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                text: bar.menuLabel.toUpperCase()
+                color: bar.ink
+                font.pixelSize: bar.textSize
+                font.weight: Font.Bold
+                font.letterSpacing: Theme.dp(1)
+            }
         }
 
         Kit.Touch {
