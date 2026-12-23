@@ -1,7 +1,7 @@
 """The Steam look's transitions, held frame by frame."""
 
 import pytest
-from looks import FocusTrace, Look, items, settle
+from looks import FocusTrace, Look, arrived, items, settle
 from PySide6.QtCore import QPointF, QRectF, Qt
 from uitest import descendant, type_name, until
 
@@ -56,14 +56,7 @@ def headers(window):
 
 
 def at_rest(item):
-    def settled(item=item):
-        while item is not None:
-            if item.opacity() < 1 or item.scale() < 1:
-                return False
-            item = item.parentItem()
-        return True
-
-    until(settled, "the screen has arrived")
+    until(lambda: arrived(item), "the screen has arrived")
 
 
 @pytest.mark.slow

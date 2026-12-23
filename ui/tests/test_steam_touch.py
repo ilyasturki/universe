@@ -2,7 +2,7 @@ import threading
 import time
 
 import pytest
-from looks import Look, current_row, items, settle
+from looks import Look, arrived, current_row, items, settle
 from PySide6.QtCore import Q_ARG, Q_RETURN_ARG, QMetaObject, QPointF, Qt
 from PySide6.QtQuick import QQuickItem
 from PySide6.QtTest import QTest
@@ -22,14 +22,6 @@ def deck(api):
 def centre(item, dx=0.5, dy=0.5):
     p = item.mapToScene(QPointF(item.width() * dx, item.height() * dy))
     return p.x(), p.y()
-
-
-def arrived(item):
-    while item is not None:
-        if item.opacity() < 1 or item.scale() < 1:
-            return False
-        item = item.parentItem()
-    return True
 
 
 def capsule(root, i):

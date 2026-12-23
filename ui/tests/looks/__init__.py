@@ -41,6 +41,15 @@ def settle(window):
     window.frameSwapped.disconnect(swapped)
 
 
+def arrived(item):
+    """Whether `item` is faded and scaled in whole: a layer that fades back in is hidden at first, and takes no tap, though it has the focus."""
+    while item is not None:
+        if item.opacity() < 1 or item.scale() < 1:
+            return False
+        item = item.parentItem()
+    return True
+
+
 def render(api, width=1280, height=720, activate=False, watch=None):
     """`watch(window)` runs before the first frame is drawn."""
     engine = QQmlApplicationEngine()

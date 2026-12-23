@@ -4,7 +4,7 @@ import time
 
 import layout_screens
 import pytest
-from looks import Look, focus_names, invoke, read, settle
+from looks import Look, arrived, focus_names, invoke, read, settle
 from PySide6.QtCore import QCoreApplication, QEvent, QObject, QPointF, QRectF, Qt, QTimer
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtQml import QQmlEngine, QQmlExpression
@@ -202,7 +202,7 @@ def test_a_opens_every_dock_icon_the_user_button_and_every_plaza_game(api, looks
         if look.root.property("depth"):
             look.press(Qt.Key.Key_Escape)
         until(
-            lambda: look.root.property("depth") == 0 and home.property("activeFocus"),
+            lambda: look.root.property("depth") == 0 and home.property("activeFocus") and arrived(home),
             f"B does not come home: {look.root.property('topPage')}, {focus_names(look.window)}",
         )
 

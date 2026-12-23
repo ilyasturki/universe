@@ -1,5 +1,5 @@
 import pytest
-from looks import Look, call, invoke, read, settle
+from looks import Look, arrived, call, invoke, read, settle
 from PySide6.QtCore import Q_ARG, Q_RETURN_ARG, QMetaObject, QPointF, Qt
 from PySide6.QtQuick import QQuickItem
 from PySide6.QtTest import QTest
@@ -62,7 +62,7 @@ def test_a_tap_on_the_row_takes_the_focus_back_from_the_bar(deck):
     tap(window, centre(bar, bar_icon(bar, 0)))
     until(lambda: root.property("depth") == 1, "a bar icon is a button: one tap opens All Software")
     QTest.keyClick(window, Qt.Key.Key_Escape)
-    until(lambda: root.property("depth") == 0 and root.property("homeFocus") == "bar")
+    until(lambda: root.property("depth") == 0 and root.property("homeFocus") == "bar" and arrived(home))
     row = home.findChild(QQuickItem, "homeRow")
     tap(window, centre(row_item(row, 0)))
     until(lambda: root.property("homeFocus") == "home" and home.property("activeFocus"), "the finger takes the focus along, as Up does")
@@ -77,7 +77,7 @@ def test_a_right_click_or_a_long_press_on_a_tile_opens_its_options(deck):
     until(lambda: root.property("depth") == 1, "a right click is the long press")
     assert home.property("index") == 1 and root.property("topPage").objectName() == "softwareOptionsPage"
     QTest.keyClick(window, Qt.Key.Key_Escape)
-    until(lambda: root.property("depth") == 0 and home.property("activeFocus"))
+    until(lambda: root.property("depth") == 0 and home.property("activeFocus") and arrived(home))
     until(lambda: at_rest(window, row_item(row, 2)), "home back in place under the finger")
     tap(window, centre(row_item(row, 2)), hold_ms=600)
     until(lambda: root.property("depth") == 1, "held, the tile is picked and gets +")
