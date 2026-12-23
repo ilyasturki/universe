@@ -2,7 +2,10 @@
 use std::process::Command;
 
 fn universe(dir: &tempfile::TempDir, args: &[&str], env: &[(&str, &str)]) -> std::process::Output {
-    command(dir, args, env).output().unwrap()
+    let out = command(dir, args, env).output().unwrap();
+    let said = text(&out.stderr);
+    assert!(!said.contains("user systemd:"), "a unit started with no stand-in for systemd: {said}");
+    out
 }
 
 fn command(dir: &tempfile::TempDir, args: &[&str], env: &[(&str, &str)]) -> Command {
@@ -23,6 +26,8 @@ fn command(dir: &tempfile::TempDir, args: &[&str], env: &[(&str, &str)]) -> Comm
     cmd.env_remove("NO_COLOR").env_remove("CLICOLOR_FORCE").env_remove("RUST_LOG").env("HOME", dir.path());
     // The emulators' own configs (discover's folder scan) live under these, not the Universe homes.
     cmd.env("XDG_CONFIG_HOME", dir.path().join(".config")).env("XDG_DATA_HOME", dir.path().join(".local/share"));
+    // The developer's session bus is their own systemd: a test that needs one brings its stand-in.
+    cmd.env(NO_BUS.0, NO_BUS.1);
     cmd.envs(env.iter().copied()).args(args);
     cmd
 }
@@ -30,7 +35,8 @@ fn command(dir: &tempfile::TempDir, args: &[&str], env: &[(&str, &str)]) -> Comm
 fn no_desktop() -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
     std::fs::create_dir_all(dir.path().join("config")).unwrap();
-    std::fs::write(dir.path().join("config/config.toml"), "schema = 1\n[desktop]\nprofile = \"none\"\n").unwrap();
+    // A saves backup is a unit of its own, after every session: off where a test is about the session alone.
+    std::fs::write(dir.path().join("config/config.toml"), "schema = 1\n[desktop]\nprofile = \"none\"\n[saves]\nauto_backup = false\n").unwrap();
     dir
 }
 
@@ -166,9 +172,11 @@ fn doctor_checks_the_folders_universe_writes_into() {
     assert!(recordings["ok"] == false && recordings["detail"].as_str().unwrap().contains(&read_only), "{recordings}");
 }
 
-#[test]
-fn doctor_reports_a_game_file_that_does_not_read_and_a_session_left_unfiled() {
+#[tokio::test(flavor = "multi_thread")]
+async fn doctor_reports_a_game_file_that_does_not_read_and_a_session_left_unfiled() {
     use std::os::unix::fs::PermissionsExt;
+    let Some(bus) = testbus::Bus::start() else { return };
+    let systemd = Starts::serve(&bus).await;
     let dir = tempfile::tempdir().unwrap();
     std::fs::create_dir_all(dir.path().join("config")).unwrap();
     std::fs::write(dir.path().join("config/config.toml"), doctor_config(&dir, "")).unwrap();
@@ -188,8 +196,10 @@ fn doctor_reports_a_game_file_that_does_not_read_and_a_session_left_unfiled() {
     std::fs::create_dir_all(closing.parent().unwrap()).unwrap();
     std::fs::write(&closing, r#"{"row":{"session":"s1","game":"quest","started_at":"2026-11-20T20:00:00+01:00"}}"#).unwrap();
 
-    let (code, checks) = doctor_checks(&dir);
-    assert_eq!(code, Some(1));
+    let out = universe(&dir, &["doctor", "--json"], &[("DBUS_SESSION_BUS_ADDRESS", &bus.address)]);
+    let checks: Vec<serde_json::Value> = serde_json::from_slice(&out.stdout).unwrap_or_else(|e| panic!("{e}: {}", text(&out.stdout)));
+    assert_eq!(out.status.code(), Some(1));
+    assert_eq!(systemd.units(), ["universe-saves-backup-s1.service"], "the saves of a session its history refuses are backed up all the same");
     let games = check(&checks, "game-files").unwrap();
     assert!(games["ok"] == false && games["detail"].as_str().unwrap().contains(&*broken.to_string_lossy()), "{games}");
     let unfiled = check(&checks, "unfiled-sessions").unwrap();
@@ -558,8 +568,9 @@ fn a_session_that_cannot_be_filed_waits_aside_and_one_that_cannot_wait_says_what
     }
     assert!(!marker.exists(), "the row kept aside, the marker is free");
     assert_eq!(std::fs::read_to_string(&undone).unwrap().lines().count(), 1, "undone once");
-    let out = universe(&dir, &["play", "quest", "--no-wait"], &[NO_BUS]);
-    assert!(!text(&out.stderr).contains("sessions.jsonl"), "{}", text(&out.stderr));
+    let out = command(&dir, &["play", "quest", "--no-wait"], &[]).output().unwrap();
+    let err = text(&out.stderr);
+    assert!(err.contains("user systemd:") && !err.contains("sessions.jsonl"), "the launch gets as far as its unit: {err}");
 
     std::fs::remove_dir(&rows).unwrap();
     let opens: Vec<_> = (0..8).map(|_| command(&dir, &["ls"], &[NO_BUS]).stdout(std::process::Stdio::null()).spawn().unwrap()).collect();
@@ -1307,8 +1318,10 @@ fn a_launch_killed_before_its_game_started_is_undone_on_the_next_open() {
     assert_eq!(lines(&dir.path().join("data/games/quest/sessions.jsonl")), 0, "neither launch left a row");
 }
 
-#[test]
-fn a_store_uninstall_under_way_refuses_a_launch_in_another_process_and_spares_another_game() {
+#[tokio::test(flavor = "multi_thread")]
+async fn a_store_uninstall_under_way_refuses_a_launch_in_another_process_and_spares_another_game() {
+    let Some(bus) = testbus::Bus::start() else { return };
+    let systemd = Starts::serve(&bus).await;
     let dir = no_desktop();
     let (gate_dir, launched) = (dir.path().join("gate"), dir.path().join("launched"));
     std::fs::create_dir_all(&gate_dir).unwrap();
@@ -1337,8 +1350,9 @@ fn a_store_uninstall_under_way_refuses_a_launch_in_another_process_and_spares_an
     let play = universe(&dir, &["play", "quest", "--no-wait"], &[NO_BUS]);
     assert!(!play.status.success() && text(&play.stderr).contains("busy:"), "{}", text(&play.stderr));
     assert!(!dir.path().join("state/current-session.json").exists());
-    let other = universe(&dir, &["play", "other", "--no-wait"], &[NO_BUS]);
+    let other = universe(&dir, &["play", "other", "--no-wait"], &[("DBUS_SESSION_BUS_ADDRESS", &bus.address)]);
     assert!(!text(&other.stderr).contains("busy:"), "{}", text(&other.stderr));
+    assert!(systemd.units().iter().any(|unit| unit.starts_with("universe-game-other-")), "{:?}", systemd.units());
     assert_eq!(std::fs::read_to_string(&launched).unwrap_or_default(), "other\n", "only the other game's launch began");
     std::fs::write(gate_dir.join("release"), "").unwrap();
     assert!(uninstall.wait().unwrap().success());
@@ -2903,6 +2917,52 @@ mod testbus;
 
 const NO_SYSTEM_BUS: (&str, &str) = ("DBUS_SYSTEM_BUS_ADDRESS", "unix:path=/dev/null/bus");
 
+const SYSTEMD_PATH: &str = "/org/freedesktop/systemd1";
+
+/// A user manager on the test bus that starts nothing: it keeps the name of each unit asked of it.
+struct Starts {
+    units: std::sync::Arc<std::sync::Mutex<Vec<String>>>,
+    _conn: zbus::Connection,
+}
+
+struct Recorder(std::sync::Arc<std::sync::Mutex<Vec<String>>>);
+
+#[zbus::interface(name = "org.freedesktop.systemd1.Manager")]
+impl Recorder {
+    fn subscribe(&self) {}
+
+    async fn start_transient_unit(
+        &self,
+        #[zbus(signal_emitter)] emitter: zbus::object_server::SignalEmitter<'_>,
+        name: String,
+        _mode: String,
+        _props: Vec<(String, zbus::OwnedVariant)>,
+        _aux: Vec<(String, Vec<(String, zbus::OwnedVariant)>)>,
+    ) -> zbus::fdo::Result<zbus::OwnedObjectPath> {
+        self.0.lock().unwrap().push(name.clone());
+        let job: zbus::OwnedObjectPath = zbus::ObjectPath::try_from(format!("{SYSTEMD_PATH}/job/1")).unwrap().into();
+        Recorder::job_removed(&emitter, 1, job.as_ref(), &name, "done").await?;
+        Ok(job)
+    }
+
+    #[zbus(signal)]
+    async fn job_removed(emitter: &zbus::object_server::SignalEmitter<'_>, id: u32, job: zbus::ObjectPath<'_>, unit: &str, result: &str) -> zbus::Result<()>;
+}
+
+impl Starts {
+    async fn serve(bus: &testbus::Bus) -> Starts {
+        let conn = bus.connect().await;
+        let units = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        conn.object_server().at(SYSTEMD_PATH, Recorder(units.clone())).await.unwrap();
+        conn.request_name("org.freedesktop.systemd1").await.unwrap();
+        Starts { units, _conn: conn }
+    }
+
+    fn units(&self) -> Vec<String> {
+        self.units.lock().unwrap().clone()
+    }
+}
+
 #[test]
 fn network_and_bluetooth_lists_read_as_unavailable_without_a_system_bus() {
     let dir = tempfile::tempdir().unwrap();
@@ -3017,10 +3077,7 @@ async fn a_password_prompt_cut_short_puts_the_terminals_echo_back() {
     // SAFETY: the duplicate is the child's stdin alone.
     let stdin = unsafe { std::fs::File::from_raw_fd(libc::dup(terminal)) };
     let dir = tempfile::tempdir().unwrap();
-    let mut child = tokio::process::Command::new(env!("CARGO_BIN_EXE_universe"))
-        .args(["network", "connect", "Home"])
-        .env("DBUS_SYSTEM_BUS_ADDRESS", &bus.address)
-        .env("HOME", dir.path())
+    let mut child = tokio::process::Command::from(command(&dir, &["network", "connect", "Home"], &[("DBUS_SYSTEM_BUS_ADDRESS", &bus.address)]))
         .stdin(stdin)
         .stderr(std::process::Stdio::null())
         .kill_on_drop(true)
@@ -3052,10 +3109,7 @@ async fn bluetooth_watch_pairs_through_its_own_agent_over_stdin() {
     let bluez = testbus::bluez::Bluez::serve(&bus).await;
     bluez.add("AA:BB:CC:00:00:02", Some("K380"), "input-keyboard", false, testbus::bluez::Pairing::Confirm(4242)).await;
     let dir = tempfile::tempdir().unwrap();
-    let mut child = tokio::process::Command::new(env!("CARGO_BIN_EXE_universe"))
-        .args(["bluetooth", "watch", "--json"])
-        .env("DBUS_SYSTEM_BUS_ADDRESS", &bus.address)
-        .env("HOME", dir.path())
+    let mut child = tokio::process::Command::from(command(&dir, &["bluetooth", "watch", "--json"], &[("DBUS_SYSTEM_BUS_ADDRESS", &bus.address)]))
         .env_remove("UNIVERSE_SESSION")
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())

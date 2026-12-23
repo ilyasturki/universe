@@ -81,6 +81,9 @@ const STOP_POLL: Duration = Duration::from_millis(100);
 #[derive(Default)]
 pub struct Systemd {
     conn: tokio::sync::OnceCell<zbus::Connection>,
+    /// A test's manager: a stand-in's connection, or `live`'s own.
+    #[cfg(test)]
+    may_start: bool,
 }
 
 type JobResult = (u32, OwnedObjectPath, String, String);
@@ -121,7 +124,7 @@ impl Systemd {
 
     #[cfg(test)]
     pub(crate) fn on(conn: zbus::Connection) -> Systemd {
-        Systemd { conn: tokio::sync::OnceCell::new_with(Some(conn)) }
+        Systemd { conn: tokio::sync::OnceCell::new_with(Some(conn)), may_start: true }
     }
 
     async fn active_state(&self, unit: &str) -> Option<String> {
@@ -217,6 +220,8 @@ impl Units {
     pub async fn start(&self, spec: &UnitSpec) -> Result<()> {
         match self {
             Units::Systemd(sd) => {
+                #[cfg(test)]
+                assert!(sd.may_start, "a test starts {} on the developer's own systemd: hand it a stand-in", spec.name);
                 // The manager looks a bare name up on its own compile-time path only.
                 let program = crate::runners::on_path(&spec.program).ok_or_else(|| Error::NotFound(format!("{}: not on PATH", spec.program)))?;
                 let name = qualified(&spec.name);
@@ -827,7 +832,7 @@ mod live {
     use super::*;
 
     fn units() -> Units {
-        Units::Systemd(Systemd::default())
+        Units::Systemd(Systemd { may_start: true, ..Default::default() })
     }
 
     async fn freezer_state(units: &Units, unit: &str) -> String {
