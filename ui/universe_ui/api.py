@@ -439,6 +439,8 @@ class Memory(QObject):
 
 
 class Library(QObject):
+    groupsChanged = Signal()
+
     def __init__(self, client, parent=None):
         super().__init__(parent)
         self._client = client
@@ -446,12 +448,17 @@ class Library(QObject):
         self.allGames = GameListModel(self)
         self.collections = ObjectListModel(parent=self)
         self._collection_lists = {}
+        self._no_collections = ObjectListModel(parent=self)
+        self._groups = None
+        for signal in (self.allGames.dataChanged, self.allGames.modelReset, self.collections.modelReset):
+            signal.connect(self._regroup)
         client.libraryChanged.connect(self._on_library_changed)
         client.mediaChanged.connect(self.refresh)
         self.reload()
 
     def reload(self):
         seen = set()
+        self.allGames.hold()
         for data in self._client.list():
             ident = str(data.get("id") or "")
             if not ident or data.get("removed"):
@@ -480,11 +487,35 @@ class Library(QObject):
                 entry = (collection, ObjectListModel([collection], self))
                 self._collection_lists[key] = entry
             collections.append(entry[0])
-        self.allGames.setGames(visible)
-        self.collections.setObjects(collections)
+        self.allGames.hold()
         for game in visible:
             entry = self._collection_lists.get(collection_key(game))
-            game.setCollections(entry[1] if entry else ObjectListModel([], self))
+            game.setCollections(entry[1] if entry else self._no_collections)
+        self.allGames.setGames(visible)
+        self.collections.setObjects(collections)
+
+    def _regroup(self, *_):
+        if self._groups is not None and (groups := self._grouped()) != self._groups:
+            self._groups = groups
+            self.groupsChanged.emit()
+
+    def _grouped(self):
+        games = self.allGames.games()
+        tags = {}
+        for game in games:
+            for tag in dict.fromkeys(filter(None, game.tags)):
+                tags.setdefault(tag, []).append(game)
+        return {
+            "favourites": ("Favourites", [g for g in games if g.favorite]),
+            **{f"platform:{c.id}": (c.name, list(c.games.games())) for c in self.collections.objects()},
+            **{f"tag:{t}": (t[0].upper() + t[1:], tags[t]) for t in sorted(tags, key=str.lower)},
+        }
+
+    def groups(self):
+        """The favourites, then each platform, then each tag: key → (name, games)."""
+        if self._groups is None:
+            self._groups = self._grouped()
+        return self._groups
 
     @Slot(str)
     def refresh(self, ident):
@@ -631,6 +662,7 @@ class Api(QObject):
         self._network = Network(os.path.join(net_root, "class"), os.path.join(net_root, "wireless"), self) if net_root else Network(parent=self)
         self._system = System(client, self)
         self._library = Library(client, self)
+        self._library.groupsChanged.connect(self.gameGroupsChanged)
         self._modes = {}
         self._screens = Screens(
             client,
@@ -768,6 +800,18 @@ class Api(QObject):
     memory = Property(QObject, lambda self: self._memory, constant=True)
     allGames = Property(QObject, lambda self: self._library.allGames, constant=True)
     collections = Property(QObject, lambda self: self._library.collections, constant=True)
+    gameGroupsChanged = Signal()
+    # `games` holds the first four, what a group's picture shows; `gamesOf(key)` has them all.
+    gameGroups = Property(
+        list,
+        lambda self: [{"key": key, "name": name, "count": len(games), "games": games[:4]} for key, (name, games) in self._library.groups().items()],
+        notify=gameGroupsChanged,
+    )
+
+    @Slot(str, result=list)
+    def gamesOf(self, key):
+        return self._library.groups().get(key, ("", []))[1]
+
     # A game's `source` → its name; `manual` is also every game imported from another launcher.
     sourceNames = Property("QVariantMap", lambda self: SOURCE_NAMES, constant=True)
 

@@ -346,7 +346,7 @@ FocusScope {
                 Label {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
-                    text: grid.groups && cell.entry ? cell.entry.games.length + (cell.entry.games.length === 1 ? " game" : " games") : ""
+                    text: grid.groups && cell.entry ? cell.entry.count + (cell.entry.count === 1 ? " game" : " games") : ""
                     color: Theme.textSecondary
                     font.pixelSize: Theme.sp(Theme.fontTiny)
                 }

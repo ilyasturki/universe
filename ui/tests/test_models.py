@@ -154,3 +154,37 @@ def test_library_sort_modes(api):
     assert titles(library) == sorted(titles(library), key=lambda t: sort_title(t).casefold())
     library.sortMode = 2
     assert library.get(0).title == "The Technomancer"
+
+
+def test_a_game_that_changes_moves_alone_in_a_sorted_list(api, fake):
+    shelf = SortedGames()
+    shelf.setSourceModel(api.allGames)
+    shelf.sortRoleName = "title"
+    order = titles(shelf)
+    told = {name: record(getattr(shelf, name)) for name in ("modelReset", "layoutChanged", "rowsRemoved", "rowsInserted", "dataChanged")}
+    fake.libraryChanged.emit(["control"])
+    assert not any(told.values()), "read again and nothing new: no view is told"
+    api.allGames.byId("control").favorite = True
+    assert [name for name, seen in told.items() if seen] == ["dataChanged"] and titles(shelf) == order
+    fake.set("control", "hidden", "true")
+    fake.libraryChanged.emit(["control"])
+    assert "Control" not in titles(shelf) and shelf.count == len(order) - 1
+    fake.set("control", "hidden", "false")
+    fake.libraryChanged.emit(["control"])
+    assert titles(shelf) == order
+
+
+def test_the_groups_follow_the_games_and_tell_only_a_change(api, fake):
+    groups = {g["key"]: g for g in api.gameGroups}
+    assert groups["favourites"]["count"] == len(api.gamesOf("favourites")) == sum(g.favorite for g in api.allGames.games())
+    for collection in api.collections.objects():
+        key = f"platform:{collection.id}"
+        assert api.gamesOf(key) == collection.games.games() and groups[key]["games"] == api.gamesOf(key)[:4]
+    assert api.gamesOf("no-such-group") == []
+    told = record(api.gameGroupsChanged)
+    fake.libraryChanged.emit(["control"])
+    assert not told
+    control = api.allGames.byId("control")
+    assert not control.favorite
+    control.favorite = True
+    assert told and control in api.gamesOf("favourites")

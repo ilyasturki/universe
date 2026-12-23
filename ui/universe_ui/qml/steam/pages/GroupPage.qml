@@ -1,7 +1,6 @@
 import QtQuick
 import "../core"
 import "../ui"
-import "../../kit/Groups.js" as Groups
 
 FocusScope {
     id: page
@@ -47,7 +46,7 @@ FocusScope {
     }
 
     readonly property var list: {
-        var keyed = Groups.gamesOf(api.allGames, api.collections, groupKey).map(function (g) {
+        var keyed = (api.gameGroups, api.gamesOf(groupKey)).map(function (g) {
             return {
                 k: page.key(g),
                 g: g

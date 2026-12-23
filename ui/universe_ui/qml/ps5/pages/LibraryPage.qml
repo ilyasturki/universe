@@ -3,7 +3,6 @@ import Universe
 import "../core"
 import "../sound"
 import "../ui"
-import "../../kit/Groups.js" as Groups
 import "Home.js" as Home
 
 // The console's Game Library: the whole collection in a grid of five, a rail of search, sort and filter, and add.
@@ -113,15 +112,15 @@ FocusScope {
         return (page.platform === "" || page.platformOf(g) === page.platform) && (page.source === "" || g.source === page.source) && (page.genre === "" || g.genreList.indexOf(page.genre) >= 0);
     })
 
-    readonly property var gamelists: Groups.groups(api.allGames, api.collections).filter(function (l) {
-        return l.games.length > 0;
+    readonly property var gamelists: api.gameGroups.filter(function (l) {
+        return l.count > 0;
     })
 
     readonly property var listGames: {
         if (openList === "")
             return [];
         var ids = {};
-        Groups.gamesOf(api.allGames, api.collections, openList).forEach(function (g) {
+        (api.gameGroups, api.gamesOf(openList)).forEach(function (g) {
             ids[g.id] = true;
         });
         return filtered.filter(function (g) {

@@ -1,16 +1,17 @@
 import contextlib
 import functools
-import heapq
+import itertools
+import operator
 import os
 from typing import Any
 
 from PySide6.QtCore import (
+    QAbstractItemModel,
     QAbstractListModel,
     QDateTime,
     QModelIndex,
     QObject,
     QPersistentModelIndex,
-    QSortFilterProxyModel,
     Qt,
     QTimer,
     QUrl,
@@ -182,6 +183,7 @@ class Game(QObject):
 
     def update(self, data):
         raw = data or {}
+        before = dict(self.__dict__)
         meta = raw.get("metadata") or {}
         stats = raw.get("stats") or {}
         self._id = str(raw.get("id") or "")
@@ -213,8 +215,9 @@ class Game(QObject):
         self._extra = _extras(meta)
         self._version = dict(raw.get("version") or {})
         self._assets.update(raw.get("media"))
-        self.changed.emit()
-        self.favoriteChanged.emit()
+        if self.__dict__ != before:
+            self.changed.emit()
+            self.favoriteChanged.emit()
 
     def _update_state(self):
         v = self._version
@@ -231,6 +234,8 @@ class Game(QObject):
         return "update" if self._version.get("status") == "update" else ""
 
     def setCollections(self, model):
+        if model is self._collections:
+            return
         self._collections = model
         self.changed.emit()
 
@@ -327,6 +332,9 @@ class ObjectListModel(QAbstractListModel):
         for signal in (self.rowsInserted, self.rowsRemoved, self.modelReset):
             signal.connect(self.countChanged)
 
+    def objects(self):
+        return self._objects
+
     def setObjects(self, objects):
         self.beginResetModel()
         self._objects = list(objects)
@@ -370,50 +378,169 @@ class Collection(QObject):
 class GameListModel(ObjectListModel):
     def __init__(self, parent=None):
         super().__init__(parent=parent, roles=GAME_ROLES)
+        self._rows = {}
+        self._ids = {}
+        self._held = False
+
+    def games(self):
+        return self._objects
+
+    # `setGames` ends it: its reset tells every view at once what each game's change would have told one by one.
+    def hold(self):
+        self._held = True
 
     def setGames(self, games):
         for game in self._objects:
             with contextlib.suppress(RuntimeError, TypeError):
                 game.changed.disconnect(self._on_game_changed)
+        self._held = False
+        self._rows = {id(g): row for row, g in enumerate(games)}
+        self._ids = {g.id: g for g in games}
         self.setObjects(games)
         for game in self._objects:
             game.changed.connect(self._on_game_changed)
 
     def _on_game_changed(self):
-        row = self.rowOf(self.sender())
+        row = -1 if self._held else self.rowOf(self.sender())
         if row >= 0:
             index = self.index(row, 0)
             self.dataChanged.emit(index, index)
 
     def rowOf(self, game):
-        return next((i for i, g in enumerate(self._objects) if g is game), -1)
+        return self._rows.get(id(game), -1)
 
     @Slot(str, result=QVARIANT)
     def byId(self, ident):
-        return next((g for g in self._objects if g.id == ident), None)
+        return self._ids.get(ident)
 
 
-class GameProxy(QSortFilterProxyModel):
+_LAYOUT_HINTED = ("QList<QPersistentModelIndex>", "QAbstractItemModel::LayoutChangeHint")
+
+
+def _same(a, b):
+    return len(a) == len(b) and all(map(operator.is_, a, b))
+
+
+class GameProxy(QAbstractListModel):
+    """A source's games filtered and sorted. Python sorts them in one go: a QSortFilterProxyModel calls back for each comparison, 0.3 s on 1,000 games."""
+
     countChanged = Signal()
+    sourceModelChanged = Signal()
     sortRoleNameChanged = Signal()
     descendingChanged = Signal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self._source = None
         self._sort_name = ""
         self._descending = False
-        self.setDynamicSortFilter(True)
+        self._roles = {MODEL_DATA_ROLE: b"modelData", **{MODEL_DATA_ROLE + 1 + i: r.encode() for i, r in enumerate(GAME_ROLES)}}
+        # None until something reads the rows: nothing was shown, so no change has to be told.
+        self._games = None
+        self._keys = {}
+        self._rows = {}
         for signal in (self.rowsInserted, self.rowsRemoved, self.modelReset, self.layoutChanged):
             signal.connect(self.countChanged)
-        self.sourceModelChanged.connect(self._resort)
 
-    def _resort(self):
+    def setSourceModel(self, model):
+        if model is self._source:
+            return
+        if self._source is not None:
+            for signal, slot in self._followed(self._source):
+                with contextlib.suppress(RuntimeError, TypeError):
+                    signal.disconnect(slot)
+        self._source = model
+        if model is not None:
+            for signal, slot in self._followed(model):
+                signal.connect(slot)
+        self._reset()
+        self.sourceModelChanged.emit()
+
+    def _followed(self, model):
+        return (
+            (model.modelReset, self._reset),
+            (model.rowsInserted, self._sync),
+            (model.rowsRemoved, self._sync),
+            (model.layoutChanged, self._sync),
+            (model.dataChanged, self._source_changed),
+        )
+
+    def games(self):
+        if self._games is None:
+            self._place(self._sorted())
+        return self._games
+
+    def _place(self, games):
+        self._games = games
+        self._rows = {id(g): row for row, g in enumerate(games)}
+
+    def _sorted(self):
+        source = self._source.games() if self._source is not None else []
+        self._keys = {id(g): self._rank(g) for g in source}
+        games = [g for g in source if self._keys[id(g)] is not None]
         if self._sort_name:
-            order = Qt.SortOrder.DescendingOrder if self._descending else Qt.SortOrder.AscendingOrder
-            self.sort(0, order)
-        else:
-            self.sort(-1)
-        self.invalidate()
+            # Ties read A to Z whichever way the key runs.
+            games.sort(key=lambda g: self._keys[id(g)][1])
+            games.sort(key=lambda g: self._keys[id(g)][0], reverse=self._descending)
+        return games
+
+    def _rank(self, game):
+        if not self.acceptsGame(game):
+            return None
+        return (self.sortKey(game), game.sortTitle.casefold()) if self._sort_name else ()
+
+    def _reset(self):
+        self.beginResetModel()
+        self._games = None
+        self.endResetModel()
+
+    # Another order or another filter: every view takes it as a new list.
+    def _resort(self):
+        if self._games is not None and not _same(games := self._sorted(), self._games):
+            self._layout(games)
+
+    def _layout(self, games, hint=QAbstractItemModel.LayoutChangeHint.NoLayoutChangeHint):
+        self.layoutAboutToBeChanged[_LAYOUT_HINTED].emit([], hint)
+        old = self.persistentIndexList()
+        kept = [self._games[index.row()] for index in old]
+        self._place(games)
+        self.changePersistentIndexList(old, [self.index(self._rows.get(id(g), -1), 0) for g in kept])
+        self.layoutChanged[_LAYOUT_HINTED].emit([], hint)
+
+    # The games that came or went are told as such, so a view keeps the delegates of the others.
+    def _sync(self, *_):
+        if self._games is None:
+            return
+        games = self._sorted()
+        if _same(games, self._games):
+            return
+        wanted = {id(g) for g in games}
+        for gone, run in itertools.groupby(reversed(list(enumerate(self._games))), lambda row: id(row[1]) not in wanted):
+            if gone:
+                rows = [row for row, _ in run]
+                self.beginRemoveRows(QModelIndex(), rows[-1], rows[0])
+                self._place(self._games[: rows[-1]] + self._games[rows[0] + 1 :])
+                self.endRemoveRows()
+        shown = set(self._rows)
+        kept = [g for g in games if id(g) in shown]
+        if not _same(kept, self._games):
+            self._layout(kept, QAbstractItemModel.LayoutChangeHint.VerticalSortHint)
+        for new, run in itertools.groupby(enumerate(games), lambda row: id(row[1]) not in shown):
+            if new:
+                rows = [row for row, _ in run]
+                self.beginInsertRows(QModelIndex(), rows[0], rows[-1])
+                self._place(self._games[: rows[0]] + games[rows[0] : rows[-1] + 1] + self._games[rows[0] :])
+                self.endInsertRows()
+
+    def _source_changed(self, top_left, bottom_right, *_):
+        if self._games is None:
+            return
+        changed = self._source.games()[top_left.row() : bottom_right.row() + 1]
+        if any(self._rank(g) != self._keys.get(id(g)) for g in changed):
+            self._sync()
+        for game in changed:
+            if (row := self._rows.get(id(game), -1)) >= 0:
+                self.dataChanged.emit(self.index(row, 0), self.index(row, 0))
 
     def _set_sort_name(self, name):
         if name == self._sort_name:
@@ -430,8 +557,8 @@ class GameProxy(QSortFilterProxyModel):
         self.descendingChanged.emit()
         self._resort()
 
-    def sortKey(self, game) -> tuple[int, Any]:
-        value = game.property(self._sort_name)
+    def sortKey(self, game) -> tuple[Any, ...]:
+        value = getattr(game, self._sort_name)
         if isinstance(value, QDateTime):
             return (1, value.toMSecsSinceEpoch())
         if value is None:
@@ -440,39 +567,30 @@ class GameProxy(QSortFilterProxyModel):
             return (1, value.casefold())
         return (1, value)
 
-    def lessThan(self, left, right):
-        a = self.sourceModel().data(left, MODEL_DATA_ROLE)
-        b = self.sourceModel().data(right, MODEL_DATA_ROLE)
-        if a is None or b is None:
-            return False
-        key_a, key_b = self.sortKey(a), self.sortKey(b)
-        if key_a != key_b:
-            return key_a < key_b
-        # Ties read A to Z whichever way the key runs: a descending sort puts the greater first.
-        title_a, title_b = a.sortTitle.casefold(), b.sortTitle.casefold()
-        return title_a > title_b if self._descending else title_a < title_b
-
-    def acceptsGame(self, game, source_row):
+    def acceptsGame(self, game):
         return True
 
-    def filterAcceptsRow(self, source_row, source_parent):
-        source = self.sourceModel()
-        game = source.data(source.index(source_row, 0), MODEL_DATA_ROLE)
-        return game is not None and self.acceptsGame(game, source_row)
+    def rowCount(self, parent=QModelIndex()):  # noqa: B008
+        return 0 if parent.isValid() else len(self.games())
+
+    def data(self, index, role=Qt.ItemDataRole.DisplayRole):
+        if not index.isValid() or (game := self.get(index.row())) is None:
+            return None
+        if role == MODEL_DATA_ROLE:
+            return game
+        name = self._roles.get(role)
+        return game.property(name.decode()) if name else None
+
+    def roleNames(self):
+        return dict(self._roles)
 
     @Slot(int, result=QVARIANT)
     def get(self, row):
-        if not (0 <= row < self.rowCount()):
-            return None
-        return self.data(self.index(row, 0), MODEL_DATA_ROLE)
+        games = self.games()
+        return games[row] if 0 <= row < len(games) else None
 
-    # Not named mapToSource: that would shadow the QModelIndex virtual the proxy itself calls.
-    @Slot(int, result=int)
-    def sourceRow(self, row):
-        index = self.mapToSource(self.index(row, 0))
-        return index.row() if index.isValid() else -1
-
-    count = Property(int, lambda self: self.rowCount(), notify=countChanged)
+    count = Property(int, lambda self: len(self.games()), notify=countChanged)
+    sourceModel = Property(QObject, lambda self: self._source, setSourceModel, notify=sourceModelChanged)
     sortRoleName = Property(str, lambda self: self._sort_name, _set_sort_name, notify=sortRoleNameChanged)
     descending = Property(bool, lambda self: self._descending, _set_descending, notify=descendingChanged)
 
@@ -501,13 +619,11 @@ class RecentOrderGames(GameProxy):
         self.playingIdChanged.emit()
         if ended:
             self._ended[ended] = QDateTime.currentMSecsSinceEpoch()
-        self._played_changed()
         # The game that ended stays first, ranked by its end: no new layout, which a view takes as a reset of every delegate.
         if ident or self._sort_name != "recentAt" or not self._descending:
-            self.invalidate()
-
-    def _played_changed(self):
-        pass
+            self._resort()
+        else:
+            self._sync()
 
     def isRecent(self, game):
         return game.playCount > 0 or game.addedAt is not None or game.id == self._playing or game.id in self._ended
@@ -523,12 +639,8 @@ class RecentOrderGames(GameProxy):
 
 @QmlElement
 class RecentGames(RecentOrderGames):
-    def acceptsGame(self, game, source_row):
+    def acceptsGame(self, game):
         return self.isRecent(game)
-
-
-_SOURCE_CHANGES = ("rowsInserted", "rowsRemoved", "modelReset")
-_SOURCE_BEFORE = ("rowsAboutToBeInserted", "rowsAboutToBeRemoved", "modelAboutToBeReset")
 
 
 @QmlElement
@@ -540,11 +652,6 @@ class HomeRowGames(RecentOrderGames):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._limit = 12
-        self._shown = frozenset()
-        # The set of shown games is stale until its next filter pass: a source change marks it, the pass settles it.
-        self._stale = True
-        self._refilter = False
-        self._watched = None
 
     def _set_limit(self, value):
         value = int(value)
@@ -552,74 +659,15 @@ class HomeRowGames(RecentOrderGames):
             return
         self._limit = value
         self.limitChanged.emit()
-        self._stale = True
-        self._settle()
-
-    def setSourceModel(self, model):
-        if self._watched is not None:
-            for names, slot in ((_SOURCE_BEFORE, self._mark), (_SOURCE_CHANGES, self._settle)):
-                for name in names:
-                    with contextlib.suppress(RuntimeError, TypeError):
-                        getattr(self._watched, name).disconnect(slot)
-            with contextlib.suppress(RuntimeError, TypeError):
-                self._watched.dataChanged.disconnect(self._changed)
-        self._watched = model
-        self._stale = True
-        super().setSourceModel(model)
-        if model is not None:
-            for names, slot in ((_SOURCE_BEFORE, self._mark), (_SOURCE_CHANGES, self._settle)):
-                for name in names:
-                    getattr(model, name).connect(slot)
-            model.dataChanged.connect(self._changed)
-
-    def _mark(self, *_):
-        self._stale = True
-
-    def _changed(self, *_):
-        self._stale = True
-        self._settle()
-
-    def _played_changed(self):
-        self._stale = True
-        self._settle()
+        self._sync()
 
     def sortKey(self, game):
         if not self.isRecent(game):
             return (0, 0, game.releaseYear)
         return super().sortKey(game)
 
-    def _top(self):
-        source = self.sourceModel()
-        if source is None:
-            return frozenset()
-        games = [g for i in range(source.rowCount()) if (g := source.data(source.index(i, 0), MODEL_DATA_ROLE)) is not None]
-        keyed = [(self.sortKey(g), g) for g in games]
-        if len(keyed) > self._limit > 0:
-            boundary = heapq.nlargest(self._limit, (k for k, _ in keyed))[-1]
-            keyed = [kg for kg in keyed if kg[0] >= boundary]
-            keyed.sort(key=lambda kg: kg[1].sortTitle.casefold())
-            keyed.sort(key=lambda kg: kg[0], reverse=True)
-        return frozenset(g.id for _, g in keyed[: max(self._limit, 0)])
-
-    def _recount(self):
-        top = self._top()
-        self._stale = False
-        if top != self._shown:
-            self._shown = top
-            self._refilter = True
-
-    def _settle(self, *_):
-        if self._stale:
-            self._recount()
-        if self._refilter:
-            self._refilter = False
-            self.beginFilterChange()
-            self.endFilterChange()
-
-    def acceptsGame(self, game, source_row):
-        if self._stale:
-            self._recount()
-        return game.id in self._shown
+    def _sorted(self):
+        return super()._sorted()[: max(self._limit, 0)]
 
     limit = Property(int, lambda self: self._limit, _set_limit, notify=limitChanged)
 
@@ -645,9 +693,9 @@ class SearchGames(GameProxy):
             return
         self._query = value
         self.queryChanged.emit()
-        self.invalidate()
+        self._resort()
 
-    def acceptsGame(self, game, source_row):
+    def acceptsGame(self, game):
         return self._query.casefold() in game.title.casefold()
 
     query = Property(str, lambda self: self._query, _set_query, notify=queryChanged)
@@ -687,7 +735,7 @@ class CollectionGames(GameProxy):
         self._key = key
         self._sort_name = "sortTitle"
 
-    def acceptsGame(self, game, source_row):
+    def acceptsGame(self, game):
         return collection_key(game) == self._key
 
 

@@ -5,7 +5,6 @@ import "../sound"
 import "../ui"
 import "Entries.js" as Entries
 import "GameActions.js" as GameActions
-import "../../kit/Groups.js" as Groups
 import "../../core/Format.js" as Format
 
 FocusScope {
@@ -137,9 +136,9 @@ FocusScope {
     }
 
     function gamelists() {
-        return Groups.groups(api.allGames, api.collections).map(function (l) {
+        return api.gameGroups.map(function (l) {
             var ids = {};
-            l.games.forEach(function (g) {
+            api.gamesOf(l.key).forEach(function (g) {
                 ids[g.id] = true;
             });
             return {

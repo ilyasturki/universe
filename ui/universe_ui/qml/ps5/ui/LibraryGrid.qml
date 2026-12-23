@@ -10,7 +10,7 @@ FocusScope {
 
     objectName: "grid"
 
-    // Games, or gamelists ({ key, name, games }) when `lists`.
+    // Games, or gamelists ({ key, name, count, games }) when `lists`.
     property var items: []
     property bool lists: false
     property int index: 0
@@ -367,7 +367,7 @@ FocusScope {
                         anchors.rightMargin: mosaic.x
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: Math.round(parent.height * 0.1)
-                        text: cell.gamelist ? cell.gamelist.games.length + (cell.gamelist.games.length === 1 ? " game" : " games") : ""
+                        text: cell.gamelist ? cell.gamelist.count + (cell.gamelist.count === 1 ? " game" : " games") : ""
                         bold: true
                         font.pixelSize: Theme.sp(22)
                     }

@@ -4,7 +4,6 @@ import "../core"
 import "../ui"
 import "../sound"
 import "../../kit" as Kit
-import "../../kit/Groups.js" as Groups
 
 FocusScope {
     id: page
@@ -70,7 +69,9 @@ FocusScope {
         sortMode: page.sortMode
     }
 
-    readonly property var groupList: Groups.groups(api.allGames, api.collections)
+    readonly property var groupList: api.gameGroups.slice()
+    property bool groupsSeen: false
+    onTabChanged: groupsSeen = true
 
     function focusZone() {
         if (tab === 1)
@@ -243,7 +244,7 @@ FocusScope {
         transform: Translate {
             x: tabSlide.shift * page.width
         }
-        games: page.groupList
+        games: page.groupsSeen ? page.groupList : []
         groups: true
         escapesLeft: false
         focus: page.tab === 1
