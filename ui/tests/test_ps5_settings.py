@@ -2,7 +2,7 @@ import json
 import shutil
 
 import pytest
-from looks import FocusTrace, Look, invoke
+from looks import FocusTrace, Look, invoke, put_pad_offer_aside
 from looks import read as value
 from looks import settle as draw_frame
 from PySide6.QtCore import Q_ARG, QMetaObject, QObject, Qt, QUrl
@@ -304,6 +304,7 @@ def test_the_controllers_page_names_an_unknown_button_and_b_leaves_the_test_on_i
     notice = page.findChild(QObject, "unknownButton")
     watcher.emit({"event": "unknown", "id": screen.current, "code": "BTN_TRIGGER_HAPPY1"})
     until(lambda: page.property("unknownCode") == "BTN_TRIGGER_HAPPY1" and notice.property("visible") is True)
+    put_pad_offer_aside(window)
     until(lambda: (focused_row(page) or {}).get("key") == "test")
     click(window, Qt.Key.Key_Return)
     until(lambda: screen.testing and page.property("testing") is True)

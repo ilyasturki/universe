@@ -1,5 +1,5 @@
 import pytest
-from looks import Look, invoke, settle
+from looks import Look, invoke, put_pad_offer_aside, settle
 from PySide6.QtCore import QPointF, Qt
 from PySide6.QtQuick import QQuickItem
 from PySide6.QtTest import QTest
@@ -109,6 +109,7 @@ def test_the_controllers_section_acts_on_the_pad_without_leaving_settings(deck, 
         return [r.get("key") for r in page.property("content").toVariant()]
 
     until(lambda: {"test", "walk", "buttons", "find"} <= set(keys()), "the pad's actions are listed")
+    put_pad_offer_aside(window)
     settle(window)
     QTest.keyClick(window, Qt.Key.Key_Right)
     rows = page.property("content").toVariant()

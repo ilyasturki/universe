@@ -1,5 +1,5 @@
 import pytest
-from looks import CONSOLES, activate, content_rows, held_notices, invoke, read
+from looks import CONSOLES, activate, content_rows, held_notices, invoke, put_pad_offer_aside, read
 from PySide6.QtCore import QObject, Qt
 from uitest import record, until
 
@@ -278,6 +278,7 @@ def test_the_controllers_page_picks_a_pad_and_its_models_layout(look, api, fake)
     api.screens.controller.start(FakeWatcher("dualsense-edge,xbox-elite"))
     page = look.open("pages/ControllersPage.qml")
     until(lambda: any(r.get("key") == "device" for r in read(page, "entries")) and page.findChild(QObject, "pairController"))
+    put_pad_offer_aside(look.window)
     entries = read(page, "entries")
     i = next(i for i, r in enumerate(entries) if r.get("key") == "device")
     invoke(page, "activate", i, entries[i])

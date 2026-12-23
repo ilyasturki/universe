@@ -588,6 +588,16 @@ def notices(engine):
     return lambda: call(probe, "current")
 
 
+def put_pad_offer_aside(window):
+    """Each new pad's set-up is asked over whatever opens next, and holds the pad until answered."""
+    offer = window.findChild(QObject, "dialog")
+    until(lambda: offer.property("activeFocus"), "the new pad's set-up is offered")
+    while offer.property("open"):
+        asked = offer.property("message")
+        QTest.keyClick(window, Qt.Key.Key_Escape)
+        until(lambda asked=asked: not offer.property("open") or offer.property("message") != asked, "put aside")
+
+
 def held_notices(engine):
     """Reads every message the look's Notices holds, shown then waiting, and empties it."""
     probe = _notices_probe(engine)
