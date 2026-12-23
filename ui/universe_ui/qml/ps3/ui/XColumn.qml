@@ -324,8 +324,9 @@ FocusScope {
                 Label {
                     id: desc
 
-                    anchors.top: title.bottom
-                    anchors.topMargin: Theme.dp(6)
+                    objectName: "rowDesc"
+                    // A value on two lines reaches below the title, over the same span as this.
+                    y: Math.max(title.height, valueText.visible ? (title.height + valueText.height) / 2 : 0) + Theme.dp(6)
                     width: Math.max(parent.width, column.width - Theme.dp(100) - row.titleX)
                     wrapMode: Text.WordWrap
                     maximumLineCount: 5

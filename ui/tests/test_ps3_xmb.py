@@ -11,7 +11,7 @@ from PySide6.QtGui import QWheelEvent
 from PySide6.QtQml import QQmlEngine, QQmlExpression
 from PySide6.QtTest import QTest
 from test_stats import played_today
-from uitest import descendants, pump, until
+from uitest import descendant, descendants, pump, until
 
 from universe_ui import gamepad, host
 
@@ -597,6 +597,32 @@ def test_the_information_page_points_at_screenshots_below_the_fold(api):
         until(cue.isVisible, "nothing says the screenshots are below")
         look.press(Qt.Key.Key_Right)
         until(lambda: not cue.isVisible(), "they are on screen now")
+    finally:
+        look.close()
+
+
+def test_a_value_on_two_lines_keeps_off_the_hint_under_the_title(api, fake):
+    fake.core._game("cyberpunk-2077").setdefault("launch", {})["prefix"] = "/mnt/games/prefixes/" + "a-very-long-game-name-" * 4
+    look = Look(api, "ps3", 1280, 720)
+    try:
+        look.home()
+        page = look.open("pages/GameSettingsPage.qml", {"gameId": "cyberpunk-2077"})
+        until(lambda: in_look(page, "rows.count > 0"))
+        sections = in_look(page, "form.groups.findIndex(g => g.rows.some(i => form.rows[i].key === 'launch.prefix'))")
+        look.press(Qt.Key.Key_Down, int(sections))
+        look.press(Qt.Key.Key_Return)
+        look.press(Qt.Key.Key_F)
+        at = until(lambda: in_look(page, "rows.model.findIndex(r => r.key === 'launch.prefix') + 1"), "no prefix row")
+        in_look(page, f"rows.jumpTo({int(at) - 1})")
+
+        def picked(name):
+            row = descendant(read(page, "rows"), "crossCurrent")
+            return row and descendant(row, name)
+
+        value, desc = (until(lambda name=name: picked(name)) for name in ("rowValue", "rowDesc"))
+        until(lambda: desc.isVisible() and value.property("lineCount") == 2, "the hint under a value on two lines")
+        pump(600)
+        assert value.mapToScene(QPointF(0, value.height())).y() <= desc.mapToScene(QPointF()).y()
     finally:
         look.close()
 
