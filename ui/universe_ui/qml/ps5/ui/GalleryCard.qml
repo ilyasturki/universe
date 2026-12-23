@@ -165,12 +165,12 @@ Item {
         }
 
         TileArt {
+            visible: shown !== "none"
             anchors.verticalCenter: parent.verticalCenter
             width: Theme.dp(40)
             height: width
             radius: Theme.dp(6)
             game: card.game
-            titleSize: Theme.dp(8)
         }
 
         Label {

@@ -1,7 +1,7 @@
 import pytest
 from looks import invoke, read
 from PySide6.QtCore import Qt
-from uitest import record, until
+from uitest import descendants, pump, record, until
 
 pytestmark = pytest.mark.parametrize("look", ["ps5"], indirect=True)
 MINE = ("MediaGalleryPage", "PlayerPage", "NewsPage", "ArticlePage", "Gallery", "JournalCard")
@@ -108,3 +108,24 @@ def test_the_journal_lists_every_session_and_its_state(look):
     look.press(Qt.Key.Key_Return)
     row = until(lambda: read(look.page("articlePage"), "row"))
     assert row["session"] == entries[0]["session"]
+
+
+@pytest.mark.parametrize("source", ["pages/NewsPage.qml", "pages/MediaGalleryPage.qml"])
+def test_a_card_whose_game_has_no_art_shows_no_icon(look, source):
+    page = look.open(source)
+
+    def icons():
+        found = []
+        for title in descendants(page, "tileTitle"):
+            icon = title.parentItem()
+            while icon.property("titleSize") is None:
+                icon = icon.parentItem()
+            if 0 < icon.width() < 30:
+                found.append((icon, title))
+        return found
+
+    small = until(icons, "no card with its game's icon")
+    for icon, _ in small:
+        icon.setProperty("game", {"title": "Disco Elysium", "assets": {"square": "", "boxFront": ""}})
+    pump(100)
+    assert not any(icon.isVisible() for icon, _ in small)

@@ -101,12 +101,12 @@ Item {
             spacing: Theme.dp(12)
 
             TileArt {
+                visible: shown !== "none"
                 anchors.verticalCenter: parent.verticalCenter
                 width: Theme.dp(30)
                 height: width
                 radius: Theme.dp(5)
                 game: card.game
-                titleSize: Theme.dp(7)
             }
 
             Label {

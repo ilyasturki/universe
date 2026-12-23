@@ -59,7 +59,7 @@ Item {
             width: parent.width - Theme.dp(16)
             height: Math.max(Theme.dp(12), parent.height - Theme.dp(8))
             // A tile too small to carry the title at a readable size shows none, rather than a cut one.
-            visible: !art.empty && art.shown === "none" && !truncated
+            visible: !art.empty && art.shown === "none" && !truncated && contentWidth <= width
             text: art.empty ? "" : art.game.title
             color: Theme.textSecondary
             horizontalAlignment: Text.AlignHCenter
