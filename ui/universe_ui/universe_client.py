@@ -1075,12 +1075,16 @@ class CoreClient(QObject):
     def getSourceSettings(self, source):
         return self._guarded({}, self._core.source_settings, source)
 
-    # A game added by hand or imported has no store to ask.
+    # A game added by hand, imported, or whose add-on was removed has no store to ask.
     @Slot(str, str, result=bool)
     def tracksAchievements(self, source, ident):
-        if source in ("", "manual"):
+        try:
+            settings = self._call(self._core.source_settings, source, ident)
+        except UniverseError as e:
+            if e.kind != "NotFound":
+                self.error.emit(e.kind, e.message)
             return True
-        return self._guarded({}, self._core.source_settings, source, ident).get("achievements") is not False
+        return settings.get("achievements") is not False
 
     @Slot(str, str, result="QVariant")
     def sourceSettingChoices(self, source, key):

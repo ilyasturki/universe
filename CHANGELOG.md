@@ -15,6 +15,7 @@
 - In the PS3 look, one **Back** leaves a journal entry, the mouse wheel scrolls the options panel, the gallery shows its **A** hint, and the information page points at the screenshots below.
 - In the PS5 look, the **Back** tab of a mouse or a touchscreen is a small round arrow that no longer covers the page.
 - In the Steam Big Picture look, one tap acts on a settings row, the menu over a game has the header and the **A** and **B** hints and offers **Achievements** only for a game that has some, a long name stays readable atop a list at the largest text, and the volume level keeps clear of an answer.
+- **HOME** over a game from a store add-on you removed no longer shows an error.
 
 ## [0.0.22] - 2026-12-23
 

@@ -131,7 +131,10 @@ def land(api, look, overlay, group, row):
     return panel, overlay.findChild(QObject, look.SCOPE)
 
 
-def test_home_over_a_game_added_by_hand_then_quit_posts_no_notice(look, overlay, api, fake):
+@pytest.mark.parametrize("source", ["manual", "gone-store"], ids=["added-by-hand", "add-on-removed"])
+def test_home_over_a_game_with_no_store_to_ask_then_quit_posts_no_notice(look, overlay, api, fake, source):
+    fake.core._game("mirrors-edge")["source"] = source
+    fake.libraryChanged.emit(["mirrors-edge"])
     posted, _clear = held_notices(look.engine)
 
     def errors():
@@ -139,7 +142,7 @@ def test_home_over_a_game_added_by_hand_then_quit_posts_no_notice(look, overlay,
 
     fake.launch("mirrors-edge", "")
     until(lambda: api.home.shown == "game")
-    assert api.allGames.byId("mirrors-edge").property("source") == "manual"
+    assert api.allGames.byId("mirrors-edge").property("source") == source
     api.home.openDock()
     overlay.requestActivate()
     until(overlay.isActive)
