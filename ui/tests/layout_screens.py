@@ -11,11 +11,11 @@ import threading
 from dataclasses import dataclass
 from pathlib import Path
 
-from looks import adapter, folder, invoke, loaded, page_name, read, settle
+from looks import adapter, folder, invoke, loaded, notify, page_name, read, settle
 from PySide6.QtCore import QObject, Qt
 from PySide6.QtGui import QImage
 from PySide6.QtQml import QQmlEngine, QQmlExpression
-from uitest import pump, until
+from uitest import descendant, pump, until
 
 from universe_ui import host, themes
 from universe_ui.fake_core import FIXTURE
@@ -262,6 +262,17 @@ def _pair(look):
     return look.find("textSheet")
 
 
+def _notice(look):
+    """A notice over a page of rows scrolled under it."""
+    page = push(look, "pages/AddGamePage.qml", {})
+    look.press(Qt.Key.Key_Down, 5)
+    arrived(look, page)
+    notify(look.engine, "This session has no recording and no screenshot to write from")
+    until(lambda: (n := descendant(look.window.contentItem(), "notice")) is not None and n.isVisible(), "the notice never showed")
+    pump(400)
+    return page
+
+
 def _groups(look):
     """The library's groups, the cursor under the captions of a first row."""
     look.api.universe.set(GAME, "tags", "mars, rpg, solo, long, action")
@@ -381,7 +392,7 @@ def catalog(name):
     out += [Screen("search"), Screen("game:menu")]
     out += [Screen(f"overlay:{k}") for k in OVERLAYS]
     if adapter(name).stacked:
-        out += [Screen("overlay:folder"), Screen("overlay:pair")]
+        out += [Screen("overlay:folder"), Screen("overlay:pair"), Screen("overlay:notice")]
         out.append(Screen("install:menu"))
         out.append(Screen("install:manage"))
         library = folder(name) / "pages" / "AllSoftwarePage.qml"
@@ -528,6 +539,8 @@ def show(look, screen):
         return {"card": _install_card, "manage": _install_manage, "menu": _install_menu}[what](look)
     if what == "folder":
         return _folder(look)
+    if what == "notice":
+        return _notice(look)
     if what == "pair":
         return _pair(look)
     return OVERLAYS[what](look)

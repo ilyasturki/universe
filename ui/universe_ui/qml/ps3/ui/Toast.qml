@@ -27,7 +27,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: Theme.dp(8)
-        color: Theme.alpha(Theme.panel, 0.92)
+        color: Theme.alpha(Theme.panel, 0.96)
         border.width: Theme.dp(2)
         border.color: Base.Notices.error ? Theme.alpha(Theme.danger, 0.8) : Theme.hairline
     }

@@ -569,6 +569,10 @@ def _notices_probe(engine):
     return probe
 
 
+def notify(engine, text):
+    call(_notices_probe(engine), "show", text, "")
+
+
 def notices(engine):
     """Reads the message the look's Notices shows now."""
     probe = _notices_probe(engine)
