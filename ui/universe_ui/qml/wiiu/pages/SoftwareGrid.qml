@@ -117,8 +117,8 @@ FocusScope {
     }
 
     onCountChanged: {
-        if (index >= cells)
-            index = Math.max(0, cells - 1);
+        // `cells` still holds the old count here.
+        index = Math.min(index, Math.max(0, count + (addTile ? 1 : 0) - 1));
         view.scrollToCurrent();
     }
     onIndexChanged: {
@@ -137,8 +137,18 @@ FocusScope {
     }
 
     property string heldId: ""
-    onGamesChanged: if (listed)
-        hold(heldId)
+    onGamesChanged: {
+        if (listed)
+            hold(heldId);
+        Qt.callLater(view.land);
+    }
+
+    Connections {
+        target: grid.listed ? null : grid.games
+        function onCountChanged() {
+            Qt.callLater(view.land);
+        }
+    }
 
     function hold(id) {
         if (!listed) {
@@ -196,17 +206,17 @@ FocusScope {
         function scrollToCurrent() {
             if (height <= 0 || grid.cells === 0)
                 return;
-            if (contentHeight + topMargin + bottomMargin <= height) {
-                contentY = -topMargin;
-                return;
-            }
-            var rowTop = Math.floor(grid.index / grid.columns) * cellHeight;
-            var target = contentY;
-            if (rowTop - grid.inset < contentY)
-                target = rowTop - grid.inset;
-            else if (rowTop + rowBottom() > contentY + height)
-                target = rowTop + rowBottom() - height;
-            contentY = Math.max(-topMargin, Math.min(target, contentHeight - height + bottomMargin));
+            var rowTop = originY + Math.floor(grid.index / grid.columns) * cellHeight;
+            Theme.reveal(view, rowTop - grid.inset, rowTop + rowBottom(), height);
+        }
+        onOriginYChanged: scrollToCurrent()
+
+        // A view whose model is reset goes back to its top at its next layout.
+        function land() {
+            forceLayout();
+            scrollEase.enabled = false;
+            scrollToCurrent();
+            scrollEase.enabled = true;
         }
 
         Behavior on contentY {
@@ -229,7 +239,7 @@ FocusScope {
 
             visible: grid.addTile
             x: (grid.count % grid.columns) * grid.pitch
-            y: Math.floor(grid.count / grid.columns) * grid.cellHeight
+            y: view.originY + Math.floor(grid.count / grid.columns) * grid.cellHeight
             width: grid.tile
             height: grid.tile
             z: focused ? 2 : 1

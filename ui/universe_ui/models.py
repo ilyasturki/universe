@@ -494,10 +494,14 @@ class GameProxy(QAbstractListModel):
         self._games = None
         self.endResetModel()
 
-    # Another order or another filter: every view takes it as a new list.
+    # Another order: every view takes it as a new list.
     def _resort(self):
-        if self._games is not None and not _same(games := self._sorted(), self._games):
+        if self._games is None or _same(games := self._sorted(), self._games):
+            return
+        if {id(g) for g in games} == set(self._rows):
             self._layout(games)
+        else:
+            self._sync()
 
     def _layout(self, games, hint=QAbstractItemModel.LayoutChangeHint.NoLayoutChangeHint):
         about, done = cast("Any", self.layoutAboutToBeChanged), cast("Any", self.layoutChanged)
@@ -694,7 +698,8 @@ class SearchGames(GameProxy):
             return
         self._query = value
         self.queryChanged.emit()
-        self._resort()
+        if self._games is not None and not _same(self._sorted(), self._games):
+            self._reset()
 
     def acceptsGame(self, game):
         return self._query.casefold() in game.title.casefold()

@@ -46,7 +46,7 @@ GridView {
         if (height <= 0 || cellHeight <= 0)
             return;
         var row = Math.floor(index / columns);
-        var top = row * cellHeight;
+        var top = originY + row * cellHeight;
         // A row with more past it keeps its cover out of the fade.
         scroller.reveal(top - (row > 0 ? edgeFade : inset), top + cellHeight + (row < lastRow ? edgeFade : inset), now);
     }
@@ -79,7 +79,11 @@ GridView {
     onCurrentIndexChanged: if (!steering)
         scrollToCurrent()
     onHeightChanged: scrollToCurrent()
-    onCountChanged: scrollToCurrent()
+    onCountChanged: {
+        if (count > 0 && currentIndex >= count)
+            currentIndex = count - 1;
+        scrollToCurrent();
+    }
 
     Keys.onDownPressed: function (event) {
         if (!selectionActive)
@@ -186,7 +190,7 @@ GridView {
         parent: grid.contentItem
         visible: grid.addTile
         x: (grid.count % grid.columns) * grid.cellWidth
-        y: Math.floor(grid.count / grid.columns) * grid.cellHeight
+        y: grid.originY + Math.floor(grid.count / grid.columns) * grid.cellHeight
         width: grid.cellWidth
         height: grid.cellHeight
 

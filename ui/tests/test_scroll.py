@@ -1,7 +1,8 @@
 import pytest
 from looks import focus_names, invoke, read
 from PySide6.QtCore import QCoreApplication, QEvent, QObject, QPointF, Qt, QUrl
-from PySide6.QtQuick import QQuickView
+from PySide6.QtQuick import QQuickItem, QQuickView
+from PySide6.QtTest import QTest
 from uitest import descendant, descendants, pump, settle, until
 
 from universe_ui import host
@@ -176,3 +177,80 @@ def test_a_long_section_makes_its_far_rows_after_it_opens_or_at_once_for_the_cur
     assert made < 60
     rows.setProperty("index", 199)
     assert rows.property("filled") >= 200
+
+
+def lit_game(grid, view_height):
+    """The game of the tile the cursor lights, or "add" for the tile after the last, once it is drawn whole within the window."""
+    pending = [grid]
+    while pending:
+        item = pending.pop()
+        pending += item.childItems()
+        lit = item.property("selected") or item.property("focused")
+        game = item.property("game")
+        ident = getattr(game, "id", None) or (isinstance(game, QObject) and game.property("id")) or (item.objectName() == "addCell" and "add")
+        if lit and ident and item.isVisible():
+            top = item.mapToScene(QPointF(0, 0)).y()
+            if top >= 0 and top + item.height() <= view_height:
+                return ident
+    return None
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("look", ["reprise", "ps5", "switch2", "wiiu", "steam"], indirect=True)
+def test_a_library_narrowed_while_scrolled_far_draws_its_first_game_under_the_cursor(fake, look):
+    games = fake.core._data["games"]
+    template = next(g for g in games if not g.get("hidden"))
+    copies = [{**template, "id": f"copy-{n}", "title": f"{'Amber' if n % 9 == 0 else 'Basalt'} {n:03}"} for n in range(500)]
+    games += copies
+    fake.libraryChanged.emit([])
+    page = look.library()
+    grid = page.findChild(QQuickItem, "grid") or next(i for i in page.findChildren(QQuickItem) if i.inherits("QQuickGridView"))
+    cursor = "index" if grid.property("index") is not None else "currentIndex"
+    whole = until(lambda: (n := grid.property("count")) and n > 500 and n)
+
+    def rests_on(at):
+        until(lambda: grid.property(cursor) == at)
+        until(lambda: lit_game(grid, look.window.height()), f"row {at} is drawn under the cursor")
+
+    def scroll_far():
+        look.press(Qt.Key.Key_Down, 30)
+        until(lambda: grid.property(cursor) > 100)
+        rests_on(grid.property(cursor))
+
+    def search(text):
+        invoke(page, "act" if look.name == "steam" else "railAction", "search")
+        sheet = look.find("textSheet")
+        until(lambda: sheet.property("open"))
+        look.press(Qt.Key.Key_Backspace, 8)
+        for letter in text:
+            QTest.keyClick(look.window, letter)
+        look.press(Qt.Key.Key_Return)
+        until(lambda: not sheet.property("open"))
+
+    scroll_far()
+    if look.name != "reprise":
+        search("amber")
+        until(lambda: grid.property("count") == 56)
+        rests_on(0)
+        assert lit_game(grid, look.window.height()).startswith("copy-")
+        look.press(Qt.Key.Key_Down)
+        rests_on(grid.property("columns"))
+        search("")
+        until(lambda: grid.property("count") == whole)
+        pump(300)
+        until(lambda: lit_game(grid, look.window.height()), "the cursor's tile is drawn in the whole library")
+        scroll_far()
+        page.setProperty("sortMode", 1)
+        pump(300)
+        until(lambda: lit_game(grid, look.window.height()), "the cursor's tile is drawn in another order")
+        scroll_far()
+    held = lit_game(grid, look.window.height())
+    gone = [g["id"] for g in copies if g["id"] != held][:400]
+    for ident in gone:
+        fake.set(ident, "hidden", "true")
+    fake.libraryChanged.emit(gone)
+    until(lambda: grid.property("count") == whole - 400)
+    pump(300)
+    until(lambda: lit_game(grid, look.window.height()), "the cursor's tile is drawn once the games around it left")
+    look.press(Qt.Key.Key_Up)
+    until(lambda: lit_game(grid, look.window.height()))

@@ -212,14 +212,14 @@ FocusScope {
         clip: false
 
         function slideToCurrent() {
-            var left = page.index * page.pitch;
+            var left = originX + page.index * page.pitch;
             var right = left + page.tile;
             var target = contentX;
             if (right > contentX + width - rightMargin)
                 target = right - width + rightMargin;
             if (left < contentX + leftMargin)
                 target = left - leftMargin;
-            contentX = Math.max(-leftMargin, Math.min(target, Math.max(-leftMargin, contentWidth - width + rightMargin)));
+            contentX = Math.max(originX - leftMargin, Math.min(target, originX + contentWidth - width + rightMargin));
         }
 
         Behavior on contentX {
