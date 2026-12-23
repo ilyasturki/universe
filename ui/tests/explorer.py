@@ -52,6 +52,8 @@ WALKED = 5
 # How many presses nearer a state counts when its page names a page not yet reached.
 DIRECTED = 8
 FORCED = 100
+# Presses of one walk that may land elsewhere than known and still have its way measured again.
+ASTRAY = 8
 # Longer text is an excerpt, cut on purpose.
 EXCERPT = 60
 # Long enough for any sheet to show once it has the focus.
@@ -556,6 +558,7 @@ class Explorer:
         shortest = len(self.depth.get(goal.key, goal.path))
         budget = 2 * shortest + 12
         homed = opened = False
+        astray = 0
         while self.current.key != goal.key and budget > 0:
             keys = self.routes(self.current).get(goal.key)
             if keys is None or (not homed and len(keys) > shortest + 2):
@@ -574,6 +577,11 @@ class Explorer:
             budget -= 1
             if self.current.key != expected:
                 self.mismatches.append({"key": keys[0], "expected": expected, "got": self.current.key})
+                # Each key that opens a page where it was left is believed until pressed: the way is known once all have been.
+                astray += 1
+                if astray <= ASTRAY:
+                    shortest = max(shortest, len(self.routes(self.current).get(goal.key, ())))
+                    budget = max(budget, 2 * shortest + 12)
         return self.current.key == goal.key
 
     def outcome(self, state, key):
@@ -598,9 +606,17 @@ class Explorer:
         """The pages `page` may open; the rows of a menu are the theme's own, whichever page raised it."""
         return self.opens.get(page, set()) | (self.opens.get("theme", set()) if page not in self.pages else set())
 
-    def turns(self, state, key):
-        """Whether `key` moves the list that changes the page's section: a page opened from one section's rows waits behind the others."""
-        return any(section(s) != section(self.states.get(s.edges.get(key), s)) for s in self.alike(state))
+    def turns(self):
+        """The moves that change the section of a page, by what holds the focus, and those each section has tried: a page opened from
+        one section's rows waits behind the others."""
+        moves, tried = set(), set()
+        for s in self.states.values():
+            for key in MOVES & s.edges.keys():
+                tried.add((*s.chain, section(s), key))
+                target = self.states.get(s.edges[key])
+                if target is not None and target.chain == s.chain and section(target) != section(s):
+                    moves.add((*s.chain, key))
+        return moves, tried
 
     def next_goal(self, failed):
         self.depth = self.routes(self.origin)
@@ -613,6 +629,7 @@ class Explorer:
         best = None
         unreached = self.pages - self.discovered.keys()
         capped = not (self.uncapped and unreached)
+        turning, tried = self.turns() if unreached else (set(), set())
         for s in self.states.values():
             untried = s.untried()
             if not untried or failed.get(s.key, 0) >= 3:
@@ -639,7 +656,7 @@ class Explorer:
                 # A page already much walked gives way, or one of many rows takes the whole walk.
                 # A row opens its page under A: the other buttons answer alike on every row of their region.
                 led = bonus if new or key == "A" or key in MOVES else 0
-                if bonus and key in MOVES and self.turns(s, key):
+                if bonus and (*s.chain, key) in turning and (*s.chain, section(s), key) not in tried:
                     led = FORCED
                 order = (4 * rank + min(far, 20) + by_page.get(s.page, 0) // WALKED - led, key in MOVES, len(self.depth.get(s.key, s.path)))
                 if best is None or order < best[0]:

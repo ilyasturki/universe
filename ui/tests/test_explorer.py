@@ -93,20 +93,41 @@ def test_a_page_naming_a_page_not_yet_reached_is_walked_to_however_far_once_the_
 
 
 def test_the_sections_of_a_page_naming_one_not_yet_reached_are_turned_before_its_rows():
-    def side(n, keys, **edges):
-        return _state(f"side openerPage.section={n}", "openerPage", keys, **edges)
+    def side(n, rows="", **edges):
+        found = _state(f"side openerPage.section={n}{rows}", "openerPage", ["Down"], **edges)
+        # A page that names its section by a word makes a region of each.
+        found.chain, found.region = ["openerPage", "side"], f"side {n}"
+        return found
 
     states = [
-        side(0, [], Down="side openerPage.section=1", A="row0"),
-        side(1, ["Down"], Up="side openerPage.section=0"),
-        _state("row0", "openerPage", ["A", "Down"], B="side openerPage.section=0"),
+        side(0, Down="side openerPage.section=1"),
+        side(1),
+        side(0, " other rows"),
+        _state("row0", "openerPage", ["A", "Down"], B="side openerPage.section=0 other rows"),
     ]
-    for s in states[:2]:
-        s.region = "side"
-    explorer = _explorer(states, states[2])
-    assert explorer.next_goal({}) == (states[1], "Down")
+    explorer = _explorer(states, states[3])
+    states[2].edges["Up"] = states[0].key
+    assert explorer.next_goal({}) == (states[1], "Down"), "a section already left by that key is not turned again"
     explorer.discovered["targetPage"] = [1, 1]
-    assert explorer.next_goal({})[0] is states[2]
+    assert explorer.next_goal({})[0] is states[3]
+
+
+def test_a_page_that_opens_on_the_section_it_was_left_on_is_still_walked_to_its_last_one(monkeypatch):
+    rows, doors = 15, ["LB", "A", "Down"]
+    home = _state("s0", "plainPage", doors, **dict.fromkeys(doors, f"row{rows}"))
+    states = [home, *(_state(f"row{i}", "openerPage", ["Down", "B"], Down=f"row{min(i + 1, rows)}", B="s0") for i in range(rows + 1))]
+    explorer = _explorer(states, home)
+    explorer.mismatches = []
+    explorer.depth = explorer.routes(home)
+
+    def step(key, expected=None):
+        if explorer.current is home:
+            home.edges[key] = "row0"
+        explorer.current = explorer.states[explorer.current.edges[key]]
+
+    monkeypatch.setattr(explorer, "step", step)
+    monkeypatch.setattr(explorer, "home", lambda: setattr(explorer, "current", home))
+    assert explorer.go(states[-1]), "one press away by the graph, sixteen from where every key opens the page"
 
 
 def test_a_page_that_steps_is_found_by_its_file():
