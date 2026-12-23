@@ -278,10 +278,8 @@ FocusScope {
                 return;
             if (words.text === "" || !visible)
                 words.text = line;
-            else {
-                opens.duration = line.length > words.text.length ? 130 : 0;
+            else
                 swap.restart();
-            }
         }
         onVisibleChanged: {
             swap.stop();
@@ -310,10 +308,6 @@ FocusScope {
             }
             ScriptAction {
                 script: words.text = doing.line
-            }
-            // The card widens for the new line first.
-            PauseAnimation {
-                id: opens
             }
             NumberAnimation {
                 target: words
@@ -588,6 +582,7 @@ FocusScope {
                 Doing {
                     anchors.verticalCenter: parent.verticalCenter
                     width: Math.min(implicitWidth, bubble.width - wave.width - parent.spacing)
+                    opacity: root.room(doingRow.implicitWidth)
                     line: root.works ? root.ask.status : root.phase === "listening" ? "Listening" : ""
                     size: 30
                 }
