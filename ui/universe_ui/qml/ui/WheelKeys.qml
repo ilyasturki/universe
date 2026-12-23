@@ -8,6 +8,8 @@ Item {
     property bool horizontal: false
     property real carried: 0
 
+    signal turned
+
     anchors.fill: parent
 
     function roll(delta) {
@@ -15,6 +17,7 @@ Item {
         while (Math.abs(carried) >= 120) {
             var up = carried > 0;
             carried -= up ? 120 : -120;
+            turned();
             api.keys.press(horizontal ? (up ? "Left" : "Right") : (up ? "Up" : "Down"));
         }
     }

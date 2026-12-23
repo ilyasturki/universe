@@ -2,6 +2,8 @@ import QtQuick
 import "../core"
 import "../sound"
 import "../ui"
+import "../../kit" as Kit
+import "../../ui" as Base
 import "../../core/Format.js" as Format
 
 // Store: what you own and could install, as tiles with a size to download. Manage: the disk, what is
@@ -228,6 +230,16 @@ FocusScope {
             sources.peek(current.row);
     }
     onRowIndexChanged: list.scrollToCurrent()
+
+    function point(i) {
+        index = i;
+        focusMain();
+    }
+
+    function pointLine(i) {
+        rowIndex = i;
+        focusMain();
+    }
 
     function focusMain() {
         zone = "main";
@@ -616,6 +628,8 @@ FocusScope {
         Flickable {
             id: view
 
+            objectName: "installGrid"
+
             anchors.fill: parent
             anchors.margins: -page.room
             contentWidth: width
@@ -634,6 +648,7 @@ FocusScope {
             }
 
             Behavior on contentY {
+                id: storeEase
                 Ease {}
             }
 
@@ -642,6 +657,9 @@ FocusScope {
 
                 Loader {
                     id: cell
+
+                    objectName: heading ? "" : "installTile"
+                    readonly property int at: index
 
                     readonly property var row: modelData
                     readonly property var spot: page.layout.cells[index] || ({
@@ -662,6 +680,12 @@ FocusScope {
                     z: focused ? 2 : 1
                     active: spot.y + spot.h > view.contentY - page.cellH && spot.y < view.contentY + view.height + page.cellH
                     sourceComponent: heading ? headingCell : gameCell
+
+                    Kit.Touch {
+                        visible: !cell.heading
+                        current: cell.focused
+                        onPicked: page.point(index)
+                    }
                 }
             }
 
@@ -812,6 +836,15 @@ FocusScope {
             }
         }
 
+        Kit.Swipe {
+            flickable: view
+            ease: storeEase
+        }
+
+        Base.WheelKeys {
+            onTurned: page.focusMain()
+        }
+
         Scrollbar {
             anchors.right: parent.right
             anchors.rightMargin: -Theme.dp(40)
@@ -922,6 +955,8 @@ FocusScope {
         Flickable {
             id: list
 
+            objectName: "installList"
+
             anchors.fill: parent
             anchors.topMargin: disk.visible ? disk.height + Theme.dp(10) : 0
             anchors.leftMargin: -page.room
@@ -942,6 +977,7 @@ FocusScope {
             }
 
             Behavior on contentY {
+                id: manageEase
                 Ease {}
             }
 
@@ -950,6 +986,9 @@ FocusScope {
 
                 Item {
                     id: line
+
+                    objectName: heading ? "" : "installLine"
+                    readonly property int at: index
 
                     readonly property var entry: modelData
                     readonly property bool heading: entry.heading === true
@@ -1106,8 +1145,23 @@ FocusScope {
                             font.pixelSize: Theme.sp(Theme.fontSmall)
                         }
                     }
+
+                    Kit.Touch {
+                        visible: !line.heading
+                        direct: true
+                        onPicked: page.pointLine(index)
+                    }
                 }
             }
+        }
+
+        Kit.Swipe {
+            flickable: list
+            ease: manageEase
+        }
+
+        Base.WheelKeys {
+            onTurned: page.focusMain()
         }
 
         Scrollbar {
