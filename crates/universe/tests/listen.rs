@@ -59,13 +59,22 @@ context.objects = [
 "#,
         )
         .unwrap();
-        let fragments = dir.join("wireplumber-config/wireplumber/wireplumber.conf.d");
-        std::fs::create_dir_all(&fragments).unwrap();
-        std::fs::write(
-            fragments.join("99-test.conf"),
-            "wireplumber.profiles = { main = { monitor.alsa = disabled, monitor.alsa-midi = disabled, monitor.bluez = disabled, monitor.bluez-midi = disabled, monitor.v4l2 = disabled, monitor.libcamera = disabled } }\n",
-        )
-        .unwrap();
+        // WirePlumber 0.4 (Ubuntu 24.04) reads only the Lua ones, and quits when what they turn off finds no D-Bus.
+        for (fragment, off) in [
+            (
+                "wireplumber.conf.d/99-test.conf",
+                "wireplumber.profiles = { main = { monitor.alsa = disabled, monitor.alsa-midi = disabled, monitor.bluez = disabled, monitor.bluez-midi = disabled, monitor.v4l2 = disabled, monitor.libcamera = disabled } }\n",
+            ),
+            (
+                "main.lua.d/51-test.lua",
+                "alsa_monitor.enabled = false\nv4l2_monitor.enabled = false\nlibcamera_monitor.enabled = false\ndefault_access.properties[\"enable-flatpak-portal\"] = false\n",
+            ),
+            ("bluetooth.lua.d/51-test.lua", "bluez_monitor.enabled = false\nbluez_midi_monitor.enabled = false\n"),
+        ] {
+            let path = dir.join("wireplumber-config/wireplumber").join(fragment);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, off).unwrap();
+        }
         let mut sound = Sound { daemons: Vec::new(), runtime };
         for (bin, args) in [("pipewire", vec!["-c", conf.to_str().unwrap()]), ("wireplumber", vec![])] {
             let mut cmd = Command::new(bin);
@@ -306,6 +315,12 @@ impl Drop for Listening {
     }
 }
 
+/// A dead process nobody reaps, as under the first process of CI's containers, runs no more.
+fn runs(pid: libc::pid_t) -> bool {
+    let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).unwrap_or_default();
+    stat.rsplit_once(") ").is_some_and(|(_, rest)| !rest.starts_with(['Z', 'X']))
+}
+
 fn kinds(events: &[Value]) -> Vec<&str> {
     let mut kinds: Vec<&str> = events.iter().map(|e| e["event"].as_str().unwrap_or_default()).collect();
     kinds.dedup();
@@ -352,8 +367,10 @@ fn a_first_question_fetches_the_ear_then_reads_the_recording_with_the_game_names
     let model = dir.path().join("data/components/parakeet-model/1/model.bin");
     assert!(args.contains(&format!("-t 4 -ng -np -m {} -", model.display())), "{args}");
 
+    let release = dir.path().join("os-release");
+    std::fs::write(&release, "ID=opensuse-leap\n").unwrap();
     let mut command = me.command(&["listen", "test-quest", "--json"]);
-    let out = command.env("PATH", "/nowhere").output().unwrap();
+    let out = command.env("PATH", "/nowhere").env("UNIVERSE_OS_RELEASE", &release).output().unwrap();
     let said = String::from_utf8_lossy(&out.stdout);
     assert!(said.contains(r#""kind":"missing""#) && said.contains("pw-record"), "{said}");
 
@@ -482,8 +499,7 @@ fn silence_a_call_off_and_a_microphone_gone_or_missing_each_end_saying_which() {
     assert_eq!(error(listening), "cancelled");
     let engine: libc::pid_t = std::fs::read_to_string(dir.path().join("pid")).unwrap().trim().parse().unwrap();
     let gone = Instant::now();
-    // SAFETY: signal 0 only asks whether the process is there.
-    while unsafe { libc::kill(engine, 0) } == 0 {
+    while runs(engine) {
         assert!(gone.elapsed() < WAIT, "the engine outlived the call");
         std::thread::sleep(Duration::from_millis(20));
     }
@@ -614,8 +630,7 @@ fn a_recorder_that_only_writes_to_a_file_is_heard_and_nothing_of_it_outlives_the
     listening.child.kill().unwrap();
     listening.child.wait().unwrap();
     let at = Instant::now();
-    // SAFETY: signal 0 only asks whether the process is there.
-    while unsafe { libc::kill(left, 0) } == 0 {
+    while runs(left) {
         assert!(at.elapsed() < WAIT, "the recorder outlived a killed call, the microphone open");
         std::thread::sleep(Duration::from_millis(10));
     }

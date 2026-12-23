@@ -702,7 +702,14 @@ mod tests {
 
     #[tokio::test]
     async fn one_cancel_stops_the_engine_and_the_model_that_would_follow_it() {
-        let _env = paths::test_env();
+        let env = paths::test_env();
+        let bin = env.path().join("bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        for need in NEEDS.iter().filter(|n| !n.library) {
+            std::fs::write(bin.join(need.name), "").unwrap();
+        }
+        std::env::set_var("PATH", std::env::join_paths(std::iter::once(bin).chain(std::env::split_paths(&std::env::var_os("PATH").unwrap()))).unwrap());
+        std::env::set_var("UNIVERSE_ABSENT_LIBRARIES", "");
         let base = components::tests::serve(vec![("/engine", vec![1; 1 << 20]), ("/model", vec![2; 1 << 20])]);
         let entry = |path: &str, byte: u8| {
             use sha2::Digest;
