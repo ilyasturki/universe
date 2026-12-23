@@ -3,7 +3,8 @@ import threading
 from collections import Counter
 
 import pytest
-from looks import focus_names, held_notices
+from looks import focus_names, held_notices, invoke, looks_with
+from looks import settle as drawn
 from PySide6.QtCore import SIGNAL, Qt
 from uitest import index_of, own, record, rows_by_key, settle, until
 
@@ -1136,3 +1137,26 @@ def test_the_sessions_store_lists_played_sessions_and_reads_one_log(api, fake):
     fake.core.end_session()
     until(lambda: not store.rows[0]["live"])
     assert store.rows[0]["end"] == "quit"
+
+
+@pytest.mark.parametrize("look", looks_with(lambda look: look.stacked), indirect=True)
+def test_a_page_that_opens_by_itself_leaves_the_pad_to_what_is_open(look):
+    shell = look.root
+    look.home()
+    opened = [
+        ("dialog", Qt.Key.Key_Escape, "dialogAsk", ({"message": "?", "buttons": ["Cancel", "OK"]}, None)),
+        ("chooser", Qt.Key.Key_Escape, "menu", ("?", [{"label": "One", "act": "one"}], None)),
+        ("sheet", look.GIVE_UP, "prompt", ({"title": "?", "value": ""}, None)),
+        ("folder", Qt.Key.Key_Escape, "browse", ({"path": ""}, None)),
+    ]
+    # A page pushed over it, then HOME taking the page away from under it.
+    for turn in (lambda: look.push("pages/ControllersPage.qml"), lambda: invoke(shell, "goHome")):
+        for held, back, method, args in opened:
+            what = shell.property(held)
+            invoke(shell, method, *args)
+            until(lambda: what.property("open") is True, f"the {held} opens")
+            turn()
+            drawn(look.window)
+            look.press(back)
+            until(lambda: what.property("open") is False, f"B no longer reaches the {held}")
+            drawn(look.window)

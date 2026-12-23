@@ -157,8 +157,13 @@ FocusScope {
     }
 
     function focusTop() {
-        if (!modal && focusTarget)
-            focusTarget.forceActiveFocus();
+        // The one drawn on top first: a page that opens by itself would otherwise keep the pad from it for good.
+        var open = [dialog, folder, chooser, sheet].find(function (m) {
+            return m.open;
+        });
+        var target = open || (modal ? null : focusTarget);
+        if (target)
+            target.forceActiveFocus();
     }
 
     function after(done) {
