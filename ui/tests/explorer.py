@@ -50,7 +50,7 @@ PER_PAGE = 40
 # So many states expanded of a page count as one press further.
 WALKED = 5
 # How many presses nearer a state counts when its page names a page not yet reached.
-DIRECTED = 8
+DIRECTED = 20
 FORCED = 100
 # States walked in one section of a page before its other sections get their turn, and what each such turn costs: more than any distance.
 STRETCH = 4
@@ -547,12 +547,14 @@ class Explorer:
             self.step("B")
         return None
 
-    def routes(self, start):
+    def routes(self, start, moved=None):
+        """The keys from `start` to every state; `moved` has the states a page no longer opens on, and the one it opens on instead."""
         seen = {start.key: []}
         queue = deque([start])
         while queue:
             s = queue.popleft()
-            for k, target in s.edges.items():
+            for k, end in s.edges.items():
+                target = moved[end] if moved and end in moved and self.states[end].page != s.page else end
                 if target in self.states and target not in seen:
                     seen[target] = [*seen[s.key], k]
                     queue.append(self.states[target])
@@ -563,9 +565,9 @@ class Explorer:
         shortest = len(self.depth.get(goal.key, goal.path))
         budget = 2 * shortest + 12
         homed = opened = False
-        astray = 0
+        astray, moved = 0, {}
         while self.current.key != goal.key and budget > 0:
-            keys = self.routes(self.current).get(goal.key)
+            keys = self.routes(self.current, moved).get(goal.key)
             if keys is None or (not homed and len(keys) > shortest + 2):
                 if not homed:
                     homed = True
@@ -574,18 +576,27 @@ class Explorer:
                     opened = True
                     self.open()
                     self.current = self.record([])
+                    moved.clear()
+                    # A key that opens a page where it was left has forgotten where a new window lands: the way that found the goal knows.
+                    if goal.key not in self.routes(self.current):
+                        for k in goal.path:
+                            self.step(k)
                 else:
                     return False
                 continue
-            expected = self.current.edges.get(keys[0])
+            before = self.current
+            expected = before.edges.get(keys[0])
+            expected = moved.get(expected, expected)
             self.step(keys[0], expected)
             budget -= 1
             if self.current.key != expected:
                 self.mismatches.append({"key": keys[0], "expected": expected, "got": self.current.key})
-                # Each key that opens a page where it was left is believed until pressed: the way is known once all have been.
+                # A page that opens where it was left does so by every key that opens it.
+                if expected in self.states and self.states[expected].page != before.page:
+                    moved[expected] = self.current.key
                 astray += 1
                 if astray <= ASTRAY:
-                    shortest = max(shortest, len(self.routes(self.current).get(goal.key, ())))
+                    shortest = max(shortest, len(self.routes(self.current, moved).get(goal.key, ())))
                     budget = max(budget, 2 * shortest + 12)
         return self.current.key == goal.key
 

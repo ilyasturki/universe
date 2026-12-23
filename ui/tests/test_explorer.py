@@ -149,6 +149,58 @@ def test_a_page_that_opens_on_the_section_it_was_left_on_is_still_walked_to_its_
     assert explorer.go(states[-1]), "one press away by the graph, sixteen from where every key opens the page"
 
 
+def test_a_page_found_to_reopen_elsewhere_by_one_key_is_not_tried_by_each_other_one(monkeypatch):
+    doors = ["LB", "RB", "A", "Up", "Left", "Right", "X", "Y", "LT", "RT", "Start"]
+    home = _state("s0", "plainPage", [*doors, "Select"], **dict.fromkeys(doors, "last"), Select="w0")
+    way = [_state(f"w{i}", "plainPage", ["Down"], Down=f"w{i + 1}") for i in range(3)]
+    way[-1].edges["Down"] = "goal"
+    explorer = _explorer(
+        [
+            home,
+            _state("last", "openerPage", ["Down", "B"], Down="goal", B="s0"),
+            _state("first", "openerPage", ["B"], B="s0"),
+            *way,
+            _state("goal", "openerPage", ["B"]),
+        ],
+        home,
+    )
+    explorer.mismatches, pressed = [], []
+    explorer.depth = explorer.routes(home)
+
+    def step(key, expected=None):
+        pressed.append(key)
+        if explorer.current is home and key in doors:
+            home.edges[key] = "first"
+        explorer.current = explorer.states[explorer.current.edges[key]]
+
+    monkeypatch.setattr(explorer, "step", step)
+    monkeypatch.setattr(explorer, "home", lambda: setattr(explorer, "current", home))
+    assert explorer.go(explorer.states["goal"])
+    assert len([k for k in pressed if k in doors]) == 1
+
+
+def test_a_state_no_known_key_leads_to_any_more_is_found_again_by_its_first_way_in_a_new_window(monkeypatch):
+    # The page opens on its last row in a window that has been there, on its first in a new one.
+    home = _state("s0", "plainPage", ["A"], A="last")
+    goal = _state("goal", "openerPage", ["Down"])
+    goal.path = ["A", "Down"]
+    explorer = _explorer([home, _state("first", "openerPage", ["Down"], Down="goal"), goal, _state("last", "openerPage", ["B"], B="s0")], home)
+    explorer.mismatches = []
+    explorer.depth = explorer.routes(home)
+    fresh = []
+
+    def step(key, expected=None):
+        if explorer.current is home:
+            home.edges[key] = "first" if fresh else "last"
+        explorer.current = explorer.states[explorer.current.edges[key]]
+
+    monkeypatch.setattr(explorer, "step", step)
+    monkeypatch.setattr(explorer, "home", lambda: setattr(explorer, "current", home))
+    monkeypatch.setattr(explorer, "open", lambda: fresh.append(True))
+    monkeypatch.setattr(explorer, "record", lambda path: home)
+    assert explorer.go(goal)
+
+
 def test_a_page_that_steps_is_found_by_its_file():
     assert "allSoftwarePage" in page_steppers("switch2")
 
