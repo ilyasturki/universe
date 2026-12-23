@@ -1,6 +1,7 @@
 import pytest
 from looks import invoke, read
 from PySide6.QtCore import Qt
+from PySide6.QtQuick import QQuickItem
 from uitest import record, until
 
 pytestmark = pytest.mark.parametrize("look", ["ps5"], indirect=True)
@@ -41,6 +42,21 @@ def test_the_store_lays_the_catalogue_out_in_collections(look):
     assert set(titles(store, "ready")) == {"Disco Elysium", "Stardew Valley", "The Witcher 3: Wild Hunt"}, "the games to install, a paused one among them"
     assert titles(store, "updates") == ["Mini Metro"]
     assert "The Technomancer" in titles(store, "installed")
+
+
+@pytest.mark.parametrize("size", ["normal", "large", "larger"])
+def test_the_collections_start_below_the_focused_game_s_buttons_at_every_text_size(api, look, fake, size):
+    long = "A Title Long Enough to Take Both of Its Lines at Any Size"
+    next(g for g in fake.core._data["source_library"]["gog"] if g["title"] == "Stardew Valley")["title"] = long
+    api.theme.textSize = size
+    store = open_store(look)
+    hero, rows = store.findChild(QQuickItem, "heroText"), store.findChild(QQuickItem, "storeRows")
+    seen = set()
+    for _ in range(len(titles(store, "ready"))):
+        seen.add(read(store, "current")["title"])
+        until(lambda: 0 < hero.y() + hero.height() <= rows.y(), "the buttons keep clear of the first caption")
+        look.press(Qt.Key.Key_Right)
+    assert long in seen and len(seen) > 1
 
 
 def test_the_cursor_walks_the_collections_to_a_game_card_whose_more_is_the_game_s_shared_menu(look, fake):

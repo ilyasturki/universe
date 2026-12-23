@@ -1142,6 +1142,7 @@ FocusScope {
             }
 
             Column {
+                objectName: "heroText"
                 x: Theme.dp(Theme.edge)
                 y: Theme.dp(24)
                 width: heroArt.x - x - Theme.dp(60)
@@ -1207,13 +1208,15 @@ FocusScope {
 
         Flickable {
             id: rows
+            objectName: "storeRows"
 
             readonly property real captionH: Theme.dp(40)
             readonly property real tileW: Theme.dp(296)
             readonly property real tileH: Theme.dp(167)
             readonly property real blockH: captionH + Theme.dp(14) + tileH + Theme.dp(44)
 
-            y: Theme.dp(346)
+            // Larger text lengthens the hero; the row stays put from one game to the next.
+            y: Theme.dp(362) + Theme.dp(220) * Math.max(0, Theme.textScale - 1)
             width: parent.width
             height: parent.height - y
             contentWidth: width
