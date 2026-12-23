@@ -218,3 +218,12 @@ def test_the_wii_u_name_bubble_and_the_keyboards_mode_mark_are_not_told():
     length = layout.Finding(kind="cut-by-frame", items=['Loader/Item/Rectangle/Label "20sec"', "focusOutline/Rectangle"], rect=(0, 0, 1, 1), detail="")
     real = layout.Finding(kind="on-the-rule", items=['Label "On this PC"', "Rectangle"], rect=(0, 0, 1, 1), detail="")
     assert [adapter("wiiu").by_design(f) for f in (bubble, mark, length, real)] == [True, True, True, False]
+
+
+def test_the_ps5_rings_around_a_round_icon_are_not_told_and_a_ring_over_a_card_is():
+    import layout
+
+    caption = layout.Finding(kind="cut-by-frame", items=['Item/TopBar/Item/Label "Search"', "Item/TopBar/Item/Rectangle"], rect=(0, 0, 1, 1), detail="")
+    rail = layout.Finding(kind="overshoot", items=["libraryPage/LibraryRail/Item/Rectangle", "libraryPage/LibraryRail/Item"], rect=(0, 0, 1, 1), detail="")
+    real = layout.Finding(kind="cut-by-frame", items=['StoreTile/Label "Hades"', "FocusFrame/Rectangle"], rect=(0, 0, 1, 1), detail="")
+    assert [adapter("ps5").by_design(f) for f in (caption, rail, real)] == [True, True, False]

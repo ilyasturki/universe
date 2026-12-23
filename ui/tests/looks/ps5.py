@@ -20,12 +20,14 @@ class Adapter(Look):
 
     @classmethod
     def by_design(cls, finding):
-        """The hub cards of the next row and a tile of the rail cut by the screen's edge, a store card the floating hint pill covers where the page scrolls, and a gallery slide parked off to the side."""
+        """The hub cards of the next row and a tile of the rail cut by the screen's edge, a store card the floating hint pill covers where the page scrolls, a gallery slide parked off to the side, a focused icon's ring just above its caption in the top bar, and the ring around the library rail's focused icon."""
         text = " | ".join(finding.items)
         cut = finding.kind in ("off-screen", "text-cut")
         return (
             (cut and ("HubCard" in text or text.startswith("tileTitle")))
             or (finding.kind == "overshoot" and text.startswith("GalleryViewer/Item/Item/Image"))
+            or (finding.kind == "overshoot" and text.startswith("libraryPage/LibraryRail/Item/Rectangle"))
+            or (finding.kind == "cut-by-frame" and text.startswith("Item/TopBar/Item/Label"))
             or (finding.kind == "occluded" and text.startswith("Item/StoreTile/") and "installPage/Rectangle" in text)
         )
 
