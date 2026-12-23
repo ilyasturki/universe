@@ -380,7 +380,9 @@ FocusScope {
         ease: scrollEase
     }
 
-    Base.WheelKeys { enabled: grid.activeFocus }
+    Base.WheelKeys {
+        enabled: grid.activeFocus
+    }
 
     Scrollbar {
         x: grid.width + Theme.dp(40)
