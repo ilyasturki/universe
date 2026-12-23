@@ -52,6 +52,9 @@ WALKED = 5
 # How many presses nearer a state counts when its page names a page not yet reached.
 DIRECTED = 8
 FORCED = 100
+# States walked in one section of a page before its other sections get their turn, and what each such turn costs: more than any distance.
+STRETCH = 4
+TURN = 25
 # Presses of one walk that may land elsewhere than known and still have its way measured again.
 ASTRAY = 8
 # Longer text is an excerpt, cut on purpose.
@@ -621,11 +624,12 @@ class Explorer:
     def next_goal(self, failed):
         self.depth = self.routes(self.origin)
         near = self.routes(self.current)
-        expanded, by_page = {}, {}
+        expanded, by_page, by_section = {}, {}, {}
         for s in self.states.values():
             if s.expanded:
                 expanded[s.region] = expanded.get(s.region, 0) + 1
                 by_page[s.page] = by_page.get(s.page, 0) + 1
+                by_section[*s.chain, section(s)] = by_section.get((*s.chain, section(s)), 0) + 1
         best = None
         unreached = self.pages - self.discovered.keys()
         capped = not (self.uncapped and unreached)
@@ -658,6 +662,8 @@ class Explorer:
                 led = bonus if new or key == "A" or key in MOVES else 0
                 if bonus and (*s.chain, key) in turning and (*s.chain, section(s), key) not in tried:
                     led = FORCED
+                elif bonus and section(s) is not None and (key == "A" or key in MOVES):
+                    led = max(bonus, FORCED - TURN * (1 + by_section.get((*s.chain, section(s)), 0) // STRETCH))
                 order = (4 * rank + min(far, 20) + by_page.get(s.page, 0) // WALKED - led, key in MOVES, len(self.depth.get(s.key, s.path)))
                 if best is None or order < best[0]:
                     best = (order, s, key)

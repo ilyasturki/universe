@@ -4,7 +4,7 @@ import json
 import time
 
 import pytest
-from explorer import PER_PAGE, WALK_SHARE, WALKED, Explorer, State, _rows, page_names, page_steppers
+from explorer import PER_PAGE, STRETCH, WALK_SHARE, WALKED, Explorer, State, _rows, page_names, page_steppers
 from looks import adapter
 
 
@@ -111,6 +111,24 @@ def test_the_sections_of_a_page_naming_one_not_yet_reached_are_turned_before_its
     assert explorer.next_goal({}) == (states[1], "Down"), "a section already left by that key is not turned again"
     explorer.discovered["targetPage"] = [1, 1]
     assert explorer.next_goal({})[0] is states[3]
+
+
+def test_a_far_section_s_rows_are_walked_before_a_near_one_s_are_all_done():
+    def row(n, i, keys, **edges):
+        found = _state(f"rows openerPage.section={n} row={i}", "openerPage", keys, **edges)
+        found.chain, found.region = ["openerPage", "rows"], f"rows {n}"
+        return found
+
+    near = [row(0, i, ["Down"], Down=f"rows openerPage.section=0 row={i + 1}") for i in range(STRETCH)]
+    for s in near:
+        s.expanded = True
+    way = [_state(f"w{i}", "plainPage", ["LB"], LB=f"w{i + 1}") for i in range(18)]
+    way[-1].edges["LB"] = "rows openerPage.section=1 row=0"
+    last, far = row(0, STRETCH, ["Down"], LB="w0"), row(1, 0, ["Down"])
+    explorer = _explorer([*near, last, *way, far], last)
+    assert explorer.next_goal({}) == (far, "Down")
+    near[0].expanded = False
+    assert explorer.next_goal({}) == (last, "Down"), "a section is walked a stretch at a time, not a row"
 
 
 def test_a_page_that_opens_on_the_section_it_was_left_on_is_still_walked_to_its_last_one(monkeypatch):
