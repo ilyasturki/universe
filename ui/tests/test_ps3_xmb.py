@@ -324,6 +324,25 @@ def test_no_shipped_file_of_the_look_uses_the_console_makers_own_names():
     assert found == []
 
 
+def test_a_picture_has_the_focus_back_once_its_control_panel_goes(api):
+    look = Look(api, "ps3")
+    try:
+        home = until(look.shown_home)
+        look.press(Qt.Key.Key_Left, home.property("cat") - [c["key"] for c in read(home, "categories")].index("photo"))
+        until(lambda: (read(home, "currentEntry") or {}).get("key") == "all")
+        look.press(Qt.Key.Key_Down)
+        look.press(Qt.Key.Key_Return)
+        page = look.page("mediaGalleryPage")
+        viewer = page.findChild(QObject, "galleryViewer")
+        until(lambda: viewer.property("open"), "the picture never opened")
+        look.press(Qt.Key.Key_F)
+        until(lambda: look.window.activeFocusItem().objectName() == "viewerPanel", "the panel never took the keys")
+        look.press(Qt.Key.Key_Escape)
+        until(lambda: look.window.activeFocusItem().objectName() == "galleryViewer", "the hidden panel kept the focus")
+    finally:
+        look.close()
+
+
 def test_accept_on_information_opens_the_screenshot_selected_and_starts_the_game_otherwise(api):
     look = Look(api, "ps3")
     try:

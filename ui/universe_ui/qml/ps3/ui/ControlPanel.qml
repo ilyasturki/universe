@@ -40,6 +40,8 @@ FocusScope {
         panel.picked(current.act);
     }
 
+    onOpenChanged: if (!open)
+        focus = false
     onItemsChanged: if (index >= items.length)
         index = Math.max(0, items.length - 1)
 
