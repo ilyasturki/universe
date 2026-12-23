@@ -178,7 +178,8 @@ FocusScope {
     // `done(first, second)`, or `done(null)` when cancelled.
     function promptPair(spec, done) {
         sheet.showPair(spec, after(function (v) {
-            done(v === null ? null : v[0], v === null ? "" : v[1]);
+            if (done)
+                done(v === null ? null : v[0], v === null ? "" : v[1]);
         }));
     }
     function browse(spec, done) {
