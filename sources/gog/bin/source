@@ -1445,7 +1445,7 @@ def hook_check(settings):
     """doctor's lines: the login, and comet while achievements are on."""
     auth = settings["auth_path"]
     logged = has_session(settings)
-    check = {"check": "gog-auth", "label": "GOG login", "ok": logged, "detail": auth if logged else "not logged in", "fix": "run universe login gog"}
+    check = {"check": "gog-auth", "label": "GOG login", "ok": logged, "detail": auth if logged else "not logged in", "fix": "sign in from Settings › Stores"}
     print(json.dumps(check), flush=True)
     if settings["achievements"]:
         comet = shutil.which("comet")

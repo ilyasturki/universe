@@ -113,6 +113,7 @@ def test_check_reports_the_login_and_comet(src, env, run, settings, monkeypatch,
     code, lines, _ = run("check")
     assert code == 0 and [(c["check"], c["ok"]) for c in lines] == [("gog-auth", False), ("gog-comet", comet)]
     assert lines[1]["component"] == "comet", "doctor offers the comet component"
+    assert "Settings › Stores" in lines[0]["fix"], "the place to sign in, not a command"
     auth = env["tmp"] / "auth" / "auth.json"
     auth.parent.mkdir(parents=True)
     auth.write_text(json.dumps({src.GALAXY_CLIENT_ID: {"refresh_token": "r"}}))
