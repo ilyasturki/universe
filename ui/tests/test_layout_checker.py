@@ -1,4 +1,5 @@
 import gc
+from types import SimpleNamespace
 
 import explorer
 import layout
@@ -276,6 +277,48 @@ Item {{
 
     assert [f.kind for f in layout.check(scene(page(False))) if f.kind == "on-the-rule"] == ["on-the-rule"]
     assert [f for f in layout.check(scene(page(True))) if f.kind == "on-the-rule"] == []
+
+
+def test_a_divider_a_list_has_scrolled_under_the_row_above_it_is_not_met_and_one_still_drawn_is(scene):
+    def page(top):
+        return f"""
+import QtQuick
+
+Item {{
+    width: 400
+    height: 300
+
+    Flickable {{
+        width: 400; height: 60; contentWidth: 800
+        Text {{ id: chip; x: 60; y: 20; font.pixelSize: 20; text: "Games" }}
+    }}
+    Flickable {{
+        y: {top}; width: 400; height: 200; contentHeight: 800; contentY: 100; clip: true
+        Rectangle {{ y: 100 - {top} + chip.y + chip.contentHeight + 1; width: 400; height: 1; color: "#808080" }}
+    }}
+}}
+"""
+
+    assert [f.kind for f in layout.check(scene(page(0))) if f.kind == "on-the-rule"] == ["on-the-rule"]
+    assert [f for f in layout.check(scene(page(60))) if f.kind == "on-the-rule"] == []
+
+
+def test_a_name_cut_on_a_thumbnail_is_not_told_by_the_walk_and_one_cut_on_a_tile_is(scene):
+    view = scene("""
+import QtQuick
+
+Item {
+    width: 400
+    height: 300
+
+    Text { objectName: "tileTitle"; width: 18; elide: Text.ElideRight; text: "On a thumbnail" }
+    Text { objectName: "tileTitle"; y: 60; width: 60; elide: Text.ElideRight; text: "On a whole tile" }
+    Text { y: 120; width: 18; elide: Text.ElideRight; text: "A narrow label" }
+}
+""")
+    walk = object.__new__(explorer.Explorer)
+    walk.look = SimpleNamespace(engine=view.engine(), window=view)
+    assert walk.truncated() == ["On a whole tile", "A narrow label"]
 
 
 def test_markdown_paragraphs_a_gap_apart_are_not_crowded_by_the_line_height_that_stretches_their_content(scene):
