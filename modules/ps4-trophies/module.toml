@@ -1,7 +1,7 @@
 api = 2
 id = "ps4-trophies"
 name = "PS4 trophies"
-version = "0.0.21"
+version = "0.0.22"
 description = "Lists the trophies shadPS4 keeps for a PS4 game, with their grades and the time each was earned, read from shadPS4's own files. shadPS4 needs your trophy key to record them."
 
 [applies]

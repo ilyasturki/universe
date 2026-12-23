@@ -1,7 +1,7 @@
 api = 2
 id = "assistant"
 name = "Assistant"
-version = "0.0.21"
+version = "0.0.22"
 description = "Ask a model about the game you are playing. It sees the game's picture, your play time, your journal, your achievements and a save it can read, and only when you ask."
 
 [hooks]

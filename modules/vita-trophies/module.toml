@@ -1,7 +1,7 @@
 api = 2
 id = "vita-trophies"
 name = "PS Vita trophies"
-version = "0.0.21"
+version = "0.0.22"
 description = "Lists the trophies Vita3K keeps for a PS Vita game, with their grades and the time each was earned, read from Vita3K's own files."
 
 [applies]

@@ -3025,7 +3025,7 @@ checksum = "b4ac048d71ede7ee76d585517add45da530660ef4390e49b098733c6e897f254"
 
 [[package]]
 name = "universe"
-version = "0.0.21"
+version = "0.0.22"
 dependencies = [
  "anstream",
  "anyhow",
@@ -3078,7 +3078,7 @@ dependencies = [
 
 [[package]]
 name = "universe-desktop"
-version = "0.0.21"
+version = "0.0.22"
 dependencies = [
  "chrono",
  "gettext-rs",
@@ -3098,7 +3098,7 @@ dependencies = [
 
 [[package]]
 name = "universe-py"
-version = "0.0.21"
+version = "0.0.22"
 dependencies = [
  "pyo3",
  "pythonize",
