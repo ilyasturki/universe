@@ -92,6 +92,23 @@ def test_a_page_naming_a_page_not_yet_reached_is_walked_to_however_far_once_the_
     assert explorer.next_goal({})[0].key == "s30"
 
 
+def test_the_sections_of_a_page_naming_one_not_yet_reached_are_turned_before_its_rows():
+    def side(n, keys, **edges):
+        return _state(f"side openerPage.section={n}", "openerPage", keys, **edges)
+
+    states = [
+        side(0, [], Down="side openerPage.section=1", A="row0"),
+        side(1, ["Down"], Up="side openerPage.section=0"),
+        _state("row0", "openerPage", ["A", "Down"], B="side openerPage.section=0"),
+    ]
+    for s in states[:2]:
+        s.region = "side"
+    explorer = _explorer(states, states[2])
+    assert explorer.next_goal({}) == (states[1], "Down")
+    explorer.discovered["targetPage"] = [1, 1]
+    assert explorer.next_goal({})[0] is states[2]
+
+
 def test_a_page_that_steps_is_found_by_its_file():
     assert "allSoftwarePage" in page_steppers("switch2")
 

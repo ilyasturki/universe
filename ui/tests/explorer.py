@@ -32,7 +32,7 @@ MOVES = {"Up", "Down", "Left", "Right"}
 # Pressed only where the hint bar shows them.
 HINTED = {"X": Qt.Key.Key_I, "Y": Qt.Key.Key_F, "Start": Qt.Key.Key_F1, "LB": Qt.Key.Key_Q, "RB": Qt.Key.Key_E}
 # B presses from any state to home, at most.
-HOME_WITHIN = 6
+HOME_WITHIN = 8
 # Cursor states expanded per region before its moves wait for the rest: a grid's every cell is not a new screen.
 PER_REGION = 10
 # Suspects of B never getting home walked again, at most: each costs a new window.
@@ -121,6 +121,12 @@ class State:
 
     def untried(self):
         return [k for k in self.keys if k not in self.edges]
+
+
+def section(state):
+    """The section of its page a state stands in, None on a page that has none."""
+    found = re.search(rf"\b{re.escape(state.page)}\.section=(\S+)", state.key)
+    return found and found.group(1)
 
 
 def _small(window):
@@ -592,6 +598,10 @@ class Explorer:
         """The pages `page` may open; the rows of a menu are the theme's own, whichever page raised it."""
         return self.opens.get(page, set()) | (self.opens.get("theme", set()) if page not in self.pages else set())
 
+    def turns(self, state, key):
+        """Whether `key` moves the list that changes the page's section: a page opened from one section's rows waits behind the others."""
+        return any(section(s) != section(self.states.get(s.edges.get(key), s)) for s in self.alike(state))
+
     def next_goal(self, failed):
         self.depth = self.routes(self.origin)
         near = self.routes(self.current)
@@ -629,6 +639,8 @@ class Explorer:
                 # A page already much walked gives way, or one of many rows takes the whole walk.
                 # A row opens its page under A: the other buttons answer alike on every row of their region.
                 led = bonus if new or key == "A" or key in MOVES else 0
+                if bonus and key in MOVES and self.turns(s, key):
+                    led = FORCED
                 order = (4 * rank + min(far, 20) + by_page.get(s.page, 0) // WALKED - led, key in MOVES, len(self.depth.get(s.key, s.path)))
                 if best is None or order < best[0]:
                     best = (order, s, key)
