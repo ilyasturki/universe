@@ -510,6 +510,7 @@ const PW_RECORD: &str = r#"#!/bin/sh
 [ -p /dev/stdout ] && { echo 'failed to open audio file "-": this file format does not support pipe write' >&2; exit 1; }
 [ -e "$HEARD/broken" ] && { echo 'error: open failed: Input/output error' >&2; exit 1; }
 echo $$ > "$HEARD/recorder"
+echo "$* $PIPEWIRE_PROPS" > "$HEARD/asked"
 cat "$QUESTION"
 : > "$HEARD/said"
 exec sleep 60
@@ -597,6 +598,9 @@ fn a_recorder_that_only_writes_to_a_file_is_heard_and_nothing_of_it_outlives_the
     spoken(&mut listening);
     let tape = std::fs::read_link(format!("/proc/{}/fd/1", recorder())).unwrap();
     assert!(tape.to_string_lossy().starts_with("/memfd:"), "the voice is on no disk: {tape:?}");
+    let asked = std::fs::read_to_string(dir.path().join("asked")).unwrap();
+    // 0.3.48 reads only the number, later ones the name over it.
+    assert!(asked.contains("--target 30 ") && asked.contains(r#"target.object = "mic""#), "{asked}");
     listening.release();
     let (code, events, loudest) = listening.end();
     assert_eq!(code, Some(0), "{events:?}");

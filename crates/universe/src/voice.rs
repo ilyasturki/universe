@@ -321,10 +321,13 @@ fn read_on(tape: &std::fs::File, bytes: &mut Vec<u8>) -> std::io::Result<usize> 
 
 async fn record(ear: &Ear, mic: &sound::Input, on_event: &mut (dyn FnMut(&Heard) + Send)) -> std::result::Result<Vec<i16>, Fail> {
     let mut command = Command::new("pw-record");
-    command.args(["--rate", &RATE.to_string(), "--channels", "1", "--format", "s16", "-"]).stdin(Stdio::null());
-    // PipeWire 0.3.48 (Ubuntu 22.04) has no -P and no --target by name. Without dont-reconnect, a gone source is swapped for another.
+    command.args(["--rate", &RATE.to_string(), "--channels", "1", "--format", "s16"]).stdin(Stdio::null());
+    // PipeWire 0.3.48 (Ubuntu 22.04) ignores PIPEWIRE_PROPS on a stream and takes --target only as a number; later ones let the
+    // name win over it. Without dont-reconnect, a gone source is swapped for another.
+    command.args(["--target", &mic.node.to_string()]);
     let name = serde_json::Value::from(mic.id.as_str());
     command.env("PIPEWIRE_PROPS", format!("{{ node.target = {name} target.object = {name} node.dont-reconnect = true }}"));
+    command.arg("-");
     let tape = tape().map_err(failed)?;
     command.stdout(tape.try_clone().map_err(failed)?);
     // A recorder writing to a file outlives a core that crashed, the microphone open.

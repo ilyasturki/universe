@@ -15,12 +15,14 @@ pub struct Output {
     pub current: bool,
 }
 
-/// A microphone; `id` is its node's name.
+/// A microphone; `id` is its node's name, `node` the number PipeWire gives it this session.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Input {
     pub id: String,
     pub label: String,
     pub current: bool,
+    #[serde(skip)]
+    pub node: u64,
 }
 
 #[derive(Debug, Default)]
@@ -28,8 +30,8 @@ pub struct Graph {
     sinks: Vec<Sink>,
     cards: Vec<Card>,
     default: String,
-    /// `(node name, description)` of each source.
-    sources: Vec<(String, String)>,
+    /// `(object id, node name, description)` of each source.
+    sources: Vec<(u64, String, String)>,
     default_source: String,
 }
 
@@ -163,7 +165,8 @@ impl Graph {
                 "PipeWire:Interface:Node" if matches!(props["media.class"].as_str(), Some("Audio/Source" | "Audio/Source/Virtual")) => {
                     let name = text(&props["node.name"]);
                     let description = text(&props["node.description"]);
-                    graph.sources.push((name.clone(), if description.is_empty() { name } else { description }));
+                    let id = o["id"].as_u64().unwrap_or_default();
+                    graph.sources.push((id, name.clone(), if description.is_empty() { name } else { description }));
                 }
                 "PipeWire:Interface:Metadata" if o["props"]["metadata.name"] == "default" => {
                     // The effective default; `default.configured.audio.sink` can name a sink of a profile no longer in use.
@@ -225,8 +228,10 @@ impl Graph {
 
     /// The one in use first where no default is named, as a recording with no target would take it.
     pub fn inputs(&self) -> Vec<Input> {
-        let default = self.sources.iter().position(|(name, _)| *name == self.default_source).unwrap_or(0);
-        self.sources.iter().enumerate().map(|(i, (id, label))| Input { id: id.clone(), label: label.clone(), current: i == default }).collect()
+        let default = self.sources.iter().position(|(_, name, _)| *name == self.default_source).unwrap_or(0);
+        let input =
+            |(i, (node, name, label)): (usize, &(u64, String, String))| Input { id: name.clone(), label: label.clone(), current: i == default, node: *node };
+        self.sources.iter().enumerate().map(input).collect()
     }
 
     /// What GNOME's own OSD labels the default sink with: its route, else the sink.
