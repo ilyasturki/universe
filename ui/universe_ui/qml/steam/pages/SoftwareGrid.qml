@@ -4,6 +4,7 @@ import "../core"
 import "../sound"
 import "../ui"
 import "../../kit" as Kit
+import "../../ui" as Base
 
 FocusScope {
     id: grid
@@ -378,6 +379,8 @@ FocusScope {
         flickable: view
         ease: scrollEase
     }
+
+    Base.WheelKeys { enabled: grid.activeFocus }
 
     Scrollbar {
         x: grid.width + Theme.dp(40)

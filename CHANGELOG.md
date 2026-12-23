@@ -14,6 +14,7 @@
 - `universe extension pack` now stops at a password of five characters or one of several words in quotes, and no longer at the usual translations of "password", "token" or "key".
 - The GOG login line of `universe doctor` says to sign in from Settings › Stores rather than naming a command.
 - In the Switch 2, Wii U and Steam Big Picture looks, **Install** answers touch and the mouse.
+- In the same three looks, the mouse wheel moves through the library.
 - A page that opens by itself over a question, a list, a keyboard or the folder picker no longer leaves every button dead.
 - **B** calls a launch off from the moment it starts, not only half a second later.
 - In the Switch 2, Wii U and Steam Big Picture looks, the scroll bar of a long text no longer looks like a caret at the far right.

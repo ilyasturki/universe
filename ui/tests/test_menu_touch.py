@@ -167,3 +167,31 @@ def test_install_is_run_by_touch_alone(name, api, fake):
         until(lambda: look.root.property("onHome"), "B's hint leaves the page")
     finally:
         look.close()
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("name", ["switch2", "wiiu", "steam"])
+def test_the_wheel_moves_down_the_library(name, api, fake):
+    games = fake.core._data["games"]
+    games.extend([{**games[0], "id": f"more-{i}", "title": f"More {i:02}"} for i in range(40)])
+    fake.libraryChanged.emit([f"more-{i}" for i in range(40)])
+    look = Look(api, name, 1280, 720)
+    try:
+        page = look.library()
+        grid = page.findChild(QObject, "grid")
+        until(lambda: grid.property("activeFocus") and grid.property("count") > 40)
+        settle(look.window)
+        pump(400)
+        gamepad.post_wheel(look.window, look.window.width() / 2, 360, -1)
+        until(lambda: grid.property("index") > 0, "a notch of the wheel moves down the grid")
+        at = grid.property("index")
+
+        run(look.root, 'menu("Options", [{label: "One", act: "one"}], act => {})')
+        menu = look.menu()
+        until(lambda: menu.property("open") and menu.property("activeFocus"))
+        pump(400)
+        gamepad.post_wheel(look.window, 200, 360, -1)
+        pump(100)
+        assert menu.property("activeFocus") and grid.property("index") == at, "the wheel leaves the pad with what is open"
+    finally:
+        look.close()
