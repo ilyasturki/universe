@@ -601,6 +601,7 @@ def test_the_information_page_points_at_screenshots_below_the_fold(api):
         look.close()
 
 
+@pytest.mark.slow
 def test_a_value_on_two_lines_keeps_off_the_hint_under_the_title(api, fake):
     fake.core._game("cyberpunk-2077").setdefault("launch", {})["prefix"] = "/mnt/games/prefixes/" + "a-very-long-game-name-" * 4
     look = Look(api, "ps3", 1280, 720)
@@ -623,6 +624,9 @@ def test_a_value_on_two_lines_keeps_off_the_hint_under_the_title(api, fake):
         until(lambda: desc.isVisible() and value.property("lineCount") == 2, "the hint under a value on two lines")
         pump(600)
         assert value.mapToScene(QPointF(0, value.height())).y() <= desc.mapToScene(QPointF()).y()
+        for row in (int(at) - 6, int(at) - 1):
+            in_look(page, f"rows.jumpTo({row})")
+            until(lambda row=row: abs(read(page, "rows").property("pos") - row) < 0.01)
     finally:
         look.close()
 

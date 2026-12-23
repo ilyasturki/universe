@@ -238,6 +238,8 @@ FocusScope {
             readonly property real titleX: column.anchorX + Math.max(Theme.dp(column.titleGap), onW / 2 + Theme.dp(30))
             readonly property bool heading: entry !== null && entry.heading === true
             readonly property bool level: entry !== null && entry.level === true
+            // Not valueText.visible, which follows the row's own y.
+            readonly property bool valued: column.titles && !heading && valueText.text !== ""
 
             objectName: entry !== null && picked ? "crossCurrent" : ""
             visible: entry !== null && y > Theme.sp(Theme.fontTitle) && y < (column.foot > 0 ? column.height - column.foot : column.height + Theme.dp(120))
@@ -293,7 +295,7 @@ FocusScope {
                 id: words
 
                 x: row.titleX + Theme.dp(48) * column.grown * row.weight
-                width: (valueText.visible ? Math.min(column.titleRight, valueText.x - Theme.dp(30)) : column.titleRight) - row.titleX
+                width: (row.valued ? Math.min(column.titleRight, valueText.x - Theme.dp(30)) : column.titleRight) - row.titleX
                 height: title.height
                 y: -height / 2
                 visible: column.titles && opacity > 0.01
@@ -326,7 +328,7 @@ FocusScope {
 
                     objectName: "rowDesc"
                     // A value on two lines reaches below the title, over the same span as this.
-                    y: Math.max(title.height, valueText.visible ? (title.height + valueText.height) / 2 : 0) + Theme.dp(6)
+                    y: Math.max(title.height, row.valued ? (title.height + valueText.height) / 2 : 0) + Theme.dp(6)
                     width: Math.max(parent.width, column.width - Theme.dp(100) - row.titleX)
                     wrapMode: Text.WordWrap
                     maximumLineCount: 5
@@ -364,7 +366,7 @@ FocusScope {
                 id: valueText
                 objectName: "rowValue"
 
-                visible: column.titles && text !== "" && !row.heading
+                visible: row.valued
                 x: column.valueRight - width - row.x
                 readonly property real room: column.valueRight - row.titleX - Theme.dp(30)
                 width: Math.min(implicitWidth, Theme.dp(520), Math.max(room - title.implicitWidth, room * 0.35))
