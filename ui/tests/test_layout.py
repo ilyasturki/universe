@@ -230,6 +230,25 @@ def test_a_notice_over_the_top_bar_hides_what_is_under_it(api, fake, name):
         look.close()
 
 
+@pytest.mark.parametrize("name", ["switch2", "steam", "wiiu"])
+def test_a_missing_artwork_slot_draws_no_text_past_its_box(api, fake, name):
+    from uitest import descendants, pump, until
+
+    look = Look(api, name, 1280, 720)
+    try:
+        fake.core._game(screens.GAME)["media"] = {}
+        page = look.open("pages/ArtworkPage.qml", look.game(screens.GAME))
+        thumbs = until(lambda: [t for t in descendants(page, "slotThumb") if t.width() > 0])
+        pump(300)
+        assert "missing" in {s["kind"] for s in api.screens.artwork.slots}
+        for thumb in thumbs:
+            box = thumb.mapRectToScene(thumb.boundingRect())
+            inside = [n for n in layout.Tree(look.window).texts() if n.item.parentItem() == thumb]
+            assert [n.name for n in inside if not box.contains(n.ink)] == []
+    finally:
+        look.close()
+
+
 def test_an_artwork_hit_marked_current_keeps_its_name_clear_of_its_id(api, fake):
     from uitest import pump, until
 

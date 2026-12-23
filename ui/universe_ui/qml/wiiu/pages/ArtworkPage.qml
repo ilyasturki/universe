@@ -165,6 +165,7 @@ FocusScope {
 
             Item {
                 id: thumb
+                objectName: "slotThumb"
                 x: Theme.dp(28)
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.min(Theme.dp(300), Math.round(page.thumbHeight * row.entry.aspect))
@@ -184,14 +185,6 @@ FocusScope {
                     fillMode: row.entry.slot === "logo" ? Image.PreserveAspectFit : Image.PreserveAspectCrop
                     asynchronous: true
                     sourceSize.width: 600
-                }
-
-                Label {
-                    anchors.centerIn: parent
-                    visible: row.empty
-                    text: "Nothing yet"
-                    color: Theme.textMuted
-                    font.pixelSize: Theme.sp(Theme.fontTiny)
                 }
             }
 
