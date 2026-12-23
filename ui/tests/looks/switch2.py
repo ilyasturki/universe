@@ -24,6 +24,8 @@ class Adapter(Look):
     ARTLESS_TILE = "Tile"
     ABSENT = {"settings:performance": OWN_CONTROLS}
     SPARED = {"touching"}
+    # An add-on's line stops at its row's width, as the eShop cuts a listing: its page has it whole.
+    KNOWN = frozenset({("truncated", "kestrel · Installs the games of the game jams you follow.")})
 
     def acts(self, menu):
         return read(menu, "acts")
