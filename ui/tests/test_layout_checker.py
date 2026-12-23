@@ -133,6 +133,8 @@ Item {
     property int cursor: 2
 
     Item { property bool open: true; Text { text: "Row" } }
+    component Inline: Item { property int step: 1 }
+    Inline {}
 }
 """
 
@@ -195,10 +197,11 @@ def test_naming_the_types_of_a_screen_leaves_no_wrapper_for_a_metaobject_that_di
     layout.check(view)
     root = view.rootObject()
     assert explorer._cursor_props(root) == {"cursor": 2}
-    assert explorer._qml_type(root.childItems()[0]) == ""
+    held = root.childItems()
+    assert [explorer._qml_type(c) for c in held] == ["", ""]
     gc.collect()
     kept = [o for o in gc.get_objects() if type(o) is QMetaObject and id(o) not in before and shiboken6.isValid(o)]
-    assert [n for n in (o.className() for o in kept) if "_QML" in n] == []
+    assert [n for n in (o.className() for o in kept) if "_QML" in n or n == "Inline"] == []
 
 
 def test_a_text_in_a_weight_the_look_does_not_use_is_found(scene):

@@ -1,5 +1,6 @@
 import inspect
 import os
+import re
 
 import shiboken6
 
@@ -89,8 +90,8 @@ def rows_by_key(form, module=None):
 
 
 def _release(mo):
-    # PySide keeps a QML type's metaobject wrapper registered at its address while the item's wrapper lives, and hands it out for the next object allocated there.
-    if "_QML" in mo.className():
+    # PySide keeps a QML type's metaobject wrapper registered at its address while the item's wrapper lives, and hands it out for the next object allocated there. An inline component's name carries no _QML.
+    if "_QML" in mo.className() or not re.match("Q[A-Z]", mo.className()):
         shiboken6.invalidate(mo)
 
 

@@ -3,7 +3,7 @@
 import pytest
 from looks import FocusTrace, Look, items, settle
 from PySide6.QtCore import QPointF, QRectF, Qt
-from uitest import descendant, until
+from uitest import descendant, type_name, until
 
 
 @pytest.fixture
@@ -48,7 +48,7 @@ def headers(window):
     """The status bars drawn now: each one's opacity and place."""
     found = []
     for item in items(window.contentItem()):
-        if item.metaObject().className().startswith("TopBar_"):
+        if type_name(item).startswith("TopBar_"):
             opacity = painted(item)
             if opacity > 0.01:
                 found.append((round(opacity, 2), item.mapRectToScene(QRectF(0, 0, item.width(), item.height())).getRect()))

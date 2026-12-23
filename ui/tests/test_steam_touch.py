@@ -7,7 +7,7 @@ from PySide6.QtCore import Q_ARG, Q_RETURN_ARG, QMetaObject, QPointF, Qt
 from PySide6.QtQuick import QQuickItem
 from PySide6.QtTest import QTest
 from test_addons import get_more
-from uitest import descendant, record, until
+from uitest import descendant, record, type_name, until
 
 from universe_ui import gamepad
 
@@ -215,7 +215,7 @@ def sweep(window, root, rows, skip=lambda entry: False):
     depth = root.property("depth")
     stops = [i for i, c in lines(rows) if not skip(entry(c))]
     assert stops, "no row to tap"
-    view = next(c for c in items(rows) if "Flickable" in c.metaObject().className())
+    view = next(c for c in items(rows) if "Flickable" in type_name(c))
     for i in stops:
         for _ in range(len(lines(rows))):
             if rows.property("index") >= i:
@@ -257,7 +257,7 @@ def test_a_tap_reaches_every_row_of_the_addons_list_and_of_appearance(api):
         rows = descendant(appearance, "settingsRows")
         while rows.property("index") > 0:
             QTest.keyClick(look.window, Qt.Key.Key_Up)
-        view = next(c for c in items(rows) if "Flickable" in c.metaObject().className())
+        view = next(c for c in items(rows) if "Flickable" in type_name(c))
         for _ in range(2):
             tap_row(look.window, view, lambda: dict(lines(rows)).get(1))
             settle(look.window)

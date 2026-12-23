@@ -9,7 +9,7 @@ from PySide6.QtCore import QCoreApplication, QEvent, QObject, QPointF, QRectF, Q
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtQml import QQmlEngine, QQmlExpression
 from PySide6.QtTest import QTest
-from uitest import descendants, pump, until
+from uitest import descendants, pump, type_name, until
 
 from universe_ui import host
 from universe_ui.gamepad import post_key
@@ -478,7 +478,7 @@ def test_the_home_menus_buttons_are_not_shrunk_at_the_largest_text(api, fake, lo
     items = [button]
     for item in items:
         items.extend(item.childItems())
-    label = next(i for i in items if i.metaObject().className() == "QQuickText")
+    label = next(i for i in items if type_name(i) == "QQuickText")
     drawn = QQmlExpression(QQmlEngine.contextForObject(label), label, "fontInfo.pixelSize").evaluate()[0]
     assert drawn >= label.property("font").pixelSize() - 1
     api.home.stop()
