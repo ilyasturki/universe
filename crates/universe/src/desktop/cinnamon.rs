@@ -40,12 +40,20 @@ async fn eval<T: for<'d> Deserialize<'d>>(script: &str) -> Result<T, String> {
 /// Muffin can miss that a window mapped already full screen covers its monitor, and leaves the panel over it: only a change of layer makes it look again.
 const UNCOVERED: &str = r#"(w => { if (!w || !w.is_fullscreen() || w.is_above() || global.display.get_monitor_in_fullscreen(w.get_monitor())) return false; w.make_above(); w.unmake_above(); return true; })(global.display.get_focus_window())"#;
 
+/// Never ends by itself: a shell slow to answer, or restarting, is asked again.
 pub async fn fill_screen() -> Result<(), String> {
+    let mut said = String::new();
     loop {
-        if eval::<bool>(UNCOVERED).await? {
-            tracing::info!("Cinnamon had missed that the game is full screen");
+        match eval::<bool>(UNCOVERED).await {
+            Ok(true) => tracing::info!("Cinnamon had missed that the game is full screen"),
+            Ok(false) => {}
+            Err(e) if e != said => {
+                tracing::warn!("full screen, trying again: {e}");
+                said = e;
+            }
+            Err(_) => {}
         }
-        tokio::time::sleep(Duration::from_secs(1)).await;
+        tokio::time::sleep(super::WATCH_RETRY).await;
     }
 }
 
@@ -100,8 +108,11 @@ mod tests {
     impl Shell {
         /// The shell's answer is `(success, JSON.stringify(value))`.
         fn eval(&self, script: String) -> (bool, String) {
-            self.0.lock().unwrap().push(script.clone());
+            let mut asked = self.0.lock().unwrap();
+            asked.push(script.clone());
             match script {
+                // Restarting at the first ask.
+                s if s == super::UNCOVERED => (asked.iter().filter(|a| **a == s).count() > 1, "false".into()),
                 s if s.contains("activateWindow") => (true, s.contains(r#"=== "7""#).to_string()),
                 _ => (true, r#"[{"id":"7","pid":42,"wm_class":null,"title":"Game","focused":true,"x":0,"y":0,"width":1920,"height":1080,"hidden":false,"minimized":false}]"#.into()),
             }
@@ -159,5 +170,14 @@ mod tests {
         }
         show_osd(Profile::Cinnamon, "audio-volume-high-symbolic", "Speakers", Some(0.7)).await.unwrap();
         assert_eq!(asked.lock().unwrap()[3..], ["screen cursor false", "window shadow false cursor false", "osd level 70"]);
+
+        let watcher = tokio::spawn(crate::desktop::fill_screen(Profile::Cinnamon, "", true));
+        let looked = || asked.lock().unwrap().iter().filter(|a| *a == super::UNCOVERED).count();
+        let by = std::time::Instant::now() + std::time::Duration::from_millis(1700);
+        while looked() < 2 && std::time::Instant::now() < by {
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+        assert_eq!((looked(), watcher.is_finished()), (2, false), "it asks again after a failure");
+        watcher.abort();
     }
 }

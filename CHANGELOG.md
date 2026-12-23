@@ -5,6 +5,8 @@
 ### Fixed
 
 - `universe doctor` no longer marks the pointer as a fault on Cinnamon on Wayland.
+- On niri, a game set to full screen no longer puts its dialogs, or a second window it opens, full screen too.
+- On niri and Cinnamon, one failure of the desktop no longer stops Universe from keeping a game full screen until you quit it.
 
 ## [0.0.22] - 2026-12-23
 

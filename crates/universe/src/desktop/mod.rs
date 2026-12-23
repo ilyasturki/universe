@@ -499,6 +499,9 @@ pub fn watches_full_screen(profile: Profile, gamescope: bool) -> bool {
     }
 }
 
+/// Between two looks of a full-screen watcher, and before it tries again after a failure.
+const WATCH_RETRY: std::time::Duration = std::time::Duration::from_secs(1);
+
 /// See `niri::fill_screen` and `cinnamon::fill_screen`.
 pub async fn fill_screen(profile: Profile, cgroup: &str, setting: bool) -> Result<(), String> {
     match profile {

@@ -13,11 +13,24 @@ pub async fn list_windows() -> Result<Vec<Toplevel>, String> {
 }
 
 /// xwayland-satellite drops a full-screen request made before niri has the window. Each new X11 window of the game is put full
-/// screen, once, when it says it asked, or when it is a tile and the game's own `setting` does.
+/// screen, once, when it says it asked, or when the game's own `setting` does, it is a tile and no window of the game is full screen.
 pub async fn fill_screen(cgroup: &str, setting: bool) -> Result<(), String> {
     if niri_cursor::forbids_full_screen() {
         return Ok(());
     }
+    let (mut seen, mut full, mut said) = (HashSet::new(), HashSet::new(), String::new());
+    while let Err(e) = watch_windows(cgroup, setting, &mut seen, &mut full).await {
+        if e != said {
+            tracing::warn!("full screen, trying again: {e}");
+            said = e;
+        }
+        tokio::time::sleep(super::WATCH_RETRY).await;
+    }
+    Ok(())
+}
+
+/// Until the event stream ends; a window is `seen` only once it has been dealt with.
+async fn watch_windows(cgroup: &str, setting: bool, seen: &mut HashSet<String>, full: &mut HashSet<String>) -> Result<(), String> {
     let mut events = tokio::process::Command::new("niri")
         .args(["msg", "-j", "event-stream"])
         .stdout(Stdio::piped())
@@ -25,7 +38,6 @@ pub async fn fill_screen(cgroup: &str, setting: bool) -> Result<(), String> {
         .spawn()
         .map_err(|e| format!("niri: {e}"))?;
     let mut lines = BufReader::new(events.stdout.take().ok_or("niri: no event stream")?).lines();
-    let mut seen = HashSet::new();
     while let Some(line) = lines.next_line().await.map_err(|e| format!("niri msg event-stream: {e}"))? {
         let event: Value = serde_json::from_str(&line).unwrap_or_default();
         let listed = event["WindowsChanged"]["windows"].as_array().into_iter().flatten();
@@ -34,29 +46,30 @@ pub async fn fill_screen(cgroup: &str, setting: bool) -> Result<(), String> {
         }
         let json = run("niri", &["msg".into(), "-j".into(), "windows".into()]).await?;
         let mut windows = parse_windows(&json)?;
-        let asked = name_x11_owners(&mut windows).await;
+        let x11 = name_x11_owners(&mut windows).await;
         let floating: Vec<Value> = serde_json::from_str(&json).unwrap_or_default();
-        for (w, raw) in windows.iter().zip(&floating) {
-            // Until the X server names its owner, an X11 window is still to be judged.
-            if seen.contains(&w.id) || bridged(w) {
-                continue;
+        // Until the X server names its owner, an X11 window is still to be judged.
+        let mut new: Vec<_> = windows.iter().zip(&floating).filter(|(w, _)| !seen.contains(&w.id) && !bridged(w)).collect();
+        new.sort_by_key(|(w, _)| !x11.get(&w.id).is_some_and(|&(asks, _)| asks));
+        for (w, raw) in new {
+            if let Some(&(asks, dialog)) = x11.get(&w.id) {
+                // niri floats a window of a fixed size, so one that asked may be floating.
+                let wanted = asks || setting && !dialog && raw["is_floating"] != true && !windows.iter().any(|w| full.contains(&w.id));
+                if wanted && super::pid_in_cgroup(w.pid, cgroup) {
+                    // The action toggles: a window already as large as a screen is left alone.
+                    let outputs: Value = serde_json::from_str(&run("niri", &["msg".into(), "-j".into(), "outputs".into()]).await?).unwrap_or_default();
+                    let covers = outputs
+                        .as_object()
+                        .into_iter()
+                        .flat_map(|o| o.values())
+                        .any(|o| (o["logical"]["width"].as_i64(), o["logical"]["height"].as_i64()) == (Some(w.width), Some(w.height)));
+                    if !covers {
+                        run("niri", &["msg".into(), "action".into(), "fullscreen-window".into(), "--id".into(), w.id.clone()]).await?;
+                    }
+                    full.insert(w.id.clone());
+                }
             }
             seen.insert(w.id.clone());
-            let Some(&asks) = asked.get(&w.id) else { continue };
-            // niri floats a window of a fixed size, so one that asked may be floating.
-            if !(asks || setting && raw["is_floating"] != true) || !super::pid_in_cgroup(w.pid, cgroup) {
-                continue;
-            }
-            // The action toggles: a window already as large as a screen is left alone.
-            let outputs: Value = serde_json::from_str(&run("niri", &["msg".into(), "-j".into(), "outputs".into()]).await?).unwrap_or_default();
-            let covers = outputs
-                .as_object()
-                .into_iter()
-                .flat_map(|o| o.values())
-                .any(|o| (o["logical"]["width"].as_i64(), o["logical"]["height"].as_i64()) == (Some(w.width), Some(w.height)));
-            if !covers {
-                run("niri", &["msg".into(), "action".into(), "fullscreen-window".into(), "--id".into(), w.id.clone()]).await?;
-            }
         }
     }
     Ok(())
@@ -68,8 +81,8 @@ fn bridged(w: &Toplevel) -> bool {
 }
 
 /// niri gives an X11 window the pid of xwayland-satellite, the client it sees: the game's is on the X window. By niri id, each
-/// window so named says whether it asks for full screen.
-async fn name_x11_owners(windows: &mut [Toplevel]) -> HashMap<String, bool> {
+/// window so named says whether it asks for full screen and whether it is a dialog.
+async fn name_x11_owners(windows: &mut [Toplevel]) -> HashMap<String, (bool, bool)> {
     let mut named = HashMap::new();
     if !windows.iter().any(bridged) {
         return named;
@@ -83,9 +96,9 @@ async fn name_x11_owners(windows: &mut [Toplevel]) -> HashMap<String, bool> {
         }
     };
     for window in windows.iter_mut().filter(|w| bridged(w)) {
-        if let Some((x, asks)) = x_windows.iter().find(|(x, _)| x.pid > 0 && x.title == window.title && x.wm_class == window.wm_class) {
+        if let Some((x, asks, dialog)) = x_windows.iter().find(|(x, ..)| x.pid > 0 && x.title == window.title && x.wm_class == window.wm_class) {
             window.pid = x.pid;
-            named.insert(window.id.clone(), *asks);
+            named.insert(window.id.clone(), (*asks, *dialog));
         }
     }
     named
@@ -201,6 +214,9 @@ mod tests {
                 x.change_property8(PropMode::REPLACE, window, AtomEnum::WM_NAME, AtomEnum::STRING, title.as_bytes()).unwrap();
                 x.change_property8(PropMode::REPLACE, window, AtomEnum::WM_CLASS, AtomEnum::STRING, format!("x\0{title}\0").as_bytes()).unwrap();
                 x.change_property32(PropMode::REPLACE, window, atom("_NET_WM_PID"), AtomEnum::CARDINAL, &[std::process::id()]).unwrap();
+                if *title == "Settings" {
+                    x.change_property32(PropMode::REPLACE, window, atom("WM_TRANSIENT_FOR"), AtomEnum::WINDOW, &[root]).unwrap();
+                }
                 if *asks {
                     x.change_property32(PropMode::REPLACE, window, atom("_NET_WM_STATE"), AtomEnum::ATOM, &[atom("_NET_WM_STATE_FULLSCREEN")]).unwrap();
                 }
@@ -220,7 +236,7 @@ mod tests {
             let dir = env.path().display();
             let niri = env.path().join("niri");
             let script = format!(
-                "#!/bin/sh\ncase \"$*\" in\n*event-stream) cat {dir}/events ;;\n*outputs) echo '{{\"DP-1\":{{\"logical\":{{\"width\":1920,\"height\":1080}}}}}}' ;;\n*windows) cat {dir}/windows ;;\n*) echo \"$*\" >> {dir}/told ;;\nesac\n"
+                "#!/bin/sh\ncase \"$*\" in\n*event-stream) cat {dir}/events ;;\n*outputs) echo '{{\"DP-1\":{{\"logical\":{{\"width\":1920,\"height\":1080}}}}}}' ;;\n*windows) cat {dir}/windows ;;\n*) [ -e {dir}/failed ] || {{ touch {dir}/failed; exit 1; }}\necho \"$*\" >> {dir}/told ;;\nesac\n"
             );
             std::fs::write(&niri, script).unwrap();
             std::fs::set_permissions(&niri, std::fs::Permissions::from_mode(0o755)).unwrap();
@@ -255,10 +271,16 @@ mod tests {
         let Some(niri) = Bridged::start(&windows) else { return };
         let windows = crate::desktop::list_windows(crate::desktop::Profile::Niri).await.unwrap();
         assert!(windows.iter().all(|w| w.pid == i64::from(std::process::id())), "the game's pid, not the bridge's: {windows:?}");
-        assert_eq!(niri.fill(false).await, ["1", "4"], "those that asked, floating or not, once however often they change");
-        assert_eq!(niri.fill(true).await, ["1", "2", "4"], "the game's own setting asks for its tiles too");
+        assert_eq!(niri.fill(false).await, ["1", "4"], "those that asked, floating or not, once however often they change, a failed action tried again");
+        assert_eq!(niri.fill(true).await, ["1", "4"], "the game has its full screen: its launcher stays a tile");
 
         std::fs::write(niri.env.path().join("config.kdl"), "window-rule { open-fullscreen false; }\n").unwrap();
         assert!(niri.fill(true).await.is_empty(), "the user's rule stands");
+    }
+
+    #[tokio::test]
+    async fn the_games_fullscreen_setting_fills_its_own_window_and_no_dialog() {
+        let Some(niri) = Bridged::start(&[("Settings", false, false), ("Game", false, false), ("Launcher", false, false)]) else { return };
+        assert_eq!(niri.fill(true).await, ["2"]);
     }
 }
