@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- With a large library, the library, **Install**, **Media** and Settings open without the interface freezing, in every look.
+
 ### Fixed
 
 - `universe doctor` no longer marks the pointer as a fault on Cinnamon on Wayland.
