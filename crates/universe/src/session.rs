@@ -2150,7 +2150,12 @@ pub(crate) mod tests {
         let (core, memory) = open().await;
         let pids_file = paths::state_home().join("pids");
         let (launched, asked) = tokio::join!(core.launch("sample", "", ""), async {
-            until("the slow hook started its child", || pids_file.exists()).await;
+            // Called off any earlier, the shell dies before its `mv` is reaped: under a PID 1 that reaps nothing, the group outlives its TERM.
+            until("the slow hook's child is in its sleep", || {
+                let child = std::fs::read_to_string(&pids_file).ok().and_then(|p| Some(p.split_whitespace().nth(1)?.to_owned()));
+                child.is_some_and(|pid| std::fs::read_to_string(format!("/proc/{pid}/comm")).is_ok_and(|name| name.trim() == "sleep"))
+            })
+            .await;
             assert!(core.cancel_launch(), "a launch is preparing");
             std::time::Instant::now()
         });
