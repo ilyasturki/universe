@@ -251,10 +251,15 @@ Modal {
             caretOn: caret.on
         }
 
+        // A thumb as thin as the caret, on the last line, reads as the caret gone to the far right.
         Scrollbar {
+            objectName: "fieldScrollbar"
             anchors.right: parent.right
             anchors.top: longText.top
             anchors.bottom: longText.bottom
+            width: Theme.dp(10)
+            color: sheet.inkIdle
+            track: Qt.alpha(sheet.ink, 0.18)
             visible: longText.visible && needed
             flickable: longText
         }

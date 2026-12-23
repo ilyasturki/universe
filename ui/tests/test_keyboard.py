@@ -242,6 +242,8 @@ def test_a_long_text_keeps_its_size_and_scrolls(look):
         return text.property("contentHeight") - text.property("height") - text.property("contentY")
 
     until(lambda: abs(left()) < 1, "it opens where one types")
+    bar = look.find("fieldScrollbar")
+    assert bar.width() > 2 * text.property("caretWidth") and bar.property("track").alpha() > 0, "its scrollbar never reads as a second caret"
     pump(50)
     look.press(Qt.Key.Key_PageUp)
     assert left() > line
