@@ -14,7 +14,7 @@ FocusScope {
     required property Item folder
     // The list picker or menu `choose` opens.
     required property Item chooser
-    // The launch poster: `running`, `waiting`, `launchedSession`, `begin(game, from)`, `done()`.
+    // The launch poster: `running`, `waiting`, `launchedSession`, `begin(game, from)`, `done()` (which stops its motion).
     required property Item splash
 
     property Item focusTarget: onHome ? homePage : topPage
@@ -323,6 +323,14 @@ FocusScope {
         root.play("launch");
         launching = true;
         splash.begin(game, from);
+    }
+
+    function callOffLaunch() {
+        if (!splash.running)
+            return;
+        if (splash.waiting && splash.launchedSession === "")
+            api.home.stop();
+        splash.done();
     }
 
     function resume() {
@@ -635,11 +643,8 @@ FocusScope {
     Keys.onPressed: function (event) {
         if (root.modal) {
             event.accepted = true;
-            if (root.launching && splash.waiting && !event.isAutoRepeat && api.keys.isCancel(event)) {
-                if (splash.launchedSession === "")
-                    api.home.stop();
-                splash.done();
-            }
+            if (root.launching && !event.isAutoRepeat && api.keys.isCancel(event))
+                root.callOffLaunch();
             return;
         }
         if (event.isAutoRepeat)

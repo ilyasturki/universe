@@ -6,7 +6,7 @@ from looks import LOOKS, FocusTrace, Look, call, focus_names, invoke, lit_fracti
 from PySide6.QtCore import QObject, Qt, QTimer
 from PySide6.QtGui import QImage
 from PySide6.QtTest import QTest
-from uitest import descendant, record, until
+from uitest import descendant, pump, record, until
 
 from universe_ui import gamepad, host
 from universe_ui.screens.controller import FakeWatcher
@@ -572,13 +572,25 @@ def test_quit_from_the_dock_over_a_launch_not_made_takes_its_poster_down(look, a
     until(lambda: look.root.property("launching") is False, "the poster goes with the launch called off")
 
 
-@pytest.mark.parametrize("made", [False, True], ids=["pending", "session"])
-def test_b_on_the_poster_calls_off_a_launch_not_made_and_lets_a_made_one_load(look, api, fake, held, made):
+@pytest.mark.parametrize("when", ["first-frame", "pending", "session"])
+def test_b_on_the_poster_calls_off_a_launch_not_made_and_lets_a_made_one_load(look, api, fake, held, when):
+    made = when == "session"
     making = held(fake.core, "prepare_launch")
     mapped = held(fake.core, "wait_session_window")
     ended, failed, called_off = record(fake.sessionEnded), record(fake.launchFailed), record(fake.launchCalledOff)
     look.home()
     look.play()
+    if when == "first-frame":
+        until(lambda: look.root.property("launching") is True, "A launches")
+        look.press(Qt.Key.Key_Escape)
+        until(lambda: look.root.property("launching") is False, "B calls it off before the poster is even up")
+        until(lambda: look.LAUNCHED_FROM in focus_names(look.window), "back where A was pressed")
+        making.set()
+        # Past the longest run-up to a launch: one left running would start the game now.
+        pump(800)
+        until(lambda: api.home.pending is None)
+        assert api.universe.currentSession is None and failed == [], "nothing starts"
+        return
     until(lambda: look.root.property("launching") is True and making.entered.is_set(), "A launches: the poster holds, the core preparing")
     if made:
         making.set()

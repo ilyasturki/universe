@@ -154,8 +154,13 @@ FocusScope {
     // B: a game still loading goes on behind the launcher; one the core has not made yet is called off.
     Keys.onPressed: function (event) {
         event.accepted = true;
-        if (!waiting || event.isAutoRepeat || !api.keys.isCancel(event))
+        if (!(sequence.running || waiting) || event.isAutoRepeat || !api.keys.isCancel(event))
             return;
+        if (sequence.running && !waiting) {
+            sequence.stop();
+            exit.restart();
+            return;
+        }
         if (launchedSession === "")
             api.home.stop();
         handOver();

@@ -10,6 +10,7 @@
 - `universe extension pack` now stops at a password of five characters or one of several words in quotes, and no longer at a translation's word for "password".
 - The GOG login line of `universe doctor` says to sign in from Settings › Stores rather than naming a command.
 - A page that opens by itself over a question, a list, a keyboard or the folder picker no longer leaves every button dead.
+- **B** calls a launch off from the moment it starts, not only half a second later.
 
 ## [0.0.22] - 2026-12-23
 

@@ -483,7 +483,7 @@ FocusScope {
                         page.zone = "bar";
                         page.forceActiveFocus();
                         if (page.launching)
-                            page.shell.splash.cancel();
+                            page.shell.callOffLaunch();
                         else
                             page.press(0);
                     }

@@ -52,6 +52,7 @@ Item {
     }
 
     function reset() {
+        sequence.stop();
         settle.stop();
         entrance.stop();
         waiting = false;
@@ -65,19 +66,8 @@ Item {
         finished();
     }
 
-    // The player called it off.
-    function cancel() {
-        if (!running)
-            return;
-        sequence.stop();
-        if (waiting && launchedSession === "")
-            api.home.stop();
-        done();
-    }
-
     function abort(message) {
         var g = game;
-        sequence.stop();
         done();
         failed(g, message);
     }

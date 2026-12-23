@@ -33,6 +33,7 @@ Item {
     }
 
     function reset() {
+        sequence.stop();
         settle.stop();
         waiting = false;
         launchedSession = "";
@@ -48,7 +49,6 @@ Item {
 
     function abort(message) {
         var g = game;
-        sequence.stop();
         done();
         failed(g, message);
     }
