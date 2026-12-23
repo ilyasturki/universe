@@ -16,18 +16,6 @@ reason = "a search hit's path stays on one line"
 
 [[allow]]
 kind = "cut-by-frame"
-screen = "page:AddGamePage"
-item = 'settingsCards/Text'
-reason = "the footnote's box meets the focus ring's outer halo; the line itself is whole"
-
-[[allow]]
-kind = "cut-by-frame"
-screen = "page:ScreenshotsPage"
-item = 'ShotCard/Column/Text'
-reason = "a date caption's box meets the card ring's outer halo; the caption sits below the ring and is whole"
-
-[[allow]]
-kind = "cut-by-frame"
 screen = "page:SessionsPage"
 item = 'Item/Column/Row/Text'
 reason = "the log scrolls inside its frame, so a line is cut at the frame's edge as it passes"

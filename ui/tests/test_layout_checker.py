@@ -311,6 +311,8 @@ Item {
     Rectangle { objectName: "scrim"; width: 400; height: 100; color: "transparent" }
     Rectangle { objectName: "ring"; x: 5; y: 150; width: 60; height: 40; color: "transparent"; border.width: 3; border.color: "#ffffff" }
     Text { objectName: "label"; x: 20; y: 90; font.pixelSize: 20; text: "Across the scrim's edge" }
+    Rectangle { objectName: "halo"; x: 100; y: 150; width: 60; height: 40; color: "transparent"; border.width: 10; border.color: Qt.rgba(1, 1, 1, 0.1) }
+    Text { objectName: "caption"; x: 110; y: 180; font.pixelSize: 20; text: "Under a ring's halo" }
 }
 """)
     crossed = [f for f in layout.check(view) if f.kind == "cut-by-frame"]

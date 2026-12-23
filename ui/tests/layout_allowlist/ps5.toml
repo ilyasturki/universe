@@ -38,18 +38,6 @@ item = 'StoreBackdrop'
 reason = "a page-wide backdrop, not a frame around the text"
 
 [[allow]]
-kind = "cut-by-frame"
-screen = "page:InstallPage"
-item = 'StoreTile/FocusFrame'
-reason = "the tile's ring halo meets its heading's box; the heading is whole"
-
-[[allow]]
-kind = "cut-by-frame"
-screen = "page:ArtworkSlotPage"
-item = 'FocusFrame'
-reason = "the ring's halo meets the caption's box under the card; the caption is whole"
-
-[[allow]]
 kind = "on-the-rule"
 screen = "page:SearchPage"
 item = 'Rectangle/Rectangle'

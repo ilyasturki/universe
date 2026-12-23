@@ -36,6 +36,8 @@ MAX_WAIT_MS = 6000
 SHADOW = 0.2
 # A fill this dense, drawn over a text, muddles it though it does not hide it.
 MUDDLES = 0.5
+# A stroke this faint is a ring's outer halo: a letter under it reads whole.
+HALO = 0.12
 # The overlays a look raises over a page: what they cover is not theirs to answer for.
 OVERLAYS = {"popup", "picker", "gameMenu", "confirm", "dialog", "textSheet", "folder", "prompts", "whatsNew", "searchOverlay", "modalCard", "statsRecords"}
 # A scrim dimmer than this leaves what is under it readable, and so judged with what is over it.
@@ -184,7 +186,7 @@ def _stroke(item):
     width, *colour = value.toVariant() if hasattr(value, "toVariant") else value
     if width == 1 and colour == [0, 0, 0, 1]:
         return 0.0
-    return float(width) if colour[3] > SEEN else 0.0
+    return float(width) if colour[3] > HALO else 0.0
 
 
 def _is_text(item):
