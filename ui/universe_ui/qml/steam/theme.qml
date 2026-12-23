@@ -93,6 +93,7 @@ Kit.Shell {
     }
     // "menu" from the left or "quick" from the right, over whatever page is up.
     property string drawer: ""
+    onDrawerChanged: Qt.callLater(focusTop)
 
     // The first run has no menu behind it.
     readonly property bool setupUp: topPage !== null && topPage.objectName === "onboardingPage"
@@ -106,14 +107,12 @@ Kit.Shell {
             mainMenu.index = 0;
         Sound.play("open");
         drawer = side;
-        Qt.callLater(focusTop);
     }
     function closeDrawer() {
         if (drawer === "")
             return;
         Sound.play("back");
         drawer = "";
-        Qt.callLater(focusTop);
     }
 
     readonly property var menuEntries: {

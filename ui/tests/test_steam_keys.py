@@ -199,3 +199,17 @@ def test_accept_on_a_places_controls_raises_nothing(deck, place):
         settle(window)
         for _ in range(3):
             QTest.keyClick(window, Qt.Key.Key_Escape)
+
+
+def test_sleep_from_the_quick_access_leaves_the_keys_to_the_page_under_it(deck, api, fake):
+    window, root = deck
+    until(lambda: "suspend" in api.system.actions, "the system can sleep")
+    root.openDrawer("quick")
+    quick = root.findChild(QQuickItem, "quickAccess")
+    until(lambda: quick.property("activeFocus") and quick.property("slide") == 1, "the quick access has the keys")
+    until(lambda: quick.property("current").property("id").toString() == "sleep" or QTest.keyClick(window, Qt.Key.Key_Down), "the cursor on Sleep")
+    QTest.keyClick(window, Qt.Key.Key_Return)
+    until(lambda: fake.core.powered == ["suspend"], "the console sleeps")
+    until(lambda: descendant(window.contentItem(), "homePage").property("activeFocus"), "home has the keys back")
+    QTest.keyClick(window, Qt.Key.Key_Escape)
+    until(lambda: root.property("drawer") == "menu", "B on home opens the menu")
