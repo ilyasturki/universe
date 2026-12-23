@@ -246,16 +246,17 @@ def test_a_column_that_shrinks_under_its_pick_raises_nothing(api):
         look.close()
 
 
-def test_a_tap_on_a_pages_icon_goes_back(api):
+def test_a_tap_on_a_pages_icon_goes_back_even_as_it_slides_in(api):
     look = Look(api, "ps3")
     try:
         home = until(look.shown_home)
         page = look.open("pages/StatsPage.qml")
         icon = until(lambda: descendants(page, "trailBack"))[0]
-        settle(look.window)
-        QTest.mouseClick(
-            look.window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, icon.mapToScene(QPointF(icon.width() / 2, icon.height() / 2)).toPoint()
-        )
+        until(icon.isVisible)
+        at = icon.mapToScene(QPointF(icon.width() / 2, icon.height() / 2)).toPoint()
+        QTest.mousePress(look.window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, at)
+        pump(400)
+        QTest.mouseRelease(look.window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, at)
         until(lambda: home.property("activeFocus"), "the icon does not go back")
     finally:
         look.close()

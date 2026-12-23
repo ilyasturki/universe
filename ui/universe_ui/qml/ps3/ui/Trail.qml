@@ -61,7 +61,8 @@ Item {
     }
 
     XIcon {
-        objectName: "trailBack"
+        id: back
+
         x: Theme.dp(565 - 298 * trail.entered - 86 * trail.aside) - width / 2
         y: Theme.dp(Theme.itemY + 10 * trail.entered) - height / 2
         scale: trail.picture !== "" ? 1 : 1 + (Theme.itemIconOn / 96 - 1) * (1 - trail.entered)
@@ -69,6 +70,15 @@ Item {
         height: Theme.dp(96)
         kind: trail.icon
         picture: trail.picture
+    }
+
+    // At rest while the icon slides, or a press would lose it.
+    Item {
+        objectName: "trailBack"
+        x: Theme.dp(trail.menued ? 181 : 267) - width / 2
+        y: Theme.dp(Theme.itemY + 10) - height / 2
+        width: back.width
+        height: back.height
 
         Kit.Touch {
             direct: true
