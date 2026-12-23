@@ -61,7 +61,7 @@ def test_crawl(api, fake, qtlog, monkeypatch, name):
     (OUT / name / "findings.json").write_text(json.dumps(findings, indent=1))
     assert max(explorer.memory, default=0) < MEMORY_MB, "windows or states pile up: three walks at once must fit a machine"
     # A layout finding is told, never failed: the layout check's allowlist is judged on the screens test_layout opens, which a walk's states exceed.
-    assert [f for f in findings if f["kind"] != "unexplored" and not f["kind"].startswith("layout:") and not known(name, f)] == []
+    assert [f for f in findings if not f["kind"].startswith("layout:") and not known(name, f)] == []
 
 
 def known(look, finding):
