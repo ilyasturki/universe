@@ -16,6 +16,15 @@ FocusScope {
             start();
     }
 
+    Ahead {
+        running: !api.boot.running
+        pages: root.tabs.map(function (tab) {
+            return tab.source;
+        }).concat("pages/DetailPage.qml", "pages/AddGamePage.qml", "pages/GameSettingsPage.qml", "pages/FormPage.qml").map(function (page) {
+            return Qt.resolvedUrl(page);
+        })
+    }
+
     function start() {
         if (api.theme.landing === "themes")
             tabIndex = settingsTab;

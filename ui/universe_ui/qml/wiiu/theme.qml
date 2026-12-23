@@ -9,6 +9,19 @@ import "../kit" as Kit
 Kit.Shell {
     id: root
 
+    pagesAhead: [
+        Qt.resolvedUrl("pages/AllSoftwarePage.qml"),
+        Qt.resolvedUrl("pages/SoftwareInfoPage.qml"),
+        Qt.resolvedUrl("pages/SoftwareOptionsPage.qml"),
+        Qt.resolvedUrl("pages/InstallPage.qml"),
+        Qt.resolvedUrl("pages/AlbumPage.qml"),
+        Qt.resolvedUrl("pages/UserPage.qml"),
+        Qt.resolvedUrl("pages/SettingsPage.qml"),
+        Qt.resolvedUrl("pages/AddGamePage.qml"),
+        Qt.resolvedUrl("pages/GameSettingsPage.qml"),
+        Qt.resolvedUrl("pages/FormPage.qml")
+    ]
+
     homePage: home
     pages: pages
     dialog: dialog

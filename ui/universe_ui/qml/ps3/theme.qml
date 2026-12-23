@@ -12,6 +12,18 @@ import "../kit/Radio.js" as Radio
 Kit.Shell {
     id: root
 
+    pagesAhead: [
+        Qt.resolvedUrl("pages/SoftwareInfoPage.qml"),
+        Qt.resolvedUrl("pages/LibraryPage.qml"),
+        Qt.resolvedUrl("pages/InstallPage.qml"),
+        Qt.resolvedUrl("pages/MediaGalleryPage.qml"),
+        Qt.resolvedUrl("pages/StatsPage.qml"),
+        Qt.resolvedUrl("pages/SettingsPage.qml"),
+        Qt.resolvedUrl("pages/AddGamePage.qml"),
+        Qt.resolvedUrl("pages/GameSettingsPage.qml"),
+        Qt.resolvedUrl("pages/FormPage.qml")
+    ]
+
     homePage: home
     pages: pages
     dialog: dialog
@@ -69,10 +81,6 @@ Kit.Shell {
 
     Component.onCompleted: {
         Sound.preload();
-        // Compiled ahead: a first open would stall the slide into it.
-        ["SoftwareInfoPage", "LibraryPage", "SettingsPage"].forEach(function (name) {
-            Qt.createComponent("pages/" + name + ".qml", Component.Asynchronous);
-        });
         api.screens.search.sections = Sections.forSearch(api.system);
         if (api.boot.running)
             home.blank();

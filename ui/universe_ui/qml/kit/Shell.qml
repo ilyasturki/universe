@@ -71,6 +71,11 @@ FocusScope {
 
     focus: true
 
+    Base.Ahead {
+        id: ahead
+        running: root.started
+    }
+
     Binding {
         target: Base.Theme
         property: "software"
@@ -96,6 +101,7 @@ FocusScope {
     property bool launching: false
     // The startup animation is over and the first page is up.
     property bool started: false
+    property alias pagesAhead: ahead.pages
     readonly property bool modal: dialog.open || sheet.open || chooser.open || folder.open || launching
     readonly property var session: api.universe.currentSession
     readonly property bool sessionRunning: session !== null && session !== undefined && session.session_id !== undefined

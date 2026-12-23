@@ -3,6 +3,7 @@ import layout_screens as screens
 import pytest
 from looks import LOOKS, Look, adapter, focus_names, read, settle
 from PySide6.QtCore import QObject, QPointF, Qt
+from PySide6.QtQml import QQmlComponent
 from PySide6.QtTest import QTest
 from test_layout import SIZES
 from test_onboarding import empty, empty_api, focused, loaded, opened  # noqa: F401
@@ -122,6 +123,22 @@ def test_the_last_of_six_looks_is_picked_in_settings(six_rows, name, by, api, fa
             at = centre_of(look, look.row_here(page))
             gamepad.touch(look.window, [(at.x(), at.y())]) if by == "touch" else click(look, at)
         until(lambda: api.theme.current == six_rows[-1], f"{by} picks the last look")
+    finally:
+        look.close()
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("name", LOOKS)
+def test_a_look_compiles_its_pages_ahead_of_their_first_opening(name, api):
+    look = Look(api, name)
+    try:
+        look.home()
+        ahead = look.root.findChild(QObject, "ahead")
+        ahead.setProperty("interval", 1)
+        pages = until(lambda: read(ahead, "compiled"))
+        assert len(pages) > 5
+        until(lambda: all(p.status() != QQmlComponent.Status.Loading for p in pages))
+        assert [p.errorString() for p in pages if p.status() != QQmlComponent.Status.Ready] == []
     finally:
         look.close()
 
