@@ -1154,9 +1154,9 @@ def test_a_page_that_opens_by_itself_leaves_the_pad_to_what_is_open(look):
         for held, back, method, args in opened:
             what = shell.property(held)
             invoke(shell, method, *args)
-            until(lambda: what.property("open") is True, f"the {held} opens")
+            until(lambda what=what: what.property("open") is True, f"the {held} opens")
             turn()
             drawn(look.window)
             look.press(back)
-            until(lambda: what.property("open") is False, f"B no longer reaches the {held}")
+            until(lambda what=what: what.property("open") is False, f"B no longer reaches the {held}")
             drawn(look.window)

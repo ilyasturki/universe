@@ -156,4 +156,3 @@ def test_the_back_tab_of_a_pointer_covers_nothing_of_the_page(api, look, source,
     seen = [i for i in drawn_items(page) if 0 < i.width() < look.window.width() / 2]
     assert seen
     assert [i.property("text") or i.property("source") for i in seen if covered.intersects(i.mapRectToScene(i.boundingRect()))] == []
-
