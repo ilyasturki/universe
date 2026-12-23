@@ -755,6 +755,7 @@ FocusScope {
 
             // Scrolled to the cards, the tabs sit on their own band under the status bar, a bumper at each end.
             Rectangle {
+                objectName: "homeBand"
                 y: -content.y
                 width: parent.width
                 height: pills.y + pills.height + Theme.dp(18) - y

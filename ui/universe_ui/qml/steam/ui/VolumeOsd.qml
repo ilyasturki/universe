@@ -5,6 +5,7 @@ Item {
     id: root
 
     property real unit: 1
+    readonly property real rest: 96 * unit
     readonly property bool silent: api.home.muted || api.home.volumePercent === 0
 
     Rectangle {
@@ -13,7 +14,7 @@ Item {
 
         x: 48 * root.unit
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 96 * root.unit
+        anchors.bottomMargin: root.rest
         width: 420 * root.unit
         height: 92 * root.unit
         radius: 4 * root.unit

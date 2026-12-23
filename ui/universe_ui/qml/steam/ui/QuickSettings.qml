@@ -27,6 +27,7 @@ FocusScope {
                 label: "Resume game"
             }
         ];
+        var game = session ? api.allGames.byId(session.id) : null;
         if (!loading)
             own.push({
                 id: "controller",
@@ -34,10 +35,14 @@ FocusScope {
             }, {
                 id: "details",
                 label: "View game details"
-            }, {
+            });
+        if (!loading && game && (game.achievementsTotal > 0 || game.achievementsNoted))
+            own.push({
                 id: "achievements",
                 label: "Achievements"
-            }, {
+            });
+        if (!loading)
+            own.push({
                 id: "screenshots",
                 label: "Screenshots"
             }, {
@@ -196,6 +201,8 @@ FocusScope {
         MainMenu {
             id: menu
 
+            y: header.height
+            height: parent.height - y
             open: qs.shown && qs.side === "menu"
             entries: qs.entries
             game: qs.session ? api.allGames.byId(qs.session.id) : null
@@ -211,6 +218,8 @@ FocusScope {
             id: quick
 
             anchors.right: parent.right
+            y: header.height
+            height: parent.height - y
             open: qs.shown && qs.side === "quick"
             gameRows: !qs.loading
             overGame: true
@@ -229,10 +238,36 @@ FocusScope {
                 }
             }
         }
+
+        Rectangle {
+            anchors.fill: header
+            color: Theme.footer
+        }
+
+        TopBar {
+            id: header
+            objectName: "topBar"
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            passive: true
+        }
     }
 
     Dialog {
         id: dialog
         anchors.fill: parent
+    }
+
+    HintBar {
+        objectName: "hintBar"
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        z: 1
+        opacity: band.opacity
+        visible: band.visible
+        menuLabel: ""
+        hints: dialog.open ? dialog.hints : qs.side === "quick" ? quick.hints : menu.hints
     }
 }

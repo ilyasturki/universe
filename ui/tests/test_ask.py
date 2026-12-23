@@ -522,7 +522,8 @@ def test_the_volume_and_the_unlocks_leave_the_answer_in_sight(played, words, sha
 
     def clear():
         card = played.box("askCard")
-        return not any(card.intersects(played.box(name)) for name in ("osdCard", "unlocks"))
+        air = 24 * max(0.66, played.window.height() / 1080) - 1
+        return not card.intersects(played.box("unlocks")) and not card.intersects(played.box("osdCard").adjusted(-air, -air, air, air))
 
     played.say(words)
     if shape == "bubble":

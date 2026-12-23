@@ -118,6 +118,7 @@ Modal {
 
     Label {
         id: heading
+        objectName: "pickerTitle"
         x: Theme.dp(60)
         y: Theme.dp(20)
         width: parent.width - x * 2
@@ -127,9 +128,9 @@ Modal {
         text: picker.title
         color: Theme.textSecondary
         font.pixelSize: Theme.sp(Theme.fontSmall)
+        wrapMode: Text.Wrap
+        maximumLineCount: 2
         elide: Text.ElideRight
-        fontSizeMode: Text.HorizontalFit
-        minimumPixelSize: Theme.dp(14)
     }
 
     ListView {

@@ -202,7 +202,7 @@ def lines(rows):
 
 
 def sweep(window, root, rows, skip=lambda entry: False):
-    """Every row of `rows` tapped: the first tap puts the cursor on it, the next one is A."""
+    """Every row of `rows` tapped once, the cursor elsewhere: that is A on it, as in a menu."""
     picked = record(rows.activated)
     depth = root.property("depth")
     stops = [i for i, c in lines(rows) if not skip(entry(c))]
@@ -215,13 +215,9 @@ def sweep(window, root, rows, skip=lambda entry: False):
             QTest.keyClick(window, Qt.Key.Key_Down)
         QTest.keyClick(window, Qt.Key.Key_Up)
         settle(window)
-        line = lambda i=i: dict(lines(rows)).get(i)
-        if rows.property("index") != i:
-            tap_row(window, view, line)
-            until(lambda i=i: rows.property("index") == i, f"a tap moves to row {i}")
         del picked[:]
-        tap_row(window, view, line)
-        until(lambda: picked, f"a tap on the row under the cursor, {i}, is A")
+        tap_row(window, view, lambda i=i: dict(lines(rows)).get(i))
+        until(lambda: picked, f"a tap on row {i} is A")
         assert picked[0][0] == i
         settle(window)
         back = lambda: root.property("depth") == depth and rows.property("activeFocus")
@@ -250,9 +246,7 @@ def test_a_tap_reaches_every_row_of_the_addons_list_and_of_appearance(api):
         while rows.property("index") > 0:
             QTest.keyClick(look.window, Qt.Key.Key_Up)
         view = next(c for c in items(rows) if "Flickable" in type_name(c))
-        for _ in range(2):
-            tap_row(look.window, view, lambda: dict(lines(rows)).get(1))
-            settle(look.window)
-        until(lambda: api.theme.current != "steam", "two taps on another look switch to it")
+        tap_row(look.window, view, lambda: dict(lines(rows)).get(1))
+        until(lambda: api.theme.current != "steam", "a tap on another look switches to it")
     finally:
         look.close()

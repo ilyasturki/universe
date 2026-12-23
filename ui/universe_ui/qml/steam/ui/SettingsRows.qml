@@ -721,6 +721,7 @@ FocusScope {
 
                     Kit.Touch {
                         current: row.focused
+                        direct: true
                         onPicked: rows.point(index)
                     }
                 }

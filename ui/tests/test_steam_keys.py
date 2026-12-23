@@ -1,11 +1,12 @@
 import pytest
-from looks import Look, invoke, put_pad_offer_aside, settle
-from PySide6.QtCore import QPointF, Qt
+from looks import Look, invoke, put_pad_offer_aside, read, settle
+from PySide6.QtCore import QObject, QPointF, Qt
+from PySide6.QtQml import QQmlEngine, QQmlExpression
 from PySide6.QtQuick import QQuickItem
 from PySide6.QtTest import QTest
 from uitest import descendant, until
 
-from universe_ui import gamepad
+from universe_ui import gamepad, host
 from universe_ui.screens.controller import FakeWatcher
 
 
@@ -214,3 +215,50 @@ def test_sleep_from_the_quick_access_leaves_the_keys_to_the_page_under_it(deck, 
     until(lambda: descendant(window.contentItem(), "homePage").property("activeFocus"), "home has the keys back")
     QTest.keyClick(window, Qt.Key.Key_Escape)
     until(lambda: root.property("drawer") == "menu", "B on home opens the menu")
+
+
+def test_quick_settings_over_a_game_has_the_header_and_hints_and_only_what_the_game_has(api, fake):
+    look = Look(api, "steam", activate=False)
+    overlay = host.create_overlay(look.engine, look.window.size())
+    api.home.attachOverlay(overlay)
+    overlay.show()
+    try:
+        fake.launch("mirrors-edge", "")
+        until(lambda: api.home.shown == "game")
+        api.home.openDock()
+        overlay.requestActivate()
+        panel = overlay.findChild(QObject, "quickSettings")
+        until(lambda: panel.property("activeFocus"))
+        assert "achievements" not in [e["id"] for e in read(panel, "entries")], "the game has none"
+        header, footer = panel.findChild(QQuickItem, "topBar"), panel.findChild(QQuickItem, "hintBar")
+        until(lambda: header.isVisible() and footer.isVisible(), "the header and the hints, as over the launcher")
+        assert {"A", "B"} <= {h["glyph"] for h in read(footer, "hints")}
+    finally:
+        api.home.stop()
+        until(lambda: api.universe.currentSession is None)
+        overlay.close()
+        look.close()
+
+
+def test_a_long_name_heads_the_options_menu_on_two_lines_not_in_small_print(api):
+    look = Look(api, "steam")
+    try:
+        api.theme.textSize = "larger"
+        settle(look.window)
+        invoke(look.root, "menu", "The Elder Scrolls V: Skyrim Special Edition, Anniversary Upgrade", [{"label": "One", "act": "one"}], None)
+        heading = until(lambda: descendant(look.window.contentItem(), "pickerTitle"))
+        until(heading.isVisible)
+        until(lambda: heading.property("lineCount") == 2, "the name on two lines")
+        assert QQmlExpression(QQmlEngine.contextForObject(heading), heading, "fontInfo.pixelSize === font.pixelSize").evaluate()[0]
+    finally:
+        look.close()
+
+
+def test_the_home_scrolled_down_gives_the_header_its_own_ground(deck):
+    window, root = deck
+    bar, band = (root.findChild(QQuickItem, name) for name in ("topBar", "homeBand"))
+    for zone in ("tabs", "cards"):
+        QTest.keyClick(window, Qt.Key.Key_Down)
+        until(lambda: band.isVisible() and band.opacity() == 1.0, f"a ground under the {zone}")
+        settle(window)
+        assert band.mapRectToScene(band.boundingRect()).contains(bar.mapRectToScene(bar.boundingRect())), "the whole header is on it, off the art"
