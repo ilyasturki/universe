@@ -191,3 +191,13 @@ def test_a_layout_finding_that_a_still_window_no_longer_has_is_not_told(api, fak
     monkeypatch.setattr(layout, "check", lambda *_: seen.pop(0) if seen else [])
     assert [k for k, _ in explorer.checks(state, explorer.look.window.activeFocusItem()) if k.startswith("layout:")] == []
     explorer.look.close()
+
+
+def test_the_wii_u_name_bubble_and_the_keyboards_mode_mark_are_not_told():
+    import layout
+
+    bubble = layout.Finding(kind="text-over-text", items=['tileTitle "Disco Elysium"', 'homePage/IconBubble/Text "Daily Log"'], rect=(0, 0, 1, 1), detail="")
+    mark = layout.Finding(kind="on-the-rule", items=['Row/Item/Row/Label "ABC"', "Column/Row/Item/Rectangle"], rect=(0, 0, 1, 1), detail="")
+    length = layout.Finding(kind="cut-by-frame", items=['Loader/Item/Rectangle/Label "20sec"', "focusOutline/Rectangle"], rect=(0, 0, 1, 1), detail="")
+    real = layout.Finding(kind="on-the-rule", items=['Label "On this PC"', "Rectangle"], rect=(0, 0, 1, 1), detail="")
+    assert [adapter("wiiu").by_design(f) for f in (bubble, mark, length, real)] == [True, True, True, False]

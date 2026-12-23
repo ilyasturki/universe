@@ -14,6 +14,16 @@ class Adapter(Switch2):
     # Its Power icon stands mid-screen, under the keypad's 0.
     OFF_KEYPAD = ("Mini Metro", "All Software")
 
+    @staticmethod
+    def by_design(finding):
+        """The name bubble over the row above it, the keyboard's mode mark in the empty descent of its caption, and the frame of an album tile beside the length of the one above."""
+        text = " | ".join(finding.items)
+        return (
+            (finding.kind == "text-over-text" and "IconBubble" in text)
+            or (finding.kind == "on-the-rule" and any(f'Label "{caption}"' in text for caption in ("ABC", "#+=")))
+            or (finding.kind == "cut-by-frame" and text.startswith("Loader/Item/Rectangle/Label") and "focusOutline" in text)
+        )
+
     def keys_to_look(self, page, ident):
         yield Qt.Key.Key_Down
         until(lambda: page.property("zone") == "rows", "Down from the carousel reaches the rows")
