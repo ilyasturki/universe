@@ -21,6 +21,16 @@ def six(tmp_path, monkeypatch):
     return [t["id"] for t in themes.THEMES]
 
 
+@pytest.fixture
+def six_rows(tmp_path, monkeypatch, name):
+    """Six in all, asked for before the Api: five shipped, `name` among them, then one to come."""
+    wanted = (themes.THEMES[0]["id"], name)
+    kept = sorted(themes.THEMES, key=lambda t: t["id"] not in wanted)[:5]
+    rows = [t for t in themes.THEMES if t in kept]
+    monkeypatch.setattr(themes, "THEMES", [*rows, placeholders(tmp_path / "looks")[-1]])
+    return [t["id"] for t in themes.THEMES]
+
+
 def setup_on(api, name):
     look = Look(api, name, 1280, 800)
     until(lambda: opened(look))
@@ -68,50 +78,50 @@ def to_picture(look, picker, ident, source):
 
 @pytest.mark.parametrize("by", ["pad", "keyboard", "mouse", "touch"])
 @pytest.mark.parametrize("name", LOOKS)
-def test_the_last_of_six_looks_is_picked_in_the_setup(six, name, by, empty_api, empty):  # noqa: F811
+def test_the_last_of_six_looks_is_picked_in_the_setup(six_rows, name, by, empty_api, empty):  # noqa: F811
     picks = []
     look = setup_on(empty_api, name)
     try:
         page = look.page("onboardingPage")
         picker = page.findChild(QObject, "setupLooks")
-        assert [t["id"] for t in read(picker, "rows")] == six
+        assert [t["id"] for t in read(picker, "rows")] == six_rows
         picker.picked.connect(picks.append)
         if by in ("pad", "keyboard"):
-            to_picture(look, picker, six[-1], by)
+            to_picture(look, picker, six_rows[-1], by)
             press_on(look, Qt.Key.Key_Down, by)
             until(lambda: focused(look, "setupNav"), "Down from the last line is Continue")
             press_on(look, Qt.Key.Key_Up, by)
             until(lambda: focused(look, "setupLooks"), "and Up comes back to the pictures")
-            assert picker.property("index") == len(six) - 1
+            assert picker.property("index") == len(six_rows) - 1
             press_on(look, Qt.Key.Key_Return, by)
         else:
-            cell = descendant(picker, f"look-{six[-1]}")
+            cell = descendant(picker, f"look-{six_rows[-1]}")
             at = centre_of(look, cell)
             if by == "touch":
                 gamepad.touch(look.window, [(at.x(), at.y())])
             else:
                 click(look, at)
-        until(lambda: empty_api.theme.current == six[-1], f"{by} picks the last look")
-        assert picks == [six[-1]]
+        until(lambda: empty_api.theme.current == six_rows[-1], f"{by} picks the last look")
+        assert picks == [six_rows[-1]]
     finally:
         look.close()
 
 
 @pytest.mark.parametrize("by", ["pad", "keyboard", "mouse", "touch"])
 @pytest.mark.parametrize("name", LOOKS)
-def test_the_last_of_six_looks_is_picked_in_settings(six, name, by, api, fake):
+def test_the_last_of_six_looks_is_picked_in_settings(six_rows, name, by, api, fake):
     look = Look(api, name, 1280, 800)
     try:
         page = look.settings("themes")
         settle(look.window)
-        for key in look.keys_to_look(page, six[-1]):
+        for key in look.keys_to_look(page, six_rows[-1]):
             press_on(look, key, by if by == "keyboard" else "pad")
         if by in ("pad", "keyboard"):
             press_on(look, Qt.Key.Key_Return, by)
         else:
             at = centre_of(look, look.row_here(page))
             gamepad.touch(look.window, [(at.x(), at.y())]) if by == "touch" else click(look, at)
-        until(lambda: api.theme.current == six[-1], f"{by} picks the last look")
+        until(lambda: api.theme.current == six_rows[-1], f"{by} picks the last look")
     finally:
         look.close()
 
