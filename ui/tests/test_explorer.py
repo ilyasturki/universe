@@ -20,6 +20,7 @@ def test_a_walk_out_of_budget_still_writes_what_it_found(api, fake, tmp_path):
     assert sum(presses for presses, _ in graph["spent"].values()) == graph["steps"]
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("name", ["switch2", "reprise"])
 def test_a_window_opened_again_keeps_none_of_the_one_before(api, fake, tmp_path, name):
     walk = Explorer(api, fake, name, tmp_path)
