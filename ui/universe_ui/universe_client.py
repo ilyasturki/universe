@@ -1075,9 +1075,12 @@ class CoreClient(QObject):
     def getSourceSettings(self, source):
         return self._guarded({}, self._core.source_settings, source)
 
-    @Slot(str, str, result="QVariant")
-    def sourceSettingsOf(self, source, ident):
-        return self._guarded({}, self._core.source_settings, source, ident)
+    # A game added by hand or imported has no store to ask.
+    @Slot(str, str, result=bool)
+    def tracksAchievements(self, source, ident):
+        if source in ("", "manual"):
+            return True
+        return self._guarded({}, self._core.source_settings, source, ident).get("achievements") is not False
 
     @Slot(str, str, result="QVariant")
     def sourceSettingChoices(self, source, key):

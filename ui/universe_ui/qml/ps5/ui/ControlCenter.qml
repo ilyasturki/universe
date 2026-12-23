@@ -328,7 +328,7 @@ FocusScope {
 
     // Slot results are not bindings: reread on open, then patched by the change that was just made.
     function refresh() {
-        tracksAchievements = !game || (api.universe.sourceSettingsOf(game.source, game.id) || {}).achievements !== false;
+        tracksAchievements = !game || api.universe.tracksAchievements(game.source, game.id);
         var rt = api.home.runtime();
         var v = {
             pause: api.home.pauseOnHome,

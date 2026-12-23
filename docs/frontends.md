@@ -474,7 +474,7 @@ in a card above its button — Resume, Home, Quit, then Game (drawn with the pla
 without either; Details, Journal, Recordings, Sessions), Screenshot,
 Controllers (a row per pad of `api.screens.controller.devices`, its bus and charge as the value, "Reconnect" in its place on the
 focused row (`verb`), A `reconnect(id)`; then Find controllers, `rescan()`, and Controller settings, `toLauncher("controller")`), Achievements (while the game's `achievementsTotal` is not 0 and its source's `achievements` switch,
-read through `sourceSettingsOf` on opening, is not off), Performance (MangoHud, FPS limit, Filter, Sharpness while the filter is FSR or NIS, the two
+read through `tracksAchievements` on opening, is not off; a game with no store is not asked), Performance (MangoHud, FPS limit, Filter, Sharpness while the filter is FSR or NIS, the two
 gamescope sharpens, and Pause on HOME) and Sound (Volume, where A mutes, and Output). A recording shows as REC by the
 clock; what it records is the game's Video capture settings. ◀ ▶ move
 along the row or change the focused value, ▲ ▼ the rows of a card, A acts, flips or opens, B closes

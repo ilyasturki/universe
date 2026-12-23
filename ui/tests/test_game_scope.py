@@ -1,7 +1,7 @@
 import os
 
 import pytest
-from looks import LOOKS, adapter, current_row, invoke, looks_with, read, settle
+from looks import LOOKS, adapter, current_row, held_notices, invoke, looks_with, read, settle
 from PySide6.QtCore import QObject, QSize, Qt
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtTest import QTest
@@ -129,6 +129,29 @@ def land(api, look, overlay, group, row):
     until(lambda: panel.property("open") is True)
     look.quick_row(overlay, panel, group, row)
     return panel, overlay.findChild(QObject, look.SCOPE)
+
+
+def test_home_over_a_game_added_by_hand_then_quit_posts_no_notice(look, overlay, api, fake):
+    posted, _clear = held_notices(look.engine)
+
+    def errors():
+        return [n["text"] for n in posted() if n["error"]]
+
+    fake.launch("mirrors-edge", "")
+    until(lambda: api.home.shown == "game")
+    assert api.allGames.byId("mirrors-edge").property("source") == "manual"
+    api.home.openDock()
+    overlay.requestActivate()
+    until(overlay.isActive)
+    if look.PANEL:
+        panel = overlay.findChild(QObject, look.PANEL)
+        until(lambda: panel.property("open") is True)
+    settle(overlay)
+    assert not errors(), "HOME over the game"
+    api.home.stop()
+    until(lambda: api.universe.currentSession is None)
+    settle(look.window)
+    assert not errors(), "back home after quitting"
 
 
 @pytest.mark.parametrize("look", ["steam"], indirect=True)
