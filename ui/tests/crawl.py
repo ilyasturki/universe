@@ -17,6 +17,15 @@ MEMORY_MB = 2048
 BUDGET_S = float(os.environ.get("UNIVERSE_CRAWL_BUDGET_S", "3600"))
 
 
+class Played(dict):
+    """A play log is a page of sessions only where a game has some: every game, one the walk installs too, has the first one's."""
+
+    def get(self, ident, default=None):
+        if ident not in self:
+            self[ident] = [{**line, "game": ident, "recording": None} for line in self["the-technomancer"]]
+        return self[ident]
+
+
 @pytest.mark.slow
 @pytest.mark.parametrize("name", LOOKS)
 def test_crawl(api, fake, qtlog, monkeypatch, name):
@@ -39,10 +48,7 @@ def test_crawl(api, fake, qtlog, monkeypatch, name):
             original(key, value)
 
     monkeypatch.setattr(api.theme._memory, "set", memory_but_accessibility)
-    # A play log is a page of sessions only where a game has some: giving every game the first one's makes whichever the walk visits one.
-    sessions = fake.core._data["sessions"]
-    for game in fake.core._data["games"]:
-        sessions.setdefault(game["id"], [{**line, "game": game["id"], "recording": None} for line in sessions["the-technomancer"]])
+    monkeypatch.setitem(fake.core._data, "sessions", Played(fake.core._data["sessions"]))
     # Nothing here opens a link: the pages that draw it as a code are the ones a walk can reach.
     monkeypatch.setitem(fake.core._data, "opener", "none")
     seen = [0]
