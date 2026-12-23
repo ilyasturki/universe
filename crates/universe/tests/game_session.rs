@@ -578,7 +578,11 @@ fn hud_limit_and_filter_changed_in_game_last_the_session_and_leave_the_settings_
         let slow = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let mut play = tokio::process::Command::new(env!("CARGO_BIN_EXE_universe"))
             .args(["play", &id, "--no-wait"])
-            .env("UNIVERSE_EXTENSIONS_INDEX", format!("http://{}/index.json", slow.local_addr().unwrap()))
+            // Reached through `play`'s own proxy or not at all.
+            .env("UNIVERSE_EXTENSIONS_INDEX", "http://127.0.0.1:1/index.json")
+            .env("http_proxy", format!("http://{}", slow.local_addr().unwrap()))
+            .env_remove("no_proxy")
+            .env_remove("NO_PROXY")
             .stdout(std::process::Stdio::null())
             .kill_on_drop(true)
             .spawn()
@@ -588,6 +592,11 @@ fn hud_limit_and_filter_changed_in_game_last_the_session_and_leave_the_settings_
         let service = || units.lock().unwrap().loaded.keys().any(|u| u.starts_with("universe-hello-post-launch-"));
         until("the module runs beside the game", || (beside.exists() && service()).then_some(())).await;
         let list = r#"{"schema": 1, "extensions": [], "removed": [{"id": "hello", "reason": "it read your files"}]}"#;
+        // A client drops an answer that arrives before its request has left.
+        let mut head = Vec::new();
+        while !head.ends_with(b"\r\n\r\n") {
+            head.push(tokio::time::timeout(WAIT, tokio::io::AsyncReadExt::read_u8(&mut asked)).await.expect("the request arrives").unwrap());
+        }
         let answer = format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{list}", list.len());
         tokio::io::AsyncWriteExt::write_all(&mut asked, answer.as_bytes()).await.unwrap();
         until("its service stops", || (!service()).then_some(())).await;

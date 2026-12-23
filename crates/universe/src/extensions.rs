@@ -150,6 +150,8 @@ struct Header {
 }
 
 const INDEX_ENV: &str = "UNIVERSE_EXTENSIONS_INDEX";
+/// What the index request reads of the environment, which a unit does not inherit from the launcher.
+const REQUEST_ENV: [&str; 9] = [INDEX_ENV, "SSL_CERT_FILE", "SSL_CERT_DIR", "http_proxy", "https_proxy", "no_proxy", "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY"];
 
 pub fn index_url(config: &Config) -> String {
     std::env::var(INDEX_ENV)
@@ -1359,7 +1361,7 @@ impl Core {
             return;
         }
         let mut env = crate::core::passthrough_env();
-        env.extend(std::env::var(INDEX_ENV).map(|index| (INDEX_ENV.to_string(), index)));
+        env.extend(REQUEST_ENV.into_iter().filter_map(|k| Some((k.to_string(), std::env::var(k).ok()?))));
         let spec = crate::host::UnitSpec {
             name: format!("universe-withdrawn-{session_id}"),
             description: "Universe withdrawn add-ons".into(),
