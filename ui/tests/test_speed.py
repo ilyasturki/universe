@@ -82,23 +82,28 @@ def profile(library, monkeypatch):
     return library
 
 
+def now():
+    """The wall clock and the CPU time of the interface's thread."""
+    return time.monotonic(), time.thread_time()
+
+
 class Blocks:
-    """The longest the interface's thread went without running its event loop, less the frames it drew: offscreen draws them on that thread in software, a real window on its own with the GPU."""
+    """On each clock of `now`, the longest the interface's thread went without running its event loop, less the frames it drew: offscreen draws them on that thread in software, a real window on its own with the GPU."""
 
     def __init__(self, window):
         self.ticks, self.draws, self.drawing = [], [], None
         window.beforeRendering.connect(self._draws, Qt.ConnectionType.DirectConnection)
         window.afterRendering.connect(self._drew, Qt.ConnectionType.DirectConnection)
         self.timer = QTimer(timerType=Qt.TimerType.PreciseTimer, interval=2)
-        self.timer.timeout.connect(lambda: self.ticks.append(time.monotonic()))
+        self.timer.timeout.connect(lambda: self.ticks.append(now()))
         self.timer.start()
 
     def _draws(self):
-        self.drawing = time.monotonic()
+        self.drawing = now()
 
     def _drew(self):
         if self.drawing is not None:
-            self.draws.append((self.drawing, time.monotonic()))
+            self.draws.append((self.drawing, now()))
             self.drawing = None
 
     def longest(self, act, rest_ms=1500):
@@ -108,9 +113,13 @@ class Blocks:
         pump(10)
         act()
         pump(rest_ms)
-        ends = iter([*self.draws, (float("inf"), float("inf"))])
+        return tuple(self._worst([t[clock] for t in self.ticks], [(a[clock], b[clock]) for a, b in self.draws]) for clock in (0, 1))
+
+    @staticmethod
+    def _worst(ticks, draws):
+        ends = iter([*draws, (float("inf"), float("inf"))])
         draw, worst = next(ends), 0
-        for a, b in itertools.pairwise(self.ticks):
+        for a, b in itertools.pairwise(ticks):
             drawn = 0
             while draw[1] <= b:
                 drawn += max(0, draw[1] - max(a, draw[0]))
@@ -187,8 +196,10 @@ def test_each_page_and_held_direction_blocks_the_interface_within_its_budget(pro
         client.shutdown()
         if out := os.environ.get("UNIVERSE_SPEED_OUT"):
             with open(out, "a") as f:
-                f.write(json.dumps({"look": name, **{k: round(v * 1000) for k, v in took.items()}}) + "\n")
-    slow = {k: round(v * 1000) for k, v in took.items() if v >= speed_limit(0.05, 1)}
+                f.write(json.dumps({"look": name, **{k: [round(v * 1000) for v in both] for k, both in took.items()}}) + "\n")
+    # On a loaded machine the wall clock counts the wait for a core too.
+    clock, limit = speed_limit((0, 0.05), (1, 1))
+    slow = {k: round(both[clock] * 1000) for k, both in took.items() if both[clock] >= limit}
     assert not slow, f"{name} held the interface up, in ms: {slow}"
 
 
