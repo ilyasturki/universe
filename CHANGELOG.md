@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- `universe doctor` no longer marks the pointer as a fault on Cinnamon on Wayland.
+
 ## [0.0.22] - 2026-12-23
 
 ### Added

@@ -131,7 +131,7 @@ fn x11_display() -> Option<String> {
     env("DISPLAY")
 }
 
-fn x11_reachable() -> bool {
+pub(crate) fn x11_reachable() -> bool {
     x11_display().is_some()
 }
 

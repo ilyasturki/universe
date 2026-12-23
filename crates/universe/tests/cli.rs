@@ -2420,6 +2420,10 @@ fn cinnamon_records_no_window_alone_and_says_so_before_any_wait() {
         assert_eq!(said.contains("Cinnamon"), refused, "{profile}: {said}");
         let listed = doctor_checks(&dir).1.iter().any(|c| c["check"] == "window-recording");
         assert_eq!(listed, refused, "{profile}");
+        let wayland = universe(&dir, &["doctor", "--json"], &[("XDG_SESSION_TYPE", "wayland"), ("WAYLAND_DISPLAY", "wayland-0")]);
+        let checks: Vec<serde_json::Value> = serde_json::from_slice(&wayland.stdout).unwrap();
+        let faulted = checks.iter().any(|c| c["check"] == "cursor" && c["ok"] == false);
+        assert!(!faulted, "a setting on by default is no fault of the player's: {checks:?}");
     }
 }
 

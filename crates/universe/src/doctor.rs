@@ -383,7 +383,9 @@ pub async fn run(config: &Config, modules: &[Module], sources: &[Source], shell:
     }
     if config.desktop.hide_cursor && !session {
         if let Err(why) = crate::desktop::cursor_route(desktop) {
-            push("cursor", "Cursor hiding", false, why.to_string(), "set desktop.hide_cursor = false to stop asking".into(), "core");
+            // Nothing for the player to mend on Cinnamon Wayland.
+            let ok = desktop == Profile::Cinnamon && !crate::desktop::x11_reachable();
+            push("cursor", "Cursor hiding", ok, why.to_string(), "set desktop.hide_cursor = false to stop asking".into(), "core");
         }
     }
     if gnome && !config.desktop.cursor_extension.is_empty() {
