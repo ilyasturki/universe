@@ -9,14 +9,14 @@
 
 <p align="center"><a href="#install">Install</a> · <a href="https://universe.ilyasturki.com/docs/">Docs</a> · <a href="CHANGELOG.md">Changelog</a></p>
 
-<p align="center"><img src="docs/images/home.avif" alt="Moving along the home row, through the library and a game page, searching for Dead Cells, playing it, then quitting from HOME" width="100%"></p>
+<p align="center"><img src="docs/images/home.avif" alt="Moving along the home row, through the library and a game page, searching for a game, playing it, then quitting from HOME" width="100%"></p>
 
 > [!WARNING]
 > Early days (0.0.x). I use it every day, but expect rough edges. [Issues](https://github.com/ilyasturki/universe/issues) are welcome.
 
 ## Install
 
-x86_64 Linux with a systemd user session.
+x86_64 Linux with systemd 250 or newer. Ubuntu 22.04 is too old.
 
 ```sh
 # Arch (AUR). Add -bin to both names for the prebuilt build, -git to follow main.
@@ -51,7 +51,7 @@ Art, screenshots, play time, achievements, saves and disk use. Its settings are 
 
 ![A game's page](https://raw.githubusercontent.com/ilyasturki/universe/site-media/src/assets/media/game-page.webp)
 
-## Three looks
+## Six looks
 
 Switch live from the settings, or install a theme as an add-on.
 
@@ -59,20 +59,25 @@ Switch live from the settings, or install a theme as an add-on.
   <img src="https://raw.githubusercontent.com/ilyasturki/universe/site-media/src/assets/media/look-universe.webp" alt="The Universe look" width="32%">
   <img src="https://raw.githubusercontent.com/ilyasturki/universe/site-media/src/assets/media/look-switch2.webp" alt="The Switch 2 look" width="32%">
   <img src="https://raw.githubusercontent.com/ilyasturki/universe/site-media/src/assets/media/look-ps5.webp" alt="The PS5 look" width="32%">
+  <img src="https://raw.githubusercontent.com/ilyasturki/universe/site-media/src/assets/media/look-wiiu.webp" alt="The Wii U look" width="32%">
+  <img src="https://raw.githubusercontent.com/ilyasturki/universe/site-media/src/assets/media/look-steam.webp" alt="The Steam Big Picture look" width="32%">
+  <img src="https://raw.githubusercontent.com/ilyasturki/universe/site-media/src/assets/media/look-ps3.webp" alt="The PS3 look" width="32%">
 </p>
 
 - **Universe**, the default look, is a port of my [Pegasus theme Reprise](https://github.com/ilyasturki/pegasus-theme-reprise), with the game's art behind everything.
 - **Switch 2** puts a row of games over a bar of round buttons, like the Switch 2's HOME menu.
 - **PS5** puts the game's world behind a row of tiles, with a hub for each game, like the PS5's home.
-- **PS3** is the cross: a row of categories and a column for each, over the wave, as on the console.
+- **Wii U** is a grid of icons and folders, with a plaza of little characters behind it, inspired by the console's menu.
+- **Steam Big Picture** is inspired by the Steam Deck's gaming mode: recent games in a row, a side menu and quick access.
+- **PS3** is inspired by the console's cross: a row of categories and a column for each, over the wave.
 
-<sub>Not affiliated with Nintendo or Sony. Nintendo Switch is a trademark of Nintendo; PlayStation, PS3 and PS5 are trademarks of Sony Interactive Entertainment.</sub>
+<sub>Not affiliated with Nintendo, Sony or Valve. Nintendo Switch and Wii U are trademarks of Nintendo; PlayStation, PS3 and PS5 are trademarks of Sony Interactive Entertainment; Steam and Big Picture are trademarks of Valve Corporation.</sub>
 
 ## HOME over a running game
 
 HOME pauses the game and opens over it. From there, take a screenshot, turn on MangoHud, cap the frame rate, change the volume, reconnect a controller or quit.
 
-![Dead Cells running, then HOME over it: the dock, MangoHud turned on, back in the game and the volume level](docs/images/home-over-game.avif)
+![A game running, then HOME over it: the dock, MangoHud turned on, back in the game and the volume level](docs/images/home-over-game.avif)
 
 ## Couch and Steam Deck
 
@@ -83,11 +88,12 @@ HOME pauses the game and opens over it. From there, take a screenshot, turn on M
 
 ## Also
 
+- Ask a question about the game you're playing, by voice or typing, and read the [answer over it](https://universe.ilyasturki.com/docs/using/playing/#ask-about-the-game). Off until you turn it on.
 - Record every session if you like. Videos and screenshots land in the Media tab.
-- Achievements from each store, with a banner over the game on unlock.
+- Achievements from each store and from the PS3, PS4, PS Vita and Xbox 360 emulators, with a banner over the game on unlock.
 - Saves backed up after every session, restored or exported from the game's page. GOG and Epic cloud saves synced.
 - Proton, Wine and 21 emulators, installed, updated and rolled back from the settings.
-- Modules, stores and themes made by others, installed from the settings as add-ons.
+- Modules, stores and themes made by others, installed from the settings as add-ons. [Share yours](https://universe.ilyasturki.com/docs/add-ons/share/).
 - Hold B for the power menu: suspend, reboot or power off.
 - Runs on GNOME, KDE, COSMIC, Cinnamon, Sway, Hyprland, Niri, X11, or no desktop at all.
 - Universe Desktop, a GTK app for mouse and keyboard on the same library. GNOME's search finds your games.

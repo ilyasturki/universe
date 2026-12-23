@@ -1,5 +1,45 @@
 # Changelog
 
+## [0.0.22] - 2026-12-23
+
+### Added
+
+- Ask about the game you're playing: hold the ask button, speak, let go, and the answer shows over the game, which keeps running. A long one opens in a panel, where you can ask more. The ask button is a spare one, such as **Share** or a back paddle, or **HOME** held on a pad without one, and **Ask** in the dock lets you type. Off until you turn on **Assistant** under Settings › **Features**. It answers through Codex, Claude, an OpenAI-compatible API or Ollama, and sends nothing before you ask. Your voice is read on your computer, by a model of about 430 MB downloaded at the first spoken question. `universe ask` does it from a terminal.
+  ![Asking how to quit over a running game: the bubble listens, thinks, then writes the answer while the game runs](https://github.com/ilyasturki/universe/releases/download/v0.0.22/ask.avif)
+- A **Steam Big Picture** look, inspired by the Steam Deck's gaming mode: recent games in a row, a side menu on **HOME** and quick access. Pick it under Settings › **Appearance**.
+  ![The Steam Big Picture look: a row of recent games](https://github.com/ilyasturki/universe/releases/download/v0.0.22/look-steam.webp)
+- A **Wii U** look, inspired by the console's menu: a grid of icons you can move and put in folders, and a plaza of little characters gathered around your games, one button away.
+  ![The Wii U look: the grid of game icons](https://github.com/ilyasturki/universe/releases/download/v0.0.22/look-wiiu.webp)
+- A **PS3** look, inspired by the console's cross: a row of categories, a column for each, over a moving wave. **Theme Settings** changes the wave's style, color, brightness, speed, amount and sparkles.
+  ![The PS3 look: the cross over the wave](https://github.com/ilyasturki/universe/releases/download/v0.0.22/look-ps3.webp)
+- Share the feature, store or theme you made: `universe extension pack` packs it and opens the page to propose it. Each proposal is checked automatically, then accepted by hand. **Get more…** shows the list and a page for each add-on, with who made it and what it can do. One withdrawn from the list is turned off, and Universe says why.
+  ![Get more: the list of add-ons, filled with examples](https://github.com/ilyasturki/universe/releases/download/v0.0.22/addons.webp)
+- COSMIC, Cinnamon on Wayland and niri are supported: Universe finds a game's window, brings it back to the front and takes its screenshot. niri's pointer hides while you play, and COSMIC records the game's window.
+- **PS4 trophies**, **PS Vita trophies** and **Xbox 360 achievements**, under Settings › **Features**, list those shadPS4, Vita3K and Xenia Canary keep. shadPS4 needs your trophy key to record them.
+
+### Changed
+
+- First-run setup and Settings › **Appearance** show all six looks.
+- The guide is half as long. The command line and developer docs moved to GitHub.
+- Typing on a physical keyboard works in every look's searches and text fields, accents included. Letters no longer trigger shortcuts there, and long texts scroll at their normal size.
+- Every page, video player and text field can be used and left by touch or mouse.
+- When a store isn't signed in, Universe says where to sign in.
+- Updating an add-on installed from a link asks again when its files have changed.
+- The journal's API key is hidden once entered.
+- Universe needs systemd 250 or newer to start a game and says so on an older system. Ubuntu 22.04 is too old.
+
+### Fixed
+
+- On Hyprland 0.55 and newer, Universe brings a game's window to the front and hides the pointer again. The volume level shows over a full-screen game, and a window brought back stays full screen.
+- Games in gamescope get your desktop's keyboard layout on KDE and NixOS, and on niri or Sway with Nix.
+- On KDE, the pointer hides during a game after the right delay.
+- **HOME** works over a game started outside Universe Big Screen.
+- When a launcher opens before the game, a window recording no longer stays on the launcher. Without gamescope, it starts with the game's window.
+- Achievements show your local time, and games added by hand look for theirs.
+- The PS5 look opens the screenshot you picked.
+- A ROM folder picked by hand is remembered.
+- Universe Desktop has all its icons outside GNOME.
+
 ## [0.0.21] - 2026-12-20
 
 ### Added
@@ -613,6 +653,7 @@
 
 - The search row on the Reprise look's store page.
 
+[0.0.22]: https://github.com/ilyasturki/universe/compare/v0.0.21...v0.0.22
 [0.0.21]: https://github.com/ilyasturki/universe/compare/v0.0.20...v0.0.21
 [0.0.20]: https://github.com/ilyasturki/universe/compare/v0.0.19...v0.0.20
 [0.0.19]: https://github.com/ilyasturki/universe/compare/v0.0.18...v0.0.19

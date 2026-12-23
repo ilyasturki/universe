@@ -19,6 +19,8 @@ const looks = [
     { id: 'universe', name: 'Universe' },
     { id: 'switch2', name: 'Switch 2' },
     { id: 'ps5', name: 'PS5' },
+    { id: 'wiiu', name: 'Wii U' },
+    { id: 'steam', name: 'Steam Big Picture' },
     { id: 'ps3', name: 'PS3' },
 ];
 
@@ -88,7 +90,7 @@ const installs = [
         </section>
 
         <section class="looks wrap">
-            <h2>Three looks</h2>
+            <h2>Six looks</h2>
             <p class="center">Switch any time in the settings.</p>
             <div class="tabs" data-tabs>
                 <div class="tablist" role="tablist" aria-label="Looks">
@@ -113,6 +115,12 @@ const installs = [
                 </div>
                 <div class="panel" role="tabpanel" id="look-ps5" aria-labelledby="look-tab-ps5" hidden>
                     <Shot name="look-ps5" sizes="(min-width: 72rem) 72rem, 100vw" />
+                </div>
+                <div class="panel" role="tabpanel" id="look-wiiu" aria-labelledby="look-tab-wiiu" hidden>
+                    <Shot name="look-wiiu" sizes="(min-width: 72rem) 72rem, 100vw" />
+                </div>
+                <div class="panel" role="tabpanel" id="look-steam" aria-labelledby="look-tab-steam" hidden>
+                    <Shot name="look-steam" sizes="(min-width: 72rem) 72rem, 100vw" />
                 </div>
                 <div class="panel" role="tabpanel" id="look-ps3" aria-labelledby="look-tab-ps3" hidden>
                     <Shot name="look-ps3" sizes="(min-width: 72rem) 72rem, 100vw" />
@@ -140,7 +148,7 @@ const installs = [
 
         <section class="install wrap" id="install">
             <h2>Install</h2>
-            <p class="center">On x86_64 Linux with systemd. Works on a Steam Deck and in Game Mode.</p>
+            <p class="center">On x86_64 Linux with systemd 250 or newer. Works on a Steam Deck and in Game Mode.</p>
             <div class="tabs" data-tabs>
                 <div class="tablist" role="tablist" aria-label="Install">
                     {installs.map((way, i) => (
@@ -187,8 +195,8 @@ const installs = [
         </p>
         <p class="fine">Made by <a href="https://ilyasturki.com">Ilyas Turki</a>.</p>
         <p class="fine">
-            Not affiliated with Nintendo or Sony. Nintendo Switch is a trademark of Nintendo; PlayStation, PS3 and PS5 are trademarks of Sony Interactive
-            Entertainment.
+            Not affiliated with Nintendo, Sony or Valve. Nintendo Switch and Wii U are trademarks of Nintendo; PlayStation, PS3 and PS5 are trademarks of Sony
+            Interactive Entertainment; Steam and Big Picture are trademarks of Valve Corporation.
         </p>
     </footer>
 </Landing>
