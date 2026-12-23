@@ -232,7 +232,8 @@ FocusScope {
         // Keeps the mouse off the page beneath; a click outside the panel is B.
         HoverHandler {}
         TapHandler {
-            onTapped: api.keys.press("Cancel")
+            onTapped: if (menu.open)
+                api.keys.press("Cancel")
         }
     }
 

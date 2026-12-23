@@ -19,7 +19,8 @@ Rectangle {
     // Keeps the mouse off the page beneath; a click is B, the wheel steps the pictures.
     HoverHandler {}
     TapHandler {
-        onTapped: api.keys.press("Cancel")
+        onTapped: if (root.open)
+            api.keys.press("Cancel")
     }
     WheelKeys {
         horizontal: true
