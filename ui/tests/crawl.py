@@ -13,6 +13,7 @@ from universe_ui.errors import UniverseError
 OUT = Path(os.environ.get("UNIVERSE_CRAWL_OUT", ".crawl/run"))
 SIZE = tuple(int(n) for n in os.environ.get("UNIVERSE_CRAWL_SIZE", "1280x720").split("x"))
 PRESSES = int(os.environ.get("UNIVERSE_CRAWL_PRESSES", "16000"))
+MEMORY_MB = 2048
 BUDGET_S = float(os.environ.get("UNIVERSE_CRAWL_BUDGET_S", "3600"))
 
 
@@ -58,6 +59,7 @@ def test_crawl(api, fake, qtlog, monkeypatch, name):
     for f in findings:
         print(f"  {f['kind']:16} {f['page']:24} {' '.join(f['path'])[:60]:60} {f['detail'][:120]}")
     (OUT / name / "findings.json").write_text(json.dumps(findings, indent=1))
+    assert max(explorer.memory, default=0) < MEMORY_MB, "windows or states pile up: three walks at once must fit a machine"
     # A layout finding is told, never failed: the layout check's allowlist is judged on the screens test_layout opens, which a walk's states exceed.
     assert [f for f in findings if f["kind"] != "unexplored" and not f["kind"].startswith("layout:") and not known(name, f)] == []
 

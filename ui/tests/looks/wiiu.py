@@ -10,6 +10,7 @@ class Adapter(Switch2):
 
     EMPTY_HOME_ADDS = True
     ARTLESS_TILE = "Icon"
+    CURSORS = {"homePage": ("homeGrid", "plaza")}
     # Its Power icon stands mid-screen, under the keypad's 0.
     OFF_KEYPAD = ("Mini Metro", "All Software")
 

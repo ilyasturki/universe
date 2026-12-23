@@ -1,5 +1,6 @@
 """Walks every screen of a look by its keys, on the fake core, and writes what it found: the graph, a shot per state, the findings."""
 
+import gc
 import hashlib
 import json
 import re
@@ -18,6 +19,7 @@ from PySide6.QtQuick import QQuickItem
 from PySide6.QtTest import QTest
 from uitest import meta_levels, pump, type_name, until
 
+KIT = folder("switch2").parent / "kit"
 KEYS = {
     "Up": Qt.Key.Key_Up,
     "Down": Qt.Key.Key_Down,
@@ -38,11 +40,15 @@ CONFIRMED = 15
 # The share of the budget the walk may use: the rest is the judge's, which replays each suspect from a new window.
 WALK_SHARE = 0.75
 FLOOR_MS = 60
+# A known state not back by then is waited for as any other screen is.
+ARRIVED_MS = 300
 QUIET_MS = 40
 # Tries of a button in a region that found no page earlier ones had: the button is worked out there.
 SATURATED = 6
 # States of one page expanded before only the keys no state of its region has tried are still walked to.
 PER_PAGE = 40
+# So many states expanded of a page count as one press further.
+WALKED = 5
 # How many presses nearer a state counts when its page names a page not yet reached.
 DIRECTED = 8
 FORCED = 100
@@ -121,12 +127,19 @@ def _small(window):
     return window.grabWindow().scaled(*SMALL, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
 
 
-def changed_pixels(a, b, tolerance=30):
-    """How many pixels of two equal-sized images differ by more than `tolerance` (summed over R, G and B)."""
+def changed_pixels(a, b, tolerance=30, limit=3):
+    """How many pixels of two equal-sized images differ by more than `tolerance` (summed over R, G and B), counted up to `limit`."""
     pa, pb = bytes(a.constBits()), bytes(b.constBits())
-    if pa == pb:
-        return 0
-    return sum(1 for i in range(0, len(pa), 4) if abs(pa[i] - pb[i]) + abs(pa[i + 1] - pb[i + 1]) + abs(pa[i + 2] - pb[i + 2]) > tolerance)
+    changed, stride = 0, a.bytesPerLine()
+    for row in range(0, len(pa), stride):
+        if pa[row : row + stride] == pb[row : row + stride]:
+            continue
+        for i in range(row, row + stride, 4):
+            if abs(pa[i] - pb[i]) + abs(pa[i + 1] - pb[i + 1]) + abs(pa[i + 2] - pb[i + 2]) > tolerance:
+                changed += 1
+                if changed >= limit:
+                    return changed
+    return changed
 
 
 def _qml_type(item):
@@ -173,18 +186,30 @@ def _cursor_props(item):
     return out
 
 
+def memory_mb():
+    """The process's own memory, swapped out or not, what it maps from files left out."""
+    with open("/proc/self/status") as status:
+        return sum(int(line.split()[1]) for line in status if line.startswith(("RssAnon", "VmSwap"))) // 1024
+
+
 def dirs(look):
     root = folder(look)
     return [root, root / "pages", root / "ui"]
 
 
+def _own_name(path):
+    """The objectName a file's root carries, its own or the kit's page it is made from; None when neither says."""
+    text = path.read_text()
+    if named := re.search(r'^    objectName: "(\w+)"', text, re.MULTILINE):
+        return named.group(1)
+    base = re.search(r"^Kit\.(\w+) \{", text, re.MULTILINE)
+    return _own_name(KIT / f"{base.group(1)}.qml") if base else None
+
+
 def page_objects(look):
     """Each page file's stem against the objectName the page carries, which is the stem's own unless the file says otherwise."""
-    out = {}
-    for path in (folder(look) / "pages").glob("*.qml"):
-        named = re.search(r'^\s*objectName: "(\w+)"', path.read_text(), re.MULTILINE)
-        out[path.stem[0].lower() + path.stem[1:]] = named.group(1) if named else path.stem[0].lower() + path.stem[1:]
-    return out
+    stems = {path: path.stem[0].lower() + path.stem[1:] for path in (folder(look) / "pages").glob("*.qml")}
+    return {stem: _own_name(path) or stem for path, stem in stems.items()}
 
 
 def page_names(look):
@@ -196,12 +221,15 @@ def page_names(look):
 
 
 def page_links(look):
-    """For each page or sheet a look's files define, the pages its file names: where its keys may lead."""
+    """For each page or sheet a look's files define, the pages its file, or the kit's it is made from, names: where its keys may lead."""
     objects = page_objects(look)
     out = {}
     for d in dirs(look):
         for path in [*d.glob("*.qml"), *d.glob("*.js")]:
-            named = {m[0].lower() + m[1:] for m in re.findall(r'"(?:pages/)?([A-Z]\w*Page)(?:\.qml)?"', path.read_text())}
+            text = path.read_text()
+            if base := re.search(r"^Kit\.(\w+) \{", text, re.MULTILINE):
+                text += (KIT / f"{base.group(1)}.qml").read_text()
+            named = {m[0].lower() + m[1:] for m in re.findall(r'"(?:pages/)?([A-Z]\w*Page)(?:\.qml)?"', text)}
             stem = path.stem[0].lower() + path.stem[1:]
             out.setdefault(objects.get(stem, stem), set()).update(objects[m] for m in named & objects.keys())
     return out
@@ -238,7 +266,6 @@ class Explorer:
         self.current = None
         self.started = 0.0
         self.alias = {}
-        self.retired = []
         self.mismatches = []
         self.discovered = {}
         self.by_region = {}
@@ -246,19 +273,28 @@ class Explorer:
         self.last = None
         self.spent = {}
         self.complete = False
+        self.memory = []
         self._slot_errors = []
         self._quits = []
         self._launches = []
         fake.launchRequested.connect(self._launches.append)
 
     def open(self):
-        if self.look is not None:
-            # Kept, not dropped: an engine torn down mid-walk deletes objects PySide still wraps.
-            self.look.window.close()
-            self.retired.append(self.look)
+        self.close()
         self.look = Look(self.api, self.name, *self.size)
         self.look.engine.quit.connect(lambda: self._quits.append(True))
         self.settle()
+
+    def close(self):
+        """The window and its engine gone, not kept: each holds up to 100 MB. A wrapper left over an object its engine deletes would
+        stand for whatever takes the address next, so the collector runs before and after."""
+        if self.look is None:
+            return
+        self.look._root = None
+        gc.collect()
+        self.look.close()
+        self.look = None
+        gc.collect()
 
     def settle(self, max_ms=2500):
         """Until the window stops drawing, or its picture stops changing where something always moves."""
@@ -289,10 +325,27 @@ class Explorer:
         finally:
             window.frameSwapped.disconnect(swapped)
 
-    def press(self, key):
+    def arrive(self, expected):
+        """Until the state `expected` is the one shown, or the window is still: three presses in four only walk back to a known screen."""
+        timer = QElapsedTimer()
+        timer.start()
+        seen = 0
+        while timer.elapsed() < ARRIVED_MS:
+            pump(20)
+            seen = seen + 1 if self.alias.get(self.observe()[0]) == expected else 0
+            if seen >= 2 and timer.elapsed() >= FLOOR_MS:
+                return
+        self.settle()
+
+    def press(self, key, expected=None):
         QTest.keyClick(self.look.window, HINTED.get(key) or KEYS[key])
         self.steps += 1
-        self.settle()
+        if self.steps % 100 == 0:
+            self.memory.append(memory_mb())
+        if expected in self.states:
+            self.arrive(expected)
+        else:
+            self.settle()
         # A launch plays its overlay before it asks the core.
         until(
             lambda: self._launches or self.api.theme.current != self.name or not self.look.root.property("launching"),
@@ -347,6 +400,9 @@ class Explorer:
             for k, v in _cursor_props(item).items():
                 cursor.setdefault(f"{item.objectName() or _qml_type(item) or 'item'}.{k}", v)
             item = item.parentItem()
+        for name in self.look.CURSORS.get(next(iter(chain), ""), ()):
+            for k, v in _cursor_props(self.look.window.findChild(QObject, name)).items():
+                cursor.setdefault(f"{name}.{k}", v)
         chain.reverse()
         if focus is not None and not focus.objectName() and _qml_type(focus):
             chain.append(_qml_type(focus))
@@ -427,12 +483,12 @@ class Explorer:
         state.shot = shot
         return state
 
-    def step(self, key):
+    def step(self, key, expected=None):
         before = self.current
         errors = len(self._slot_errors)
         self._launches.clear()
         began = time.monotonic()
-        self.press(key)
+        self.press(key, expected)
         spent = self.spent.setdefault(before.page, [0, 0.0])
         spent[0] += 1
         spent[1] = round(spent[1] + time.monotonic() - began, 1)
@@ -508,7 +564,7 @@ class Explorer:
                     return False
                 continue
             expected = self.current.edges.get(keys[0])
-            self.step(keys[0])
+            self.step(keys[0], expected)
             budget -= 1
             if self.current.key != expected:
                 self.mismatches.append({"key": keys[0], "expected": expected, "got": self.current.key})
@@ -532,6 +588,10 @@ class Explorer:
         tries = [self.outcome(s, key) for s in self.alike(state) if key in s.edges]
         return len(tries) >= SATURATED and set(tries[:-SATURATED]) >= set(tries[-SATURATED:]) and bool(tries[:-SATURATED])
 
+    def leads(self, page):
+        """The pages `page` may open; the rows of a menu are the theme's own, whichever page raised it."""
+        return self.opens.get(page, set()) | (self.opens.get("theme", set()) if page not in self.pages else set())
+
     def next_goal(self, failed):
         self.depth = self.routes(self.origin)
         near = self.routes(self.current)
@@ -550,7 +610,7 @@ class Explorer:
             far = len(near[s.key]) if s.key in near else 99
             crowded = capped and not s.expanded and expanded.get(s.region, 0) >= PER_REGION
             # Pages whose file names a page the walk has yet to reach are asked first: the way to it is one of their keys.
-            bonus = (DIRECTED if capped else FORCED) if self.opens.get(s.page, set()) & unreached else 0
+            bonus = (DIRECTED if capped else FORCED) if self.leads(s.page) & unreached else 0
             full = capped and by_page.get(s.page, 0) >= PER_PAGE
             for key in untried:
                 new = not any(key in t.edges for t in self.alike(s))
@@ -566,7 +626,10 @@ class Explorer:
                 else:
                     rank = 9 if (crowded or (capped and self.saturated(s, key))) and not bonus else 1
                 # Nearest first: a button the region never tried is worth a walk of four presses; at a tie, a button before a move.
-                order = (4 * rank + min(far, 20) - bonus, key in MOVES, len(self.depth.get(s.key, s.path)))
+                # A page already much walked gives way, or one of many rows takes the whole walk.
+                # A row opens its page under A: the other buttons answer alike on every row of their region.
+                led = bonus if new or key == "A" or key in MOVES else 0
+                order = (4 * rank + min(far, 20) + by_page.get(s.page, 0) // WALKED - led, key in MOVES, len(self.depth.get(s.key, s.path)))
                 if best is None or order < best[0]:
                     best = (order, s, key)
         return best[1:] if best else (None, None)
@@ -611,10 +674,7 @@ class Explorer:
             self.judge()
         finally:
             sys.excepthook = previous_hook
-            if self.look is not None:
-                self.look.close()
-            for look in self.retired:
-                look.engine = None
+            self.close()
             self.write()
         return self.findings
 
@@ -681,6 +741,7 @@ class Explorer:
             "resets": self.resets,
             "seconds": round(time.monotonic() - self.started, 1),
             "spent": self.spent,
+            "memory_mb": self.memory,
             "complete": self.complete,
             "mismatches": self.mismatches,
             "discovered": self.discovered,

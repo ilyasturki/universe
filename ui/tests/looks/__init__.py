@@ -247,6 +247,8 @@ class Look:
     # through a signal their opener only emits.
     KNOWN = frozenset()
     SIGNALLED = {}
+    # The items that hold a page's cursor beside what has the focus, by objectName.
+    CURSORS = {}
 
     def __new__(cls, api, name, *args, **kwargs):
         return super().__new__(adapter(name))

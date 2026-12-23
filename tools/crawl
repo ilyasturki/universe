@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # tools/crawl OUT [TREE]: every look of TREE (default: this checkout) walked by its keys on the fake core, the
 # explorer's graph, findings and a shot per screen under OUT/<look>. The explorer is this checkout's, copied into TREE.
-# UNIVERSE_CRAWL_SIZE=WxH sets the window (default 1280x720).
+# UNIVERSE_CRAWL_SIZE=WxH sets the window (default 1280x720), UNIVERSE_CRAWL_LOOKS="steam ps3" the looks walked (default all).
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
-[ $# -ge 1 ] || { sed -n '2,3s/^# //p' "$0" >&2; exit 2; }
+[ $# -ge 1 ] || { sed -n '2,4s/^# //p' "$0" >&2; exit 2; }
 out="$(realpath -m "$1")"
 tree="$(realpath "${2:-$here}")"
 if [ "$tree" != "$here" ]; then
@@ -18,9 +18,10 @@ cd "$tree"
 # Preloaded into the dev shell's programs only: the system's /usr/bin/env, reap's shebang, has another glibc.
 status=0
 # A worker is killed past the budget (walk and judge both inside it) plus a quarter for a slow window to close.
+looks="${UNIVERSE_CRAWL_LOOKS:-}"
 budget="${UNIVERSE_CRAWL_BUDGET_S:-3600}"
 UNIVERSE_CRAWL_OUT="$out" UNIVERSE_CRAWL_BUDGET_S="$budget" "$here/tools/reap" env LD_PRELOAD="$faketime" FAKETIME="2026-10-01 12:00:00" FAKETIME_DONT_FAKE_MONOTONIC=1 \
-    "$here/.venv/bin/python" -m pytest -q -n 3 -p no:cacheprovider -o faulthandler_timeout=$((budget + budget / 4)) ui/tests/crawl.py || status=$?
+    "$here/.venv/bin/python" -m pytest -q -n 3 -p no:cacheprovider -o faulthandler_timeout=$((budget + budget / 4)) -k "${looks// / or }" ui/tests/crawl.py || status=$?
 # A finished walk, passed or not: `just crawl-report` takes it rather than walking that commit again.
 touch "$out/done"
 exit "$status"

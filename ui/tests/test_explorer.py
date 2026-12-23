@@ -4,7 +4,7 @@ import json
 import time
 
 import pytest
-from explorer import PER_PAGE, WALK_SHARE, Explorer, State, _rows, page_names, page_steppers
+from explorer import PER_PAGE, WALK_SHARE, WALKED, Explorer, State, _rows, page_names, page_steppers
 from looks import adapter
 
 
@@ -18,6 +18,29 @@ def test_a_walk_out_of_budget_still_writes_what_it_found(api, fake, tmp_path):
     assert graph["findings"] == findings
     assert {f["kind"] for f in findings if f["page"] == "albumPage"} <= {"unexplored"}
     assert sum(presses for presses, _ in graph["spent"].values()) == graph["steps"]
+
+
+@pytest.mark.parametrize("name", ["switch2", "reprise"])
+def test_a_window_opened_again_keeps_none_of_the_one_before(api, fake, tmp_path, name):
+    walk = Explorer(api, fake, name, tmp_path)
+    walk.open()
+    gone = []
+    walk.look.window.destroyed.connect(lambda: gone.append("window"))
+    walk.look.engine.destroyed.connect(lambda: gone.append("engine"))
+    walk.open()
+    assert set(gone) == {"window", "engine"}, "each window kept is up to 100 MB more, and a walk opens hundreds"
+    walk.close()
+
+
+def test_the_wii_u_home_s_cursor_tells_its_tiles_apart(api, fake, tmp_path):
+    walk = Explorer(api, fake, "wiiu", tmp_path)
+    walk.open()
+    try:
+        first = walk.observe()[0]
+        walk.press("Right")
+        assert walk.observe()[0] != first
+    finally:
+        walk.close()
 
 
 def test_a_settings_list_of_other_rows_is_another_state_and_the_same_rows_are_not():
@@ -75,6 +98,7 @@ def test_a_page_that_steps_is_found_by_its_file():
 
 def test_a_page_is_named_by_the_objectname_its_file_gives_it():
     assert "achievements" in page_names("ps5") and "achievementsPage" not in page_names("ps5")
+    assert "controllersPage" in page_names("steam") and "pairController" not in page_names("steam"), "a part's name inside the page is not the page's"
 
 
 def _crowded_page(opener, keys):
@@ -101,6 +125,23 @@ def test_a_menu_whose_rows_lead_to_other_pages_is_walked_on_past_the_cap_and_a_g
     assert grid.next_goal({})[1] == "A"
     grid.discovered |= {"listPage": [0, 0], "targetPage": [0, 0]}
     assert grid.next_goal({}) == (None, None), "the caps are back once every page is reached"
+
+
+def test_a_menu_leads_to_the_pages_the_theme_names():
+    states = [_state("s0", "plainPage", ["Down"], Right="s1"), _state("s1", "picker", ["A"], Down="s2"), _state("s2", "picker", [], A="s0")]
+    explorer = _explorer(states, states[0])
+    explorer.opens = {"theme": {"targetPage"}}
+    assert explorer.next_goal({}) == (states[1], "A")
+
+
+def test_a_page_already_much_walked_gives_way_to_a_farther_one():
+    walked = [_state(f"s{i}", "listPage", [], Right=f"s{i + 1}") for i in range(3 * WALKED)]
+    for n, s in enumerate(walked):
+        s.expanded, s.region = True, f"list{n}"
+    near = _state(f"s{3 * WALKED}", "listPage", ["Down"], Right="far")
+    far = _state("far", "plainPage", ["Down"])
+    explorer = _explorer([*walked, near, far], near)
+    assert explorer.next_goal({}) == (far, "Down")
 
 
 def test_a_page_that_names_a_page_not_yet_reached_is_walked_past_the_cap():
