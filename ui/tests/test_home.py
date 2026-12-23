@@ -760,9 +760,12 @@ def test_switch2_answers_expect_with_the_game_a_on_the_row_launches(api, switch2
 
 def test_switch2_home_tapped_goes_home_and_held_opens_quick_settings_that_b_or_home_close(api, fake, switch2, monkeypatch):
     from universe_ui import home as home_module
+    from universe_ui import themes
 
     monkeypatch.setattr(home_module, "HOLD_MS", 100)
-    monkeypatch.setitem(api.theme._current, "hold_ms", 150)
+    # Set where a rescan of the looks reads it: the components' sweep ends in one, which undid a patch of the current look.
+    monkeypatch.setitem(next(t for t in themes.THEMES if t["id"] == "switch2"), "hold_ms", 150)
+    api.theme.rescan()
     monkeypatch.setenv("GAMESCOPE_WAYLAND_DISPLAY", "gamescope-0")
     _look, overlay = switch2
     home = api.home
