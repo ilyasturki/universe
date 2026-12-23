@@ -125,6 +125,12 @@ def test_install_is_run_by_touch_alone(name, api, fake):
         settle(look.window)
         assert not look.dialog().property("open"), "a drag is no tap"
 
+        before = page.property("index")
+        gamepad.post_wheel(look.window, x, 360, -1)
+        until(lambda: page.property("index") > before, "a notch of the wheel moves down the store")
+        settle(look.window)
+        pump(400)
+
         tile, tx, ty = shown("installTile")[1]
         at = tile.property("at")
         tap(tx, ty)
@@ -133,10 +139,6 @@ def test_install_is_run_by_touch_alone(name, api, fake):
         tap(tx, ty)
         tap_row(look, look.dialog(), "dialogButton", 1)
         until(lambda: sources.job is not None, "the install starts")
-
-        before = page.property("index")
-        gamepad.post_wheel(look.window, x, 360, -1)
-        until(lambda: page.property("index") > before, "a notch of the wheel moves down the store")
 
         bumper = descendants(page, "tabBumper")[-1]
         at_bumper = bumper.mapToScene(QPointF(bumper.width() / 2, bumper.height() / 2))
@@ -149,6 +151,11 @@ def test_install_is_run_by_touch_alone(name, api, fake):
         if not look.menu().property("open") and not look.dialog().property("open"):
             tap(lx, ly)
         until(lambda: look.menu().property("open") or look.dialog().property("open"), "the row opens")
+        over = look.menu() if look.menu().property("open") else look.dialog()
+        until(lambda: over.property("activeFocus"))
+        gamepad.post_wheel(look.window, 200, 360, -1)
+        pump(100)
+        assert over.property("activeFocus"), "the wheel leaves the pad with what is open"
         pump(400)
         tap(6, look.window.height() / 2)
         until(lambda: not look.menu().property("open") and not look.dialog().property("open"))

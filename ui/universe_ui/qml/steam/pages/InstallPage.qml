@@ -842,6 +842,7 @@ FocusScope {
         }
 
         Base.WheelKeys {
+            enabled: page.activeFocus
             onTurned: page.focusMain()
         }
 
@@ -1161,6 +1162,7 @@ FocusScope {
         }
 
         Base.WheelKeys {
+            enabled: page.activeFocus
             onTurned: page.focusMain()
         }
 
