@@ -762,6 +762,27 @@ def test_the_setup_in_each_look(stores_signed_out, held_sources, look, empty_api
     left(look)
 
 
+@pytest.mark.parametrize("look", ["reprise"], indirect=True)
+def test_a_started_sign_in_cuts_no_line_beside_its_card(stores_signed_out, look, empty_api, empty):
+    form = empty_api.screens.onboarding
+    until(lambda: opened(look) and not form.loading and focused(look))
+    for step in ("games", "stores"):
+        look.press(Qt.Key.Key_I)
+        until(lambda step=step: form.stepId == step)
+    rows = look.find("setupRows")
+    until(lambda: rows.property("activeFocus"))
+    look.press(Qt.Key.Key_Return)
+    until(lambda: form.rows[0]["key"] == "code")
+    settle(look.window)
+    assert look.find("loginCard").property("visible")
+
+    def cut(item):
+        own = [item.property("text")] if item.property("truncated") is True and item.property("text") and item.isVisible() else []
+        return own + [text for child in item.childItems() for text in cut(child)]
+
+    assert cut(rows) == []
+
+
 def test_the_picture_picked_sets_the_look(look, empty_api, empty):
     form = empty_api.screens.onboarding
     until(lambda: opened(look) and not form.loading and form.stepId == "look")

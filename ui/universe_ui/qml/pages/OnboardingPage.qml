@@ -34,7 +34,8 @@ FocusScope {
     // A row's detail sits under its label, not in a caption far below the list.
     readonly property var lines: form.rows.map(function (r) {
         return r.detail && r.type !== "info" ? Object.assign({}, r, {
-            secondary: r.detail,
+            // The card beside the rows says the same, whole.
+            secondary: signing ? "" : r.detail,
             detail: ""
         }) : r;
     })
