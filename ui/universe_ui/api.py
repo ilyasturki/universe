@@ -173,6 +173,8 @@ class Keys(QObject):
         self._hold.timeout.connect(self._held)
         self._mode = "pad"
         self._pointing = False
+        self._touched = False
+        self._hinting = False
         self._used = False
         self._windows = []
         self._waiting = None
@@ -199,15 +201,17 @@ class Keys(QObject):
         self.hold(action)
         self.release(action)
 
-    # Under a mouse the hints name the keyboard's keys: while a text is typed, Enter and Escape are Done and Cancel only as the keyboard's.
+    # Under a mouse, and under a finger just after keys, the hints name the keyboard's keys: while a text is typed, Enter and Escape are Done and Cancel only as the keyboard's.
     @Slot(str)
     def pressHint(self, action):
-        if self._mode != "mouse":
-            self.press(action)
-            return
-        self._set_mode("keyboard", pointing=True)
+        if self._mode != "pad":
+            self._set_mode("keyboard", pointing=True)
+            self._hinting = True
         self.press(action)
-        QTimer.singleShot(0, lambda: self._mode == "keyboard" and self._pointing and self._set_mode("mouse", pointing=True))
+
+    def _pointed(self):
+        if self._pointing and not self._hinting:
+            self._set_mode("pad" if self._touched else "mouse", pointing=True)
 
     @Slot(str)
     def hold(self, action):
@@ -293,6 +297,9 @@ class Keys(QObject):
             # A key with no keysym is not typing: InputPlumber's keyboard target sends KEY_UNKNOWN for every pad button.
             elif source is None and event.key() not in (0, Qt.Key.Key_unknown):
                 self._set_mode("keyboard", event, hidden)
+            elif source == "pointer" and not pressed and self._hinting:
+                self._hinting = False
+                QTimer.singleShot(0, self._pointed)
             if self._boot_takes(int(event.key()), pressed):
                 return True
             if hidden:
@@ -313,12 +320,15 @@ class Keys(QObject):
                 else:
                     self._hold.stop()
         elif kind in (QEvent.Type.TouchBegin, QEvent.Type.TouchUpdate):
-            # A finger on a Deck's screen: the pad's glyphs in the hints, no cursor, no hover.
-            self._set_mode("pad", event, pointing=True)
+            self._touched = True
+            self._set_mode(self._mode, event, pointing=True)
             return self._boot_takes("touch", True)
         elif kind in (QEvent.Type.TouchEnd, QEvent.Type.TouchCancel):
+            # A finger on a Deck's screen: the pad's glyphs in the hints, no cursor, no hover. Once lifted, so the hint it taps holds still.
+            QTimer.singleShot(0, self._pointed)
             return self._boot_takes("touch", False)
         elif kind in (QEvent.Type.MouseMove, QEvent.Type.MouseButtonPress, QEvent.Type.Wheel) and not from_touch(event):
+            self._touched = False
             self._set_mode("mouse", event, pointing=True)
             if kind == QEvent.Type.MouseButtonPress:
                 return self._boot_takes("mouse", True)
