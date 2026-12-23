@@ -741,7 +741,7 @@ def test_achievements_offline_say_so_rather_than_asking_to_sign_in_again(src, en
     (env["data"] / "clients.json").write_text(json.dumps({MINI_METRO: {"client_id": "5010", "client_secret": "s3cret"}}))
     code, events, err = run("achievements", MINI_METRO)
     assert code == (src.UNREACHABLE_EXIT if offline else 1) and events == []
-    assert err.rstrip().endswith(src.UNREACHABLE) == offline and ("run login" in err) == (not offline)
+    assert err.rstrip().endswith(src.UNREACHABLE) == offline and ("Settings › Stores" in err) == (not offline)
 
 
 def test_achievements_of_a_game_without_a_client(web, src, env, run, monkeypatch):
@@ -829,7 +829,7 @@ def test_pre_launch_starts_comet_on_the_tokens_it_has(src, hooks, monkeypatch, c
     assert src.main(["pre-launch"]) == 0
     assert any(cmd[0] == "systemd-run" and "/nix/bin/comet" in cmd for cmd in hooks["ran"])
     assert (hooks["data"] / "comet-session.json").exists()
-    assert ("run login" in capsys.readouterr().err) == (not offline)
+    assert ("Settings › Stores" in capsys.readouterr().err) == (not offline)
 
 
 def test_pre_launch_goes_on_when_comet_fails(src, hooks):

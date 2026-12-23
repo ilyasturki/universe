@@ -148,7 +148,7 @@ def legendary_env(settings):
 
 def last_error(text):
     if NO_CREDENTIALS in text:
-        return ": not signed in to Epic (run login)"
+        return ": not signed in to Epic: sign in from Settings › Stores"
     errors = [m.group(1) for m in map(ERROR_RE.match, text.splitlines()) if m]
     causes = [e for e in errors if not e.startswith(LOGIN_FAILED)] or errors
     return f": {causes[-1]}" if causes else ""

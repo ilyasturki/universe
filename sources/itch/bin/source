@@ -183,7 +183,7 @@ class Butler:
                 if "error" in message:
                     error = message["error"] or {}
                     text = str(error.get("message") if isinstance(error, dict) else error)
-                    raise SourceError("not signed in to itch.io (run login)" if "No profiles found" in text else f"{method}: {text}")
+                    raise SourceError("not signed in to itch.io: sign in from Settings › Stores" if "No profiles found" in text else f"{method}: {text}")
                 return message.get("result") or {}
 
     def _served(self, message, notify):
@@ -224,7 +224,7 @@ def paged(butler, method, params, fresh=False):
 def profile(butler):
     profiles = butler.call("Profile.List").get("profiles") or []
     if not profiles:
-        raise SourceError("not signed in to itch.io (run login)")
+        raise SourceError("not signed in to itch.io: sign in from Settings › Stores")
     return max(profiles, key=lambda p: str(p.get("lastConnected") or ""))
 
 
@@ -484,7 +484,7 @@ def api_key(settings):
     except sqlite3.Error as exc:
         raise SourceError(f"{settings['db_path']}: {exc}") from exc
     if not row:
-        raise SourceError("not signed in to itch.io (run login)")
+        raise SourceError("not signed in to itch.io: sign in from Settings › Stores")
     return row[0]
 
 

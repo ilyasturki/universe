@@ -741,7 +741,7 @@ def cmd_library(settings, args):
     saved, user = saved_key(root)
     if saved is None:
         other = f", or it is not {user['name']}'s, the account Steam remembers" if user else ""
-        raise SourceError(f"no Steam Web API key{other} (run login)")
+        raise SourceError(f"no Steam Web API key{other}: add one in Settings › Stores")
     games = owned_games(saved["key"], saved["steamid"])
     installs = manifests(root)
     appinfo = appinfo_of(root)

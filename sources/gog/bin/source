@@ -380,7 +380,7 @@ def gogdl_creds(settings, *args):
 def access_token(settings):
     creds = gogdl_creds(settings)
     if not creds:
-        raise SourceError("not logged in to GOG (run login)")
+        raise SourceError("not signed in to GOG: sign in from Settings › Stores")
     return creds["access_token"]
 
 
@@ -883,7 +883,7 @@ def remember_user(**fields):
 def galaxy_creds(settings):
     creds = gogdl_creds(settings)
     if not creds or not creds.get("user_id"):
-        raise SourceError("not logged in to GOG (run login)")
+        raise SourceError("not signed in to GOG: sign in from Settings › Stores")
     remember_user(user_id=str(creds["user_id"]))
     return creds
 
