@@ -82,7 +82,7 @@ class UpdatesForm(RowsForm):
         self._open = False
 
     def _refresh(self):
-        self._info, rows, groups = build_updates(self._client.list())
+        self._info, rows, groups = build_updates(self._client.list(["id", "title", "hidden", "version", "media.square", "media.box_front"]))
         self._set_rows(rows, groups)
         self.infoChanged.emit()
 

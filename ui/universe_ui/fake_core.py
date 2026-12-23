@@ -487,6 +487,17 @@ def _newer(listed, installed):
     return a > b if a is not None and b is not None else listed != installed
 
 
+def _picked(game, fields):
+    out = {}
+    for field in fields:
+        outer, _, inner = field.partition(".")
+        if inner:
+            out.setdefault(outer, {})[inner] = (game.get(outer) or {}).get(inner)
+        else:
+            out[outer] = game.get(outer)
+    return out
+
+
 def _epoch(value):
     if not value:
         return 0
@@ -1115,10 +1126,10 @@ class FakeCore:
     def _runner(self, ident):
         return next((r for r in self._data.get("runners", []) if r["id"] == ident), None)
 
-    def list(self):
+    def list(self, fields=None):
         games = [self._resolved(g) for g in self._data["games"] if not g.get("removed")]
         games.sort(key=lambda g: (g.get("hidden", False), -(_epoch(g["stats"].get("last_played")))))
-        return games
+        return games if fields is None else [_picked(g, fields) for g in games]
 
     def get(self, ident):
         return self._resolved(self._game(ident))

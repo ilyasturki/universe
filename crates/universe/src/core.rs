@@ -440,6 +440,11 @@ impl Core {
         games.iter().filter(|g| g.game.removed_at.is_empty()).map(|g| g.to_json()).collect()
     }
 
+    pub async fn list_of(&self, fields: &[String]) -> Vec<serde_json::Value> {
+        let games = self.games.read().await;
+        games.iter().filter(|g| g.game.removed_at.is_empty()).map(|g| g.to_json_of(fields)).collect()
+    }
+
     pub async fn removed(&self) -> Vec<serde_json::Value> {
         let games = self.games.read().await;
         games.iter().filter(|g| !g.game.removed_at.is_empty()).map(|g| g.to_json()).collect()

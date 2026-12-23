@@ -90,7 +90,7 @@ class AddGameForm(RowsForm):
         self._set_rows(rows, groups)
 
     def _bring_back_rows(self):
-        hidden = [g for g in self._client.list() if g.get("hidden")]
+        hidden = [g for g in self._client.list(["id", "title", "hidden"]) if g.get("hidden")]
         rows = []
         for game in sorted(hidden + self._client.removed(), key=lambda g: g.get("title", g["id"]).casefold()):
             removed = bool(game.get("removed"))

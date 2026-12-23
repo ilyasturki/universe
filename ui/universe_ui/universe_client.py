@@ -6,6 +6,7 @@ import tempfile
 import threading
 import time
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -123,7 +124,7 @@ class CoreClient(QObject):
         self._poll.timeout.connect(self._poll_session)
         self._watcher = QFileSystemWatcher(self)
         self._watcher.directoryChanged.connect(self._mark)
-        self._rewatch()
+        self._watch(self._folders())
         self.refreshCurrent()
         if self._current:
             self._track(self._current["session_id"], self._current["id"])
@@ -226,8 +227,8 @@ class CoreClient(QObject):
         return bool(ident) and bool(self._current) and self._current.get("id") == ident
 
     @Slot(result="QVariant")
-    def list(self):
-        return self._guarded([], self._core.list)
+    def list(self, fields=None):
+        return self._guarded([], self._core.list, fields)
 
     @Slot(str, result="QVariant")
     def game(self, ident):
@@ -1193,7 +1194,7 @@ class CoreClient(QObject):
     def controllerReconnectAsync(self, ident, on_reply):
         self._call_async(lambda: self._core.controller_reconnect(ident), lambda out: on_reply(list(out or [])), on_error=lambda e: on_reply([]))
 
-    def _rewatch(self):
+    def _folders(self):
         games = self._data / "games"
         for d in (games, self._state):
             d.mkdir(parents=True, exist_ok=True)
@@ -1203,7 +1204,10 @@ class CoreClient(QObject):
                 picked = d / "media" / "picked"
                 dirs = (d, d / "journal", d / "journal" / "attachments", d / "media", picked, picked / "screenshots", d / "screenshots")
                 wanted.update(str(p) for p in dirs if p.is_dir())
-        new = sorted(wanted - set(self._watcher.directories()))
+        return wanted
+
+    def _watch(self, folders):
+        new = sorted(folders - set(self._watcher.directories()))
         if new:
             self._watcher.addPaths(new)
 
@@ -1225,25 +1229,41 @@ class CoreClient(QObject):
                 whole = True
             elif path.is_relative_to(games):
                 ids.add(path.relative_to(games).parts[0])
-        self._rewatch()
-        if whole:
-            self._guarded(None, self._core.reload)
-            self.libraryChanged.emit([])
-        for ident in sorted(ids):
-            try:
-                self._call(self._core.reload_game, ident)
-            except UniverseError:
-                continue
-            self.libraryChanged.emit([ident])
-            self.recordingFiled.emit("", ident, "")
-            self.entryWritten.emit("", ident)
-        if state:
-            was = self._current
-            self.refreshCurrent()
-            if self._current and not was:
-                self._track(self._current["session_id"], self._current["id"])
-            elif was and not self._current:
-                self._ended(was)
+
+        # Watched before it is read again, so what is written in between is seen.
+        def watched(folders):
+            self._watch(folders)
+            if whole or ids:
+                self.runAsync(reread, told)
+            else:
+                told(([], ""))
+
+        def reread():
+            failure = self.attempt(self._core.reload)[1] if whole else ""
+            return [ident for ident in sorted(ids) if not self.attempt(partial(self._core.reload_game, ident))[1]], failure
+
+        def told(result):
+            changed, failure = result
+            if failure:
+                self.error.emit("Io", failure)
+            if whole:
+                self.libraryChanged.emit([])
+            for ident in changed:
+                self.libraryChanged.emit([ident])
+                self.recordingFiled.emit("", ident, "")
+                self.entryWritten.emit("", ident)
+            if state:
+                self._session_moved()
+
+        self.runAsync(self._folders, watched)
+
+    def _session_moved(self):
+        was = self._current
+        self.refreshCurrent()
+        if self._current and not was:
+            self._track(self._current["session_id"], self._current["id"])
+        elif was and not self._current:
+            self._ended(was)
 
     def _job(self, kind, target, work, source="", text: Callable[[Any], str] = str):
         self._job_seq += 1
@@ -1293,6 +1313,6 @@ class CoreClient(QObject):
         elif ok and kind == "adopt" and result:
             arrived = [str(result)]
         elif ok and kind == "install" and result:
-            arrived = [str(result)] if any(str(g.get("id")) == str(result) for g in self._guarded([], self._core.list)) else []
+            arrived = [str(result)] if any(str(g.get("id")) == str(result) for g in self.list(["id"])) else []
         if arrived:
             self.mediaRefreshMany(arrived)

@@ -516,7 +516,7 @@ class SettingsSearch(QObject):
         """One entry per game-scope key across the library — `games` lists each game with its value — and one per game."""
         keyed = {}
         games = []
-        for game in self._client.list():
+        for game in self._client.list(["id", "hidden", "removed_at", "media.square", "media.box_front", "media.banner"]):
             if self._client.closed:
                 break
             if game.get("removed_at") or game.get("hidden"):

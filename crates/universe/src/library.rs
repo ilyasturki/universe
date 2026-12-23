@@ -70,13 +70,7 @@ impl Resolved {
     pub fn to_json(&self) -> serde_json::Value {
         let mut v = serde_json::to_value(&self.game).unwrap_or(serde_json::Value::Null);
         v["stats"] = serde_json::to_value(&self.stats).unwrap();
-        let mut media = serde_json::Map::new();
-        for slot in MEDIA_SLOTS {
-            let p = self.media.iter().find(|(s, _)| s == slot).map(|(_, p)| serde_json::Value::String(p.clone())).unwrap_or(serde_json::Value::Null);
-            media.insert(slot.into(), p);
-        }
-        media.insert("screenshots".into(), serde_json::json!(self.screenshots));
-        v["media"] = serde_json::Value::Object(media);
+        v["media"] = self.media_json();
         v["effective"] = serde_json::to_value(&self.effective).unwrap();
         v["installed"] = serde_json::Value::Bool(self.game.is_installed());
         v["platform"] = serde_json::Value::String(self.effective.platform.clone());
@@ -95,6 +89,41 @@ impl Resolved {
         (version["installed"], version["from"]) = (serde_json::json!(installed), serde_json::json!(from));
         v["version"] = version;
         v
+    }
+
+    fn media_json(&self) -> serde_json::Value {
+        let mut media = serde_json::Map::new();
+        for slot in MEDIA_SLOTS {
+            let p = self.media.iter().find(|(s, _)| s == slot).map(|(_, p)| serde_json::Value::String(p.clone())).unwrap_or(serde_json::Value::Null);
+            media.insert(slot.into(), p);
+        }
+        media.insert("screenshots".into(), serde_json::json!(self.screenshots));
+        serde_json::Value::Object(media)
+    }
+
+    /// `to_json` cut to `fields` (`title`, `effective.runner`); the ones a list of the whole library asks for skip the rest of the game.
+    pub fn to_json_of(&self, fields: &[String]) -> serde_json::Value {
+        use serde_json::json;
+        let (mut out, mut whole) = (json!({}), None);
+        for field in fields {
+            let (outer, inner) = field.split_once('.').map_or((field.as_str(), None), |(outer, inner)| (outer, Some(inner)));
+            let value = match outer {
+                "id" => json!(self.game.id),
+                "title" => json!(self.game.title),
+                "hidden" => json!(self.game.hidden),
+                "source" => json!(self.game.source),
+                "launch" => json!(self.game.launch),
+                "stats" => json!(self.stats),
+                "effective" if inner == Some("runner") => json!({ "runner": self.effective.runner }),
+                "media" => self.media_json(),
+                _ => whole.get_or_insert_with(|| self.to_json())[outer].clone(),
+            };
+            match inner {
+                Some(inner) => out[outer][inner] = value[inner].clone(),
+                None => out[outer] = value,
+            }
+        }
+        out
     }
 
     /// The installed version and where it was read: the store's name of the build over what the files say, unless pinned.

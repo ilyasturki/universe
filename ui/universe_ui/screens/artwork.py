@@ -366,7 +366,7 @@ class ArtworkOverview(AsyncScreen):
 
         def work():
             status = self._client.mediaStatus("")
-            games = self._client.list()
+            games = self._client.list(["id", "hidden", "removed", "metadata.description"])
             hidden = {str(g.get("id") or "") for g in games if g.get("hidden") or g.get("removed")}
             described = {str(g.get("id") or "") for g in games if (g.get("metadata") or {}).get("description")}
             rows = []

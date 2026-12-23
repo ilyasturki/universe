@@ -330,6 +330,19 @@ def test_the_ui_reads_every_field_the_core_sends_of_a_game(cores):
     assert played["metadata"]["developers"] and played["stats"]["play_count"] and played["release_year"], "the seed fills what the UI reads"
 
 
+def test_a_list_of_named_fields_is_the_games_cut_to_them(cores):
+    fields = ["id", "title", "hidden", "version", "stats.hours", "effective.runner", "launch.runner", "source.dir", "media.square", "metadata.description"]
+    for core in cores:
+        for whole, cut in zip(core.list(), core.list(fields), strict=True):
+            wanted = {}
+            for outer, _, inner in (f.partition(".") for f in fields):
+                if inner:
+                    wanted.setdefault(outer, {})[inner] = (whole[outer] or {}).get(inner)
+                else:
+                    wanted[outer] = whole[outer]
+            assert cut == wanted
+
+
 T, D = "the-technomancer", "dead-cells"
 TIME = re.compile(r"^\d{4}-\d{2}-\d{2}T")
 

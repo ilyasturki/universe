@@ -193,9 +193,11 @@ def test_a_stop_ends_the_session_now(fake):
     assert fake.currentSession is None
 
 
-def test_files_written_by_others_reach_the_screens(fake):
+def test_files_written_by_others_reach_the_screens(fake, monkeypatch):
     core = fake.core
     changed, media, written, filed = record(fake.libraryChanged), record(fake.mediaChanged), record(fake.entryWritten), record(fake.recordingFiled)
+    readers, reload_game = set(), core.reload_game
+    monkeypatch.setattr(core, "reload_game", lambda ident: (readers.add(threading.current_thread()), reload_game(ident))[1])
     games = core._root / "data" / "games"
     (games / "control" / "media" / "extra.png").write_bytes(b"")
     until(lambda: changed)
@@ -210,6 +212,7 @@ def test_files_written_by_others_reach_the_screens(fake):
     changed.clear()
     (games / "the-technomancer" / "screenshots" / "20260914-120500.png").write_bytes(b"")
     assert until(lambda: changed) == [(["the-technomancer"],)], "a shot taken in-game lands in screenshots/"
+    assert readers and threading.main_thread() not in readers, "read again without holding the interface up"
 
     assert fake.mediaSetSlot("control", "banner", fake.game("control")["media"]["logo"])
     assert media == [("control",)]

@@ -117,8 +117,15 @@ impl Core {
         self.run(py, |_| async move { universe::changelog::media_file(&url).await.map(|p| p.to_string_lossy().to_string()) })
     }
 
-    fn list(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
-        self.value_infallible(py, |c| c.list())
+    /// `fields` names what the caller reads (`title`, `effective.runner`): a thousand whole games hold the GIL for 100 ms on their way to Python.
+    #[pyo3(signature = (fields = None))]
+    fn list(&self, py: Python<'_>, fields: Option<Vec<String>>) -> PyResult<Py<PyAny>> {
+        self.value_infallible(py, |c| async move {
+            match fields {
+                Some(fields) => c.list_of(&fields).await,
+                None => c.list().await,
+            }
+        })
     }
     fn removed(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
         self.value_infallible(py, |c| c.removed())
