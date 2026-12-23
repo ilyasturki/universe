@@ -151,7 +151,8 @@ def test_a_spoken_question_is_told_to_its_end_after_the_model_is_fetched(fake, m
     assert last()["kind"] == "no_model" and fake.listenReady()["size"] > 0
     fake.listenInstall()
     until(lambda: jobs)
-    assert jobs[-1][1] and fake.listenReady() == {"ready": True, "size": 0}
+    ready = fake.listenReady()
+    assert jobs[-1][1] and ready["ready"] and ready["size"] == 0 and not ready["missing"]
 
     events.clear()
     fake.listen()
