@@ -492,12 +492,21 @@ fn silence_a_call_off_and_a_microphone_gone_or_missing_each_end_saying_which() {
     listening.release();
     assert_eq!(error(listening), "silence");
 
+    let pid = dir.path().join("pid");
+    std::fs::remove_file(&pid).unwrap();
     let mut listening = me.listen(&[]);
     listening.until("listening");
+    let started = Instant::now();
+    let engine: libc::pid_t = loop {
+        if let Some(pid) = std::fs::read_to_string(&pid).ok().and_then(|p| p.trim().parse().ok()) {
+            break pid;
+        }
+        assert!(started.elapsed() < WAIT, "the engine did not start with the call");
+        std::thread::sleep(Duration::from_millis(5));
+    };
     // SAFETY: kill(2) on the child just spawned.
     unsafe { libc::kill(listening.child.id() as libc::pid_t, libc::SIGTERM) };
     assert_eq!(error(listening), "cancelled");
-    let engine: libc::pid_t = std::fs::read_to_string(dir.path().join("pid")).unwrap().trim().parse().unwrap();
     let gone = Instant::now();
     while runs(engine) {
         assert!(gone.elapsed() < WAIT, "the engine outlived the call");
