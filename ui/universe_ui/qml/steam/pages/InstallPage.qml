@@ -134,8 +134,9 @@ FocusScope {
     readonly property real artH: Math.round(cellW * 1.5)
     // Under the tile, two lines of title and two of status.
     readonly property real cellH: artH + Theme.dp(Theme.ringRoom + 128)
-    readonly property real headingH: Theme.dp(80) * Math.max(1, Theme.textScale)
-    readonly property real lineH: Theme.dp(123)
+    readonly property real headingH: Math.max(Theme.dp(80) * Math.max(1, Theme.textScale), nameLine.height + Theme.dp(42))
+    // Title, state and the download's bar.
+    readonly property real lineH: Math.max(Theme.dp(123), nameLine.height + stateLine.height + Theme.dp(54))
     readonly property real room: Theme.dp(Theme.ringRoom)
     readonly property real contentY: header.height + tabs.height + Theme.dp(10)
 
@@ -181,6 +182,18 @@ FocusScope {
         return y;
     }
     readonly property real linesHeight: lineY(lines.length)
+
+    Label {
+        id: nameLine
+        visible: false
+        text: " "
+    }
+    Label {
+        id: stateLine
+        visible: false
+        text: " "
+        font.pixelSize: Theme.sp(Theme.fontTiny)
+    }
 
     Component.onCompleted: sources.load()
 
@@ -912,7 +925,7 @@ FocusScope {
             anchors.topMargin: disk.visible ? disk.height + Theme.dp(10) : 0
             anchors.leftMargin: -page.room
             anchors.rightMargin: -page.room
-            anchors.bottomMargin: -page.room
+            anchors.bottomMargin: -Math.min(page.room, Theme.dp(10))
             contentWidth: width
             contentHeight: page.linesHeight + page.room * 2 + Theme.dp(40)
             interactive: false
@@ -956,6 +969,7 @@ FocusScope {
                         anchors.fill: parent
 
                         Label {
+                            id: section
                             anchors.verticalCenter: parent.verticalCenter
                             anchors.verticalCenterOffset: Theme.dp(4)
                             text: line.heading ? line.entry.label : ""
@@ -965,6 +979,9 @@ FocusScope {
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
                             anchors.verticalCenterOffset: Theme.dp(4)
+                            width: Math.min(implicitWidth, parent.width - section.width - Theme.dp(28))
+                            fontSizeMode: Text.HorizontalFit
+                            minimumPixelSize: Theme.dp(14)
                             text: line.heading ? line.entry.meta : ""
                             color: Theme.textSecondary
                             font.pixelSize: Theme.sp(Theme.fontSmall)
@@ -1068,7 +1085,7 @@ FocusScope {
                             anchors.right: action.left
                             anchors.rightMargin: Theme.dp(28)
                             anchors.verticalCenter: parent.verticalCenter
-                            width: Theme.dp(180)
+                            width: Math.max(Theme.dp(180), implicitWidth)
                             horizontalAlignment: Text.AlignRight
                             text: line.g ? line.g.sizeText : ""
                             font.features: {

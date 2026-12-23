@@ -156,3 +156,15 @@ kind = "elided"
 screen = "addons:list"
 item = "Label"
 reason = "an add-on's author and line stop at the row's width, as the eShop cuts a listing; its page has the whole text"
+
+[[allow]]
+kind = "shrunk"
+screen = "install:manage"
+item = "Label"
+reason = "a game's own title and the folder it was found in shrink to fit their row rather than lose characters"
+
+[[allow]]
+kind = "shrunk"
+screen = "library:groups"
+item = "Column/Label"
+reason = "a platform's or a tag's own name shrinks to fit its tile's width rather than lose characters"

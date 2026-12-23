@@ -132,3 +132,9 @@ kind = "shrunk"
 screen = "addons:list"
 item = 'Label "Extraordinarily'
 reason = "an add-on's own long name shrinks to fit its row"
+
+[[allow]]
+kind = "shrunk"
+screen = "install:manage"
+item = "Label"
+reason = "a game's own title and the folder it was found in shrink to fit their row rather than lose characters"

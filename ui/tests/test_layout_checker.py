@@ -30,6 +30,7 @@ Item {
     Rectangle { x: 10; y: 4; width: 300; height: 1; color: "#808080" }
     Text { objectName: "late"; x: 290; y: 20; font.pixelSize: 14; text: "Past the rule" }
     Text { objectName: "squeezed"; x: 120; y: 100; width: 80; font.pixelSize: 20; lineHeight: 0.6; wrapMode: Text.WordWrap; text: "Two lines that touch" }
+    Text { objectName: "fitless"; x: 10; y: 200; width: 60; height: 20; font.pixelSize: 24; fontSizeMode: Text.Fit; minimumPixelSize: 18; wrapMode: Text.WordWrap; text: "Too long to fit" }
 }
 """
 
@@ -62,6 +63,7 @@ Item {
     Text { x: 200; y: 130; font.pixelSize: 16; color: "white"; text: "Under a lightbox" }
     Lightbox { Rectangle { x: 190; y: 125; width: 150; height: 30; color: "#303030" } }
     Text { x: 20; y: 265; width: 60; height: 30; text: "Two words here"; font.pixelSize: 40; fontSizeMode: Text.Fit; minimumPixelSize: 8; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight }
+    Text { x: 306; y: 225; width: 90; height: 32; color: "white"; text: "Fitted on one"; font.pixelSize: 24; fontSizeMode: Text.Fit; minimumPixelSize: 8; wrapMode: Text.WordWrap }
     Item { x: 20; y: 240; width: 60; height: 20; clip: true; Rectangle { x: 80; width: 40; height: 20; color: "#3070ff" } }
     Rectangle { x: 10; y: 4; width: 380; height: 1; color: "#808080" }
     Flickable { x: 10; y: 6; width: 380; height: 8; contentHeight: 40; clip: true; Rectangle { y: 2; width: 80; height: 1; color: "#808080" } }
@@ -168,7 +170,7 @@ def test_each_kind_of_broken_layout_is_found_and_names_its_items(scene):
     found = {
         (f.kind, name)
         for f in layout.check(scene(BROKEN))
-        for name in ("wide", "covered", "second", "bar", "edge", "squeezed", "late")
+        for name in ("wide", "covered", "second", "bar", "edge", "squeezed", "late", "fitless")
         if name in " ".join(f.items)
     }
     assert found >= {
@@ -179,6 +181,7 @@ def test_each_kind_of_broken_layout_is_found_and_names_its_items(scene):
         ("off-screen", "edge"),
         ("text-cramped", "squeezed"),
         ("past-the-rule", "late"),
+        ("text-overflow", "fitless"),
     }
 
 

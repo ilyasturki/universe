@@ -36,12 +36,26 @@ FocusScope {
     readonly property real pitch: tile + gap
     readonly property real inset: Theme.dp(Theme.ringRoom)
     readonly property real cornerRadius: Math.round(Theme.dp(Theme.radiusTile) * tile / Theme.dp(Theme.tileSize))
-    readonly property real cellHeight: groups ? pitch + inset + Theme.dp(64) : pitch
+    readonly property real cellHeight: groups ? tile + captionGap + nameLine.height + countLine.height + Theme.dp(2) + inset + Theme.dp(8) : pitch
+    readonly property real captionGap: inset + Theme.dp(4)
     // Below a focused tile: its name bubble's gap, height and shadow
     readonly property real bubbleRoom: groups ? 0 : Theme.dp(26 + 84 + 6)
     readonly property int lastRow: cells > 0 ? Math.floor((cells - 1) / columns) : 0
 
     implicitWidth: columns * pitch
+
+    Label {
+        id: nameLine
+        visible: false
+        text: " "
+        font.pixelSize: Theme.sp(Theme.fontSmall)
+    }
+    Label {
+        id: countLine
+        visible: false
+        text: " "
+        font.pixelSize: Theme.sp(Theme.fontTiny)
+    }
 
     function go(next) {
         index = Sound.stepped(index, next - index, cells);
@@ -314,7 +328,7 @@ FocusScope {
             Column {
                 visible: grid.groups
                 anchors.top: mosaic.bottom
-                anchors.topMargin: grid.inset + Theme.dp(4)
+                anchors.topMargin: grid.captionGap
                 width: grid.tile
                 spacing: Theme.dp(2)
 

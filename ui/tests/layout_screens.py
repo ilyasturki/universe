@@ -262,9 +262,27 @@ def _pair(look):
     return look.find("textSheet")
 
 
+def _groups(look):
+    """The library's groups, the cursor under the captions of a first row."""
+    look.api.universe.set(GAME, "tags", "mars, rpg, solo, long, action")
+    until(lambda: len(look.api.allGames.byId(GAME).property("tags")) == 5, "the tags never came")
+    page = push(look, "pages/AllSoftwarePage.qml", {})
+    look.press(Qt.Key.Key_E)
+    look.press(Qt.Key.Key_Down)
+    return arrived(look, page)
+
+
 def _store(look):
     page = push(look, "pages/InstallPage.qml", {})
     until(lambda: read(look.api.screens.sources, "rows"), "no store offers a game")
+    return arrived(look, page)
+
+
+def _install_manage(look):
+    """The store's other tab, the games on this PC running under the hint bar."""
+    page = _store(look)
+    look.press(Qt.Key.Key_E)
+    until(lambda: page.property("tab") == 1, "the Manage tab never opened")
     return arrived(look, page)
 
 
@@ -365,6 +383,10 @@ def catalog(name):
     if adapter(name).stacked:
         out += [Screen("overlay:folder"), Screen("overlay:pair")]
         out.append(Screen("install:menu"))
+        out.append(Screen("install:manage"))
+        library = folder(name) / "pages" / "AllSoftwarePage.qml"
+        if library.exists() and "groupList" in library.read_text():
+            out.append(Screen("library:groups"))
         if "function openCard(" in (folder(name) / "pages" / "InstallPage.qml").read_text():
             out.append(Screen("install:card"))
     return out
@@ -500,8 +522,10 @@ def show(look, screen):
         return _search(look)
     if kind == "game":
         return _game_menu(look)
+    if kind == "library":
+        return _groups(look)
     if kind == "install":
-        return _install_card(look) if what == "card" else _install_menu(look)
+        return {"card": _install_card, "manage": _install_manage, "menu": _install_menu}[what](look)
     if what == "folder":
         return _folder(look)
     if what == "pair":

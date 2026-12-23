@@ -151,19 +151,24 @@ Modal {
 
         Kit.Block {}
 
-        Label {
+        Item {
             id: heading
-            x: Theme.dp(26)
-            width: parent.width - x * 2
-            height: popup.title !== "" ? Theme.dp(78) : Theme.dp(10)
-            verticalAlignment: Text.AlignVCenter
-            visible: popup.title !== ""
-            text: popup.title
-            elide: Text.ElideRight
-            fontSizeMode: Text.HorizontalFit
-            minimumPixelSize: Theme.dp(14)
-            color: Theme.textSecondary
-            font.pixelSize: Theme.sp(Theme.fontSmall)
+            width: parent.width
+            height: popup.title !== "" ? Math.max(Theme.dp(78), titleText.height + Theme.dp(28)) : Theme.dp(10)
+
+            Label {
+                id: titleText
+                x: Theme.dp(26)
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - x * 2
+                visible: popup.title !== ""
+                text: popup.title
+                wrapMode: Text.WordWrap
+                maximumLineCount: 2
+                elide: Text.ElideRight
+                color: Theme.textSecondary
+                font.pixelSize: Theme.sp(Theme.fontSmall)
+            }
         }
 
         ListView {

@@ -49,3 +49,15 @@ kind = "shrunk"
 screen = "page:DataPage"
 item = "Label"
 reason = "a size and a date share a value column and shrink to fit it"
+
+[[allow]]
+kind = "shrunk"
+screen = "install:manage"
+item = "Label"
+reason = "a game's own title and the folder it was found in shrink to fit their row rather than lose characters"
+
+[[allow]]
+kind = "shrunk"
+screen = "library:groups"
+item = "Column/Label"
+reason = "a platform's or a tag's own name shrinks to fit its tile's width rather than lose characters"

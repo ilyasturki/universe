@@ -1383,7 +1383,20 @@ FocusScope {
         }
 
         readonly property real headingH: Theme.dp(80)
-        readonly property real lineH: Theme.dp(116)
+        // Title, state and the download's bar.
+        readonly property real lineH: Math.max(Theme.dp(116), nameLine.height + stateLine.height + Theme.dp(46))
+
+        Label {
+            id: nameLine
+            visible: false
+            text: " "
+        }
+        Label {
+            id: stateLine
+            visible: false
+            text: " "
+            font.pixelSize: Theme.sp(Theme.fontTiny)
+        }
 
         function lineY(i) {
             var y = 0;

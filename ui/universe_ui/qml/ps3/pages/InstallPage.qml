@@ -837,8 +837,10 @@ FocusScope {
 
                 Label {
                     width: parent.width
-                    text: page.sources.folders.length > 0 ? page.sources.folders.join(", ") : page.gamesDir
-                    elide: Text.ElideMiddle
+                    text: page.sources.folders.length > 0 ? page.sources.folders.join("\n") : page.gamesDir
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 2
+                    elide: Text.ElideRight
                     color: Theme.textSecondary
                     font.pixelSize: Theme.sp(Theme.fontTiny)
                 }

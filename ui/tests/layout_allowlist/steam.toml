@@ -13,3 +13,9 @@ kind = "elided"
 screen = "addons:list"
 item = "rowSecondary"
 reason = "an add-on's author and line stop at the row's width; its page has the whole text"
+
+[[allow]]
+kind = "shrunk"
+screen = "install:manage"
+item = "Label"
+reason = "a game's own title and the folder it was found in shrink to fit their row rather than lose characters"

@@ -145,7 +145,8 @@ def _named(item, depth=4):
 
 # Text.ElideNone: the enum's value, as the binding reads it.
 ELIDE_NONE = 3
-FACTS = "[horizontalAlignment, verticalAlignment, elide, wrapMode, contentWidth, contentHeight, implicitHeight, lineCount, fontInfo.pixelSize, leftPadding, topPadding, rightPadding, bottomPadding, textFormat]"
+VERTICAL_FIT = 2
+FACTS = "[horizontalAlignment, verticalAlignment, elide, wrapMode, contentWidth, contentHeight, implicitHeight, lineCount, fontInfo.pixelSize, leftPadding, topPadding, rightPadding, bottomPadding, textFormat, fontSizeMode]"
 
 
 def _facts(item):
@@ -344,6 +345,8 @@ def _text_boxes(tree):
         item = n.item
         _, _, elide, wrap, cw, ch, need, lines, size = _facts(item)[:9]
         w, h = item.width(), item.height()
+        if int(_facts(item)[14]) & VERTICAL_FIT:
+            need = ch  # implicitHeight is asked at the size before the fit
         if elide == ELIDE_NONE and wrap == 0 and cw > w + SLACK and w > 0:
             out.append(Finding("text-overflow", [n.name], _tuple(n.ink), f"content {cw:.0f} px wide in a box {w:.0f} px wide"))
         elif wrap != 0 and cw > w + SLACK and w > 0:
