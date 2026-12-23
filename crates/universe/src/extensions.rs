@@ -810,9 +810,20 @@ fn secret(path: &Path) -> Result<Option<&'static str>> {
     // What a schema puts there.
     const NO_VALUE: [&str; 10] = ["string", "password", "secret", "passphrase", "required", "optional", "changeme", "integer", "boolean", "false"];
     const WHY: [&str; 4] = ["it holds a private key", "it holds an access token", "it holds a browser's cookies", "it holds a login"];
-    // A translation's word for the field opens on a capital, or is of a script without them, and is all prose.
+    // A translation's words for such a field: a value of these alone is its label.
+    #[rustfmt::skip]
+    const LABELS: [&str; 81] = [
+        "password", "passphrase", "token", "secret", "key", "api", "access", "private", "your", "the", "enter", "mot", "de",
+        "passe", "phrase", "secrète", "jeton", "clé", "clef", "d", "accès", "l", "privée", "votre", "passwort", "kennwort",
+        "geheimnis", "schlüssel", "zugriffstoken", "zugangstoken", "geheimer", "privater", "contraseña", "clave", "secreta",
+        "secreto", "acceso", "privada", "ficha", "palabra", "senha", "chave", "segredo", "acesso", "palavra", "parola", "chiave",
+        "segreta", "segreto", "accesso", "privata", "gettone", "wachtwoord", "sleutel", "geheim", "toegangstoken", "lösenord",
+        "nyckel", "hemlighet", "adgangskode", "passord", "nøgle", "nøkkel", "salasana", "avain", "hasło", "klucz", "heslo",
+        "klíč", "jelszó", "şifre", "anahtar", "пароль", "токен", "ключ", "секрет", "密码", "密碼", "パスワード", "비밀번호", "トークン",
+    ];
     fn label(value: &str) -> bool {
-        value.starts_with(|c: char| c.is_alphabetic() && !c.is_lowercase()) && value.chars().all(|c| c.is_alphabetic() || " '’-.:…()".contains(c))
+        let words: Vec<_> = value.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).map(str::to_lowercase).collect();
+        !words.is_empty() && words.iter().all(|w| LABELS.contains(&&**w))
     }
     // More than the longest pattern matches.
     const OVERLAP: usize = 256;
@@ -2204,6 +2215,10 @@ mod tests {
             ("phrase.yaml", "password: \"correct horse battery\"\n"),
             ("phrase.json", "{\n  \"password\": \"correct horse battery\",\n  \"user\": \"ada\"\n}\n"),
             ("short.ini", "password=abc12\n"),
+            ("capital.ini", "password=Sunshine\n"),
+            ("capitals.yaml", "password: \"Correct Horse Battery\"\n"),
+            ("capitals.json", "{\"user\": \"ada\", \"password\": \"Correct Horse Battery\"}"),
+            ("half.yaml", "password: \"Secret Horse\"\n"),
             ("login.keyring", ""),
             ("jar.txt", "# Netscape HTTP Cookie File\n"),
         ] {
