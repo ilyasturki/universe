@@ -138,7 +138,7 @@ checks its link for a new file, asks before replacing it, and removes it.
 `universe extension pack <folder>` checks the folder (the manifest's fields, its `api`, an id no
 shipped one holds, programs that are executable, a `screenshot` inside it, nothing left of the
 starter's address or picture), lists what it packs and the hidden files it leaves out, and refuses a
-file that looks like a secret by its name (`.env`, `secrets.env`, `client_secret.json`, `cookies.txt`) or its content (a private key, a token), naming it. It then writes
+file that looks like a secret by its name (`.env`, `secrets.env`, `client_secret.json`, `cookies.txt`) or its content (a private key, a token, a password or an API key in a JSON, YAML, .ini or TOML file), naming it. It then writes
 `<id>-<version>.tar.gz`, the screenshot, and `<id>.toml`, the registry entry. Attach the archive (and
 the screenshot) to a release tagged `v<version>`, then propose the entry on the page it opens. The archive's address is
 guessed from a GitHub `homepage`; `--url` sets it, `--out` says where the files go (the current

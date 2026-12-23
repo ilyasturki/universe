@@ -754,7 +754,7 @@ fn hidden(name: &str) -> bool {
     name.starts_with('.')
 }
 
-const KEY_FILES: [&str; 7] = ["pem", "key", "p12", "pfx", "kdbx", "jks", "keystore"];
+const KEY_FILES: [&str; 8] = ["pem", "key", "p12", "pfx", "kdbx", "jks", "keystore", "keyring"];
 const LOGIN_FILES: [&str; 8] = ["id_rsa", "id_dsa", "id_ecdsa", "id_ed25519", ".netrc", ".npmrc", ".pypirc", ".git-credentials"];
 /// What a file that keeps a login is called, before its extension.
 const LOGIN_NAMES: [&str; 15] = [
@@ -786,12 +786,21 @@ fn secret(path: &Path) -> Result<Option<&'static str>> {
             r"-----BEGIN [A-Z0-9 ]{0,40}PRIVATE KEY",
             r"\b(gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{60}|glpat-[A-Za-z0-9_-]{20}|xox[abprs]-[A-Za-z0-9-]{20}|sk-(ant|proj)-[A-Za-z0-9_-]{20}|AKIA[A-Z0-9]{16}\b)",
             r"# (Netscape )?HTTP Cookie File",
-            r#""(client_secret|access_token|refresh_token|private_key|password|api_key)"\s*:\s*"[^"\s]{8,}"#,
+            r#""(client_secret|access_token|refresh_token|private_key|password|api_key|token)"\s*:\s*"[^"\s]{8,}"#,
         ])
         .expect("patterns of ours")
     });
     const WHY: [&str; 4] = ["it holds a private key", "it holds an access token", "it holds a browser's cookies", "it holds a login"];
     // More than the longest pattern matches.
+    // A line of YAML, of an .ini or of a .toml: a value of one word, no reference, no block.
+    static LINE: LazyLock<regex::bytes::Regex> = LazyLock::new(|| {
+        regex::bytes::Regex::new(
+            r#"(?mi)^[ \t]*(?:-[ \t]+)?["']?(?:[\w.-]*[_.-])?(?:password|passwd|passphrase|token|secret|(?:api|secret|access|private)[_-]?key)["']?[ \t]*[:=][ \t]*["']?([^\s"'$<{\[*|>&!%#][^\s"']{5,})["']?[ \t]*(?:[#;].*)?\r?$"#,
+        )
+        .expect("a pattern of ours")
+    });
+    // What a schema or a translation puts there.
+    const NO_VALUE: [&str; 9] = ["string", "password", "secret", "passphrase", "required", "optional", "changeme", "integer", "boolean"];
     const OVERLAP: usize = 256;
 
     let name = path.file_name().unwrap_or_default().to_string_lossy().to_lowercase();
@@ -819,6 +828,10 @@ fn secret(path: &Path) -> Result<Option<&'static str>> {
         }
         held.drain(..held.len().saturating_sub(OVERLAP));
     }
+        let held_word = |c: regex::bytes::Captures| !NO_VALUE.iter().any(|w| c[1].eq_ignore_ascii_case(w.as_bytes()));
+        if data && LINE.captures_iter(&held).any(held_word) {
+            return Ok(Some(WHY[3]));
+        }
 }
 
 /// What `pack` puts in the archive and the hidden files it leaves out, by their path under `dir`.
@@ -2120,9 +2133,14 @@ mod tests {
             assert!(said.contains("looks like a secret") && said.contains(name), "{name}: {said}");
             std::fs::remove_file(dir.join(name)).unwrap();
         }
-        for (name, holds) in
-            [("tokens.py", "x = {\"password\": \"settings\"}"), ("token.qml", ""), ("environment.txt", ""), ("env.example", "A="), (".envrc", "use flake\n")]
-        {
+        for (name, holds) in [
+            ("fields.yaml", "password: string\ntoken: ${TOKEN}\napi_key:\n  type: string\nkeyboard: azertyuiop\n"),
+            ("tokens.py", "x = {\"password\": \"settings\"}"),
+            ("token.qml", ""),
+            ("environment.txt", ""),
+            ("env.example", "A="),
+            (".envrc", "use flake\n"),
+        ] {
             std::fs::write(dir.join(name), holds).unwrap();
             pack(None).unwrap_or_else(|e| panic!("{name}: {e}"));
             std::fs::remove_file(dir.join(name)).unwrap();
@@ -2152,3 +2170,8 @@ mod tests {
         assert!(ask().await.is_err());
     }
 }
+            ("account2.json", r#"{"user": "ada", "token": "abcdefgh12345"}"#),
+            ("server.yaml", "server:\n  host: example.org\n  password: hunter22  # mine\n"),
+            ("steam.ini", "[web]\r\napi_key = 0123456789ABCDEF\r\n"),
+            ("mail.toml", "smtp_password = \"hunter22\"\n"),
+            ("login.keyring", ""),
