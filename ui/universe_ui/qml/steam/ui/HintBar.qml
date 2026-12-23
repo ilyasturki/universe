@@ -103,6 +103,13 @@ Rectangle {
                         dim: hint.dim === true
                         fill: bar.glyphFill
                         ink: bar.glyphInk
+
+                        Kit.HintTouch {
+                            anchors.topMargin: -Theme.dp(20)
+                            anchors.bottomMargin: -Theme.dp(20)
+                            glyph: modelData
+                            of: hint
+                        }
                     }
                 }
 
@@ -113,6 +120,13 @@ Rectangle {
                     font.pixelSize: bar.textSize
                     font.weight: Font.Bold
                     font.letterSpacing: Theme.dp(1)
+
+                    Kit.HintTouch {
+                        anchors.topMargin: -Theme.dp(20)
+                        anchors.bottomMargin: -Theme.dp(20)
+                        glyph: hint.glyph
+                        of: hint
+                    }
                 }
             }
         }

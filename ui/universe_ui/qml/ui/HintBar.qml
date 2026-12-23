@@ -1,5 +1,6 @@
 import QtQuick
 import "../core"
+import "../kit" as Kit
 import "Hints.js" as Hints
 
 Item {
@@ -38,8 +39,31 @@ Item {
                 opacity: hint.dim === true ? 0.35 : 1.0
 
                 ButtonGlyph {
+                    id: glyphs
                     glyph: modelData
                     anchors.verticalCenter: parent.verticalCenter
+
+                    Row {
+                        anchors.fill: parent
+
+                        Repeater {
+                            model: modelData.split(" ")
+
+                            Item {
+                                required property string modelData
+
+                                width: parent.width / glyphs.names.length
+                                height: parent.height
+
+                                Kit.HintTouch {
+                                    anchors.topMargin: -Theme.dp(18)
+                                    anchors.bottomMargin: -Theme.dp(18)
+                                    glyph: parent.modelData
+                                    of: glyphs.parent.hint
+                                }
+                            }
+                        }
+                    }
                 }
 
                 Text {
@@ -48,6 +72,13 @@ Item {
                     font.family: Theme.sans
                     font.pixelSize: Theme.sp(21)
                     anchors.verticalCenter: parent.verticalCenter
+
+                    Kit.HintTouch {
+                        anchors.topMargin: -Theme.dp(18)
+                        anchors.bottomMargin: -Theme.dp(18)
+                        glyph: modelData
+                        of: parent.parent.hint
+                    }
                 }
             }
         }

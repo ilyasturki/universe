@@ -1,5 +1,6 @@
 import QtQuick
 import "../core"
+import "../../kit" as Kit
 
 // The console has no legend: the way back is a white tab in the bottom left corner, the other actions pills on the right.
 Item {
@@ -45,6 +46,13 @@ Item {
                 dim: hint.dim === true
                 fill: bar.glyphFill
                 ink: bar.glyphInk
+
+                // One glyph alone is the whole tab's or pill's tap.
+                Kit.HintTouch {
+                    anchors.topMargin: -Theme.dp(14)
+                    anchors.bottomMargin: -Theme.dp(14)
+                    glyph: String(hint.glyph).indexOf(" ") > 0 ? modelData : ""
+                }
             }
         }
 
@@ -114,6 +122,11 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 hint: modelData
             }
+
+            Kit.HintTouch {
+                glyph: modelData.glyph
+                of: modelData
+            }
         }
     }
 
@@ -138,6 +151,11 @@ Item {
                     id: pill
                     anchors.centerIn: parent
                     hint: modelData
+                }
+
+                Kit.HintTouch {
+                    glyph: modelData.glyph
+                    of: modelData
                 }
             }
         }

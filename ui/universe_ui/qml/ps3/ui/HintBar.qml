@@ -44,12 +44,11 @@ Item {
                         glyph: modelData
                         dim: entry.modelData.dim === true
 
-                        Kit.Touch {
-                            objectName: "hint" + parent.modelData
+                        Kit.HintTouch {
                             anchors.topMargin: -Theme.dp(20)
                             anchors.bottomMargin: -Theme.dp(20)
-                            direct: true
-                            action: api.keys.actions[parent.modelData]
+                            glyph: parent.modelData
+                            of: entry.modelData
                         }
                     }
                 }
@@ -60,11 +59,11 @@ Item {
                     color: entry.modelData.dim === true ? Theme.textDisabled : Theme.text
                     font.pixelSize: Theme.sp(Theme.fontSmall)
 
-                    Kit.Touch {
+                    Kit.HintTouch {
                         anchors.topMargin: -Theme.dp(20)
                         anchors.bottomMargin: -Theme.dp(20)
-                        direct: true
-                        action: api.keys.actions[entry.modelData.glyph] || ""
+                        glyph: entry.modelData.glyph
+                        of: entry.modelData
                     }
                 }
             }

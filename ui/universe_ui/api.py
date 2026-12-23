@@ -159,6 +159,7 @@ def _is(name):
 class Keys(QObject):
     cancelHeld = Signal()
     modeChanged = Signal()
+    pointingChanged = Signal()
 
     # Watches the window's own key events, so the hold counts whatever page has the focus and however it takes B.
     def __init__(self, parent=None, boot=None, lock=None):
@@ -171,6 +172,7 @@ class Keys(QObject):
         self._hold.setInterval(CANCEL_HOLD_MS)
         self._hold.timeout.connect(self._held)
         self._mode = "pad"
+        self._pointing = False
         self._used = False
         self._windows = []
         self._waiting = None
@@ -196,6 +198,16 @@ class Keys(QObject):
     def press(self, action):
         self.hold(action)
         self.release(action)
+
+    # Under a mouse the hints name the keyboard's keys: while a text is typed, Enter and Escape are Done and Cancel only as the keyboard's.
+    @Slot(str)
+    def pressHint(self, action):
+        if self._mode != "mouse":
+            self.press(action)
+            return
+        self._set_mode("keyboard", pointing=True)
+        self.press(action)
+        QTimer.singleShot(0, lambda: self._mode == "keyboard" and self._pointing and self._set_mode("mouse", pointing=True))
 
     @Slot(str)
     def hold(self, action):
@@ -240,9 +252,12 @@ class Keys(QObject):
         if not self._used:
             self._set_mode("pad" if pad else "keyboard")
 
-    def _set_mode(self, mode, event=None, hidden=False):
+    def _set_mode(self, mode, event=None, hidden=False, pointing=False):
         if event is not None:
             self._used = True
+        if pointing != self._pointing:
+            self._pointing = pointing
+            self.pointingChanged.emit()
         if mode == self._mode:
             return
         if os.environ.get("UNIVERSE_UI_INPUT_LOG"):
@@ -299,12 +314,12 @@ class Keys(QObject):
                     self._hold.stop()
         elif kind in (QEvent.Type.TouchBegin, QEvent.Type.TouchUpdate):
             # A finger on a Deck's screen: the pad's glyphs in the hints, no cursor, no hover.
-            self._set_mode("pad", event)
+            self._set_mode("pad", event, pointing=True)
             return self._boot_takes("touch", True)
         elif kind in (QEvent.Type.TouchEnd, QEvent.Type.TouchCancel):
             return self._boot_takes("touch", False)
         elif kind in (QEvent.Type.MouseMove, QEvent.Type.MouseButtonPress, QEvent.Type.Wheel) and not from_touch(event):
-            self._set_mode("mouse", event)
+            self._set_mode("mouse", event, pointing=True)
             if kind == QEvent.Type.MouseButtonPress:
                 return self._boot_takes("mouse", True)
             if kind == QEvent.Type.Wheel and self._boot is not None and self._boot.running:
@@ -323,6 +338,8 @@ class Keys(QObject):
 
     # "pad" | "keyboard" | "mouse": whatever was used last, a touch counting as the pad. The hints read it; a hover counts only under a mouse.
     mode = Property(str, lambda self: self._mode, notify=modeChanged)
+    # A finger or the mouse was used last.
+    pointing = Property(bool, lambda self: self._pointing, notify=pointingChanged)
     # Pad glyph → key label ("A" → "Enter"), for the hints under a keyboard.
     labels = Property("QVariantMap", lambda self: {glyph: key_label(KEYS[action][0]) for glyph, action in GLYPH_ACTIONS.items()}, constant=True)
     actions = Property("QVariantMap", lambda self: dict(GLYPH_ACTIONS), constant=True)

@@ -1,5 +1,6 @@
 import QtQuick
 import "../core"
+import "../../kit" as Kit
 
 Item {
     id: bar
@@ -87,6 +88,13 @@ Item {
                         dim: hint.dim === true
                         fill: bar.glyphFill
                         ink: bar.glyphInk
+
+                        Kit.HintTouch {
+                            anchors.topMargin: -Theme.dp(20)
+                            anchors.bottomMargin: -Theme.dp(20)
+                            glyph: modelData
+                            of: hint
+                        }
                     }
                 }
 
@@ -94,6 +102,13 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: modelData.label
                     color: modelData.dim === true ? bar.muted : bar.ink
+
+                    Kit.HintTouch {
+                        anchors.topMargin: -Theme.dp(20)
+                        anchors.bottomMargin: -Theme.dp(20)
+                        glyph: hint.glyph
+                        of: hint
+                    }
                 }
             }
         }

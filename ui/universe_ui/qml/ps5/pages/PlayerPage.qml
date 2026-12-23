@@ -6,6 +6,7 @@ import "../sound"
 import "../ui"
 import "../../ui" as Base
 import "../../core" as Base
+import "../../kit" as Kit
 import "../../kit/Removal.js" as Removal
 
 // A recorded session full screen: the controls come up over its foot on any key and go once it plays on,
@@ -303,6 +304,13 @@ FocusScope {
         }
     }
 
+    Kit.PictureTouch {
+        onWoke: {
+            page.controlsShown = true;
+            page.wake();
+        }
+    }
+
     Column {
         anchors.centerIn: parent
         spacing: Theme.dp(12)
@@ -359,6 +367,12 @@ FocusScope {
             height: width
             kind: "play"
         }
+
+        Kit.Touch {
+            objectName: "playTouch"
+            enabled: !page.playing
+            direct: true
+        }
     }
 
     Item {
@@ -370,6 +384,7 @@ FocusScope {
         readonly property real floor: Theme.dp(76)
 
         anchors.fill: parent
+        enabled: shown
         opacity: shown ? 1.0 : 0.0
         visible: opacity > 0.01
 
@@ -608,18 +623,9 @@ FocusScope {
                     }
                 }
 
-                // A tap on the bar seeks there; the strip is taller than the bar so a finger can hit it.
-                Item {
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    height: Theme.dp(44)
-
-                    TapHandler {
-                        onTapped: function (point) {
-                            scrub.seekTo(point.position.x / parent.width * page.duration);
-                        }
-                    }
+                Kit.BarTouch {
+                    height: Theme.dp(72)
+                    onPicked: fraction => scrub.seekTo(fraction * page.duration)
                 }
 
                 Base.RoundedMask {

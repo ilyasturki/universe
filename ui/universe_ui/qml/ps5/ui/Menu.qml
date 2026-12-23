@@ -108,6 +108,11 @@ Modal {
         }
     }
 
+    Kit.Block {
+        onTapped: if (popup.open)
+            api.keys.press("Cancel")
+    }
+
     Rectangle {
         id: panel
 

@@ -4,6 +4,7 @@ import "../core"
 import "../core/Format.js" as Format
 import "../sound"
 import "../ui"
+import "../kit" as Kit
 
 FocusScope {
     id: page
@@ -658,8 +659,17 @@ FocusScope {
             font.pixelSize: Theme.sp(20)
         }
 
+        Kit.PictureTouch {
+            z: 2
+            enabled: page.videoFocused && !controls.shown
+            onWoke: page.wake()
+        }
+
         Item {
             id: controls
+
+            // Over the pane's Pointer.
+            z: 3
 
             property bool awake: false
             readonly property bool shown: page.videoFocused && (!page.playing || awake || page.scrubbing)
@@ -668,6 +678,7 @@ FocusScope {
 
             anchors.fill: parent
             visible: !page.stopped || page.scrubbing
+            enabled: shown
             opacity: shown ? 1.0 : 0.0
 
             Behavior on opacity {
@@ -706,21 +717,13 @@ FocusScope {
                     Ease {}
                 }
 
-                // A click on the bar seeks there; the strip is taller than the bar so it can be hit.
-                Item {
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    height: Theme.dp(40)
+                Kit.BarTouch {
+                    height: Theme.dp(72)
+                    onPicked: fraction => scrub.seekTo(fraction * page.duration)
 
                     HoverHandler {
                         onHoveredChanged: if (hovered)
                             page.wake()
-                    }
-                    TapHandler {
-                        onTapped: function (point) {
-                            scrub.seekTo(point.position.x / parent.width * page.duration);
-                        }
                     }
                 }
 
@@ -1042,7 +1045,8 @@ FocusScope {
         sideMargin: page.sideMargin
         hints: page.hints
         z: 4
-        opacity: page.fullscreen && !controls.shown ? 0.0 : 1.0
+        enabled: !page.fullscreen || controls.shown
+        opacity: enabled ? 1.0 : 0.0
 
         Behavior on opacity {
             Ease {}

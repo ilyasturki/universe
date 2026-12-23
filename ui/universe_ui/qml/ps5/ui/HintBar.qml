@@ -1,5 +1,6 @@
 import QtQuick
 import "../core"
+import "../../kit" as Kit
 
 // The slim strip under the screens the console never had: bottom right, as its "L1 / R1 Switch Tabs".
 Item {
@@ -53,6 +54,13 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         glyph: modelData
                         dim: hint.dim === true
+
+                        Kit.HintTouch {
+                            anchors.topMargin: -Theme.dp(20)
+                            anchors.bottomMargin: -Theme.dp(20)
+                            glyph: modelData
+                            of: hint
+                        }
                     }
                 }
 
@@ -61,6 +69,13 @@ Item {
                     text: modelData.label
                     color: modelData.dim === true ? Theme.textDisabled : Theme.text
                     font.pixelSize: Theme.sp(Theme.fontSmall)
+
+                    Kit.HintTouch {
+                        anchors.topMargin: -Theme.dp(20)
+                        anchors.bottomMargin: -Theme.dp(20)
+                        glyph: hint.glyph
+                        of: hint
+                    }
                 }
             }
         }

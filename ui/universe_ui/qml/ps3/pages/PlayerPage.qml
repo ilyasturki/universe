@@ -5,6 +5,7 @@ import "../sound"
 import "../ui"
 import "../../ui" as Base
 import "../../core" as Base
+import "../../kit" as Kit
 import "../../kit/Removal.js" as Removal
 
 FocusScope {
@@ -446,17 +447,9 @@ FocusScope {
                     color: Theme.text
                 }
 
-                Item {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width
-                    height: Theme.dp(44)
-
-                    TapHandler {
-                        gesturePolicy: TapHandler.ReleaseWithinBounds
-                        onTapped: function (point) {
-                            scrub.seekTo(point.position.x / parent.width * page.duration);
-                        }
-                    }
+                Kit.BarTouch {
+                    height: Theme.dp(72)
+                    onPicked: fraction => scrub.seekTo(fraction * page.duration)
                 }
 
                 Image {

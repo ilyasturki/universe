@@ -355,6 +355,13 @@ Kit.Shell {
         }
     }
 
+    BackHint {
+        x: Theme.dp(46)
+        y: root.height - height - Theme.dp(18)
+        z: 11.5
+        visible: api.keys.pointing && !root.onHome && !root.stripShown && !root.modal
+    }
+
     HintBar {
         id: hintBar
         anchors.bottom: parent.bottom
@@ -362,6 +369,7 @@ Kit.Shell {
         anchors.right: parent.right
         z: 11.5
         hints: root.hints
+        enabled: root.stripShown
         opacity: root.stripShown && root.hints.length > 0 ? 1.0 : 0.0
         visible: opacity > 0.01
 

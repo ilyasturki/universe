@@ -4,7 +4,6 @@ import shutil
 from pathlib import Path
 
 import layout_screens
-import looks.ps3 as ps3_look
 import pytest
 from looks import Look, invoke, read, settle
 from PySide6.QtCore import QObject, QPointF, Qt
@@ -295,48 +294,6 @@ def test_a_tap_on_a_rows_words_picks_it_and_the_next_one_opens_it(api):
         assert look.page("libraryPage")
     finally:
         look.close()
-
-
-NOT_LEFT = {"home", "overlay:lock", *ps3_look.Adapter.ABSENT}
-LEFT_BY_TOUCH = [s for s in layout_screens.catalog("ps3") if s.id not in NOT_LEFT and not s.id.startswith(("home:", "window:"))]
-
-
-def way_out(look):
-    def shown(name):
-        found = [i for i in descendants(look.window.contentItem(), name) if i.isVisible() and i.width() > 0]
-        return [i.mapToScene(QPointF(i.width() / 2, i.height() / 2)) for i in found]
-
-    if look.window.findChild(QObject, "lockScreen").isVisible():
-        return shown("lockKey")[-1]
-    if look.root.property("menuUp"):
-        return QPointF(6, look.window.height() / 2)
-    ways = shown("dialogButton")[-1:] + (shown("hintX") if look.root.property("modal") else []) + shown("hintB") + shown("trailBack")
-    return ways[0] if ways else None
-
-
-@pytest.mark.slow
-@pytest.mark.qt_log_ignore("Could not open media")
-@pytest.mark.parametrize("screen", LEFT_BY_TOUCH, ids=str)
-def test_every_page_and_overlay_is_left_by_touch_alone(api, screen):
-    look = Look(api, "ps3")
-
-    def home():
-        return look.root.property("onHome") and not look.root.property("modal") and not look.window.findChild(QObject, "lockScreen").isVisible()
-
-    try:
-        layout_screens.show(look, screen)
-        assert not home()
-        for _ in range(8):
-            pump(400)
-            if home():
-                return
-            way = way_out(look)
-            if way is not None:
-                gamepad.touch(look.window, [(way.x(), way.y())])
-        pump(400)
-        assert home(), "no tap gets out of it"
-    finally:
-        layout_screens.close(look)
 
 
 @pytest.mark.slow

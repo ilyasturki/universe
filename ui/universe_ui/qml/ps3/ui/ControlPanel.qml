@@ -112,6 +112,8 @@ FocusScope {
                 Item {
                     id: control
 
+                    objectName: "panel-" + modelData.act
+
                     required property var modelData
                     required property int index
                     readonly property bool picked: index === panel.index

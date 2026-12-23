@@ -6,6 +6,7 @@ import "../sound"
 import "../ui"
 import "../../ui" as Base
 import "../../core" as Base
+import "../../kit" as Kit
 import "../../kit/Removal.js" as Removal
 
 FocusScope {
@@ -268,6 +269,13 @@ FocusScope {
         }
     }
 
+    Kit.PictureTouch {
+        onWoke: {
+            page.footerShown = true;
+            page.wake();
+        }
+    }
+
     Column {
         anchors.centerIn: parent
         spacing: Theme.dp(12)
@@ -308,6 +316,12 @@ FocusScope {
             kind: "play"
             tint: Theme.onArt
         }
+
+        Kit.Touch {
+            objectName: "playTouch"
+            direct: true
+            action: "Filters"
+        }
     }
 
     Item {
@@ -321,6 +335,7 @@ FocusScope {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         height: Theme.dp(220)
+        enabled: shown
         opacity: shown ? 1.0 : 0.0
 
         Behavior on opacity {
@@ -381,6 +396,11 @@ FocusScope {
                         duration: Theme.durQuick
                     }
                 }
+            }
+
+            Kit.BarTouch {
+                height: Theme.dp(80)
+                onPicked: fraction => scrub.seekTo(fraction * page.duration)
             }
 
             Rectangle {
