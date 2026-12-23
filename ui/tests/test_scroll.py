@@ -195,6 +195,8 @@ def lit_game(grid, view_height):
     return None
 
 
+# Qt's view cancels, by its old row, a tile it was still making ahead when the list shrank.
+@pytest.mark.qt_log_ignore("DelegateModel::cancel: index out range", extend=True)
 @pytest.mark.slow
 @pytest.mark.parametrize("look", ["reprise", "ps5", "switch2", "wiiu", "steam"], indirect=True)
 def test_a_library_narrowed_while_scrolled_far_draws_its_first_game_under_the_cursor(fake, look):
