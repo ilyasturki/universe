@@ -2,33 +2,21 @@ import QtQuick
 import "../core"
 import "../../kit" as Kit
 
-// The way out for a finger or the mouse, over the pages that show no hints.
+// The way out for a finger or the mouse, over the pages that show no hints. Narrow enough to sit left of what a page holds.
 Rectangle {
-    id: hint
-
     objectName: "backHint"
-    width: row.implicitWidth + Theme.dp(36)
-    height: Theme.dp(68)
-    radius: Theme.dp(6)
+    width: Theme.dp(68)
+    height: width
+    radius: width / 2
     color: Qt.rgba(0, 0, 0, 0.72)
 
-    Row {
-        id: row
-
+    Glyph {
         anchors.centerIn: parent
-        spacing: Theme.dp(12)
-
-        HintGlyph {
-            anchors.verticalCenter: parent.verticalCenter
-            glyph: "B"
-        }
-
-        Label {
-            anchors.verticalCenter: parent.verticalCenter
-            text: "Back"
-            bold: true
-            font.pixelSize: Theme.sp(Theme.fontSmall)
-        }
+        width: Theme.dp(36)
+        height: width
+        kind: "back"
+        tint: Theme.text
+        stroke: 2.2
     }
 
     Kit.HintTouch {

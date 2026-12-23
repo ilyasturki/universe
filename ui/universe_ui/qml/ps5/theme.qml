@@ -356,7 +356,7 @@ Kit.Shell {
     }
 
     BackHint {
-        x: Theme.dp(46)
+        x: Theme.dp(12)
         y: root.height - height - Theme.dp(18)
         z: 11.5
         visible: api.keys.pointing && !root.onHome && !root.stripShown && !root.modal

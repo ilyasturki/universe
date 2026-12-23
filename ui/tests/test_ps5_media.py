@@ -1,6 +1,7 @@
 import pytest
 from looks import invoke, read
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QPoint, Qt
+from PySide6.QtTest import QTest
 from uitest import descendants, pump, record, until
 
 pytestmark = pytest.mark.parametrize("look", ["ps5"], indirect=True)
@@ -129,3 +130,30 @@ def test_a_card_whose_game_has_no_art_shows_no_icon(look, source):
         icon.setProperty("game", {"title": "Disco Elysium", "assets": {"square": "", "boxFront": ""}})
     pump(100)
     assert not any(icon.isVisible() for icon, _ in small)
+
+
+def drawn_items(item):
+    for child in item.childItems():
+        if child.isVisible():
+            if child.inherits("QQuickText") or child.inherits("QQuickImage"):
+                yield child
+            yield from drawn_items(child)
+
+
+@pytest.mark.parametrize(
+    "source, args",
+    [("pages/ArticlePage.qml", {"gameId": "the-technomancer", "session": "20260907-224100"}), ("pages/ChangelogPage.qml", {})],
+    ids=["journal", "whats-new"],
+)
+def test_the_back_tab_of_a_pointer_covers_nothing_of_the_page(api, look, source, args):
+    page = look.open(source, args)
+    QTest.mouseMove(look.window, QPoint(600, 300))
+    QTest.mouseMove(look.window, QPoint(620, 320))
+    tab = look.find("backHint")
+    until(tab.isVisible, "no way out for a mouse")
+    pump(900)
+    covered = tab.mapRectToScene(tab.boundingRect())
+    seen = [i for i in drawn_items(page) if 0 < i.width() < look.window.width() / 2]
+    assert seen
+    assert [i.property("text") or i.property("source") for i in seen if covered.intersects(i.mapRectToScene(i.boundingRect()))] == []
+
