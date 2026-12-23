@@ -1,6 +1,7 @@
 import QtQuick
 import Universe
 import "../core"
+import "../../core" as Core
 import "../sound"
 import "../ui"
 import "../../core/Format.js" as Format
@@ -181,7 +182,7 @@ FocusScope {
     }
 
     function buildMedia() {
-        var rows = api.screens.media.rows;
+        var rows = Core.Timeline.rows;
         var counts = {};
         var order = [];
         rows.forEach(function (r) {

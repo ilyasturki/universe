@@ -1,5 +1,6 @@
 import QtQuick
 import "../core"
+import "../../core" as Base
 import "../sound"
 import "../../kit" as Kit
 import "../../core/Format.js" as Format
@@ -52,7 +53,7 @@ FocusScope {
         return out;
     }
 
-    readonly property var captures: api.screens.media.rows.filter(function (r) {
+    readonly property var captures: Base.Timeline.rows.filter(function (r) {
         return r.kind === "shot" || r.kind === "recording";
     })
     readonly property var latest: captures.length > 0 ? captures[0] : null

@@ -96,7 +96,7 @@ class Thumbs(QObject):
 
     def want(self, rows):
         """Each (thumbnail, its shot): watched until the thumbnail lands, or the shot it would come from is gone."""
-        new = {thumb: shot for thumb, shot in rows if thumb and not os.path.exists(thumb)}
+        new = {thumb: shot for thumb, shot in rows if thumb}
         if new:
             self._pending |= new
             self._poll.start()
@@ -401,9 +401,18 @@ class ScreenshotsList(QObject):
     def _landed(self, generation, rows):
         if generation != self._generation:
             return
-        self._rows = rows
         self._thumbs.want((r["thumb"], r["path"]) for r in rows if not r["thumbReady"])
-        self.rowsChanged.emit()
+        if rows != self._rows:
+            self._rows = rows
+            self.rowsChanged.emit()
+
+    @Slot(str, result=list)
+    def of(self, game_id):
+        return [r for r in self._rows if r["gameId"] == game_id]
+
+    @Slot(int, result=list)
+    def latest(self, limit):
+        return self._rows[:limit]
 
     @Slot()
     def unload(self):
@@ -520,11 +529,14 @@ class MediaTimeline(QObject):
         self._loading = False
         self.loadingChanged.emit()
         self._recordings.adopt(frames)
-        self._rows, self._rows_out = rows, None
+        changed = rows != self._rows
+        if changed:
+            self._rows, self._rows_out = rows, None
         self._recorded = [r["session"] for r in rows if r["kind"] == "recording"]
         self._framed_now = self._thumbnailed()
         self._thumbs.want((r["thumb"], r["path"]) for r in rows if r["thumb"] and not r["thumbReady"])
-        self.rowsChanged.emit()
+        if changed:
+            self.rowsChanged.emit()
 
     def _thumbnailed(self):
         return {s for s in self._recorded if self._recordings.has_thumbnail(s)}
@@ -652,9 +664,17 @@ class JournalList(QObject):
     def _landed(self, generation, rows):
         if generation != self._generation:
             return
-        self._rows, self._rows_out = rows, None
+        changed = rows != self._rows
+        if changed:
+            self._rows, self._rows_out = rows, None
         self._set_loading(False)
-        self.rowsChanged.emit()
+        if changed:
+            self.rowsChanged.emit()
+
+    # The newest entries written, `game_id`'s alone when given.
+    @Slot(str, int, result=list)
+    def written(self, game_id, limit):
+        return list(islice((r for r in self._rows if r["state"] == "written" and game_id in ("", r["gameId"])), limit))
 
     def _build(self, game_id):
         lines = self._client.sessions(game_id)

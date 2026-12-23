@@ -1,5 +1,6 @@
 import QtQuick
 import "../core"
+import "../../core" as Base
 import "../sound"
 import "../ui"
 import "Entries.js" as Entries
@@ -15,7 +16,7 @@ FocusScope {
     focus: true
 
     readonly property var store: api.screens.media
-    readonly property var rows: store.rows
+    readonly property var rows: Base.Timeline.rows
     // "" is everything.
     property string kind: ""
     property string filterId: ""
@@ -122,8 +123,9 @@ FocusScope {
         }));
     }
 
+    readonly property bool failed: store.error !== "" && rows.length === 0
     readonly property var itemEntries: {
-        if (store.error !== "" && rows.length === 0)
+        if (failed)
             return [
                 {
                     key: "retry",
@@ -167,6 +169,13 @@ FocusScope {
     }
 
     onRowsChanged: Qt.callLater(land)
+
+    Connections {
+        target: page.store
+        function onLoadingChanged() {
+            Qt.callLater(page.land);
+        }
+    }
 
     onFoldersChanged: {
         if (groupId !== "" && !folders.some(function (f) {

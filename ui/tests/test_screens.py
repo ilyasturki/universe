@@ -885,12 +885,15 @@ def test_screenshots_list_per_game_and_across_games(api, fake):
     assert first["session"] != "" and first["hasJournal"] is True, "a shot taken during a journaled session knows its entry"
     assert [r["name"] for r in shots.rows] == sorted((r["name"] for r in shots.rows), reverse=True), "newest first"
     per_game = shots.count
+    shots.load("control")
+    assert first not in shots.rows
     landed = []
     shots.rowsChanged.connect(lambda: landed.append(True))
     shots.loadAll()
     assert shots.gameId == "" and not landed, "every game's shots are read off the drawing thread"
     until(lambda: landed, "they land")
     assert shots.count >= per_game and first in shots.rows
+    assert shots.of("the-technomancer")[0] == first and shots.latest(2) == shots.rows[:2]
     name, ident, before = shots.rows[0]["name"], shots.rows[0]["gameId"], shots.count
     assert shots.remove(ident, name)
     until(lambda: shots.count == before - 1, "the removed shot leaves the list")

@@ -232,9 +232,7 @@ FocusScope {
                     }
                 };
             });
-            return news.concat(api.screens.news.rows.filter(function (r) {
-                return r.state === "written";
-            }).slice(0, 12).map(function (r) {
+            return news.concat((api.screens.news.count > 0 ? api.screens.news.written("", 12) : []).map(function (r) {
                 return {
                     label: "Journal",
                     art: r.images.length > 0 ? r.images[0] : gameArt(r.gameId),
@@ -250,7 +248,7 @@ FocusScope {
         }
         if (tabSlide.shown === 1) {
             var version = api.screens.thumbs.version;
-            return api.screens.shots.rows.slice(0, 12).map(function (r) {
+            return (api.screens.shots.count > 0 ? api.screens.shots.latest(12) : []).map(function (r) {
                 return {
                     label: "Screenshot",
                     icon: "camera",

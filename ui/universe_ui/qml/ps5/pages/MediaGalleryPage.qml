@@ -1,5 +1,6 @@
 import QtQuick
 import "../core"
+import "../../core" as Base
 import "../sound"
 import "../ui"
 import "Feed.js" as Feed
@@ -19,7 +20,7 @@ FocusScope {
     focus: true
 
     readonly property var store: api.screens.media
-    readonly property var rows: store.rows
+    readonly property var rows: Base.Timeline.rows
     readonly property var tabs: ["All", "Screenshots", "Recordings", "Journal"]
     readonly property var kinds: ["", "shot", "recording", "journal"]
     property int tab: 0
@@ -67,6 +68,13 @@ FocusScope {
     }
 
     onRowsChanged: Qt.callLater(land)
+
+    Connections {
+        target: page.store
+        function onLoadingChanged() {
+            Qt.callLater(page.land);
+        }
+    }
 
     // A capture named by args: its row focused, then opened as A would.
     function land() {

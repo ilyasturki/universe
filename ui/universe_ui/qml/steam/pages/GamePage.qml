@@ -88,9 +88,7 @@ FocusScope {
 
     readonly property var shots: {
         var version = api.screens.thumbs.version;
-        return version >= 0 && game ? api.screens.shots.rows.filter(function (r) {
-            return r.gameId === game.id;
-        }) : [];
+        return version >= 0 && api.screens.shots.count > 0 && game ? api.screens.shots.of(game.id) : [];
     }
 
     TabSlide {
@@ -107,9 +105,7 @@ FocusScope {
             return [];
         var out = [];
         if (tabSlide.shown === 0) {
-            api.screens.news.rows.filter(function (r) {
-                return r.gameId === game.id && r.state === "written";
-            }).slice(0, 8).forEach(function (r) {
+            (api.screens.news.count > 0 ? api.screens.news.written(game.id, 8) : []).forEach(function (r) {
                 out.push({
                     label: "Journal",
                     art: r.images.length > 0 ? r.images[0] : page.art,

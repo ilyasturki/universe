@@ -1,3 +1,4 @@
 singleton Theme 1.0 Theme.qml
 singleton Notices 1.0 Notices.qml
 singleton Clips 1.0 Clips.qml
+singleton Timeline 1.0 Timeline.qml

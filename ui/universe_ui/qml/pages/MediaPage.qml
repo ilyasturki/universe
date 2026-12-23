@@ -25,7 +25,7 @@ FocusScope {
     readonly property bool modal: menu.open || lightbox
     property bool lightbox: false
 
-    readonly property var rows: store.rows
+    readonly property var rows: Timeline.rows
     readonly property var filters: [
         {
             kind: "shot",

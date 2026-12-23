@@ -1,5 +1,6 @@
 import QtQuick
 import "../core"
+import "../../core" as Core
 import "../sound"
 import "../ui"
 import "../../ui" as Base
@@ -38,7 +39,7 @@ FocusScope {
     readonly property string recordingImage: {
         if (!row)
             return "";
-        var hit = api.screens.media.rows.filter(function (r) {
+        var hit = Core.Timeline.rows.filter(function (r) {
             return r.kind === "recording" && r.session === row.session && r.gameId === row.gameId;
         })[0];
         return hit ? (api.screens.media.imageVersion, api.screens.media.image(hit.session)) : "";

@@ -1,5 +1,6 @@
 import QtQuick
 import "../core"
+import "../../core" as Base
 import "../sound"
 import "../ui"
 import "../../kit" as Kit
@@ -14,7 +15,7 @@ FocusScope {
     property var args: ({})
 
     readonly property var store: api.screens.media
-    readonly property var rows: store.rows.filter(function (r) {
+    readonly property var rows: Base.Timeline.rows.filter(function (r) {
         return r.kind !== "journal";
     })
 
