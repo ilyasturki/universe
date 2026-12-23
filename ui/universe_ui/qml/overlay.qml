@@ -218,8 +218,8 @@ Window {
         objectName: "volumeOsd"
 
         anchors.fill: parent
-        // It rests 120 above its floor.
-        anchors.bottomMargin: Math.max(0, ask.fromBottom - 96 * overlay.unit)
+        // A level says how high above its floor it rests, when not 120.
+        anchors.bottomMargin: Math.max(0, ask.fromBottom + 24 * overlay.unit - (osd.item?.rest ?? 120 * overlay.unit))
         anchors.rightMargin: ask.fromRight
         source: api.theme.osd
         z: 5

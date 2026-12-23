@@ -513,31 +513,29 @@ def test_with_no_pad_a_failure_comes_back_in_the_panel_and_the_keyboard_or_a_cli
 
 
 @in_each_look
-def test_the_volume_and_the_unlocks_leave_the_answer_in_sight(played):
+@pytest.mark.parametrize(("words", "shape"), [("Search the blue enemies", "bubble"), ("Long way up", "panel")], ids=["bubble", "panel"])
+def test_the_volume_and_the_unlocks_leave_the_answer_in_sight(played, words, shape):
     home = played.api.home
 
-    def level_and_unlock():
-        played.api.screens.controller._on_event({"event": "volume", "percent": 60, "muted": False, "output": "Speakers"})
-        home._unlocked({"name": "Sixty words a minute", "description": "Type fast", "icon": "", "rarityText": ""})
-        until(lambda: home.osd and len(played.shows("askCard")) == 1)
+    def drawn():
+        return not any(played.box(name).isEmpty() for name in ("osdCard", "unlocks"))
 
     def clear():
         card = played.box("askCard")
         return not any(card.intersects(played.box(name)) for name in ("osdCard", "unlocks"))
 
-    played.say("Search the blue enemies")
-    played.reaches("answered")
-    level_and_unlock()
-    until(lambda: not any(played.box(name).isEmpty() for name in ("osdCard", "unlocks")))
+    played.say(words)
+    if shape == "bubble":
+        played.reaches("answered")
+    else:
+        until(lambda: played.card.property("grow") == 1)
+    played.api.screens.controller._on_event({"event": "volume", "percent": 60, "muted": False, "output": "Speakers"})
+    home._unlocked({"name": "Sixty words a minute", "description": "Type fast", "icon": "", "rarityText": ""})
+    until(lambda: home.osd and len(played.shows("askCard")) == 1)
+    until(drawn)
     until(clear)
-    played.shot("notices-bubble")
-    assert clear()
-    played.ask.dismiss()
-    played.say("Long way up")
-    until(lambda: played.card.property("grow") == 1)
-    level_and_unlock()
-    until(clear)
-    played.shot("notices-panel")
+    assert drawn(), "the answer was clear of them while they showed, not once they had left"
+    played.shot(f"notices-{shape}")
     assert clear()
 
 

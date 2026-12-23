@@ -6,6 +6,7 @@ Item {
     id: root
 
     property real unit: 1
+    readonly property real rest: 36 * unit
     readonly property bool silent: api.home.muted || api.home.volumePercent === 0
 
     Rectangle {
@@ -13,7 +14,7 @@ Item {
         objectName: "osdCard"
 
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 36 * root.unit
+        anchors.bottomMargin: root.rest
         anchors.left: parent.left
         anchors.leftMargin: 36 * root.unit
         width: 440 * root.unit
