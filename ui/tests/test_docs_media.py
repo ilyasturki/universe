@@ -137,6 +137,7 @@ segments = ["a..b"]
 gap = 0
 alt = "x"
 fake = true
+staged = true
 """
     site(tmp_path, bad)
     code, out = docs_media(tmp_path, "check")
@@ -147,6 +148,7 @@ fake = true
     assert "take faked-launch: segment 'a..b': no Mark:b in its keys" in out
     assert "take launches: gap is a clip's" in out, "the stills of a look share one take's gap"
     assert "take faked-launch: gap is the ms between keys" in out
+    assert "take faked-launch: staged is true on a fake still alone" in out
 
 
 def test_check_holds_pages_to_the_takes_and_strict_to_a_recording_of_them_at_that_version(tmp_path):

@@ -9,8 +9,8 @@ from universe_ui import fake_ask, host  # pyright: ignore[reportMissingImports]
 from universe_ui.fake_ear import FakeEar  # pyright: ignore[reportMissingImports]
 from universe_ui.universe_client import CoreClient  # pyright: ignore[reportMissingImports]
 
-HEARD = "How do I beat the Concierge?"
-ANSWER = "Roll through its leap, then hit it from behind: it takes a moment to turn. When it roars, back off until the **red aura** fades. Keep your flask for the last third."
+HEARD = "How do I quit this game?"
+ANSWER = "Press **Q** or **Esc**, as the line under the title says. With a controller, press **HOME** and pick **Quit**: Universe closes the game and keeps your play time."
 
 
 class Scripted:

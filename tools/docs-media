@@ -5,7 +5,8 @@ site/media/takes/<look>.toml.
 record [--version X.Y.Z] [NAME…]  every take, or the ones named, on a copy of .dev-showcase left without its sessions'
                                   captures (through `just docs-media`): the stills of one look and size in one
                                   tools/ui-record take, a Reset between them, each clip in its own (a gamescope-clip
-                                  through its gamescope mode), the desktop stills in a headless weston. Stills are encoded
+                                  through its gamescope mode), the desktop stills in a headless weston. The add-ons
+                                  listed are ui/universe_ui/fixtures' made-up ones. Stills are encoded
                                   1920 wide to AVIF and WebP in site/src/assets/media, clips to AV1 and H.264 MP4 with a
                                   WebP poster in site/public/media, both listed in site/src/assets/media/manifest.json;
                                   target/docs-media/contact.png tiles them all. The version defaults to CHANGELOG.md's
@@ -62,7 +63,7 @@ THEMES = registry()
 LOOKS = (*THEMES, "desktop")
 SIZES = ("1920x1080", "1280x800")
 KINDS = ("still", "clip", "gamescope-clip")
-FIELDS = {"name", "look", "size", "kind", "keys", "segments", "gap", "alt", "fake", "pad", "release"}
+FIELDS = {"name", "look", "size", "kind", "keys", "segments", "gap", "alt", "fake", "staged", "pad", "release"}
 NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 SEGMENT = re.compile(r"(?P<start>[^.\s]+)\.\.(?:\+(?P<seconds>\d+(?:\.\d+)?)|(?P<end>[^.\s+][^.\s]*))")
 USE = re.compile(r'<(Shot|Clip)\s+name="([a-z0-9-]+)"')
@@ -98,6 +99,7 @@ class Take:
     release: str = ""
     gap: int = GAP_MS
     pad: str = ""
+    staged: bool = False
 
     @property
     def w(self) -> int:
@@ -114,6 +116,8 @@ class Take:
             what["gap"] = self.gap
         if self.pad:
             what["pad"] = self.pad
+        if self.staged:
+            what["staged"] = True
         return hashlib.sha256(json.dumps(what, sort_keys=True).encode()).hexdigest()[:12]
 
     def live(self, version: str) -> bool:
@@ -198,6 +202,8 @@ def problems_of(entry: dict, seen: set[str]) -> list[str]:
         errors.append("alt says what it shows")
     if not isinstance(entry.get("fake", False), bool):
         errors.append("fake is true or false")
+    if not isinstance(entry.get("staged", False), bool) or (entry.get("staged") and not (entry.get("fake") and kind == "still")):
+        errors.append("staged is true on a fake still alone")
     gap = entry.get("gap", GAP_MS)
     if "gap" in entry and kind == "still":
         errors.append("gap is a clip's: the stills of a look share one take")
@@ -280,6 +286,7 @@ def load_takes(site: Site) -> tuple[list[Take], list[str]]:
                     entry.get("release", ""),
                     entry.get("gap", GAP_MS),
                     entry.get("pad", ""),
+                    entry.get("staged", False),
                 )
             )
     return takes, errors
@@ -375,10 +382,10 @@ def release_problems(site: Site, takes: list[Take], version: str, errors: list[s
 
 
 def batches(takes: list[Take]) -> list[list[Take]]:
-    groups: dict[tuple[str, str, str], list[Take]] = {}
+    groups: dict[tuple[str, str, str, bool], list[Take]] = {}
     for take in takes:
         if take.kind == "still" and take.look != "desktop":
-            groups.setdefault((take.look, take.size, take.pad), []).append(take)
+            groups.setdefault((take.look, take.size, take.pad, take.staged), []).append(take)
     return list(groups.values())
 
 
@@ -622,7 +629,7 @@ def record(site: Site, names: list[str], version: str | None) -> int:
         folder.mkdir(parents=True, exist_ok=True)
     print(f"docs-media: {len(chosen)} takes from {profile} at {version}", file=sys.stderr)
     stage_profile(profile, scratch)
-    env = {**os.environ, "UNIVERSE_UI_GAP": str(GAP_MS)}
+    env = {**os.environ, "UNIVERSE_UI_GAP": str(GAP_MS), "UNIVERSE_EXTENSIONS_INDEX": str(REPO / "ui/universe_ui/fixtures/extensions.json")}
     for part in ("data", "config", "state", "cache"):
         env[f"UNIVERSE_{part.upper()}_HOME"] = str(scratch / part)
     ui_record = str(REPO / "tools/ui-record")
@@ -640,7 +647,7 @@ def record(site: Site, names: list[str], version: str | None) -> int:
     for batch in batches(chosen):
         for take in batch:
             (masters / f"{take.name}.png").unlink(missing_ok=True)
-        shown = {**env, "UNIVERSE_UI_ARGS": " ".join(ui_args(batch[0].look, False)), "UNIVERSE_UI_SIZE": batch[0].size}
+        shown = {**env, "UNIVERSE_UI_ARGS": " ".join(ui_args(batch[0].look, batch[0].staged)), "UNIVERSE_UI_SIZE": batch[0].size}
         raw = masters / f"stills-{batch[0].look}-{batch[0].size}.mp4"
         subprocess.run([ui_record, raw, *batch_script(batch, masters)], env=pad_env(shown, batch[0].pad), check=False)
         raw.unlink(missing_ok=True)
@@ -667,6 +674,8 @@ def record(site: Site, names: list[str], version: str | None) -> int:
             shown["UNIVERSE_RECORD_GAMESCOPE"] = "1"
         if any(key.startswith("Ask") for key in take.keys):
             shown["UI_BIN"] = str(REPO / "tools" / "ui-scripted-ask")
+            if venv := os.environ.get("VIRTUAL_ENV"):
+                shown["PATH"] = f"{venv}/bin:{shown['PATH']}"
         raw.with_suffix(".marks").unlink(missing_ok=True)
         subprocess.run([ui_record, raw, *take.keys], env=pad_env(shown, take.pad), check=False)
         marks = read_marks(raw.with_suffix(".marks"))
