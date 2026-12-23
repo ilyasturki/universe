@@ -790,20 +790,30 @@ fn secret(path: &Path) -> Result<Option<&'static str>> {
             r"-----BEGIN [A-Z0-9 ]{0,40}PRIVATE KEY",
             r"\b(gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{60}|glpat-[A-Za-z0-9_-]{20}|xox[abprs]-[A-Za-z0-9-]{20}|sk-(ant|proj)-[A-Za-z0-9_-]{20}|AKIA[A-Z0-9]{16}\b)",
             r"# (Netscape )?HTTP Cookie File",
-            r#""(client_secret|access_token|refresh_token|private_key|password|api_key|token)"\s*:\s*"[^"\s]{8,}"#,
         ])
         .expect("patterns of ours")
     });
-    // A line of YAML, of an .ini or of a .toml: a value of one word, no reference, no block.
+    // A line of YAML, of an .ini or of a .toml: a value in quotes or of one word, no reference, no block.
     static LINE: LazyLock<regex::bytes::Regex> = LazyLock::new(|| {
         regex::bytes::Regex::new(
-            r#"(?mi)^[ \t]*(?:-[ \t]+)?["']?(?:[\w.-]*[_.-])?(?:password|passwd|passphrase|token|secret|(?:api|secret|access|private)[_-]?key)["']?[ \t]*[:=][ \t]*["']?([^\s"'$<{\[*|>&!%#][^\s"']{5,})["']?[ \t]*(?:[#;].*)?\r?$"#,
+            r#"(?mi)^[ \t]*(?:-[ \t]+)?["']?(?:[\w.-]*[_.-])?(?:password|passwd|passphrase|token|secret|(?:api|secret|access|private)[_-]?key)["']?[ \t]*[:=][ \t]*(?:"([^"\s$<{\[*|>&!%#][^"\r\n]{4,})"|'([^'\s$<{\[*|>&!%#][^'\r\n]{4,})'|([^\s"'$<{\[*|>&!%#][^\s"']{4,}))[ \t]*,?[ \t]*(?:[#;].*)?\r?$"#,
         )
         .expect("a pattern of ours")
     });
-    // What a schema or a translation puts there.
-    const NO_VALUE: [&str; 9] = ["string", "password", "secret", "passphrase", "required", "optional", "changeme", "integer", "boolean"];
+    // The same in JSON, which needs no line of its own.
+    static PAIR: LazyLock<regex::bytes::Regex> = LazyLock::new(|| {
+        regex::bytes::Regex::new(
+            r#""(?:client_secret|access_token|refresh_token|private_key|password|api_key|token)"\s*:\s*"([^"\s$<{\[*|>&!%#][^"\r\n]{4,})""#,
+        )
+        .expect("a pattern of ours")
+    });
+    // What a schema puts there.
+    const NO_VALUE: [&str; 10] = ["string", "password", "secret", "passphrase", "required", "optional", "changeme", "integer", "boolean", "false"];
     const WHY: [&str; 4] = ["it holds a private key", "it holds an access token", "it holds a browser's cookies", "it holds a login"];
+    // A translation's word for the field opens on a capital, or is of a script without them, and is all prose.
+    fn label(value: &str) -> bool {
+        value.starts_with(|c: char| c.is_alphabetic() && !c.is_lowercase()) && value.chars().all(|c| c.is_alphabetic() || " '’-.:…()".contains(c))
+    }
     // More than the longest pattern matches.
     const OVERLAP: usize = 256;
 
@@ -827,11 +837,14 @@ fn secret(path: &Path) -> Result<Option<&'static str>> {
         }
         held.extend_from_slice(&chunk[..n]);
         // A program may name the fields of a login it reads.
-        if let Some(found) = HELD.matches(&held).into_iter().find(|i| data || *i < 3) {
+        if let Some(found) = HELD.matches(&held).into_iter().next() {
             return Ok(Some(WHY[found]));
         }
-        let held_word = |c: regex::bytes::Captures| !NO_VALUE.iter().any(|w| c[1].eq_ignore_ascii_case(w.as_bytes()));
-        if data && LINE.captures_iter(&held).any(held_word) {
+        let held_word = |c: regex::bytes::Captures| {
+            let value = c.iter().skip(1).flatten().next().map(|m| String::from_utf8_lossy(m.as_bytes())).unwrap_or_default();
+            !NO_VALUE.iter().any(|w| value.eq_ignore_ascii_case(w)) && !label(value.trim_end_matches(','))
+        };
+        if data && LINE.captures_iter(&held).chain(PAIR.captures_iter(&held)).any(held_word) {
             return Ok(Some(WHY[3]));
         }
         held.drain(..held.len().saturating_sub(OVERLAP));
@@ -2188,6 +2201,9 @@ mod tests {
             ("server.yaml", "server:\n  host: example.org\n  password: hunter22  # mine\n"),
             ("steam.ini", "[web]\r\napi_key = 0123456789ABCDEF\r\n"),
             ("mail.toml", "smtp_password = \"hunter22\"\n"),
+            ("phrase.yaml", "password: \"correct horse battery\"\n"),
+            ("phrase.json", "{\n  \"password\": \"correct horse battery\",\n  \"user\": \"ada\"\n}\n"),
+            ("short.ini", "password=abc12\n"),
             ("login.keyring", ""),
             ("jar.txt", "# Netscape HTTP Cookie File\n"),
         ] {
@@ -2199,6 +2215,9 @@ mod tests {
         for (name, holds) in [
             ("fields.yaml", "password: string\ntoken: ${TOKEN}\napi_key:\n  type: string\nkeyboard: azertyuiop\n"),
             ("tokens.py", "x = {\"password\": \"settings\"}"),
+            ("de.yaml", "password: Passwort\nsecret: false\n"),
+            ("fr.yaml", "password: \"Mot de passe\"\n"),
+            ("es.json", "{\"password\": \"Contraseña\", \"token\": \"Jeton d’accès\"}"),
             ("token.qml", ""),
             ("environment.txt", ""),
             ("env.example", "A="),
