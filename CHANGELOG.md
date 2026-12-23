@@ -22,7 +22,7 @@
 - First-run setup and Settings › **Appearance** show all six looks.
 - The guide is half as long. The command line and developer docs moved to GitHub.
 - Typing on a physical keyboard works in every look's searches and text fields, accents included. Letters no longer trigger shortcuts there, and long texts scroll at their normal size.
-- Every page, video player and text field can be used and left by touch or mouse.
+- Pages, video players and text fields can be used and left by touch or mouse. In the Switch 2, Wii U and Steam Big Picture looks, **Install** still needs a pad or a keyboard to pick a game.
 - When a store isn't signed in, Universe says where to sign in.
 - Updating an add-on installed from a link asks again when its files have changed.
 - The journal's API key is hidden once entered.
