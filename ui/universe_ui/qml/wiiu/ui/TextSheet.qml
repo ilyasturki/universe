@@ -194,8 +194,8 @@ Modal {
         y: Theme.dp(60)
         width: parent.width - x * 2
         // The lines of the field grow with the text, so a big value keeps clear of its rule.
-        readonly property real g: Math.max(1, Theme.textScale)
-        height: Theme.dp(280) * g + drop
+        readonly property real g: Math.max(1, sheet.pair ? Math.min(Theme.textScale, (sheet.height - panel.height - y) / Theme.dp(350)) : Theme.textScale)
+        height: Theme.dp(290) * g + drop
         // Two lines hold between the title and the rule; for more, the rule goes down, as far as the keys leave room for the count.
         readonly property real room: sheet.height - panel.height - y - valueText.y - Theme.dp(150) * g
         readonly property real drop: sheet.pair ? 0 : Math.max(0, longText.shownLines - 2) * longText.line
@@ -212,11 +212,11 @@ Modal {
         Label {
             id: firstName
             x: Theme.dp(8)
-            y: Theme.dp(150) * field.g
+            y: valueText.y + Theme.dp(78) * field.g
             visible: sheet.pair
             text: sheet.pair ? sheet.labels[0] : ""
             color: sheet.typing === 0 ? sheet.ink : sheet.inkIdle
-            font.pixelSize: Theme.sp(Theme.fontTiny)
+            font.pixelSize: Theme.dp(Theme.fontTiny) * field.g
             font.letterSpacing: Theme.dp(2)
         }
 
@@ -231,7 +231,7 @@ Modal {
             elide: Text.ElideLeft
             fontSizeMode: Text.HorizontalFit
             minimumPixelSize: Theme.dp(14)
-            font.pixelSize: Theme.sp(48)
+            font.pixelSize: sheet.pair ? Theme.dp(48) * field.g : Theme.sp(48)
             font.letterSpacing: Theme.dp(1)
         }
 
@@ -278,11 +278,11 @@ Modal {
         Label {
             id: secondName
             x: Theme.dp(8)
-            y: Theme.dp(270) * field.g
+            y: secondText.y + Theme.dp(78) * field.g
             visible: sheet.pair
             text: sheet.pair ? sheet.labels[1] : ""
             color: sheet.typing === 1 ? sheet.ink : sheet.inkIdle
-            font.pixelSize: Theme.sp(Theme.fontTiny)
+            font.pixelSize: Theme.dp(Theme.fontTiny) * field.g
             font.letterSpacing: Theme.dp(2)
         }
 
@@ -297,7 +297,7 @@ Modal {
             elide: Text.ElideLeft
             fontSizeMode: Text.HorizontalFit
             minimumPixelSize: Theme.dp(14)
-            font.pixelSize: Theme.sp(48)
+            font.pixelSize: sheet.pair ? Theme.dp(48) * field.g : Theme.sp(48)
             font.letterSpacing: Theme.dp(1)
         }
 
@@ -321,10 +321,10 @@ Modal {
         Label {
             anchors.right: parent.right
             // Larger text grows the field down over the keys: the count moves up to the title's line.
-            y: field.g > 1 ? Theme.dp(10) : (sheet.pair ? secondText.y : field.lineY) + Theme.dp(84)
+            y: field.g > 1 && !sheet.pair ? Theme.dp(10) : (sheet.pair ? secondText.y : field.lineY) + Theme.dp(84) * field.g
             text: sheet.text.length + "/" + sheet.max
             color: sheet.ink
-            font.pixelSize: Theme.sp(30)
+            font.pixelSize: sheet.pair ? Theme.dp(30) * field.g : Theme.sp(30)
         }
 
         Row {

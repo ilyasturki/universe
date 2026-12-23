@@ -206,7 +206,7 @@ Modal {
         readonly property bool long: ruler.advanceWidth(value) > shown.width
 
         width: parent ? parent.width : 0
-        height: bar.height + Theme.dp(36)
+        height: bar.height + Math.max(Theme.dp(36), bar.y + Theme.dp(4))
 
         FontMetrics {
             id: ruler
@@ -216,6 +216,7 @@ Modal {
         }
 
         Label {
+            id: label
             visible: field.name !== ""
             text: field.name
             color: field.active ? Theme.textSecondary : Theme.textMuted
@@ -224,9 +225,9 @@ Modal {
 
         Rectangle {
             id: bar
-            y: field.name !== "" ? Theme.dp(32) : 0
+            y: field.name !== "" ? Math.max(Theme.dp(32), label.height + Theme.dp(4)) : 0
             width: parent.width
-            height: field.long ? told.height + Theme.dp(30) : Theme.dp(70)
+            height: field.long ? told.height + Theme.dp(30) : Math.max(Theme.dp(70), shown.height + Theme.dp(14))
             color: Qt.rgba(0, 0, 0, field.active ? 0.42 : 0.25)
 
             Glyph {

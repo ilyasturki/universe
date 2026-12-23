@@ -12,19 +12,6 @@ reason = "the console keeps its button hints in the screen's corner, outside the
 
 [[allow]]
 kind = "on-the-rule"
-screen = "search"
-item = 'Label "ABC"'
-reason = "ABC has no descender: the mode switch's mark sits in the line's empty descent, as the console draws it"
-
-[[allow]]
-kind = "on-the-rule"
-screen = "page:SettingsSearchPage"
-item = 'Label "ABC"'
-reason = "ABC has no descender: the mode switch's mark sits in the line's empty descent, as the console draws it"
-
-[[allow]]
-kind = "on-the-rule"
-screen = "overlay:sheet"
 item = 'Label "ABC"'
 reason = "ABC has no descender: the mode switch's mark sits in the line's empty descent, as the console draws it"
 

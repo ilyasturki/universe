@@ -35,6 +35,12 @@ reason = "a game's title and download status are cut in a tile that cannot widen
 
 [[allow]]
 kind = "elided"
+screen = "install:menu"
+item = "Label"
+reason = "a game's title and download status are cut in a tile that cannot widen, as the Switch cuts a long title"
+
+[[allow]]
+kind = "elided"
 screen = "setup:empty"
 item = "Label"
 reason = "a choice's note stays on one line in the setup card, which keeps whole rows"
@@ -100,9 +106,8 @@ reason = "a program's path shrinks to fit the value column rather than lose char
 
 [[allow]]
 kind = "on-the-rule"
-screen = "page:SettingsSearchPage"
 item = 'Label "ABC"'
-reason = "the keyboard's key caps sit between their own dividers, as the console's keyboard does"
+reason = "the keyboard's mode keys sit on their own strip, the mark of the one in use under it, as the console's keyboard does"
 
 [[allow]]
 kind = "cut-by-frame"
@@ -145,14 +150,6 @@ kind = "shrunk"
 screen = "page:UserPage"
 item = "Label"
 reason = "a duration and a game's own title shrink to fit their tiles"
-
-[[allow]]
-kind = "on-the-rule"
-screen = "overlay:sheet"
-item = 'Label "ABC"'
-reason = "the keyboard's mode keys sit on their own strip, a rule between them"
-
-# Held at larger text once the look cleared its own: what stays, and why.
 
 [[allow]]
 kind = "elided"

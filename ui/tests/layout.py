@@ -438,7 +438,7 @@ def _on_the_rule(tree):
                 continue
             below, above = r.rect.top() - t.ink.bottom(), t.ink.top() - r.rect.bottom()
             if (-DIP * t.ink.height() < below < RULE_GAP) or (-DIP * t.ink.height() < above < RULE_GAP):
-                out.append(Finding("on-the-rule", [t.name, r.name], _tuple(t.ink), f"the text sits within {min(below, above):.0f} px of a divider"))
+                out.append(Finding("on-the-rule", [t.name, r.name], _tuple(t.ink), f"the text sits within {max(below, above):.0f} px of a divider"))
                 break
     return out
 

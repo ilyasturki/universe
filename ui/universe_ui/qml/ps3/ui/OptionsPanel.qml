@@ -109,19 +109,23 @@ Modal {
         Kit.Block {}
 
         Label {
+            id: heading
+
             x: Theme.dp(44)
             y: Theme.dp(72)
             width: parent.width - x - Theme.dp(30)
             visible: menu.title !== ""
             text: menu.title
             color: Theme.textSecondary
+            wrapMode: Text.WordWrap
+            maximumLineCount: 2
             font.pixelSize: Theme.sp(Theme.fontSmall)
         }
 
         ListView {
             id: list
 
-            y: Theme.dp(140)
+            y: Math.max(Theme.dp(140), heading.y + heading.height + Theme.dp(24))
             width: parent.width
             height: parent.height - y - Theme.dp(menu.alt === "" ? 80 : 130)
             model: menu.items

@@ -256,6 +256,37 @@ def _sheet(look):
     return look.find("textSheet")
 
 
+def _pair(look):
+    spec = {"title": "Environment Variables", "labels": ["Variable", "Value"], "first": "DXVK_HUD", "second": "fps,gputime"}
+    invoke(look.root, "promptPair", spec, None)
+    return look.find("textSheet")
+
+
+def _store(look):
+    page = push(look, "pages/InstallPage.qml", {})
+    until(lambda: read(look.api.screens.sources, "rows"), "no store offers a game")
+    return arrived(look, page)
+
+
+def _install_card(look):
+    page = _store(look)
+    invoke(page, "openCard", read(look.api.screens.sources, "rows")[0])
+    until(lambda: page.property("cardOpen"), "the game never opened")
+    return arrived(look, page)
+
+
+def _install_menu(look):
+    """What a store's game offers: under Start on its card, or under Accept where a game has no card."""
+    if "install:card" in {s.id for s in catalog(look.name)}:
+        _install_card(look)
+        return look.options()
+    _store(look)
+    look.press(Qt.Key.Key_Return)
+    menu = look.menu()
+    until(lambda: menu.property("open"), "the game's menu never opened")
+    return menu
+
+
 def _folder(look):
     invoke(look.root, "browse", {"title": "Choose a folder", "path": "/"}, None)
     return look.find("folder")
@@ -332,7 +363,10 @@ def catalog(name):
     out += [Screen("search"), Screen("game:menu")]
     out += [Screen(f"overlay:{k}") for k in OVERLAYS]
     if adapter(name).stacked:
-        out.append(Screen("overlay:folder"))
+        out += [Screen("overlay:folder"), Screen("overlay:pair")]
+        out.append(Screen("install:menu"))
+        if "function openCard(" in (folder(name) / "pages" / "InstallPage.qml").read_text():
+            out.append(Screen("install:card"))
     return out
 
 
@@ -466,6 +500,10 @@ def show(look, screen):
         return _search(look)
     if kind == "game":
         return _game_menu(look)
+    if kind == "install":
+        return _install_card(look) if what == "card" else _install_menu(look)
     if what == "folder":
         return _folder(look)
+    if what == "pair":
+        return _pair(look)
     return OVERLAYS[what](look)

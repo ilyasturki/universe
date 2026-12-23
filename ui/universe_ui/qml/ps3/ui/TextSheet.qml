@@ -213,6 +213,7 @@ Modal {
         }
 
         Label {
+            id: label
             visible: field.name !== ""
             text: field.name
             color: field.active ? Theme.textSecondary : Theme.textMuted
@@ -222,9 +223,9 @@ Modal {
         Rectangle {
             id: box
 
-            y: field.name !== "" ? Theme.dp(32) : 0
+            y: field.name !== "" ? Math.max(Theme.dp(32), label.height + Theme.dp(4)) : 0
             width: parent.width
-            height: field.long ? shown.height + Theme.dp(24) : Theme.dp(64)
+            height: field.long ? shown.height + Theme.dp(24) : Math.max(Theme.dp(64), shown.height + Theme.dp(12))
             color: Theme.well
             border.width: Theme.dp(2)
             border.color: field.active ? Theme.text : Theme.hairline

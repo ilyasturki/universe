@@ -1084,7 +1084,7 @@ FocusScope {
                         readonly property bool focused: card.activeFocus && index === Math.min(page.cardIndex, page.cardActions.length - 1)
 
                         width: Math.max(Theme.dp(160), word.implicitWidth + Theme.dp(20))
-                        height: Theme.dp(60)
+                        height: Math.max(Theme.dp(60), word.height + Theme.dp(18))
 
                         Loader {
                             anchors.fill: word
@@ -1104,6 +1104,7 @@ FocusScope {
 
                         Rectangle {
                             anchors.top: word.bottom
+                            anchors.topMargin: Theme.dp(4)
                             anchors.horizontalCenter: parent.horizontalCenter
                             width: word.width
                             height: Theme.dp(3)

@@ -1680,7 +1680,7 @@ FocusScope {
                 width: parent.width
                 text: page.cardEntry ? page.cardEntry.title : ""
                 wrapMode: Text.WordWrap
-                maximumLineCount: 2
+                maximumLineCount: 3
                 elide: Text.ElideRight
                 lineHeight: 0.95
                 font.pixelSize: Theme.sp(64)
