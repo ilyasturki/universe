@@ -1,7 +1,7 @@
 api = 2
 id = "x360-trophies"
 name = "Xbox 360 achievements"
-version = "0.0.22"
+version = "0.0.23"
 description = "Lists the achievements Xenia Canary keeps for an Xbox 360 game, with the time each was earned, read from Xenia's own files."
 
 [applies]

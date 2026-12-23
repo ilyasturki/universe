@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.0.23] - 2026-12-23
 
 ### Changed
 
@@ -679,6 +679,7 @@
 
 - The search row on the Reprise look's store page.
 
+[0.0.23]: https://github.com/ilyasturki/universe/compare/v0.0.22...v0.0.23
 [0.0.22]: https://github.com/ilyasturki/universe/compare/v0.0.21...v0.0.22
 [0.0.21]: https://github.com/ilyasturki/universe/compare/v0.0.20...v0.0.21
 [0.0.20]: https://github.com/ilyasturki/universe/compare/v0.0.19...v0.0.20
