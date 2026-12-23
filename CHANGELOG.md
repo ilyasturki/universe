@@ -36,6 +36,7 @@
 - **HOME** works over a game started outside Universe Big Screen.
 - When a launcher opens before the game, a window recording no longer stays on the launcher. Without gamescope, it starts with the game's window.
 - Achievements show your local time, and games added by hand look for theirs.
+- **HOME** over a game added by hand no longer shows a "source manual" error.
 - The PS5 look opens the screenshot you picked.
 - A ROM folder picked by hand is remembered.
 - Universe Desktop has all its icons outside GNOME.
