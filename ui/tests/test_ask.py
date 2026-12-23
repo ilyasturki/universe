@@ -3,7 +3,7 @@ import time
 from itertools import pairwise
 
 import pytest
-from looks import LOOKS, Look, activate, invoke, items, read, settle
+from looks import LOOKS, Look, activate, arrived, invoke, items, read, settle
 from PySide6.QtCore import QObject, QPoint, QPointF, QRectF, Qt
 from PySide6.QtGui import QFontMetricsF, QTextDocumentFragment
 from PySide6.QtTest import QTest
@@ -713,10 +713,18 @@ def test_the_first_use_goes_by_touch_alone(played):
         def drawn():
             return next((h for h in played.shows("askHint") if h.property("held") == (held is not None) and h.property("act") == name), None)
 
-        until(drawn)
-        settle(played.window)
-        hint = drawn()
-        at = hint.mapToScene(QPointF(hint.width() - 8, hint.height() / 2)).toPoint()
+        def spot():
+            hint = drawn()
+            return hint and arrived(hint) and hint.mapToScene(QPointF(hint.width() - 8, hint.height() / 2))
+
+        def still():
+            before = spot()
+            settle(played.window)
+            pump(20)
+            settle(played.window)
+            return before and spot() == before and before
+
+        at = until(still, "the hint never came to rest").toPoint()
         QTest.touchEvent(played.window, touch).press(0, at).commit()
         if held:
             held()
