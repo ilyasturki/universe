@@ -1559,6 +1559,8 @@ FocusScope {
     // Under everything, a right click is B.
     TapHandler {
         acceptedButtons: Qt.RightButton
+        // A touch point has no buttons: unfiltered, a finger on nothing is B too.
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
         onTapped: api.keys.press("Cancel")
     }
 

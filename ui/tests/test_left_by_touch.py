@@ -252,3 +252,28 @@ def test_a_picture_picked_in_the_gallery_is_the_one_shown_and_the_one_returned_t
         assert read(page, "current")["key"] == row["key"], "Back lands on the picture opened"
     finally:
         look.close()
+
+
+@pytest.mark.parametrize("screen", ["settings:launch", "search", "game:menu"])
+@pytest.mark.parametrize("name", LOOKS)
+def test_a_tap_on_empty_space_only_closes_what_a_tap_outside_closes(api, name, screen):
+    look = Look(api, name)
+
+    def shown():
+        if look.stacked:
+            # An open menu makes the look modal.
+            return look.root.property("topPage"), screen != "game:menu" and look.root.property("modal")
+        return [look.root.property(p) for p in ("tabIndex", "detailOpen", "subOpen", "searchOpen")]
+
+    try:
+        layout_screens.show(look, layout_screens.Screen(screen))
+        pump(400)
+        menu = look.menu() if screen == "game:menu" else None
+        under = shown()
+        for tap in range(2):
+            gamepad.touch(look.window, [(look.window.width() / 2, look.window.height() - 6)])
+            pump(400)
+            assert menu is None or not menu.property("open"), "a tap outside closes the menu"
+            assert shown() == under, f"tap {tap + 1}"
+    finally:
+        layout_screens.close(look)
