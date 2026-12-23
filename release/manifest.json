@@ -1,0 +1,36 @@
+{
+  "version": "0.0.22",
+  "takes": {
+    "look-ps3": {
+      "hash": "af6b6f549a85",
+      "files": [
+        "look-ps3.webp"
+      ]
+    },
+    "look-steam": {
+      "hash": "b7be9e3e0245",
+      "files": [
+        "look-steam.webp"
+      ]
+    },
+    "look-wiiu": {
+      "hash": "65d3aa66470b",
+      "files": [
+        "look-wiiu.webp"
+      ]
+    },
+    "addons": {
+      "hash": "9fae26bacc95",
+      "files": [
+        "addons.webp"
+      ]
+    },
+    "ask": {
+      "hash": "96b9243912f5",
+      "files": [
+        "ask.avif",
+        "ask.mp4"
+      ]
+    }
+  }
+}

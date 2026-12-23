@@ -1,0 +1,346 @@
+{
+  "version": "0.0.22",
+  "takes": {
+    "home": {
+      "name": "home",
+      "kind": "gamescope-clip",
+      "files": {
+        "av1": "home.av1.mp4",
+        "h264": "home.h264.mp4",
+        "poster": "home.poster.webp"
+      },
+      "w": 1920,
+      "h": 1080,
+      "alt": "Moving along the home row, through the library and a game page, searching for a game, playing it, then quitting from HOME",
+      "version": "0.0.22",
+      "hash": "7ebc56f80977"
+    },
+    "home-over-game": {
+      "name": "home-over-game",
+      "kind": "gamescope-clip",
+      "files": {
+        "av1": "home-over-game.av1.mp4",
+        "h264": "home-over-game.h264.mp4",
+        "poster": "home-over-game.poster.webp"
+      },
+      "w": 1920,
+      "h": 1080,
+      "alt": "A game running, then HOME over it: the dock, MangoHud turned on, back in the game and the volume level",
+      "version": "0.0.22",
+      "hash": "e364412b01fd"
+    },
+    "library": {
+      "name": "library",
+      "kind": "still",
+      "files": {
+        "avif": "library.avif",
+        "webp": "library.webp"
+      },
+      "w": 1920,
+      "h": 1080,
+      "alt": "The library grid",
+      "version": "0.0.22",
+      "hash": "871e03e01589"
+    },
+    "game-page": {
+      "name": "game-page",
+      "kind": "still",
+      "files": {
+        "avif": "game-page.avif",
+        "webp": "game-page.webp"
+      },
+      "w": 1920,
+      "h": 1080,
+      "alt": "A game page with its play time, its buttons, the description and a column of screenshots",
+      "version": "0.0.22",
+      "hash": "0572fdaef6f1"
+    },
+    "look-universe": {
+      "name": "look-universe",
+      "kind": "still",
+      "files": {
+        "avif": "look-universe.avif",
+        "webp": "look-universe.webp"
+      },
+      "w": 1920,
+      "h": 1080,
+      "alt": "The Universe look's home",
+      "version": "0.0.22",
+      "hash": "8b100b8cc1a2"
+    },
+    "deck-home": {
+      "name": "deck-home",
+      "kind": "still",
+      "files": {
+        "avif": "deck-home.avif",
+        "webp": "deck-home.webp"
+      },
+      "w": 1920,
+      "h": 1200,
+      "alt": "The home on a Steam Deck's screen",
+      "version": "0.0.22",
+      "hash": "d56dcf6c3268"
+    },
+    "desktop-library": {
+      "name": "desktop-library",
+      "kind": "still",
+      "files": {
+        "avif": "desktop-library.avif",
+        "webp": "desktop-library.webp"
+      },
+      "w": 1920,
+      "h": 1080,
+      "alt": "Universe Desktop's library",
+      "version": "0.0.22",
+      "hash": "33be63dd53dd"
+    },
+    "search": {
+      "name": "search",
+      "kind": "still",
+      "files": {
+        "avif": "search.avif",
+        "webp": "search.webp"
+      },
+      "w": 1920,
+      "h": 1080,
+      "alt": "Search over the home screen: the games whose title matches, and the settings that do",
+      "version": "0.0.22",
+      "hash": "47fd85575f6f"
+    },
+    "power-menu": {
+      "name": "power-menu",
+      "kind": "still",
+      "files": {
+        "avif": "power-menu.avif",
+        "webp": "power-menu.webp"
+      },
+      "w": 1920,
+      "h": 1080,
+      "alt": "The Power menu: Quit Universe, Suspend, Reboot, Power off and Stay",
+      "version": "0.0.22",
+      "hash": "a83d8a1d460e"
+    },
+    "game-menu": {
+      "name": "game-menu",
+      "kind": "still",
+      "files": {
+        "avif": "game-menu.avif",
+        "webp": "game-menu.webp"
+      },
+      "w": 1920,
+      "h": 1080,
+      "alt": "The game menu, opened with Start on a game of the home row",
+      "version": "0.0.22",
+      "hash": "58b51e2ea44e"
+    },
+    "settings-stores": {
+      "name": "settings-stores",
+      "kind": "still",
+      "files": {
+        "avif": "settings-stores.avif",
+        "webp": "settings-stores.webp"
+      },
+      "w": 1920,
+      "h": 1080,
+      "alt": "Settings, Stores: the store that is on, the ones that are off, and Get more",
+      "version": "0.0.22",
+      "hash": "749e15e019f2"
+    },
+    "settings-controller": {
+      "name": "settings-controller",
+      "kind": "still",
+      "files": {
+        "avif": "settings-controller.avif",
+        "webp": "settings-controller.webp"
+      },
+      "w": 1920,
+      "h": 1080,
+      "alt": "Settings, Controller: the controller Universe reads, its tests and its buttons",
+      "version": "0.0.22",
+      "hash": "20ebc86870b5"
+    },
+    "settings-emulators-proton": {
+      "name": "settings-emulators-proton",
+      "kind": "still",
+      "files": {
+        "avif": "settings-emulators-proton.avif",
+        "webp": "settings-emulators-proton.webp"
+      },
+      "w": 1920,
+      "h": 1080,
+      "alt": "Settings, Emulators & Proton: the runners found, the ones Universe can install, and the tools",
+      "version": "0.0.22",
+      "hash": "880f31cdea39"
+    },
+    "settings-features": {
+      "name": "settings-features",
+      "kind": "still",
+      "files": {
+        "avif": "settings-features.avif",
+        "webp": "settings-features.webp"
+      },
+      "w": 1920,
+      "h": 1080,
+      "alt": "Settings, Features: the modules that are on, the ones that are off, and Get more",
+      "version": "0.0.22",
+      "hash": "e4835271ed98"
+    },
+    "settings-artwork": {
+      "name": "settings-artwork",
+      "kind": "still",
+      "files": {
+        "avif": "settings-artwork.avif",
+        "webp": "settings-artwork.webp"
+      },
+      "w": 1920,
+      "h": 1080,
+      "alt": "Settings, Artwork: the art each game is missing, and Fetch missing art",
+      "version": "0.0.22",
+      "hash": "5a2b29dac541"
+    },
+    "settings-appearance": {
+      "name": "settings-appearance",
+      "kind": "still",
+      "files": {
+        "avif": "settings-appearance.avif",
+        "webp": "settings-appearance.webp"
+      },
+      "w": 1920,
+      "h": 1080,
+      "alt": "Settings, Appearance: the look, its sounds and the startup animation",
+      "version": "0.0.22",
+      "hash": "e523d5efeb4d"
+    },
+    "settings-system-check": {
+      "name": "settings-system-check",
+      "kind": "still",
+      "files": {
+        "avif": "settings-system-check.avif",
+        "webp": "settings-system-check.webp"
+      },
+      "w": 1920,
+      "h": 1080,
+      "alt": "Settings, System check: the checks that pass and the ones that need attention",
+      "version": "0.0.22",
+      "hash": "8d0495fe0bc6"
+    },
+    "first-run": {
+      "name": "first-run",
+      "kind": "still",
+      "files": {
+        "avif": "first-run.avif",
+        "webp": "first-run.webp"
+      },
+      "w": 1920,
+      "h": 1080,
+      "alt": "First-run setup, opened again from About, listing the games found in other launchers, each ticked",
+      "version": "0.0.22",
+      "hash": "e66867255a81"
+    },
+    "stats": {
+      "name": "stats",
+      "kind": "still",
+      "files": {
+        "avif": "stats.avif",
+        "webp": "stats.webp"
+      },
+      "w": 1920,
+      "h": 1080,
+      "alt": "The Stats tab on All time: the hours, games, days and sessions, a bar per month, and the games ranked by time",
+      "version": "0.0.22",
+      "hash": "182a8cbf24fb"
+    },
+    "ask": {
+      "name": "ask",
+      "kind": "gamescope-clip",
+      "files": {
+        "av1": "ask.av1.mp4",
+        "h264": "ask.h264.mp4",
+        "poster": "ask.poster.webp"
+      },
+      "w": 1920,
+      "h": 1080,
+      "alt": "Asking how to quit over a running game: the bubble listens, thinks, then writes the answer while the game runs",
+      "version": "0.0.22",
+      "hash": "96b9243912f5"
+    },
+    "addons": {
+      "name": "addons",
+      "kind": "still",
+      "files": {
+        "avif": "addons.avif",
+        "webp": "addons.webp"
+      },
+      "w": 1920,
+      "h": 1080,
+      "alt": "Get more: the list of add-ons, filled with examples",
+      "version": "0.0.22",
+      "hash": "9fae26bacc95"
+    },
+    "look-ps3": {
+      "name": "look-ps3",
+      "kind": "still",
+      "files": {
+        "avif": "look-ps3.avif",
+        "webp": "look-ps3.webp"
+      },
+      "w": 1920,
+      "h": 1080,
+      "alt": "The PS3 look",
+      "version": "0.0.22",
+      "hash": "af6b6f549a85"
+    },
+    "look-ps5": {
+      "name": "look-ps5",
+      "kind": "still",
+      "files": {
+        "avif": "look-ps5.avif",
+        "webp": "look-ps5.webp"
+      },
+      "w": 1920,
+      "h": 1080,
+      "alt": "The PS5 look",
+      "version": "0.0.22",
+      "hash": "e3ae434afafb"
+    },
+    "look-steam": {
+      "name": "look-steam",
+      "kind": "still",
+      "files": {
+        "avif": "look-steam.avif",
+        "webp": "look-steam.webp"
+      },
+      "w": 1920,
+      "h": 1080,
+      "alt": "The Steam Big Picture look",
+      "version": "0.0.22",
+      "hash": "b7be9e3e0245"
+    },
+    "look-switch2": {
+      "name": "look-switch2",
+      "kind": "still",
+      "files": {
+        "avif": "look-switch2.avif",
+        "webp": "look-switch2.webp"
+      },
+      "w": 1920,
+      "h": 1080,
+      "alt": "The Switch 2 look",
+      "version": "0.0.22",
+      "hash": "f31573cf368b"
+    },
+    "look-wiiu": {
+      "name": "look-wiiu",
+      "kind": "still",
+      "files": {
+        "avif": "look-wiiu.avif",
+        "webp": "look-wiiu.webp"
+      },
+      "w": 1920,
+      "h": 1080,
+      "alt": "The Wii U look",
+      "version": "0.0.22",
+      "hash": "65d3aa66470b"
+    }
+  }
+}
