@@ -1,6 +1,6 @@
 import layout_screens
 import pytest
-from looks import LOOKS, Look, adapter, read, settle
+from looks import LOOKS, Look, adapter, items, read, settle
 from PySide6.QtCore import QObject, QPointF, Qt, Slot
 from PySide6.QtMultimedia import QMediaPlayer
 from PySide6.QtQml import QQmlEngine, QQmlExpression
@@ -156,14 +156,14 @@ class Heard(QObject):
 
 
 @pytest.mark.parametrize("name", [n for n in LOOKS if adapter(n).stacked])
-@pytest.mark.parametrize("by", ["touch", "mouse"])
+@pytest.mark.parametrize("by", ["touch", "mouse", "touch-after-keys"])
 def test_a_text_is_given_up_by_a_tap_on_cancel(api, name, by):
     look = Look(api, name)
     heard = Heard()
     look.engine.rootContext().setContextProperty("heard", heard)
 
     def tap(at):
-        if by == "touch":
+        if by != "mouse":
             gamepad.touch(look.window, [(at.x(), at.y())])
         else:
             QTest.mouseMove(look.window, at.toPoint())
@@ -179,11 +179,76 @@ def test_a_text_is_given_up_by_a_tap_on_cancel(api, name, by):
         expression.evaluate()
         sheet = look.find("textSheet")
         until(lambda: sheet.property("open") is True)
-        tap(QPointF(look.window.width() / 2, 6))
+        if by == "touch-after-keys":
+            QTest.keyClick(look.window, Qt.Key.Key_Tab)
+            assert api.keys.mode == "keyboard"
+        else:
+            tap(QPointF(look.window.width() / 2, 6))
         pump(500)
         cancel = next(h["glyph"] for h in read(sheet, "hints") if h["label"] == "Cancel")
         tap(taps(look, "hint" + cancel)[0])
         until(lambda: sheet.property("open") is False, "a tap on Cancel leaves the sheet up")
         assert "Kept" not in heard.answers
+    finally:
+        look.close()
+
+
+@pytest.mark.parametrize("name", LOOKS)
+@pytest.mark.parametrize("by", ["key", "tap"])
+@pytest.mark.parametrize("nth", [2, 3], ids=["third", "same-session"])
+def test_a_picture_picked_in_the_gallery_is_the_one_shown_and_the_one_returned_to(api, name, by, nth):
+    look = Look(api, name)
+
+    def large():
+        return {
+            i.property("source").toString()
+            for i in items(look.window.contentItem())
+            if i.inherits("QQuickImage")
+            and i.isVisible()
+            and i.opacity() == 1
+            and i.width() > look.window.width() * 0.6
+            and "/screenshots/" in i.property("source").toString()
+        }
+
+    try:
+        page = look.media()
+        at, row = until(lambda: next(iter([(i, r) for i, r in enumerate(read(page, "shown")) if r["kind"] == "shot"][nth:]), None), "the capture is listed")
+        settle(look.window)
+        if name == "ps3":
+            look.press(Qt.Key.Key_Down, at)
+        else:
+            (page if name == "reprise" else page.findChild(QObject, look.ALBUM[2])).setProperty("index", at)
+        settle(look.window)
+        assert read(page, "current")["key"] == row["key"]
+        if by == "key":
+            look.press(Qt.Key.Key_Return)
+        else:
+            picture = "mediaPicture" if name == "reprise" else look.ALBUM[3]
+
+            def card_of_it():
+                for card in descendants(page, picture):
+                    holder = card
+                    while holder is not None and holder is not page:
+                        if name == "reprise" and holder.property("focused") is True:
+                            return card
+                        for held in ("entry", "modelData", "row"):
+                            if holder.property(held) is not None and (read(holder, held) or {}).get("key") == row["key"]:
+                                return card if card.isVisible() else None
+                        holder = holder.parentItem()
+
+            card = until(card_of_it, "the capture has its card")
+
+            def spot_at_rest():
+                spot = card.mapToScene(QPointF(card.width() / 2, card.height() / 5))
+                pump(100)
+                return spot if spot == card.mapToScene(QPointF(card.width() / 2, card.height() / 5)) and spot.y() < look.window.height() * 0.9 else None
+
+            spot = until(spot_at_rest, "the card comes to rest in view")
+            gamepad.touch(look.window, [(spot.x(), spot.y())])
+        until(lambda: large() == {row["url"]}, f"{row['url']} is shown")
+        look.press(Qt.Key.Key_Escape)
+        until(lambda: not large(), "Back leaves the picture")
+        settle(look.window)
+        assert read(page, "current")["key"] == row["key"], "Back lands on the picture opened"
     finally:
         look.close()

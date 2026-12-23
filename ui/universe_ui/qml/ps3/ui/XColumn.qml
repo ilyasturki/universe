@@ -396,9 +396,9 @@ FocusScope {
             Item {
                 objectName: "rowHit"
                 x: column.anchorX - row.onW / 2
-                y: -column.stepY / 2
+                y: -height / 2
                 width: Math.max(row.onW, title.width + row.titleX - x)
-                height: column.stepY
+                height: Math.max(column.stepY, icon.height * icon.scale)
                 z: 1
 
                 Accessible.ignored: row.entry === null || !column.lit

@@ -97,6 +97,13 @@ FocusScope {
         return row.kind === "shot" ? "Screenshot" : row.kind === "recording" ? "Recording" : "Entry";
     }
 
+    // A row read back from the list is another object than the one it was.
+    function keyIndex(list, key) {
+        return list.findIndex(function (r) {
+            return r.key === key;
+        });
+    }
+
     function open() {
         var row = current;
         if (!row && store.error !== "") {
@@ -110,7 +117,7 @@ FocusScope {
         }
         Sound.play("ok");
         if (row.kind === "shot") {
-            shotIndex = Math.max(0, shots.indexOf(row));
+            shotIndex = Math.max(0, keyIndex(shots, row.key));
             viewing = true;
         } else if (row.kind === "recording") {
             shell.push("pages/PlayerPage.qml", {
@@ -321,7 +328,7 @@ FocusScope {
         if (next === shotIndex)
             return;
         shotIndex = next;
-        grid.index = shown.indexOf(shots[next]);
+        grid.index = keyIndex(shown, shots[next].key);
     }
 
     Keys.onPressed: function (event) {

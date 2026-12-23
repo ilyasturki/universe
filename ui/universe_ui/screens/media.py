@@ -446,7 +446,7 @@ def _media_row(r):
     duration = int(r.get("duration_s") or 0)
     return {
         "kind": kind,
-        "key": f"{kind}:{ident}:{session or path}",
+        "key": f"{kind}:{ident}:{path if kind == 'shot' else session or path}",
         "gameId": ident,
         "gameTitle": str(r.get("title") or ""),
         "when": str(r.get("when") or ""),

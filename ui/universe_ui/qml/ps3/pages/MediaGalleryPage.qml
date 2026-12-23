@@ -208,6 +208,13 @@ FocusScope {
         }
     }
 
+    // A row read back from the list is another object than the one it was.
+    function keyIndex(list, key) {
+        return list.findIndex(function (r) {
+            return r.key === key;
+        });
+    }
+
     function open() {
         var row = current;
         if (!row && store.error !== "") {
@@ -221,7 +228,7 @@ FocusScope {
         }
         Sound.play("ok");
         if (row.kind === "shot")
-            viewer.show(shots.indexOf(row));
+            viewer.show(keyIndex(shots, row.key));
         else
             shell.push(row.kind === "recording" ? "pages/PlayerPage.qml" : "pages/ArticlePage.qml", {
                 gameId: row.gameId,
@@ -476,7 +483,7 @@ FocusScope {
         onClosed: {
             var row = page.shots[index];
             if (row)
-                items.jumpTo(page.shown.indexOf(row));
+                items.jumpTo(page.keyIndex(page.shown, row.key));
             Qt.callLater(page.focusLevel);
         }
         onJournal: page.openJournal(row)
