@@ -3,7 +3,7 @@ import functools
 import itertools
 import operator
 import os
-from typing import Any
+from typing import Any, cast
 
 from PySide6.QtCore import (
     QAbstractItemModel,
@@ -431,13 +431,13 @@ class GameProxy(QAbstractListModel):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self._source = None
+        self._source: Any = None
         self._sort_name = ""
         self._descending = False
         self._roles = {MODEL_DATA_ROLE: b"modelData", **{MODEL_DATA_ROLE + 1 + i: r.encode() for i, r in enumerate(GAME_ROLES)}}
         # None until something reads the rows: nothing was shown, so no change has to be told.
-        self._games = None
-        self._keys = {}
+        self._games: Any = None
+        self._keys: dict[int, Any] = {}
         self._rows = {}
         for signal in (self.rowsInserted, self.rowsRemoved, self.modelReset, self.layoutChanged):
             signal.connect(self.countChanged)
@@ -465,7 +465,7 @@ class GameProxy(QAbstractListModel):
             (model.dataChanged, self._source_changed),
         )
 
-    def games(self):
+    def games(self) -> Any:
         if self._games is None:
             self._place(self._sorted())
         return self._games
@@ -500,12 +500,13 @@ class GameProxy(QAbstractListModel):
             self._layout(games)
 
     def _layout(self, games, hint=QAbstractItemModel.LayoutChangeHint.NoLayoutChangeHint):
-        self.layoutAboutToBeChanged[_LAYOUT_HINTED].emit([], hint)
+        about, done = cast("Any", self.layoutAboutToBeChanged), cast("Any", self.layoutChanged)
+        about[_LAYOUT_HINTED].emit([], hint)
         old = self.persistentIndexList()
         kept = [self._games[index.row()] for index in old]
         self._place(games)
         self.changePersistentIndexList(old, [self.index(self._rows.get(id(g), -1), 0) for g in kept])
-        self.layoutChanged[_LAYOUT_HINTED].emit([], hint)
+        done[_LAYOUT_HINTED].emit([], hint)
 
     # The games that came or went are told as such, so a view keeps the delegates of the others.
     def _sync(self, *_):

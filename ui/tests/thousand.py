@@ -18,7 +18,28 @@ RICHEST = "test-game-0000"
 ART = {"boxFront.png": (600, 900), "tile.png": (1024, 1024), "banner.jpg": (920, 430), "background.png": (1920, 1080), "logo.png": (960, 300)}
 VARIANTS = 6
 SHOT = (1920, 1080)
-WORDS = "Amber Basalt Cinder Drift Ember Fathom Garnet Hollow Indigo Juniper Kestrel Lantern Marrow Nimbus Obsidian Prairie Quarry Rampart Sable Tundra".split()
+WORDS = [
+    "Amber",
+    "Basalt",
+    "Cinder",
+    "Drift",
+    "Ember",
+    "Fathom",
+    "Garnet",
+    "Hollow",
+    "Indigo",
+    "Juniper",
+    "Kestrel",
+    "Lantern",
+    "Marrow",
+    "Nimbus",
+    "Obsidian",
+    "Prairie",
+    "Quarry",
+    "Rampart",
+    "Sable",
+    "Tundra",
+]
 SYSTEMS = (("gog", "Windows"), ("steam", "Steam"), ("epic", "Windows"), ("manual", "Linux"), ("rom", "Nintendo Switch"), ("rom", "Super Nintendo"))
 GENRES = ("Action", "Adventure", "Puzzle", "Racing", "Role-playing", "Simulation", "Strategy")
 PROSE = "A made-up session, told over a few sentences so that a card and a page have a real paragraph to lay out. " * 3

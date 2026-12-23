@@ -1,6 +1,7 @@
 import os
 import re
 from collections.abc import Callable
+from typing import Any
 
 from PySide6.QtCore import Signal, Slot
 
@@ -136,7 +137,7 @@ class RunnersForm(RowsForm):
     def __init__(self, client, components, parent=None):
         super().__init__(client, parent)
         self._components = components
-        self._read = None
+        self._read: Any = None
         self._reads = 0
         client.libraryChanged.connect(lambda ids: self._reread() if self._read else None)
         components.listingChanged.connect(self._listed)
@@ -177,7 +178,7 @@ class RunnersForm(RowsForm):
         self._client.runAsync(self._reading, landed)
 
     def _build(self):
-        rows, groups = build_runners(*self._read, self._components.listing(), self._components.row)
+        rows, groups = build_runners(self._read[0], self._read[1], self._components.listing(), self._components.row)
         if (rows, groups) != (self._rows, self._groups):
             self._set_rows(rows, groups)
 
