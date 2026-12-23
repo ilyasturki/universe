@@ -177,6 +177,11 @@ mod tests {
             };
             let mut number = String::new();
             std::io::BufReader::new(server.stdout.take().unwrap()).read_line(&mut number).unwrap();
+            if number.trim().is_empty() {
+                let _ = server.kill();
+                let _ = server.wait();
+                return crate::testbus::server_missing("Xvfb exited before naming its display");
+            }
             let display = format!(":{}", number.trim());
             // It stands in for niri too: the socket names its pid, and its environment the config.
             let mut bridge = Command::new("sh");
