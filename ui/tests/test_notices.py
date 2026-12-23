@@ -22,6 +22,7 @@ QtObject {{
     Component.onCompleted: {{ Notices.infoMs = {INFO_MS}; Notices.errorMs = {ERROR_MS}; Notices.gap.interval = 10; }}
     function show(text, key) {{ Notices.show(text, key); }}
     function fail(text, key) {{ Notices.fail(text, key); }}
+    function keep(text, key) {{ Notices.keep(text, key); }}
     function state() {{
         var line = function (m) {{ return m ? (m.error ? "!" : "") + m.text : null; }};
         return {{ current: line(Notices.current), waiting: Notices.waiting.map(line) }};
@@ -76,6 +77,14 @@ QUEUE = {
         {"current": "Screenshot saved", "waiting": ["!Could not launch Control"]},
         ("fail", "Could not launch Hades", ""),
         {"current": "Screenshot saved", "waiting": ["!Could not launch Hades"]},
+    ],
+    "a kept one is never pushed out": [
+        ("show", "Screenshot saved", ""),
+        ("keep", "Midnight was withdrawn", "withdrawn"),
+        ("fail", "Could not launch Control", ""),
+        ("fail", "Could not launch Hades", ""),
+        ("keep", "Midnight, Hello were withdrawn", "withdrawn"),
+        {"current": "Screenshot saved", "waiting": ["!Midnight, Hello were withdrawn", "!Could not launch Hades"]},
     ],
     "a repeat is said once": [
         ("show", "MangoHud shown", ""),

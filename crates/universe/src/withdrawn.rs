@@ -1,7 +1,7 @@
 //! The registry's withdrawals, kept on disk: what a list withdrew runs nowhere, whichever app read that list and offline too.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
@@ -34,8 +34,28 @@ fn file() -> PathBuf {
     paths::state_home().join("extensions-withdrawn.json")
 }
 
+/// The same bytes beside it, read when the file is damaged or gone.
+fn copy() -> PathBuf {
+    file().with_extension("json.bak")
+}
+
 fn save(known: &Known) -> Result<()> {
-    components::write_atomic(&file(), &serde_json::to_vec_pretty(known)?)
+    let bytes = serde_json::to_vec_pretty(known)?;
+    components::write_atomic(&copy(), &bytes)?;
+    components::write_atomic(&file(), &bytes)
+}
+
+fn parsed(path: &Path) -> Option<Known> {
+    serde_json::from_slice(&std::fs::read(path).ok()?).ok()
+}
+
+/// What is wrong with the list on disk, "" when it reads.
+pub(crate) fn damage() -> String {
+    if !file().exists() || parsed(&file()).is_some() {
+        return String::new();
+    }
+    let rest = if parsed(&copy()).is_some() { "its copy is used" } else { "nor does its copy: no withdrawal is known until the registry is read again" };
+    format!("{} does not read, {rest}", file().display())
 }
 
 /// The file changed by one process at a time; what `change` returns, even when it could not be written.
@@ -61,7 +81,17 @@ fn key(i: &Installed) -> String {
 
 impl Known {
     pub(crate) fn read() -> Known {
-        std::fs::read(file()).ok().and_then(|bytes| serde_json::from_slice(&bytes).ok()).unwrap_or_default()
+        if let Some(known) = parsed(&file()) {
+            return known;
+        }
+        let damage = damage();
+        if !damage.is_empty() {
+            tracing::warn!("withdrawn extensions: {damage}");
+        }
+        let mut known = parsed(&copy()).unwrap_or_default();
+        // Read again at the next launch: the copy may be older.
+        known.lists.values_mut().for_each(|l| l.read_at = 0);
+        known
     }
 
     /// Why `id` is withdrawn, "" when it is not. `index`: the one it was installed from; without one every list reaches it.
@@ -92,13 +122,22 @@ pub(crate) fn learn(url: &str, removed: &[Removed], on: impl Fn(&str) -> bool) {
     });
 }
 
-/// The withdrawn ones of `installed` the player was not told about, told from now on.
+/// The withdrawn ones of `installed` the player was not told about: a frontend that has shown them says so with `tell`.
 pub(crate) fn untold(installed: Vec<Installed>) -> Vec<Installed> {
     let withdrawn: Vec<Installed> = installed.into_iter().filter(|i| !i.withdrawn.is_empty()).collect();
     let keys: BTreeSet<String> = withdrawn.iter().map(key).collect();
-    if Known::read().told == keys {
-        return Vec::new();
+    let mut told = Known::read().told;
+    if !told.is_subset(&keys) {
+        // Lifted: withdrawn once more, it is told once more.
+        change(|known| known.told.retain(|k| keys.contains(k)));
+        told.retain(|k| keys.contains(k));
     }
-    let told = change(|known| std::mem::replace(&mut known.told, keys));
     withdrawn.into_iter().filter(|i| !told.contains(&key(i))).collect()
+}
+
+pub(crate) fn tell(installed: Vec<Installed>, ids: &[String]) {
+    let keys: Vec<String> = installed.iter().filter(|i| !i.withdrawn.is_empty() && ids.contains(&i.id)).map(key).collect();
+    if !keys.is_empty() {
+        change(|known| known.told.extend(keys));
+    }
 }

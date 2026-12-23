@@ -2964,8 +2964,12 @@ class FakeCore:
         with self._lock:
             gone = {ident: mine for ident, mine in self._extensions.items() if mine.get("withdrawn")}
             newly = [{"id": i, "kind": m["kind"], "name": m["name"], "reason": m["withdrawn"]} for i, m in gone.items() if i not in self._told_withdrawn]
-            self._told_withdrawn = set(gone)
+            self._told_withdrawn &= set(gone)
         return newly
+
+    def extension_told(self, ids):
+        with self._lock:
+            self._told_withdrawn |= {i for i in ids if self._extensions.get(i, {}).get("withdrawn")}
 
     def extension_picture(self, url):
         from .fixtures.art import paint_candidate

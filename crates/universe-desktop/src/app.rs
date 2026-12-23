@@ -893,12 +893,14 @@ impl Application {
         });
     }
 
-    /// Told once, so it waits for a window to say it in.
+    /// Told once it is on screen: without a window, the next one says it.
     pub async fn tell_withdrawn(&self) {
         let Some(win) = self.active_window().and_downcast::<Window>() else { return };
         let rows = backend::pinned(|core| async move { core.extension_untold() }).await;
         if let Some(said) = crate::addons::withdrawn(&rows) {
-            win.toast(adw::Toast::builder().use_markup(false).title(said).timeout(0).build());
+            win.toast(adw::Toast::builder().use_markup(false).title(said).timeout(0).priority(adw::ToastPriority::High).build());
+            let ids: Vec<String> = rows.iter().filter_map(|r| r["id"].as_str().map(String::from)).collect();
+            backend::pinned(move |core| async move { core.extension_told(&ids) }).await;
         }
     }
 

@@ -1205,7 +1205,8 @@ notice, a `modulesChanged` plus `sourcesChanged` that reloads both lists, and `s
 `api.theme` reads the installed themes again. `act` hands the core the row's `token`, so an entry that changed while
 the question was open is not installed: a notice says so and the page shows the new one. `sweep()` turns
 off what the index withdrew, at start and at each launch, as each fetch does; nothing waits for it.
-`withdrawn(rows)` says so in a notice with the reason, and `settled` puts a withdrawn look on screen back
+`withdrawal` is the one message naming them all, which `main.qml` shows whatever the look, once no game, lock
+or boot covers it; `withdrawalShown()` then marks them told. `settled` puts a withdrawn look on screen back
 to the default one; one known withdrawn is never loaded. These texts are a stranger's: a look draws them with
 `textFormat: Text.PlainText`, and `Details.esc()` in a line it styles. The UI
 installs from the index only: `universe extension install` takes a URL, an archive or a folder.

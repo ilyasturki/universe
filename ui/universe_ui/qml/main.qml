@@ -168,6 +168,27 @@ Window {
         look: api.theme.lock === "" ? "" : Qt.resolvedUrl(api.theme.lock)
     }
 
+    // Out here, it outlives the withdrawn look it names.
+    QtObject {
+        id: withdrawal
+
+        readonly property string text: api.screens.addons.withdrawal
+        readonly property bool seen: text !== "" && look.status === Loader.Ready && !api.boot.running && !api.lock.locked && api.home.shown !== "game"
+
+        function say() {
+            if (seen)
+                Notices.keep(text, "withdrawn");
+        }
+        onSeenChanged: say()
+        onTextChanged: say()
+    }
+
+    Timer {
+        interval: 1000
+        running: withdrawal.seen && Notices.current !== null && Notices.current.key === "withdrawn"
+        onTriggered: api.screens.addons.withdrawalShown()
+    }
+
     Connections {
         target: api.lock
         function onFinished(text) {

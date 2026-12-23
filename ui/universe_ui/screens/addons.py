@@ -51,6 +51,7 @@ class AddonsForm(AsyncScreen):
     listingChanged = Signal()
     # An install, an update or a removal is over, whichever way it went.
     settled = Signal()
+    withdrawalChanged = Signal()
 
     def __init__(self, client, parent=None):
         super().__init__(client, parent)
@@ -60,6 +61,10 @@ class AddonsForm(AsyncScreen):
         # A file that is not the one last asked about, offered until it is accepted.
         self._changed = {}
         self._pictures = {}
+        # The withdrawn rows the player has yet to be shown.
+        self._untold = []
+        # Shown here, which a list asked for before then does not know.
+        self._told = set()
         client.jobFinished.connect(self._on_job_finished)
 
     def _fetch(self):
@@ -89,14 +94,40 @@ class AddonsForm(AsyncScreen):
         self._client.extensionSweep(swept, launched)
 
     def withdrawn(self, rows):
-        if not rows:
+        self._told &= {r["id"] for r in rows}
+        rows = [r for r in rows if r["id"] not in self._told]
+        known = {r["id"] for r in self._untold}
+        if rows != self._untold:
+            self._untold = rows
+            self.withdrawalChanged.emit()
+        if known.issuperset(r["id"] for r in rows):
             return
-        why = f": {rows[0]['reason']}" if len(rows) == 1 and rows[0]["reason"] else ""
-        names = ", ".join(r["name"] for r in rows) + (" was" if len(rows) == 1 else " were")
-        self._client.notice.emit(f"{names} withdrawn from the registry and turned off{why}")
         self._client.modulesChanged.emit()
         self._client.sourcesChanged.emit()
         self.settled.emit()
+
+    def _withdrawal(self):
+        rows = self._untold
+        if not rows:
+            return ""
+        why = f": {rows[0]['reason']}" if len(rows) == 1 and rows[0]["reason"] else ""
+        names = ", ".join(r["name"] for r in rows) + (" was" if len(rows) == 1 else " were")
+        return f"{names} withdrawn from the registry and turned off{why}"
+
+    # Kept until `withdrawalShown`: a game, the lock or a change of look may hold the screen.
+    withdrawal = Property(str, _withdrawal, notify=withdrawalChanged)
+
+    @Slot()
+    def withdrawalShown(self):
+        ids = [r["id"] for r in self._untold]
+        if ids:
+            self._untold = []
+            self._told.update(ids)
+            self._client.extensionTold(ids)
+            self.withdrawalChanged.emit()
+
+    def names_withdrawn(self, ident):
+        return any(r["id"] == ident for r in self._untold)
 
     def rows(self):
         return (self._listing or {}).get("extensions") or []

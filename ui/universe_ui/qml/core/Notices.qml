@@ -1,11 +1,11 @@
 pragma Singleton
 import QtQuick
 
-// One message on screen, at most one waiting: a newer one takes the waiting place unless an info would bury an error; a keyed one replaces its follow-up anywhere.
+// One message on screen, at most one waiting: a newer one takes the waiting place unless an info would bury an error; a keyed one replaces its follow-up anywhere, a kept one is never pushed out.
 QtObject {
     id: n
 
-    // { text, error, key }; null while nothing is shown.
+    // { text, error, key, kept }; null while nothing is shown.
     property var current: null
     property var waiting: []
     property int infoMs: 4000
@@ -29,13 +29,18 @@ QtObject {
         post(text, true, key);
     }
 
-    function post(text, error, key) {
+    function keep(text, key) {
+        post(text, true, key, true);
+    }
+
+    function post(text, error, key, kept) {
         if (!text)
             return;
         var msg = {
             text: text,
             error: error,
-            key: key || ""
+            key: key || "",
+            kept: kept === true
         };
         if (msg.key && current && current.key === msg.key) {
             current = msg;
@@ -49,15 +54,15 @@ QtObject {
                 waiting = w;
                 return;
             }
-        var last = waiting.length ? waiting[0] : current;
+        var last = waiting.length ? waiting[waiting.length - 1] : current;
         if (last && last.text === msg.text && last.error === msg.error) {
             if (last === current)
                 hold();
             return;
         }
-        if (waiting.length && waiting[0].error && !msg.error)
+        if (waiting.length && last.error && !last.kept && !msg.error)
             return;
-        waiting = [msg];
+        waiting = waiting.filter(m => m.kept).concat([msg]);
         if (!current && !n.gap.running)
             next();
     }

@@ -707,6 +707,10 @@ async fn run_hook(
     }
 }
 
+pub(crate) fn unit_name(id: &str, hook: &str, session_id: &str) -> String {
+    format!("universe-{id}-{hook}-{session_id}")
+}
+
 /// A transient unit under the manifest limits, bound to the game's unit when `bind_to` names it; returns its name.
 pub async fn run_async(
     units: &crate::host::Units,
@@ -726,7 +730,7 @@ pub async fn run_async(
     unit_env.extend(shared_lib().map(|lib| ("UNIVERSE_LIB".into(), lib.to_string_lossy().into())));
     let limits = hooker.limits();
     let spec = crate::host::UnitSpec {
-        name: format!("universe-{}-{}-{}", hooker.id(), hook, session_id),
+        name: unit_name(hooker.id(), hook, session_id),
         description: format!("Universe {} {hook}", hooker.id()),
         program: exe.to_string_lossy().into(),
         args: vec![],

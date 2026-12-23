@@ -195,13 +195,14 @@ the index lists for another `api` is not offered. The index is HTTPS plus these 
 signature. Universe reads schema 1 and refuses a newer one. `author`, `license`, `screenshot` (an
 https:// picture) and `removed` are optional.
 
-An installed add-on that `removed` names is turned off, with a notice carrying the reason, told once.
+An installed add-on that `removed` names is turned off, with a notice carrying the reason, told until
+the player has seen it once.
 Nothing is deleted: its page removes it. It cannot be switched on while withdrawn, nor updated or
 installed again from any address, and stays off if the withdrawal is lifted. A theme in use gives way
 to the default look at once. Universe keeps the list on disk, so what it knows withdrawn never runs,
-offline too. With an add-on installed, each app reads the list again in the background when it starts,
-and at a launch when it was last read over six hours ago; neither waits for it. A game already running
-is left alone.
+offline too, and a damaged list is read from the copy kept beside it. With an add-on installed, each app reads the list again in the background when it starts,
+and at a launch when it was last read over six hours ago; neither waits for it. During a game, the
+withdrawn module's `post-launch` service stops and its later hooks do not run; the game goes on.
 
 Universe keeps the last index it read in its cache folder. When the index cannot be reached, that
 list is shown and marked as the last one seen; installing still needs the network.

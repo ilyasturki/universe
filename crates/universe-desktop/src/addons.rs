@@ -189,10 +189,10 @@ fn fetch(store: &Rc<Store>) {
     glib::spawn_future_local(async move {
         let listing = backend::call(|core| async move { core.extensions().await }).await;
         let listing = listing.unwrap_or_else(|e| serde_json::json!({"index": {"url": "", "error": e.to_string()}, "extensions": []}));
-        // The core tells once: said even with the page closed by now.
-        if let Some(said) = withdrawn(listing["withdrawn"].as_array().map_or(&[], |rows| rows)) {
+        // Said even with the page closed by now.
+        if listing["withdrawn"].as_array().is_some_and(|rows| !rows.is_empty()) {
             if let Some(app) = gio::Application::default().and_downcast::<Application>() {
-                app.say(&said);
+                app.tell_withdrawn().await;
             }
             changed();
         }

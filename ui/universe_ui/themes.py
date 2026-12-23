@@ -253,18 +253,20 @@ class ThemeSelector(QObject):
         default = self._by_id(DEFAULT)
         if default is None or self._current is default:
             return
-        self._notice = f"{notice}: back on {default['name']}"
+        self._notice = f"{notice}: back on {default['name']}" if notice else ""
         self._switch(default, "")
 
     @Slot()
-    def rescan(self):
+    def rescan(self, said=lambda ident: False):
+        """`said`: whether another message already tells why the look of that id goes."""
         themes = self._read()
         if themes != self._themes:
             self._themes = themes
             self.listChanged.emit()
         now = self._by_id(self._current["id"])
         if now is None or now["unavailable"]:
-            self._fall_back(f"{self._current['name']} is no longer installed" if now is None else f"{now['name']} can't be used: {now['unavailable']}")
+            why = f"{self._current['name']} is no longer installed" if now is None else f"{now['name']} can't be used: {now['unavailable']}"
+            self._fall_back("" if said(self._current["id"]) else why)
         else:
             self._current = now
 

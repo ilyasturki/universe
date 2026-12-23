@@ -648,6 +648,10 @@ impl Core {
             if let Err(e) = modules::run_async(&self.host.units, &m, "post-launch", &env, &session_id, Some(&unit)).await {
                 tracing::warn!("post-launch {}: {e}", m.id());
             }
+            // Withdrawn while it started, by a sweep that found no unit to stop yet.
+            if m.hook("post-launch").is_none() {
+                self.stop_service(m.id()).await;
+            }
         }
         let overlaid = match &overlay {
             Some(file) => self.spawn_overlay(&session_id, &unit, file).await.inspect_err(|e| tracing::warn!("overlay: {e}")).is_ok(),

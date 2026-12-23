@@ -70,7 +70,7 @@ fn prop<T: TryFrom<OwnedVariant>>(props: &[(String, OwnedVariant)], name: &str) 
     props.iter().find(|(k, _)| k == name).and_then(|(_, v)| T::try_from(v.try_clone().ok()?).ok())
 }
 
-async fn run_game(conn: zbus::Connection, units: Shared, name: String, props: Vec<(String, OwnedVariant)>) {
+async fn run_unit(conn: zbus::Connection, units: Shared, name: String, props: Vec<(String, OwnedVariant)>) {
     // The user manager's own environment, as GNOME imports it: the unit's Environment over it, its UnsetEnvironment out of it.
     let mut env: BTreeMap<String, String> = BTreeMap::from([("WAYLAND_DISPLAY".to_string(), "wayland-0".to_string())]);
     let set: Vec<String> = prop(&props, "Environment").unwrap_or_default();
@@ -149,20 +149,20 @@ impl Manager {
     ) -> zbus::fdo::Result<OwnedObjectPath> {
         let (id, job) = self.job();
         let argv = prop::<Vec<(String, Vec<String>, bool)>>(&props, "ExecStart").and_then(|e| e.into_iter().next()).map(|(_, a, _)| a).unwrap_or_default();
-        let game = name.starts_with("universe-game-");
+        let runs = ["universe-game-", "universe-hello-", "universe-withdrawn-"].iter().any(|of| name.starts_with(of));
         {
             let mut u = self.units.lock().unwrap();
             u.started.push((name.clone(), argv));
-            if game {
+            if runs {
                 let path = object(format!("{MANAGER}/unit/{id}"));
                 u.loaded.insert(name.clone(), Loaded { path, ..Loaded::default() });
             }
         }
-        if game {
+        if runs {
             let path = self.units.lock().unwrap().loaded[&name].path.clone();
             conn.object_server().at(&path, Unit).await?;
             conn.object_server().at(&path, Service).await?;
-            tokio::spawn(run_game(conn.clone(), self.units.clone(), name.clone(), props));
+            tokio::spawn(run_unit(conn.clone(), self.units.clone(), name.clone(), props));
         }
         tokio::spawn(job_done(conn.clone(), id, job.clone(), name));
         Ok(job)
@@ -429,7 +429,8 @@ fn hud_limit_and_filter_changed_in_game_last_the_session_and_leave_the_settings_
     stub(&stubs, "journalctl", "exit 0");
     let wayland = root.join("wayland");
     // libwayland's own fallback for an unset WAYLAND_DISPLAY.
-    let game = stub(root, "game.sh", &format!("echo \"${{WAYLAND_DISPLAY-wayland-0}}.\" > {}\nexec {} 600", wayland.display(), which("sleep").display()));
+    let sleep = which("sleep");
+    let game = stub(root, "game.sh", &format!("echo \"${{WAYLAND_DISPLAY-wayland-0}}.\" > {}\nexec {} 600", wayland.display(), sleep.display()));
     let Some(gamescope) = Gamescope::start() else { return };
     let Some(bus) = testbus::Bus::start() else { return };
     for (var, sub) in [("UNIVERSE_DATA_HOME", "data"), ("UNIVERSE_CONFIG_HOME", "config"), ("UNIVERSE_STATE_HOME", "state"), ("UNIVERSE_CACHE_HOME", "cache")] {
@@ -562,24 +563,37 @@ fn hud_limit_and_filter_changed_in_game_last_the_session_and_leave_the_settings_
         drop(watcher.stdin);
         let _ = watcher.child.wait().await;
 
-        // `play --no-wait` with an add-on installed reads the withdrawals after its launch: a Ctrl-C must end that wait.
+        // `play --no-wait` leaves a slow list of withdrawals behind it; once here, that list ends the module it withdraws mid-game.
         let addon = root.join("work/hello");
         std::fs::create_dir_all(&addon).unwrap();
-        std::fs::write(addon.join("module.toml"), "api = 2\nid = \"hello\"\nname = \"Hello\"\nversion = \"1.0.0\"\n").unwrap();
+        let (beside, ended) = (root.join("beside"), root.join("ended"));
+        let hooks = "\n[hooks]\npost-launch = \"beside\"\nsession-end = \"end\"\n";
+        std::fs::write(addon.join("module.toml"), format!("api = 2\nid = \"hello\"\nname = \"Hello\"\nversion = \"1.0.0\"\n{hooks}")).unwrap();
+        for (name, body) in [("beside", format!(": > {}\nexec {} 600", beside.display(), sleep.display())), ("end", format!(": > {}", ended.display()))] {
+            std::fs::write(addon.join(name), format!("#!/bin/sh\n{body}\n")).unwrap();
+            std::fs::set_permissions(addon.join(name), std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+        }
         universe(&["extension", "install", addon.to_str().unwrap(), "--yes"]);
-        let silent = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        universe(&["module", "enable", "hello"]);
+        let slow = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let mut play = tokio::process::Command::new(env!("CARGO_BIN_EXE_universe"))
             .args(["play", &id, "--no-wait"])
-            .env("UNIVERSE_EXTENSIONS_INDEX", format!("http://{}/index.json", silent.local_addr().unwrap()))
+            .env("UNIVERSE_EXTENSIONS_INDEX", format!("http://{}/index.json", slow.local_addr().unwrap()))
             .stdout(std::process::Stdio::null())
             .kill_on_drop(true)
             .spawn()
             .unwrap();
-        let _held = tokio::time::timeout(WAIT, silent.accept()).await.expect("the index is read after the launch").unwrap();
-        // SAFETY: the child is ours and still running.
-        assert_eq!(unsafe { libc::kill(play.id().unwrap() as i32, libc::SIGINT) }, 0);
-        assert_eq!(tokio::time::timeout(WAIT, play.wait()).await.unwrap().unwrap().code(), Some(130));
+        let (mut asked, _) = tokio::time::timeout(WAIT, slow.accept()).await.expect("the index is read beside the game").unwrap();
+        assert!(tokio::time::timeout(WAIT, play.wait()).await.expect("play waits for no list").unwrap().success());
+        let service = || units.lock().unwrap().loaded.keys().any(|u| u.starts_with("universe-hello-post-launch-"));
+        until("the module runs beside the game", || (beside.exists() && service()).then_some(())).await;
+        let list = r#"{"schema": 1, "extensions": [], "removed": [{"id": "hello", "reason": "it read your files"}]}"#;
+        let answer = format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{list}", list.len());
+        tokio::io::AsyncWriteExt::write_all(&mut asked, answer.as_bytes()).await.unwrap();
+        until("its service stops", || (!service()).then_some(())).await;
+        assert!(core.current().await.is_some(), "the game goes on");
         core.stop("").await.unwrap();
         until("the last session ends", || units.lock().unwrap().loaded.is_empty().then_some(())).await;
+        assert!(!ended.exists(), "its later hooks do not run");
     });
 }

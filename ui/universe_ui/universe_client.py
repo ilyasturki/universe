@@ -396,6 +396,9 @@ class CoreClient(QObject):
     def extensionSweep(self, on_withdrawn, launched=False):
         self._call_async(lambda: self._core.extension_sweep(launched), on_withdrawn, lambda e: log.warning("extension sweep: %s", e.message))
 
+    def extensionTold(self, ids):
+        self._call_async(lambda: self._core.extension_told(ids), None, lambda e: log.warning("extension told: %s", e.message))
+
     def extensionPicture(self, url, on_file, on_error=None):
         self._call_async(lambda: self._core.extension_picture(url), on_file, on_error or (lambda e: log.warning("picture: %s", e.message)))
 

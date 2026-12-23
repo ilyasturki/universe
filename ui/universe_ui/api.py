@@ -636,7 +636,7 @@ class Api(QObject):
         radios = (self._screens.network, self._screens.bluetooth)
         for radio in radios:
             radio.changed.connect(lambda: self._system.setRadios(*(r.available for r in radios)))
-        self._screens.addons.settled.connect(self._theme.rescan)
+        self._screens.addons.settled.connect(lambda: self._theme.rescan(said=self._screens.addons.names_withdrawn))
         if not overlay_only:
             self._screens.addons.sweep()
             client.launched.connect(lambda *_: self._screens.addons.sweep(launched=True))

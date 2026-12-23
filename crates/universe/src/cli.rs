@@ -430,6 +430,9 @@ pub enum Cmd {
     /// Close a session: run by systemd's ExecStopPost when the game's cgroup empties
     #[command(name = "session-end", hide = true)]
     SessionEnd { id: String, session: String },
+    /// Read the registry's withdrawals again when they are hours old: the unit `play --no-wait` leaves beside the game
+    #[command(name = "withdrawn-refresh", hide = true)]
+    WithdrawnRefresh,
     /// File a recording under the session (capture module's session-end hook)
     #[command(name = "recording-file", hide = true)]
     RecordingFile {
@@ -1420,6 +1423,7 @@ pub async fn run(cli: Cli) -> anyhow::Result<()> {
             };
             core.session_end(&id, &session, exit, None).await?;
         }
+        Cmd::WithdrawnRefresh => core.extension_refresh(true).await,
         Cmd::RecordingFile { session, path, timeline } => {
             let timeline = timeline
                 .map(|p| std::fs::read_to_string(&p).map_err(crate::Error::from).and_then(|s| serde_json::from_str(&s).map_err(Into::into)))
@@ -1551,11 +1555,8 @@ pub async fn run(cli: Cli) -> anyhow::Result<()> {
                 done(json, format!("launched {id} · session {sid}"), serde_json::json!({"session": sid, "id": id}))?;
             }
             if no_wait {
-                tokio::select! {
-                    _ = tokio::time::timeout(std::time::Duration::from_secs(5), core.extension_refresh(true)) => say_withdrawn(&core, json),
-                    _ = int.recv() => std::process::exit(130),
-                    _ = term.recv() => std::process::exit(130),
-                }
+                core.extension_refresh_apart(&sid).await;
+                say_withdrawn(&core, json);
                 return Ok(());
             }
             let unit = format!("{}.service", launcher::unit_name(&id, &sid));
@@ -3362,9 +3363,11 @@ fn say_withdrawn(core: &Core, json: bool) {
     if json || !std::io::IsTerminal::is_terminal(&std::io::stderr()) {
         return;
     }
-    for i in core.extension_untold() {
-        eprintln!("{}", format!("{} was withdrawn from the registry and turned off: {}", s(&i, "name"), s(&i, "reason")).yellow());
+    let rows = core.extension_untold();
+    for i in &rows {
+        eprintln!("{}", format!("{} was withdrawn from the registry and turned off: {}", s(i, "name"), s(i, "reason")).yellow());
     }
+    core.extension_told(&rows.iter().map(|i| s(i, "id")).collect::<Vec<_>>());
 }
 
 async fn extension(core: Core, action: ExtensionCmd, json: bool) -> anyhow::Result<()> {
@@ -3393,6 +3396,7 @@ async fn extension(core: Core, action: ExtensionCmd, json: bool) -> anyhow::Resu
                 t.add_row(vec![s(&e, "id"), s(&e, "kind"), s(&e, "name"), s(&e, "version"), state]);
             }
             println!("{t}");
+            say_withdrawn(&core, json);
         }
         ExtensionCmd::Install { what, yes } => {
             let config = core.config.read().await.clone();

@@ -574,6 +574,10 @@ pub async fn run(config: &Config, modules: &[Module], sources: &[Source], shell:
         let fix = format!("universe extension remove {}", i.id);
         push("extension-withdrawn", "Withdrawn extension", false, format!("{} was withdrawn from the registry: {}", i.name, i.withdrawn), fix, &i.id);
     }
+    let damage = crate::withdrawn::damage();
+    if !damage.is_empty() {
+        push("extension-withdrawals", "Withdrawn extensions", false, damage, "universe extension ls, online, writes it again".into(), "");
+    }
     let mut reported = Vec::new();
     for m in modules {
         if !m.enabled || crate::extensions::unsupported(m.manifest.api).is_some() || withdrawn.iter().any(|i| i.id == m.id()) {

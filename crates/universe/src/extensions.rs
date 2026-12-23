@@ -149,8 +149,10 @@ struct Header {
     homepage: String,
 }
 
+const INDEX_ENV: &str = "UNIVERSE_EXTENSIONS_INDEX";
+
 pub fn index_url(config: &Config) -> String {
-    std::env::var("UNIVERSE_EXTENSIONS_INDEX")
+    std::env::var(INDEX_ENV)
         .ok()
         .filter(|s| !s.is_empty())
         .or_else(|| Some(config.extensions.index.clone()).filter(|s| !s.is_empty()))
@@ -790,8 +792,6 @@ fn secret(path: &Path) -> Result<Option<&'static str>> {
         ])
         .expect("patterns of ours")
     });
-    const WHY: [&str; 4] = ["it holds a private key", "it holds an access token", "it holds a browser's cookies", "it holds a login"];
-    // More than the longest pattern matches.
     // A line of YAML, of an .ini or of a .toml: a value of one word, no reference, no block.
     static LINE: LazyLock<regex::bytes::Regex> = LazyLock::new(|| {
         regex::bytes::Regex::new(
@@ -801,6 +801,8 @@ fn secret(path: &Path) -> Result<Option<&'static str>> {
     });
     // What a schema or a translation puts there.
     const NO_VALUE: [&str; 9] = ["string", "password", "secret", "passphrase", "required", "optional", "changeme", "integer", "boolean"];
+    const WHY: [&str; 4] = ["it holds a private key", "it holds an access token", "it holds a browser's cookies", "it holds a login"];
+    // More than the longest pattern matches.
     const OVERLAP: usize = 256;
 
     let name = path.file_name().unwrap_or_default().to_string_lossy().to_lowercase();
@@ -826,12 +828,12 @@ fn secret(path: &Path) -> Result<Option<&'static str>> {
         if let Some(found) = HELD.matches(&held).into_iter().find(|i| data || *i < 3) {
             return Ok(Some(WHY[found]));
         }
-        held.drain(..held.len().saturating_sub(OVERLAP));
-    }
         let held_word = |c: regex::bytes::Captures| !NO_VALUE.iter().any(|w| c[1].eq_ignore_ascii_case(w.as_bytes()));
         if data && LINE.captures_iter(&held).any(held_word) {
             return Ok(Some(WHY[3]));
         }
+        held.drain(..held.len().saturating_sub(OVERLAP));
+    }
 }
 
 /// What `pack` puts in the archive and the hidden files it leaves out, by their path under `dir`.
@@ -1303,7 +1305,11 @@ impl Core {
                 "module" => self.modules.read().await.iter().any(|m| m.id() == i.id && m.dir != i.dir),
                 _ => self.sources.read().await.iter().any(|s| s.id() == i.id && s.dir != i.dir),
             };
-            if hidden || !enabled(&*self.config.read().await, &i.kind, &i.id) {
+            if hidden {
+                continue;
+            }
+            self.stop_service(&i.id).await;
+            if !enabled(&*self.config.read().await, &i.kind, &i.id) {
                 continue;
             }
             let off = if i.kind == "module" { self.enable_module(&i.id, false).await } else { self.enable_source(&i.id, false).await };
@@ -1321,20 +1327,60 @@ impl Core {
     /// alone last read over six hours ago. One that cannot be reached leaves what is known.
     pub async fn extension_refresh(&self, launched: bool) {
         self.withdrawn_off().await;
-        let current = index_url(&*self.config.read().await);
-        let from = |i: Installed| if i.origin == "registry" && !i.from.is_empty() { i.from } else { current.clone() };
-        let urls: std::collections::BTreeSet<String> = installed().into_iter().map(from).collect();
-        let known = Known::read();
-        for url in urls.iter().filter(|url| !launched || known.older(url, withdrawn::OLD)) {
-            if let Err(e) = self.refresh_index(url).await {
+        for url in self.lists_to_read(launched).await {
+            if let Err(e) = self.refresh_index(&url).await {
                 tracing::warn!("withdrawn extensions: {e}");
             }
         }
     }
 
-    /// The installed ones withdrawn since the player was last told, whichever app learned it: told once.
+    async fn lists_to_read(&self, launched: bool) -> Vec<String> {
+        let current = index_url(&*self.config.read().await);
+        let from = |i: Installed| if i.origin == "registry" && !i.from.is_empty() { i.from } else { current.clone() };
+        let urls: std::collections::BTreeSet<String> = installed().into_iter().map(from).collect();
+        let known = Known::read();
+        urls.into_iter().filter(|url| !launched || known.older(url, withdrawn::OLD)).collect()
+    }
+
+    /// What `id`'s post-launch hook runs beside the game, stopped.
+    pub(crate) async fn stop_service(&self, id: &str) {
+        let Some(marker) = crate::session::read_marker() else { return };
+        let unit = format!("{}.service", crate::modules::unit_name(id, "post-launch", &marker.current.session_id));
+        if self.host.units.is_active(&unit).await {
+            if let Err(e) = self.host.units.stop_unit(&unit).await {
+                tracing::warn!("{id} was withdrawn and still runs: {e}");
+            }
+        }
+    }
+
+    /// `extension_refresh` at a launch, in a unit of its own that outlives this process; none when no list is old.
+    pub async fn extension_refresh_apart(&self, session_id: &str) {
+        if self.lists_to_read(true).await.is_empty() {
+            return;
+        }
+        let mut env = crate::core::passthrough_env();
+        env.extend(std::env::var(INDEX_ENV).map(|index| (INDEX_ENV.to_string(), index)));
+        let spec = crate::host::UnitSpec {
+            name: format!("universe-withdrawn-{session_id}"),
+            description: "Universe withdrawn add-ons".into(),
+            program: paths::self_exe().to_string_lossy().into(),
+            args: vec!["withdrawn-refresh".into()],
+            env,
+            ..Default::default()
+        };
+        if let Err(e) = self.host.units.start(&spec).await {
+            tracing::warn!("withdrawn extensions: {e}");
+        }
+    }
+
+    /// The installed ones withdrawn that no app has told the player about yet.
     pub fn extension_untold(&self) -> Vec<serde_json::Value> {
         notice_rows(&withdrawn::untold(installed()))
+    }
+
+    /// The player has seen `ids` named as withdrawn: no app says it again.
+    pub fn extension_told(&self, ids: &[String]) {
+        withdrawn::tell(installed(), ids);
     }
 
     pub async fn extension_sweep(&self, launched: bool) -> Result<Vec<serde_json::Value>> {
@@ -1998,7 +2044,17 @@ mod tests {
                 known["lists"].as_object_mut().unwrap().values_mut().for_each(|l| l["read_at"] = 1.into());
                 std::fs::write(&store, known.to_string()).unwrap();
                 assert_eq!(core.extension_sweep(true).await.unwrap()[0]["reason"], "it read your files", "lost {lost}");
+                assert_eq!(core.extension_sweep(false).await.unwrap()[0]["id"], id, "not shown yet, still to tell");
+                core.extension_told(&[id.to_string()]);
                 assert!(core.extension_sweep(false).await.unwrap().is_empty(), "told once");
+                for damaged in ["", "{\"lists\": {"] {
+                    std::fs::write(&store, damaged).unwrap();
+                    let known = installed().into_iter().find(|i| i.id == id).unwrap();
+                    assert_eq!(known.withdrawn, "it read your files", "a damaged list is read from its copy");
+                    assert!(crate::withdrawn::damage().contains("extensions-withdrawn.json"));
+                }
+                core.extension_sweep(true).await.unwrap();
+                assert_eq!(crate::withdrawn::damage(), "", "read again at once, and whole");
                 let hooks = |c: &Core| c.modules.try_read().unwrap().iter().filter_map(|m| m.hook("post_exit")).count();
                 assert_eq!(hooks(&other), 0, "an app already open runs none of its hooks");
                 let ran_late = crate::modules::command(Path::new("/bin/true"), &paths::extensions_dir(kind).join(id), &work, &kind.to_uppercase());
@@ -2126,6 +2182,11 @@ mod tests {
             ("far.bin", &far),
             ("Main.qml", &github),
             ("account.json", r#"{"refresh_token": "abcdefgh12345"}"#),
+            ("account2.json", r#"{"user": "ada", "token": "abcdefgh12345"}"#),
+            ("server.yaml", "server:\n  host: example.org\n  password: hunter22  # mine\n"),
+            ("steam.ini", "[web]\r\napi_key = 0123456789ABCDEF\r\n"),
+            ("mail.toml", "smtp_password = \"hunter22\"\n"),
+            ("login.keyring", ""),
             ("jar.txt", "# Netscape HTTP Cookie File\n"),
         ] {
             std::fs::write(dir.join(name), holds).unwrap();
@@ -2170,8 +2231,3 @@ mod tests {
         assert!(ask().await.is_err());
     }
 }
-            ("account2.json", r#"{"user": "ada", "token": "abcdefgh12345"}"#),
-            ("server.yaml", "server:\n  host: example.org\n  password: hunter22  # mine\n"),
-            ("steam.ini", "[web]\r\napi_key = 0123456789ABCDEF\r\n"),
-            ("mail.toml", "smtp_password = \"hunter22\"\n"),
-            ("login.keyring", ""),

@@ -2654,10 +2654,29 @@ fn a_packed_extension_is_served_listed_installed_updated_withdrawn_and_seen_offl
     assert_eq!(listed(&json(&["extension", "ls", "--json"]), "session-log").unwrap()["installed_version"], "1.1.0");
 
     // Withdrawn: off and said so, its folder kept.
+    let on_a_terminal = |args: &[&str]| {
+        use std::os::fd::FromRawFd;
+        let (mut primary, mut terminal) = (0, 0);
+        // SAFETY: openpty fills both descriptors; no name, settings or size is asked for.
+        assert_eq!(unsafe { libc::openpty(&mut primary, &mut terminal, std::ptr::null_mut(), std::ptr::null(), std::ptr::null()) }, 0);
+        // SAFETY: both were just opened, the terminal for the command, the primary for the reader.
+        let (stderr, mut shown) = unsafe { (std::fs::File::from_raw_fd(terminal), std::fs::File::from_raw_fd(primary)) };
+        assert!(command(&dir, args, &env).stderr(stderr).output().unwrap().status.success());
+        let mut said = Vec::new();
+        let _ = std::io::Read::read_to_end(&mut shown, &mut said);
+        text(&said).to_string()
+    };
     site.index(&[entries[2].clone()], serde_json::json!([{"id": "session-log", "reason": "it sent titles away"}]));
+    for _ in 0..2 {
+        let ls = json(&["extension", "ls", "--json"]);
+        assert_eq!(ls["withdrawn"][0]["id"], "session-log", "a program reading the list is no player told");
+        assert!(run(&["extension", "ls"]).status.success());
+    }
     let ls = json(&["extension", "ls", "--json"]);
-    assert_eq!(ls["withdrawn"][0]["id"], "session-log");
     assert_eq!(listed(&ls, "session-log").unwrap()["withdrawn"], "it sent titles away");
+    assert!(on_a_terminal(&["extension", "ls"]).contains("it sent titles away"), "a person is told");
+    assert!(!on_a_terminal(&["extension", "ls"]).contains("it sent titles away"), "once");
+    assert_eq!(json(&["extension", "ls", "--json"])["withdrawn"], serde_json::json!([]));
     let module = json(&["module", "ls", "--json"]).as_array().unwrap().iter().find(|m| m["id"] == "session-log").cloned().unwrap();
     assert!(module["incompatible"].as_str().unwrap().contains("it sent titles away"), "{module}");
     assert!(dir.path().join("data/extensions/module/session-log/module.toml").is_file());

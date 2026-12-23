@@ -1,12 +1,14 @@
 import http.server
+import os
 import threading
 
 import layout
 import pytest
-from looks import current_row, held_notices, invoke, items, read, settle, theme_rows
+from looks import Look, current_row, held_notices, invoke, items, read, settle, theme_rows
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage
 from PySide6.QtQml import QQmlEngine, QQmlExpression
+from PySide6.QtTest import QTest
 from uitest import record, until
 
 from universe_ui.api import Api, Memory
@@ -183,6 +185,40 @@ def test_a_withdrawn_add_on_is_turned_off_with_a_notice(look, api, fake):
     assert not next(m for m in fake.core.modules() if m["id"] == "now-playing")["enabled"], "it cannot be turned on again"
 
 
+@pytest.mark.slow
+def test_a_look_withdrawn_with_a_feature_and_a_store_is_one_message_that_outlives_the_look(fake, rendered_looks, tmp_path):
+    gone = {"midnight", "now-playing", "jam-games"}
+    for ident in gone:
+        fake.core.extension_install(ident, "*")
+    api = started_on(fake, "midnight", tmp_path)
+    shown = Look(api, "reprise")
+    try:
+        api.theme.set("midnight")
+        settle(shown.window)
+        fake.core.withdrawn.update(dict.fromkeys(gone, "it read your keys"))
+        api.home._shown = "game"
+        api.home.changed.emit()
+        api.screens.addons.sweep()
+        until(lambda: api.theme.current == "reprise", "back on the built-in look")
+        held, _ = held_notices(shown.engine)
+        settle(shown.window)
+        assert not [m for m in held() if m["error"]], "nothing is said behind a game"
+        assert {r["id"] for r in fake.core.extension_sweep()} == gone, "so nothing is told"
+        api.home._shown = "launcher"
+        api.home.changed.emit()
+        until(lambda: [m["key"] for m in held() if m["error"]] == ["withdrawn"], "one message")
+        if shots := os.environ.get("UNIVERSE_TEST_SHOTS"):
+            settle(shown.window)
+            QTest.qWait(500)
+            shown.window.grabWindow().save(f"{shots}/after-withdrawn-notice.png")
+        assert all(fake.core._extensions[i]["name"] in held()[0]["text"] for i in gone), "it names them all"
+        until(lambda: not fake.core.extension_sweep(), "shown, it is told")
+        assert held(), "and stays its time"
+    finally:
+        shown.close()
+        api.shutdown()
+
+
 def started_on(fake, theme, tmp_path):
     memory = Memory(str(tmp_path / "memory.json"))
     memory.set("theme", theme)
@@ -218,9 +254,11 @@ def test_a_theme_found_withdrawn_while_on_screen_gives_way_to_the_built_in_look(
         fake.core.withdrawn["midnight"] = "it read your keys"
         if told:
             sweep()
+            fake.core.extension_told(["midnight"])
         gate.set()
         until(lambda: api.theme.current == "reprise", "back on the built-in look")
-        assert "it read your keys" in api.theme.takeNotice()
+        said = api.theme.takeNotice(), api.screens.addons.withdrawal
+        assert ["it read your keys" in text for text in said] == [told, not told], "said once, whoever learned it"
     finally:
         gate.set()
         api.shutdown()
@@ -231,7 +269,6 @@ def test_a_launch_reads_a_list_of_withdrawals_hours_old_again(api, fake):
     fake.core.enable_module("now-playing", True)
     fake.core.extension_sweep()
     fake.core.withdrawn["now-playing"] = "it posted games you hid"
-    said = record(fake.notice)
 
     def on():
         return next(m for m in fake.core.modules() if m["id"] == "now-playing")["enabled"]
@@ -248,7 +285,7 @@ def test_a_launch_reads_a_list_of_withdrawals_hours_old_again(api, fake):
     assert on(), "a list read just now is not read again"
     fake.core.index_read_at = 0
     played(game)
-    until(lambda: any("it posted games you hid" in text for (text,) in said), "the player is told")
+    until(lambda: "it posted games you hid" in api.screens.addons.withdrawal, "the player is told")
     assert not on()
 
 

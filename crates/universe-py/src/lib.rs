@@ -319,6 +319,12 @@ impl Core {
     fn extension_sweep(&self, py: Python<'_>, launched: bool) -> PyResult<Py<PyAny>> {
         self.value(py, |c| c.extension_sweep(launched))
     }
+    fn extension_told(&self, py: Python<'_>, ids: Vec<String>) -> PyResult<()> {
+        self.run(py, |c| async move {
+            c.extension_told(&ids);
+            Ok(())
+        })
+    }
     fn extension_picture(&self, py: Python<'_>, url: String) -> PyResult<String> {
         self.run(py, |_| async move { universe::extensions::picture(&url).await.map(|p| p.to_string_lossy().to_string()) })
     }
