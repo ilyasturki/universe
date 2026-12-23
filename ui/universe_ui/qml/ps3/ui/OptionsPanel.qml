@@ -2,6 +2,7 @@ import QtQuick
 import "../core"
 import "../sound"
 import "../../kit" as Kit
+import "../../ui" as Base
 
 // Items: { label, detail, glyph, icon, check, toggle, danger, gap, swatch }.
 Modal {
@@ -303,5 +304,7 @@ Modal {
         Kit.Swipe {
             flickable: list
         }
+
+        Base.WheelKeys {}
     }
 }

@@ -393,6 +393,17 @@ FocusScope {
         ease: scrollEase
     }
 
+    XIcon {
+        objectName: "shotsBelow"
+        x: page.axis - width / 2
+        y: flick.y + flick.height + Theme.dp(10)
+        width: Theme.dp(22)
+        height: width
+        rotation: -90
+        kind: "caret"
+        visible: page.landed && shots.visible && body.y + shots.y + shots.drop >= flick.contentY + flick.height - 1
+    }
+
     Kit.Scrollbar {
         visible: needed && page.landed
         x: flick.width - Theme.dp(60)

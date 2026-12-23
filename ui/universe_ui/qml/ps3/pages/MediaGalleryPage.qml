@@ -59,16 +59,31 @@ FocusScope {
     readonly property alias viewing: viewer.open
     readonly property bool modal: viewing
 
-    readonly property var hints: viewing ? viewer.hints : [
-        {
-            glyph: "Y",
-            label: "Options"
-        },
-        {
-            glyph: "B",
-            label: "Back"
-        }
-    ]
+    readonly property var hints: {
+        if (viewing)
+            return viewer.hints;
+        var out = [
+            {
+                glyph: "Y",
+                label: "Options"
+            },
+            {
+                glyph: "B",
+                label: "Back"
+            }
+        ];
+        var a = !deep ? (folders.length > 0 ? "Open" : "") : current ? verbOf(current) : store.error !== "" ? "Try Again" : "";
+        if (a !== "")
+            out.push({
+                glyph: "A",
+                label: a
+            });
+        return out;
+    }
+
+    function verbOf(row) {
+        return row.kind === "shot" ? "View" : row.kind === "recording" ? "Play" : "Read";
+    }
 
     function counted(n, k) {
         var words = k === "shot" ? ["picture", "pictures"] : k === "recording" ? ["video", "videos"] : k === "journal" ? ["entry", "entries"] : ["item", "items"];
@@ -291,7 +306,7 @@ FocusScope {
         var out = [];
         if (row) {
             out.push({
-                label: row.kind === "shot" ? "View" : row.kind === "recording" ? "Play" : "Read",
+                label: verbOf(row),
                 act: "open"
             });
             if (row.hasJournal && row.kind !== "journal")

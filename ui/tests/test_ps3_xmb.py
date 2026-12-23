@@ -6,7 +6,8 @@ from pathlib import Path
 import layout_screens
 import pytest
 from looks import Look, invoke, read, settle
-from PySide6.QtCore import QObject, QPointF, Qt
+from PySide6.QtCore import QCoreApplication, QObject, QPoint, QPointF, Qt
+from PySide6.QtGui import QWheelEvent
 from PySide6.QtQml import QQmlEngine, QQmlExpression
 from PySide6.QtTest import QTest
 from test_stats import played_today
@@ -546,6 +547,56 @@ def test_the_options_panel_says_when_rows_lie_out_of_sight(api):
         invoke(look.root, "menu", "Options", [{"label": "One", "act": "one"}], None)
         until(lambda: menu.property("open") is True)
         assert not above.isVisible() and not below.isVisible()
+    finally:
+        look.close()
+
+
+def test_one_back_leaves_an_entry_read_to_its_end_from_the_gallery_whose_rows_say_accept(api):
+    look = Look(api, "ps3")
+    try:
+        look.home()
+        gallery = look.open("pages/MediaGalleryPage.qml", {"tab": "journal"})
+        until(lambda: read(gallery, "current"), "no entry under the cursor")
+        assert "A" in [h["glyph"] for h in read(gallery, "hints")]
+        look.press(Qt.Key.Key_Return)
+        article = look.page("articlePage")
+        until(lambda: read(article, "row"))
+        look.press(Qt.Key.Key_Return)
+        assert article.property("zone") != "text", "A goes on to what follows the text"
+        look.press(Qt.Key.Key_Escape)
+        until(lambda: look.root.property("topPage") == gallery, "B takes a second press")
+    finally:
+        look.close()
+
+
+def test_the_wheel_moves_the_options_panel(api):
+    look = Look(api, "ps3")
+    try:
+        page = look.library()
+        until(lambda: in_look(page, "column.current ? column.current.key : ''"), "no game under the cursor")
+        look.press(Qt.Key.Key_F)
+        menu = look.menu()
+        until(lambda: menu.property("open") is True)
+        # A notch sent while the panel still slides in reaches nothing.
+        pump(600)
+        at = QPointF(look.window.width() - 100, look.window.height() / 2)
+        turn = QWheelEvent(at, at, QPoint(), QPoint(0, -120), Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier, Qt.ScrollPhase.NoScrollPhase, False)
+        before = menu.property("index")
+        QCoreApplication.sendEvent(look.window, turn)
+        until(lambda: menu.property("index") == before + 1, "a notch moved nothing")
+    finally:
+        look.close()
+
+
+def test_the_information_page_points_at_screenshots_below_the_fold(api):
+    look = Look(api, "ps3")
+    try:
+        look.home()
+        page = look.open("pages/SoftwareInfoPage.qml", {"gameId": "the-technomancer"})
+        cue = until(lambda: next(iter(descendants(page, "shotsBelow")), None))
+        until(cue.isVisible, "nothing says the screenshots are below")
+        look.press(Qt.Key.Key_Right)
+        until(lambda: not cue.isVisible(), "they are on screen now")
     finally:
         look.close()
 

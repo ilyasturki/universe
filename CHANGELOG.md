@@ -12,6 +12,7 @@
 - A page that opens by itself over a question, a list, a keyboard or the folder picker no longer leaves every button dead.
 - **B** calls a launch off from the moment it starts, not only half a second later.
 - In the Switch 2, Wii U and Steam Big Picture looks, the scroll bar of a long text no longer looks like a caret at the far right.
+- In the PS3 look, one **Back** leaves a journal entry, the mouse wheel scrolls the options panel, the gallery shows its **A** hint, and the information page points at the screenshots below.
 
 ## [0.0.22] - 2026-12-23
 

@@ -281,11 +281,6 @@ FocusScope {
                 below();
             else
                 Sound.play("edge");
-        } else if (api.keys.isCancel(event) && zone !== "text") {
-            event.accepted = true;
-            Sound.play("back");
-            zone = "text";
-            flick.contentY = 0;
         } else if (api.keys.isDetails(event)) {
             event.accepted = true;
             playRecording();
