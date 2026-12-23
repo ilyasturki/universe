@@ -9,7 +9,7 @@ from PySide6.QtCore import QCoreApplication, QObject, QPointF, Qt
 from PySide6.QtGui import QAccessible, QColor
 from PySide6.QtQml import QQmlEngine, QQmlExpression
 from PySide6.QtTest import QTest
-from uitest import index_of, record, until
+from uitest import descendant, index_of, record, until
 
 from universe_ui.errors import UniverseError
 from universe_ui.fake_radios import PASSWORD
@@ -127,6 +127,36 @@ def test_one_sign_in_row_leads_through_the_link_then_the_code(empty_api, empty):
     until(lambda: empty_api.screens.login.url)
     until(lambda: [r["key"] for r in form.rows if r["module"] == "epic"] == ["code"], "the same row asks for the code once the link is out")
     assert "optional" in form.steps[form.step]["subtitle"].lower()
+
+
+def test_the_column_beside_the_sign_in_code_cuts_none_of_its_rows_words(empty_api, empty):
+    signed_out(empty)
+    empty.core._source("steam")["enabled"] = True
+    look = Look(empty_api, "switch2", 1280, 720)
+    try:
+        form = loaded(empty_api.screens.onboarding)
+        form.next()
+        form.next()
+        until(lambda: not form.busy and form.stepId == "stores")
+        rows = until(lambda: descendant(look.page("onboardingPage"), "setupRows"))
+        until(lambda: rows.property("activeFocus"))
+        for _ in form.rows:
+            if read(rows, "currentRow")["module"] != "steam":
+                look.press(Qt.Key.Key_Down)
+        look.press(Qt.Key.Key_Return)
+        until(lambda: [r["key"] for r in form.rows if r["module"] == "steam"] == ["code"])
+        settle(look.window)
+
+        def texts(item):
+            for child in item.childItems():
+                if child.inherits("QQuickText") and child.isVisible() and child.property("text"):
+                    yield child
+                yield from texts(child)
+
+        until(lambda: len(list(texts(rows))) >= 2)
+        assert [t.property("text") for t in texts(rows) if t.property("truncated")] == []
+    finally:
+        look.close()
 
 
 def test_the_games_found_are_ticked_and_come_in_on_the_last_step(empty_api, empty):

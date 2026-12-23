@@ -61,7 +61,7 @@ FocusScope {
     }) : form.groups, form.rows, function (src, i) {
         return Object.assign({}, src, {
             form: i
-        }, src.detail && src.type !== "info" ? {
+        }, src.detail && src.type !== "info" && !signing ? {
             secondary: src.detail,
             detail: ""
         } : {}, src.key === "network" ? {
