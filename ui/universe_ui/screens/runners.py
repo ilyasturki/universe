@@ -32,6 +32,10 @@ def _found(runner):
     return runner.get("kind") == "linux" or bool(runner.get("path"))
 
 
+RUNNER_OF = ("effective.runner", "launch.runner")
+GAME_ROW = ("id", "title", "stats.hours", "media.square", "media.box_front", "media.banner", "source.dir")
+
+
 def _runner_of(game):
     return str((game.get("effective") or {}).get("runner") or (game.get("launch") or {}).get("runner") or "")
 
@@ -132,22 +136,50 @@ class RunnersForm(RowsForm):
     def __init__(self, client, components, parent=None):
         super().__init__(client, parent)
         self._components = components
-        client.libraryChanged.connect(lambda ids: self._build() if self._rows else None)
-        components.listingChanged.connect(lambda: self._build() if self._rows else None)
+        self._read = None
+        self._reads = 0
+        client.libraryChanged.connect(lambda ids: self._reread() if self._read else None)
+        components.listingChanged.connect(self._listed)
 
+    # The rows of the last reading at once, then what changed since.
     @Slot()
     def load(self):
+        if self._read is None:
+            self._read = self._reading()
+        else:
+            self._reread()
         self._build()
         self._components.load()
+
+    # An install's progress comes through here at each step.
+    def _listed(self):
+        if self._read is not None:
+            self._build()
+            self._reread()
 
     # Y: the catalogue fetched again.
     @Slot()
     def refresh(self):
         self._components.refresh()
 
+    def _reading(self):
+        return self._client.runners(), self._client.list([*RUNNER_OF, "stats.hours"])
+
+    def _reread(self):
+        self._reads += 1
+        read = self._reads
+
+        def landed(reading):
+            if read == self._reads and reading != self._read:
+                self._read = reading
+                self._build()
+
+        self._client.runAsync(self._reading, landed)
+
     def _build(self):
-        rows, groups = build_runners(self._client.runners(), self._client.list(), self._components.listing(), self._components.row)
-        self._set_rows(rows, groups)
+        rows, groups = build_runners(*self._read, self._components.listing(), self._components.row)
+        if (rows, groups) != (self._rows, self._groups):
+            self._set_rows(rows, groups)
 
     @Slot(str, result=str)
     def logo(self, ident):
@@ -204,7 +236,7 @@ def build_runner(client, ident, screen_mode, listing=None, row_of: Callable[[dic
         first = len(rows)
         rows.extend(options)
         groups.append(_group("Options", list(range(first, len(rows))), caps=True))
-    games = sorted((g for g in client.list() if _runner_of(g) == ident), key=lambda g: str(g.get("title") or "").casefold())
+    games = sorted((g for g in client.list([*RUNNER_OF, *GAME_ROW]) if _runner_of(g) == ident), key=lambda g: str(g.get("title") or "").casefold())
     first = len(rows)
     for game in games:
         media, source = game.get("media") or {}, game.get("source")

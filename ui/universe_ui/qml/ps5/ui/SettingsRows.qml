@@ -67,10 +67,16 @@ FocusScope {
         fixHeights = next;
     }
 
+    // Each row's top, then the height of them all.
+    readonly property var tops: {
+        var out = [0];
+        for (var i = 0; i < model.length; i++)
+            out.push(out[i] + heightOf(i));
+        return out;
+    }
+
     function yOf(i) {
-        return model.slice(0, i).reduce(function (y, r, k) {
-            return y + heightOf(k);
-        }, 0);
+        return tops[Math.max(0, Math.min(i, tops.length - 1))];
     }
 
     readonly property real contentHeight: yOf(model.length)
@@ -534,14 +540,16 @@ FocusScope {
                             tint: Theme.textMuted
                         }
 
-                        Kit.AskWave {
+                        Loader {
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
-                            visible: row.entry.meter === true
-                            ink: Theme.text
-                            tall: Theme.dp(40)
-                            level: visible ? api.screens.module.level : 0
-                            hearing: visible
+                            active: row.entry.meter === true
+                            sourceComponent: Kit.AskWave {
+                                ink: Theme.text
+                                tall: Theme.dp(40)
+                                level: api.screens.module.level
+                                hearing: true
+                            }
                         }
 
                         Label {

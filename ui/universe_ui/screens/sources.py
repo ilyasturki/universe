@@ -141,7 +141,10 @@ class SourcesBrowser(AsyncScreen):
     def _show(self, games):
         pending = {u.get("id") for u in self._updates}
         self._shown = games
-        self._rows = [_source_row(g, pending, self._art, self._banner, self._job) for g in games]
+        rows = [_source_row(g, pending, self._art, self._banner, self._job) for g in games]
+        if rows == self._rows:
+            return
+        self._rows = rows
         self.rowsChanged.emit()
 
     @Slot()

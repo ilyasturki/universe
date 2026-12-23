@@ -18,6 +18,8 @@ FocusScope {
     focus: true
 
     readonly property var sources: api.screens.sources
+    // Every read of `sources.rows` copies the whole list out of Python.
+    readonly property var listed: sources.rows
     // 0 the store's games, 1 Downloads.
     property int tab: 0
     // "top" (the tabs and the icons), "main" (the collections or the downloads) or "card" (a game's card).
@@ -73,7 +75,7 @@ FocusScope {
 
     // The store's games: the search's results alone while there is one, else what could install, what waits, what is in.
     readonly property var collections: {
-        var rows = sources.rows;
+        var rows = listed;
         var all = rows.map(function (r, i) {
             return i;
         });
@@ -123,15 +125,15 @@ FocusScope {
             return -1;
         return c.items[Math.max(0, Math.min(cols[c.id] || 0, c.items.length - 1))];
     }
-    readonly property var current: currentRow >= 0 && currentRow < sources.rows.length ? sources.rows[currentRow] : null
+    readonly property var current: currentRow >= 0 && currentRow < listed.length ? listed[currentRow] : null
 
-    readonly property real onDisk: sources.rows.reduce(function (sum, r) {
+    readonly property real onDisk: listed.reduce(function (sum, r) {
         return sum + (r.installed ? r.disk_size : 0);
     }, 0)
 
     // Downloads: the jobs (running or stopped) first, then the updates, then what is installed.
     readonly property var lines: {
-        var rows = sources.rows, out = [], jobs = [], installed = [], busy = 0, paused = 0;
+        var rows = listed, out = [], jobs = [], installed = [], busy = 0, paused = 0;
         for (var i = 0; i < rows.length; i++) {
             if (rows[i].busy || rows[i].partial) {
                 jobs.push(i);
@@ -187,11 +189,11 @@ FocusScope {
 
     readonly property int cardRow: {
         var id = cardId;
-        return id === "" ? -1 : sources.rows.findIndex(function (r) {
+        return id === "" ? -1 : listed.findIndex(function (r) {
             return r.id === id;
         });
     }
-    readonly property var cardEntry: cardRow >= 0 ? sources.rows[cardRow] : null
+    readonly property var cardEntry: cardRow >= 0 ? listed[cardRow] : null
     readonly property var cardActions: cardEntry ? actionsFor(cardEntry) : []
 
     readonly property var hints: {
@@ -273,7 +275,7 @@ FocusScope {
         for (var k = 0; k < collections.length; k++) {
             var items = collections[k].items;
             for (var i = 0; i < items.length; i++) {
-                var r = sources.rows[items[i]];
+                var r = listed[items[i]];
                 if (r && r.id === focusId) {
                     row = k;
                     setCol(collections[k].id, i);
@@ -1289,6 +1291,9 @@ FocusScope {
 
                         readonly property real pitch: rows.tileW + Theme.dp(24)
                         readonly property real room: width - Theme.dp(Theme.edge + Theme.columnRight)
+                        // The tiles in sight and two on each side, each taking the place that comes in as one goes out.
+                        readonly property int slots: Math.min(block.coll.items.length, Math.ceil(width / pitch) + 5)
+                        readonly property int first: Math.max(0, Math.min(block.coll.items.length - slots, Math.floor((contentX - Theme.dp(Theme.edge)) / pitch) - 2))
 
                         function place() {
                             var span = block.coll.items.length * strip.pitch - Theme.dp(24);
@@ -1322,19 +1327,20 @@ FocusScope {
                         }
 
                         Repeater {
-                            model: block.coll.items
+                            model: strip.slots
 
                             StoreTile {
-                                readonly property var g: page.sources.rows[modelData] || null
+                                readonly property int at: strip.first + ((index - strip.first) % strip.slots + strip.slots) % strip.slots
+                                readonly property var g: page.listed[block.coll.items[at]] || null
 
-                                x: Theme.dp(Theme.edge) + index * strip.pitch
+                                x: Theme.dp(Theme.edge) + at * strip.pitch
                                 y: Theme.dp(10)
                                 width: rows.tileW
                                 height: rows.tileH
                                 entry: g
-                                focused: block.active && index === Math.min(block.at, block.coll.items.length - 1)
+                                focused: block.active && at === Math.min(block.at, block.coll.items.length - 1)
                                 fraction: page.fractionOf(g)
-                                onPicked: page.pointTile(block.k, index)
+                                onPicked: page.pointTile(block.k, at)
                             }
                         }
                     }

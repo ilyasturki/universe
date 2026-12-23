@@ -76,6 +76,15 @@ FocusScope {
             tallRows = next;
     }
 
+    // A card of more rows than this holds one item per row near the view, each handed the next row as it scrolls.
+    readonly property int windowed: 2 * Math.ceil(Math.max(0, view.height) / rowHeight) + 1
+
+    // Those rows are measured only as they come near: no height is left from the rows before.
+    onGroupsChanged: if (Object.keys(tallRows).length > 0 && groups.some(function (g) {
+        return g.rows.length > windowed;
+    }))
+        tallRows = {}
+
     function columnX(c) {
         return c * (columnWidth + gap);
     }
@@ -139,11 +148,13 @@ FocusScope {
                         c = k;
                 top = tops[c];
             }
+            var rowTops = [];
             cardsOut.push({
                 group: i,
                 col: c,
                 y: top,
-                wide: wide
+                wide: wide,
+                rowTops: rowTops
             });
             var cy = top + 1 + pad;
             if (group.control >= 0)
@@ -159,6 +170,7 @@ FocusScope {
             cy += headerHeight(group);
             for (r = 0; r < group.rows.length; r++) {
                 var first = r === 0 && !(group.control >= 0), last = r === group.rows.length - 1;
+                rowTops.push(cy - top);
                 if (ruleAt(group, r) !== "")
                     cy += dividerHeight;
                 var h = heightOf(group.rows[r]);
@@ -351,6 +363,19 @@ FocusScope {
         objectName: "settingsCard"
 
         property var group: ({})
+        property var rowTops: []
+        readonly property int slots: Math.min(group.rows.length, cards.windowed)
+        readonly property int firstRow: {
+            var last = group.rows.length - slots;
+            if (last <= 0)
+                return 0;
+            var from = view.contentY - y - view.height / 2, low = 0, high = last;
+            while (low < high) {
+                var mid = (low + high + 1) >> 1;
+                rowTops[mid] <= from ? low = mid : high = mid - 1;
+            }
+            return low;
+        }
         readonly property bool hasIcon: group.icon != null && String(group.icon) !== "" && logo.status === Image.Ready
         readonly property real headerHeight: cards.headerHeight(group)
 
@@ -462,23 +487,26 @@ FocusScope {
             }
         }
 
-        Column {
+        Item {
             x: 1 + cards.pad
-            y: 1 + cards.pad + card.headerHeight
             width: parent.width - 2 - cards.pad * 2
 
             Repeater {
-                model: card.group.rows
+                model: card.slots
 
                 Item {
                     id: slot
 
-                    readonly property string rule: cards.ruleAt(card.group, index)
+                    readonly property int at: card.firstRow + ((index - card.firstRow) % card.slots + card.slots) % card.slots
+                    readonly property int row: card.group.rows[at]
+                    readonly property string rule: cards.ruleAt(card.group, at)
                     readonly property bool divided: rule !== ""
-                    readonly property bool prevFocused: index > 0 && card.group.rows[index - 1] === cards.index && cards.cursorShown
+                    onRowChanged: cards.measured(row, line.naturalHeight)
+                    readonly property bool prevFocused: at > 0 && card.group.rows[at - 1] === cards.index && cards.cursorShown
 
+                    y: card.rowTops[at]
                     width: parent.width
-                    height: cards.heightOf(modelData) + (divided ? cards.dividerHeight : 0)
+                    height: cards.heightOf(row) + (divided ? cards.dividerHeight : 0)
 
                     Item {
                         visible: parent.divided
@@ -507,22 +535,24 @@ FocusScope {
                     }
 
                     SettingsRow {
+                        id: line
+
                         anchors.bottom: parent.bottom
                         width: parent.width
-                        height: cards.heightOf(modelData)
+                        height: cards.heightOf(slot.row)
                         baseHeight: cards.rowHeight
-                        entry: cards.rows[modelData] || ({})
-                        focused: modelData === cards.index && cards.cursorShown
+                        entry: cards.rows[slot.row] || ({})
+                        focused: slot.row === cards.index && cards.cursorShown
                         compact: cards.compact
-                        separator: index > 0 && !parent.divided && !focused && !parent.prevFocused
+                        separator: slot.at > 0 && !parent.divided && !focused && !parent.prevFocused
 
-                        onNaturalHeightChanged: cards.measured(modelData, naturalHeight)
-                        Component.onCompleted: cards.measured(modelData, naturalHeight)
+                        onNaturalHeightChanged: cards.measured(slot.row, naturalHeight)
+                        Component.onCompleted: cards.measured(slot.row, naturalHeight)
 
                         Pointer {
                             direct: true
                             radius: Theme.dp(14)
-                            onPicked: cards.pointTo(modelData)
+                            onPicked: cards.pointTo(slot.row)
                         }
                     }
                 }
@@ -603,6 +633,7 @@ FocusScope {
                 y: modelData.y
                 width: modelData.wide ? cards.width : cards.columnWidth
                 group: cards.groups[modelData.group]
+                rowTops: modelData.rowTops
             }
         }
     }

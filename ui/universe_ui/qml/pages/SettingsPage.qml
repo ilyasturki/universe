@@ -276,6 +276,59 @@ FocusScope {
     readonly property var currentSource: sources.current
     readonly property string sourceName: currentSource ? currentSource.name : sources.source
 
+    // `content` reads the browser through these: it signals each of its lists on a load, changed or not.
+    readonly property bool storeBusy: sources.busy
+    readonly property bool storeFailed: sources.error !== ""
+    readonly property bool manyStores: sources.stores.length > 1
+    readonly property int storeUpdates: sources.updates.length
+    readonly property string storeAge: sources.libraryAge || ""
+    readonly property string storeFolders: sources.folders.join(", ")
+    readonly property var store: {
+        var rows = [], jobs = [], installed = [], owned = [], running = 0, paused = 0, onDisk = 0;
+        var listed = sectionId === "install" ? sources.rows : [];
+        for (var i = 0; i < listed.length; i++) {
+            var g = listed[i];
+            rows.push({
+                section: sourceName,
+                key: "game",
+                label: g.title,
+                type: "action",
+                display: g.partial ? "Paused · " + Format.bytes(g.partial_bytes) + " kept" : g.status,
+                choices: [],
+                detail: g.detail,
+                row: i,
+                storeId: g.id,
+                installed: g.installed,
+                busy: g.busy,
+                partial: g.partial,
+                pending: g.pending,
+                gameId: g.game_id,
+                image: g.image,
+                banner: g.banner,
+                action: "Options",
+                size: g.sizeText,
+                accent: g.busy || g.pending,
+                progress: g.partial && g.disk_size > 0 ? g.partial_bytes / g.disk_size : 0
+            });
+            if (g.busy || g.partial) {
+                jobs.push(rows.length - 1);
+                g.busy ? running++ : paused++;
+            } else
+                (g.installed ? installed : owned).push(rows.length - 1);
+            if (g.installed)
+                onDisk += g.disk_size;
+        }
+        return {
+            rows: rows,
+            jobs: jobs,
+            installed: installed,
+            owned: owned,
+            running: running,
+            paused: paused,
+            onDisk: onDisk
+        };
+    }
+
     readonly property var content: {
         var rows = [], groups = [];
         if (sectionId === "artwork")
@@ -315,43 +368,10 @@ FocusScope {
                 groups: runners.groups
             };
         if (sectionId === "install") {
-            var jobs = [], installed = [], owned = [], running = 0, paused = 0, onDisk = 0;
-            var listed = sources.rows;
-            for (var i = 0; i < listed.length; i++) {
-                var g = listed[i];
-                rows.push({
-                    section: sourceName,
-                    key: "game",
-                    label: g.title,
-                    type: "action",
-                    display: g.partial ? "Paused · " + Format.bytes(g.partial_bytes) + " kept" : g.status,
-                    choices: [],
-                    detail: g.detail,
-                    row: i,
-                    storeId: g.id,
-                    installed: g.installed,
-                    busy: g.busy,
-                    partial: g.partial,
-                    pending: g.pending,
-                    gameId: g.game_id,
-                    image: g.image,
-                    banner: g.banner,
-                    action: "Options",
-                    size: g.sizeText,
-                    accent: g.busy || g.pending,
-                    progress: g.partial && g.disk_size > 0 ? g.partial_bytes / g.disk_size : 0
-                });
-                if (g.busy || g.partial) {
-                    jobs.push(rows.length - 1);
-                    g.busy ? running++ : paused++;
-                } else
-                    (g.installed ? installed : owned).push(rows.length - 1);
-                if (g.installed)
-                    onDisk += g.disk_size;
-            }
-            var busy = sources.busy ? (listed.length > 0 ? " · refreshing…" : "loading…") : "";
-            var stale = sources.error !== "" ? sourceName + " could not be reached" + (sources.libraryAge ? " · listing from " + sources.libraryAge : "") : "";
-            if (sources.stores.length > 1) {
+            rows = store.rows.slice();
+            var busy = storeBusy ? (store.rows.length > 0 ? " · refreshing…" : "loading…") : "";
+            var stale = storeFailed ? sourceName + " could not be reached" + (storeAge ? " · listing from " + storeAge : "") : "";
+            if (manyStores) {
                 rows.push({
                     section: sourceName,
                     key: "store",
@@ -366,20 +386,19 @@ FocusScope {
                     rows: [rows.length - 1]
                 });
             }
-            if (jobs.length > 0)
+            if (store.jobs.length > 0)
                 groups.push({
                     title: "Installing",
-                    meta: [running > 0 ? running + " running" : "", paused > 0 ? paused + " paused" : ""].filter(Boolean).join(" · "),
-                    rows: jobs
+                    meta: [store.running > 0 ? store.running + " running" : "", store.paused > 0 ? store.paused + " paused" : ""].filter(Boolean).join(" · "),
+                    rows: store.jobs
                 });
-            var pending = sources.updates.length;
-            if (pending > 0) {
+            if (storeUpdates > 0) {
                 rows.push({
                     section: sourceName,
                     key: "all",
                     label: "Update everything",
                     type: "action",
-                    display: Format.plural(pending, "update", "updates"),
+                    display: Format.plural(storeUpdates, "update", "updates"),
                     detail: "",
                     action: "Update"
                 });
@@ -388,18 +407,18 @@ FocusScope {
                     rows: [rows.length - 1]
                 });
             }
-            var where = sources.folders.length > 0 ? " · in " + sources.folders.join(", ") : "";
-            var sized = onDisk > 0 ? " · " + Format.bytes(onDisk) : "";
+            var where = storeFolders !== "" ? " · in " + storeFolders : "";
+            var sized = store.onDisk > 0 ? " · " + Format.bytes(store.onDisk) : "";
             groups.push({
                 title: "On this PC",
-                meta: (listed.length > 0 || !busy ? Format.plural(installed.length, "game", "games") + sized + where : "") + busy,
-                rows: installed
+                meta: (store.rows.length > 0 || !busy ? Format.plural(store.installed.length, "game", "games") + sized + where : "") + busy,
+                rows: store.installed
             });
             groups.push({
                 title: "Not installed",
-                meta: Format.plural(owned.length, "game", "games") + " in your " + sourceName + " account" + (sources.libraryAge && !stale ? " · refreshed " + sources.libraryAge : ""),
+                meta: Format.plural(store.owned.length, "game", "games") + " in your " + sourceName + " account" + (storeAge && !stale ? " · refreshed " + storeAge : ""),
                 warning: stale,
-                rows: owned
+                rows: store.owned
             });
             return {
                 rows: rows,
@@ -1702,7 +1721,7 @@ FocusScope {
     Component.onCompleted: {
         modulesForm.load();
         sourceList.load();
-        runners.load();
+        Qt.callLater(runners.load);
         sources.load();
         if (api.theme.takeLanding() === "themes")
             section = sectionIndex("themes");

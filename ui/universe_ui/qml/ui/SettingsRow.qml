@@ -370,13 +370,16 @@ Item {
                 focused: row.focused
             }
 
-            AskWave {
+            Loader {
                 anchors.verticalCenter: parent.verticalCenter
-                visible: row.entry.meter === true
-                ink: row.focused ? row.onFocus : Theme.text
-                tall: Theme.dp(34)
-                level: visible ? api.screens.module.level : 0
-                hearing: visible
+                active: row.entry.meter === true
+                visible: active
+                sourceComponent: AskWave {
+                    ink: row.focused ? row.onFocus : Theme.text
+                    tall: Theme.dp(34)
+                    level: api.screens.module.level
+                    hearing: true
+                }
             }
 
             Text {

@@ -16,6 +16,8 @@ FocusScope {
     focus: true
 
     readonly property var sources: api.screens.sources
+    // Every read of `sources.rows` copies the whole list out of Python.
+    readonly property var listed: sources.rows
     property int tab: 0
     property string zone: "main"
     property int index: 0
@@ -28,7 +30,7 @@ FocusScope {
 
     // Store: not installed (a stopped download among them), or the search's results.
     readonly property var cells: {
-        var rows = sources.rows;
+        var rows = listed;
         function group(label, idx) {
             return [
                 {
@@ -57,7 +59,7 @@ FocusScope {
 
     // Manage: the jobs first, then the installs.
     readonly property var lines: {
-        var rows = sources.rows, out = [], jobs = [], installed = [], running = 0, paused = 0;
+        var rows = listed, out = [], jobs = [], installed = [], running = 0, paused = 0;
         for (var i = 0; i < rows.length; i++) {
             if (rows[i].busy || rows[i].partial) {
                 jobs.push(i);
@@ -85,7 +87,6 @@ FocusScope {
     }
     readonly property var currentLine: rowIndex >= 0 && rowIndex < lines.length && !lines[rowIndex].heading ? lines[rowIndex] : null
     readonly property real onDisk: {
-        var listed = sources.rows;
         return listed.reduce(function (sum, r) {
             return sum + (r.installed ? r.disk_size : 0);
         }, 0);
@@ -608,7 +609,7 @@ FocusScope {
         Label {
             anchors.centerIn: parent
             visible: page.cells.length === 0
-            text: page.sources.busy ? "Loading…" : !page.loggedIn ? "Sign in to see your games." : page.sources.rows.length > 0 ? "Everything you own is installed." : "Nothing here yet."
+            text: page.sources.busy ? "Loading…" : !page.loggedIn ? "Sign in to see your games." : page.listed.length > 0 ? "Everything you own is installed." : "Nothing here yet."
             color: Theme.textMuted
         }
 

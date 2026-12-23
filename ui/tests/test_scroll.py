@@ -1,8 +1,8 @@
 import pytest
-from looks import invoke
-from PySide6.QtCore import QCoreApplication, QEvent, QObject, QUrl
+from looks import focus_names, invoke, read
+from PySide6.QtCore import QCoreApplication, QEvent, QObject, QPointF, Qt, QUrl
 from PySide6.QtQuick import QQuickView
-from uitest import pump, until
+from uitest import descendant, descendants, pump, settle, until
 
 from universe_ui import host
 
@@ -138,3 +138,41 @@ def test_the_stick_held_at_full_tilt_scrubs_faster_and_faster(load):
     second = root.property("pos") - first
     api.pad.set("rightX", 0.0)
     assert second > first * 1.1, f"{first:.0f} ms in the first 300 ms, {second:.0f} in the next: no faster"
+
+
+@pytest.mark.parametrize("look", ["reprise"], indirect=True)
+def test_a_card_of_hundreds_of_rows_keeps_a_screens_worth_and_its_last_row_is_drawn(api, fake, look):
+    library = fake.core._data["source_library"]["gog"]
+    library += [{**library[-1], "id": f"extra-{n}", "title": f"Extra {n:03}"} for n in range(400)]
+    page = look.install()
+    until(lambda: len(look.install_titles(page)) > 400)
+    settle(api.screens.sources)
+    cards = descendant(page, "settingsCards")
+    until(lambda: "settingsCards" in focus_names(look.window) and cards.property("index") >= 0)
+    look.press(Qt.Key.Key_End)
+    last = read(page, "content")["groups"][-1]["rows"][-1]
+    until(lambda: cards.property("index") == last)
+
+    def drawn():
+        rows = [c for c in descendants(cards, "settingsRow") if c.isVisible()]
+        at = next((c for c in rows if c.property("focused")), None)
+        return at and 0 <= at.mapToScene(QPointF(0, at.height())).y() <= look.window.height() and rows
+
+    shown = until(drawn, "the last row, lit, is on the screen")
+    assert len(shown) < 100
+    look.press(Qt.Key.Key_Home)
+    until(lambda: cards.property("index") != last and drawn())
+
+
+@pytest.mark.parametrize("look", ["switch2", "wiiu", "steam"], indirect=True)
+def test_a_long_section_makes_its_far_rows_after_it_opens_or_at_once_for_the_cursor(look):
+    page = look.settings("runners")
+    rows = until(lambda: descendant(page, "settingsRows"))
+    until(lambda: len(read(rows, "model")) > 10)
+    until(lambda: rows.property("filled") >= len(read(rows, "model")), "the rest follows by itself")
+    long = [{"key": f"row-{n}", "label": f"Row {n}", "type": "action", "detail": "One line." if n % 9 == 0 else ""} for n in range(200)]
+    rows.setProperty("model", long)
+    made = rows.property("filled")
+    assert made < 60
+    rows.setProperty("index", 199)
+    assert rows.property("filled") >= 200

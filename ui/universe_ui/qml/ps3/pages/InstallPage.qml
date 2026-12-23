@@ -16,6 +16,8 @@ FocusScope {
     focus: true
 
     readonly property var sources: api.screens.sources
+    // Every read of `sources.rows` copies the whole list out of Python.
+    readonly property var listed: sources.rows
     // 0 the store's games, 1 Download Management.
     property int tab: 0
     // "main" (the columns) or "card" (a game's Install screen).
@@ -32,7 +34,7 @@ FocusScope {
     readonly property string libraryLine: sources.error !== "" ? sourceName + " unreachable · listing from " + (sources.libraryAge || "before") : sources.busy ? "Loading…" : !linked ? "" : (loggedIn ? "Signed in" : "Not signed in") + (sources.libraryAge ? " · refreshed " + sources.libraryAge : "")
 
     readonly property var collections: {
-        var rows = sources.rows;
+        var rows = listed;
         var all = rows.map(function (r, i) {
             return i;
         });
@@ -71,12 +73,12 @@ FocusScope {
         });
     }
 
-    readonly property real onDisk: sources.rows.reduce(function (sum, r) {
+    readonly property real onDisk: listed.reduce(function (sum, r) {
         return sum + (r.installed ? r.disk_size : 0);
     }, 0)
 
     readonly property var lines: {
-        var rows = sources.rows, out = [], jobs = [], installed = [], busy = 0, paused = 0;
+        var rows = listed, out = [], jobs = [], installed = [], busy = 0, paused = 0;
         for (var i = 0; i < rows.length; i++) {
             if (rows[i].busy || rows[i].partial) {
                 jobs.push(i);
@@ -185,8 +187,8 @@ FocusScope {
                 title: c.title + " · " + Format.plural(c.items.length, "game", "games")
             });
             c.items.forEach(function (i) {
-                if (sources.rows[i])
-                    out.push(gameEntry(sources.rows[i], i));
+                if (listed[i])
+                    out.push(gameEntry(listed[i], i));
             });
         });
         return out;
@@ -242,18 +244,18 @@ FocusScope {
 
     readonly property var column: tab === 0 ? store : downloads
     readonly property var entry: column.current
-    readonly property int currentRow: entry && entry.row !== undefined && entry.row < sources.rows.length ? entry.row : -1
-    readonly property var current: currentRow >= 0 ? sources.rows[currentRow] : null
+    readonly property int currentRow: entry && entry.row !== undefined && entry.row < listed.length ? entry.row : -1
+    readonly property var current: currentRow >= 0 ? listed[currentRow] : null
     readonly property int lineIndex: tab === 1 && downloads.current && downloads.current.line !== undefined ? downloads.current.line : -1
     readonly property var line: lineIndex >= 0 && lineIndex < lines.length ? lines[lineIndex] : null
 
     readonly property int cardRow: {
         var id = cardId;
-        return id === "" ? -1 : sources.rows.findIndex(function (r) {
+        return id === "" ? -1 : listed.findIndex(function (r) {
             return r.id === id;
         });
     }
-    readonly property var cardEntry: cardRow >= 0 ? sources.rows[cardRow] : null
+    readonly property var cardEntry: cardRow >= 0 ? listed[cardRow] : null
     readonly property var cardActions: cardEntry ? actionsFor(cardEntry) : []
 
     readonly property var hints: {

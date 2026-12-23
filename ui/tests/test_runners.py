@@ -1,4 +1,4 @@
-from uitest import index_of, record, rows_by_key, settle, until
+from uitest import index_of, pump, record, rows_by_key, settle, until
 
 from universe_ui.screens.runners import suggested_title
 
@@ -186,7 +186,7 @@ def test_add_game_flow(api, fake):
     assert form.addGame("again") == "", "nothing pending twice"
     add = index_of(form, "add_file")
     assert form.setValue(add, "/x/a.iso") and form.addGame("Mario Kart: Double Dash") == ""
-    assert api.screens.runners.rows[1]["runner"] == "dolphin", "two games now, ahead of Eden's one, without a reload"
+    until(lambda: api.screens.runners.rows[1]["runner"] == "dolphin", "two games now, ahead of Eden's one, without a reload")
 
 
 def test_runner_form_removes_a_game(api, fake):
@@ -225,3 +225,19 @@ def test_a_games_launch_card_follows_its_runner(api, fake):
     assert form.setValue(index_of(form, "launch.runner"), "Dolphin") is True
     assert fake.game("the-technomancer")["launch"]["runner"] == "dolphin"
     assert "platform" in launch_keys(form)
+
+
+def test_the_runners_reopened_show_their_last_rows_and_swap_them_only_for_a_change(api, fake):
+    form = api.screens.runners
+    form.load()
+    settle(api.screens.components)
+    until(lambda: len(form.groups) == 4)
+    swapped = record(form.rowsChanged)
+    form.load()
+    assert len(form.groups) == 4
+    settle(api.screens.components)
+    pump(100)
+    assert not swapped, "nothing new: the cursor's rows stay"
+    fake.addGame("rpcs3", "/games/Demons Souls/PS3_GAME/USRDIR/EBOOT.BIN", "Demons Souls")
+    form.load()
+    until(lambda: form.rows[form.indexOf("rpcs3")] != {} and swapped, "a game added since shows on its runner")

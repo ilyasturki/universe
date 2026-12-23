@@ -49,6 +49,24 @@ FocusScope {
         });
     }
 
+    // The rows on the screen and about it are made at once, the others one a frame: a long section would hold its opening up.
+    property int filled: 0
+
+    function needed() {
+        return Math.max(index + 8, Math.ceil((view.contentY + view.height * 1.2) / Math.min(headingHeight, rowHeight)));
+    }
+
+    function reach() {
+        filled = Math.max(filled, needed());
+    }
+
+    Timer {
+        running: rows.filled < rows.model.length
+        interval: 16
+        repeat: true
+        onTriggered: rows.filled++
+    }
+
     function heightOf(i) {
         var r = model[i];
         if (!r)
@@ -68,10 +86,16 @@ FocusScope {
         fixHeights = next;
     }
 
+    // Each row's top, then the height of them all.
+    readonly property var tops: {
+        var out = [0];
+        for (var i = 0; i < model.length; i++)
+            out.push(out[i] + heightOf(i));
+        return out;
+    }
+
     function yOf(i) {
-        return model.slice(0, i).reduce(function (y, r, k) {
-            return y + heightOf(k);
-        }, 0);
+        return tops[Math.max(0, Math.min(i, tops.length - 1))];
     }
 
     readonly property real contentHeight: yOf(model.length)
@@ -170,13 +194,18 @@ FocusScope {
     }
 
     onModelChanged: {
+        filled = needed();
+        slots.model = model;
         // Not currentRow: its binding may still hold the old model's row here.
         const row = model[index];
         if (!row || row.heading)
             land();
         view.scrollToCurrent();
     }
-    onIndexChanged: view.scrollToCurrent()
+    onIndexChanged: {
+        reach();
+        view.scrollToCurrent();
+    }
     onHeightChanged: view.scrollToCurrent()
 
     Keys.onUpPressed: step(-1)
@@ -233,6 +262,9 @@ FocusScope {
         interactive: false
         clip: true
 
+        onContentYChanged: rows.reach()
+        onHeightChanged: rows.reach()
+
         function scrollToCurrent() {
             if (height <= 0)
                 return;
@@ -248,464 +280,470 @@ FocusScope {
         }
 
         Repeater {
-            model: rows.model
+            id: slots
 
-            Item {
-                id: row
+            Loader {
+                active: index < rows.filled
+                onLoaded: active = true
+                sourceComponent: Item {
+                    id: row
 
-                readonly property var entry: modelData
+                    readonly property var entry: modelData
 
-                Accessible.role: entry.type === "bool" ? Accessible.CheckBox : info || entry.type === "static" ? Accessible.StaticText : Accessible.Button
-                Accessible.name: entry.label || ""
-                Accessible.description: [entry.display, entry.detail].filter(Boolean).join(". ")
-                Accessible.checked: entry.value === true
-                Accessible.focusable: !info
-                Accessible.focused: focused
+                    Accessible.role: entry.type === "bool" ? Accessible.CheckBox : info || entry.type === "static" ? Accessible.StaticText : Accessible.Button
+                    Accessible.name: entry.label || ""
+                    Accessible.description: [entry.display, entry.detail].filter(Boolean).join(". ")
+                    Accessible.checked: entry.value === true
+                    Accessible.focusable: !info
+                    Accessible.focused: focused
 
-                readonly property bool heading: entry.heading === true
-                readonly property bool focused: rows.cursorShown && index === rows.index
-                readonly property bool disabled: entry.disabled === true
-                readonly property bool info: entry.type === "info"
-                readonly property bool hasDetail: entry.detail !== undefined && entry.detail !== ""
-                // A line under the label inside the row's own height, where `detail` adds a band below it.
-                readonly property bool hasSecondary: entry.secondary !== undefined && entry.secondary !== ""
-                readonly property bool hasFix: entry.fix !== undefined && entry.fix !== ""
-                readonly property bool explains: hasFix || entry.wraps === true
-                readonly property bool hasGlyph: entry.slot !== undefined && String(entry.slot) !== "" && entry.family !== undefined
-                // An icon naming a file (a runner's logo) is drawn whole; a bare name is a Glyph kind.
-                readonly property bool iconIsFile: entry.icon !== undefined && entry.icon !== null && String(entry.icon).indexOf("/") >= 0
-                readonly property bool hasMark: iconIsFile && mark.status === Image.Ready
-                readonly property bool hasIcon: !hasGlyph && !iconIsFile && entry.icon !== undefined && String(entry.icon) !== ""
-                readonly property bool keepsMark: hasMark || entry.iconSlot === true
-                // A logo for the value (the runner picked), drawn just before it.
-                readonly property bool hasValueMark: entry.valueIcon !== undefined && entry.valueIcon !== null && String(entry.valueIcon) !== "" && valueMark.status === Image.Ready
-                // Dim reads as disabled but still opens: a runner whose program was not found.
-                readonly property color ink: disabled || entry.dim === true ? Theme.textDisabled : Theme.text
-                // A search hit: where the row lives, muted, in front of its label.
-                readonly property string path: entry.path !== undefined && entry.path !== null ? String(entry.path) : ""
-                // A value this game or runner sets for itself; what it inherits reads plain.
-                readonly property bool changed: entry.changed === true
+                    readonly property bool heading: entry.heading === true
+                    readonly property bool focused: rows.cursorShown && index === rows.index
+                    readonly property bool disabled: entry.disabled === true
+                    readonly property bool info: entry.type === "info"
+                    readonly property bool hasDetail: entry.detail !== undefined && entry.detail !== ""
+                    // A line under the label inside the row's own height, where `detail` adds a band below it.
+                    readonly property bool hasSecondary: entry.secondary !== undefined && entry.secondary !== ""
+                    readonly property bool hasFix: entry.fix !== undefined && entry.fix !== ""
+                    readonly property bool explains: hasFix || entry.wraps === true
+                    readonly property bool hasGlyph: entry.slot !== undefined && String(entry.slot) !== "" && entry.family !== undefined
+                    // An icon naming a file (a runner's logo) is drawn whole; a bare name is a Glyph kind.
+                    readonly property bool iconIsFile: entry.icon !== undefined && entry.icon !== null && String(entry.icon).indexOf("/") >= 0
+                    readonly property bool hasMark: iconIsFile && mark.status === Image.Ready
+                    readonly property bool hasIcon: !hasGlyph && !iconIsFile && entry.icon !== undefined && String(entry.icon) !== ""
+                    readonly property bool keepsMark: hasMark || entry.iconSlot === true
+                    // A logo for the value (the runner picked), drawn just before it.
+                    readonly property bool hasValueMark: entry.valueIcon !== undefined && entry.valueIcon !== null && String(entry.valueIcon) !== "" && valueMark.status === Image.Ready
+                    // Dim reads as disabled but still opens: a runner whose program was not found.
+                    readonly property color ink: disabled || entry.dim === true ? Theme.textDisabled : Theme.text
+                    // A search hit: where the row lives, muted, in front of its label.
+                    readonly property string path: entry.path !== undefined && entry.path !== null ? String(entry.path) : ""
+                    // A value this game or runner sets for itself; what it inherits reads plain.
+                    readonly property bool changed: entry.changed === true
 
-                function esc(text) {
-                    return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-                }
-
-                x: rows.room
-                y: rows.room + rows.yOf(index)
-                width: view.width - rows.room * 2
-                height: rows.heightOf(index)
-                opacity: !rows.wholeRows || focused || (y >= view.contentY + rows.room - 1 && y + height <= view.contentY + view.height - rows.room + 1) ? 1 : 0
-
-                Item {
-                    visible: row.heading
-                    anchors.fill: parent
-
-                    Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.verticalCenterOffset: Theme.dp(8)
-                        width: Theme.dp(5)
-                        height: Theme.dp(34)
-                        color: Theme.text
+                    function esc(text) {
+                        return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
                     }
 
-                    Label {
-                        id: headingTitle
-
-                        x: Theme.dp(20)
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.verticalCenterOffset: Theme.dp(8)
-                        text: row.entry.label || ""
-                    }
-
-                    Label {
-                        anchors.right: parent.right
-                        anchors.rightMargin: rows.inset
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.verticalCenterOffset: Theme.dp(8)
-                        width: Math.min(implicitWidth, parent.width - rows.inset - headingTitle.x - headingTitle.width - Theme.dp(40))
-                        text: row.entry.display || ""
-                        color: Theme.textSecondary
-                        font.pixelSize: Theme.sp(Theme.fontSmall)
-                        lineHeight: 1.2
-                        horizontalAlignment: Text.AlignRight
-                        wrapMode: Text.WordWrap
-                        maximumLineCount: 2
-                        elide: Text.ElideRight
-                    }
-
-                    Hairline {
-                        color: Theme.hairline
-                    }
-                }
-
-                Item {
-                    visible: !row.heading
-                    anchors.fill: parent
-
-                    Rectangle {
-                        width: parent.width
-                        height: rows.rowHeight
-                        visible: rows.held === index && !row.focused
-                        radius: Theme.dp(Theme.radiusRow)
-                        color: Theme.focusFill
-                        border.width: Theme.dp(4)
-                        border.color: Theme.heldEdge
-                    }
-
-                    FocusPill {
-                        width: parent.width
-                        height: rows.rowHeight
-                        focused: row.focused
-                    }
-
-                    Hairline {
-                        objectName: "rowRule"
-                        anchors.bottom: undefined
-                        y: rows.rowHeight - height
-                        visible: !row.focused && rows.held !== index
-                    }
-
-                    // The console rules a described row twice: between its title and its caption, and under the caption.
-                    Hairline {
-                        visible: (row.hasDetail || row.explains) && !(rows.model[index + 1] && rows.model[index + 1].heading)
-                    }
-
-                    Rectangle {
-                        id: swatch
-                        x: rows.inset
-                        y: (rows.rowHeight - height) / 2
-                        width: visible ? Theme.dp(98) : 0
-                        height: Theme.dp(66)
-                        visible: row.entry.swatch !== undefined && row.entry.swatch !== ""
-                        color: visible ? row.entry.swatch : "transparent"
-                        border.width: 1
-                        border.color: Theme.hairline
-
-                        Rectangle {
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.bottom: parent.bottom
-                            anchors.margins: 1
-                            height: parent.height / 3
-                            visible: row.entry.swatchAccent !== undefined && row.entry.swatchAccent !== ""
-                            color: visible ? row.entry.swatchAccent : "transparent"
-                        }
-
-                        Image {
-                            anchors.fill: parent
-                            anchors.margins: 1
-                            visible: row.entry.swatchImage !== undefined && row.entry.swatchImage !== ""
-                            source: visible ? row.entry.swatchImage : ""
-                            fillMode: Image.PreserveAspectCrop
-                            asynchronous: true
-                            sourceSize.height: 132
-                        }
-                    }
+                    x: rows.room
+                    y: rows.room + rows.yOf(index)
+                    width: view.width - rows.room * 2
+                    height: rows.heightOf(index)
+                    opacity: !rows.wholeRows || focused || (y >= view.contentY + rows.room - 1 && y + height <= view.contentY + view.height - rows.room + 1) ? 1 : 0
 
                     Item {
-                        id: lead
-                        x: rows.inset
-                        height: rows.rowHeight
-                        width: row.hasGlyph ? Theme.dp(64) : row.hasIcon || row.keepsMark ? Theme.dp(52) : 0
-                        visible: row.hasGlyph || row.hasIcon || row.keepsMark
+                        visible: row.heading
+                        anchors.fill: parent
 
-                        Loader {
+                        Rectangle {
                             anchors.verticalCenter: parent.verticalCenter
-                            active: row.hasGlyph
-                            sourceComponent: Base.PadGlyph {
-                                family: String(row.entry.family)
-                                slot: String(row.entry.slot)
-                                unit: Theme.dp(44)
-                                ink: row.ink
-                            }
+                            anchors.verticalCenterOffset: Theme.dp(8)
+                            width: Theme.dp(5)
+                            height: Theme.dp(34)
+                            color: Theme.text
                         }
-
-                        Glyph {
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: row.hasIcon
-                            width: Theme.dp(40)
-                            height: width
-                            kind: row.hasIcon ? String(row.entry.icon) : ""
-                            level: row.entry.bars !== undefined ? row.entry.bars : 3
-                            tint: row.ink
-                        }
-
-                        Image {
-                            id: mark
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: Theme.dp(44)
-                            height: width
-                            source: row.iconIsFile ? row.entry.icon : ""
-                            asynchronous: true
-                            fillMode: Image.PreserveAspectFit
-                            sourceSize.height: 128
-                            smooth: true
-                            mipmap: true
-                            visible: row.hasMark
-                            opacity: row.disabled || row.entry.dim === true ? 0.4 : 1.0
-                        }
-                    }
-
-                    Label {
-                        id: label
-                        x: rows.inset + (lead.visible ? lead.width + Theme.dp(8) : 0) + (swatch.visible ? swatch.width + Theme.dp(30) : 0)
-                        y: row.hasSecondary ? (rows.rowHeight - height - secondary.height - Theme.dp(4)) / 2 : 0
-                        height: row.hasSecondary ? implicitHeight : rows.rowHeight
-                        width: (row.changed ? ownTag.x : originText.visible ? originText.x : control.x) - x - Theme.dp(24)
-                        verticalAlignment: Text.AlignVCenter
-                        text: row.path !== "" ? "<font color=\"" + Theme.textSecondary + "\">" + row.esc(row.path) + " › </font>" + row.esc(row.entry.label || "") : row.entry.label || ""
-                        textFormat: row.path !== "" ? Text.StyledText : Text.PlainText
-                        color: row.ink
-                        elide: Text.ElideRight
-                        wrapMode: Text.WordWrap
-                        maximumLineCount: row.hasSecondary ? 1 : 2
-                        lineHeight: 1.2
-                    }
-
-                    Label {
-                        id: secondary
-                        x: label.x
-                        anchors.top: label.bottom
-                        anchors.topMargin: Theme.dp(4)
-                        width: label.width
-                        visible: row.hasSecondary
-                        text: row.entry.secondary || ""
-                        color: row.disabled || row.entry.dim === true ? Theme.textDisabled : Theme.textSecondary
-                        elide: /^[\/~]/.test(text) ? Text.ElideMiddle : Text.ElideRight
-                        font.pixelSize: Theme.sp(Theme.fontSmall)
-                    }
-
-                    Rectangle {
-                        x: Theme.dp(8)
-                        anchors.verticalCenter: control.verticalCenter
-                        width: Theme.dp(5)
-                        height: rows.rowHeight - Theme.dp(44)
-                        radius: width / 2
-                        visible: row.changed
-                        color: Theme.accent
-                    }
-
-                    Rectangle {
-                        id: ownTag
-                        anchors.right: control.left
-                        anchors.rightMargin: Theme.dp(22)
-                        anchors.verticalCenter: control.verticalCenter
-                        visible: row.changed
-                        width: ownText.width + Theme.dp(20)
-                        height: ownText.height + Theme.dp(10)
-                        radius: Theme.dp(8)
-                        color: "transparent"
-                        border.width: Theme.dp(2)
-                        border.color: Theme.accent
 
                         Label {
-                            id: ownText
-                            anchors.centerIn: parent
-                            text: "CHANGED"
-                            color: Theme.accent
-                            font.pixelSize: Theme.sp(Theme.fontTiny)
-                            font.letterSpacing: Theme.dp(2)
-                        }
-                    }
+                            id: headingTitle
 
-                    // Where an inherited value comes from: Global, Runner, Default.
-                    Label {
-                        id: originText
-                        anchors.right: control.left
-                        anchors.rightMargin: Theme.dp(22)
-                        anchors.verticalCenter: control.verticalCenter
-                        visible: !row.changed && text !== ""
-                        text: row.entry.originLabel || ""
-                        color: Theme.textSecondary
-                        font.pixelSize: Theme.sp(Theme.fontTiny)
+                            x: Theme.dp(20)
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.verticalCenterOffset: Theme.dp(8)
+                            text: row.entry.label || ""
+                        }
+
+                        Label {
+                            anchors.right: parent.right
+                            anchors.rightMargin: rows.inset
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.verticalCenterOffset: Theme.dp(8)
+                            width: Math.min(implicitWidth, parent.width - rows.inset - headingTitle.x - headingTitle.width - Theme.dp(40))
+                            text: row.entry.display || ""
+                            color: Theme.textSecondary
+                            font.pixelSize: Theme.sp(Theme.fontSmall)
+                            lineHeight: 1.2
+                            horizontalAlignment: Text.AlignRight
+                            wrapMode: Text.WordWrap
+                            maximumLineCount: 2
+                            elide: Text.ElideRight
+                        }
+
+                        Hairline {
+                            color: Theme.hairline
+                        }
                     }
 
                     Item {
-                        id: control
-                        x: parent.width - width - rows.inset
-                        height: rows.rowHeight
-                        width: toggle.visible ? toggle.width : radio.visible ? radio.width : valueText.visible ? valueText.width + (row.hasValueMark ? valueMark.width + Theme.dp(16) : 0) + (opens.visible ? opens.width + Theme.dp(8) : 0) : check.visible ? check.width : 0
+                        visible: !row.heading
+                        anchors.fill: parent
 
-                        Image {
-                            id: valueMark
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: Theme.dp(44)
-                            height: width
-                            source: row.entry.valueIcon !== undefined && row.entry.valueIcon !== null ? row.entry.valueIcon : ""
-                            asynchronous: true
-                            fillMode: Image.PreserveAspectFit
-                            sourceSize.height: 128
-                            smooth: true
-                            mipmap: true
-                            visible: row.hasValueMark && valueText.visible
+                        Rectangle {
+                            width: parent.width
+                            height: rows.rowHeight
+                            visible: rows.held === index && !row.focused
+                            radius: Theme.dp(Theme.radiusRow)
+                            color: Theme.focusFill
+                            border.width: Theme.dp(4)
+                            border.color: Theme.heldEdge
                         }
 
-                        Toggle {
-                            id: toggle
-                            visible: row.entry.type === "bool"
-                            anchors.verticalCenter: parent.verticalCenter
-                            on: row.entry.value === true
-                            opacity: row.disabled ? 0.4 : 1.0
+                        FocusPill {
+                            width: parent.width
+                            height: rows.rowHeight
+                            focused: row.focused
+                        }
+
+                        Hairline {
+                            objectName: "rowRule"
+                            anchors.bottom: undefined
+                            y: rows.rowHeight - height
+                            visible: !row.focused && rows.held !== index
+                        }
+
+                        // The console rules a described row twice: between its title and its caption, and under the caption.
+                        Hairline {
+                            visible: (row.hasDetail || row.explains) && !(rows.model[index + 1] && rows.model[index + 1].heading)
                         }
 
                         Rectangle {
-                            id: radio
-                            visible: row.entry.type === "radio"
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: Theme.dp(44)
-                            height: width
-                            radius: width / 2
-                            color: row.entry.value === true ? Theme.accentStrong : "transparent"
-                            border.width: Theme.dp(2)
-                            border.color: row.entry.value === true ? Theme.accentStrong : Theme.hairline
+                            id: swatch
+                            x: rows.inset
+                            y: (rows.rowHeight - height) / 2
+                            width: visible ? Theme.dp(98) : 0
+                            height: Theme.dp(66)
+                            visible: row.entry.swatch !== undefined && row.entry.swatch !== ""
+                            color: visible ? row.entry.swatch : "transparent"
+                            border.width: 1
+                            border.color: Theme.hairline
 
                             Rectangle {
-                                anchors.centerIn: parent
-                                width: Theme.dp(16)
-                                height: width
-                                radius: width / 2
-                                color: Theme.onArt
-                                visible: row.entry.value === true
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.bottom: parent.bottom
+                                anchors.margins: 1
+                                height: parent.height / 3
+                                visible: row.entry.swatchAccent !== undefined && row.entry.swatchAccent !== ""
+                                color: visible ? row.entry.swatchAccent : "transparent"
+                            }
+
+                            Image {
+                                anchors.fill: parent
+                                anchors.margins: 1
+                                visible: row.entry.swatchImage !== undefined && row.entry.swatchImage !== ""
+                                source: visible ? row.entry.swatchImage : ""
+                                fillMode: Image.PreserveAspectCrop
+                                asynchronous: true
+                                sourceSize.height: 132
                             }
                         }
 
-                        // A row whose A opens a page of its own.
-                        Glyph {
-                            id: opens
-                            visible: row.entry.opens === true && valueText.visible
-                            anchors.right: parent.right
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: Theme.dp(30)
-                            height: width
-                            kind: "chevron"
-                            tint: Theme.textSecondary
-                        }
+                        Item {
+                            id: lead
+                            x: rows.inset
+                            height: rows.rowHeight
+                            width: row.hasGlyph ? Theme.dp(64) : row.hasIcon || row.keepsMark ? Theme.dp(52) : 0
+                            visible: row.hasGlyph || row.hasIcon || row.keepsMark
 
-                        Kit.AskWave {
-                            anchors.right: parent.right
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: row.entry.meter === true
-                            ink: Theme.text
-                            tall: Theme.dp(40)
-                            level: visible ? api.screens.module.level : 0
-                            hearing: visible
+                            Loader {
+                                anchors.verticalCenter: parent.verticalCenter
+                                active: row.hasGlyph
+                                sourceComponent: Base.PadGlyph {
+                                    family: String(row.entry.family)
+                                    slot: String(row.entry.slot)
+                                    unit: Theme.dp(44)
+                                    ink: row.ink
+                                }
+                            }
+
+                            Glyph {
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: row.hasIcon
+                                width: Theme.dp(40)
+                                height: width
+                                kind: row.hasIcon ? String(row.entry.icon) : ""
+                                level: row.entry.bars !== undefined ? row.entry.bars : 3
+                                tint: row.ink
+                            }
+
+                            Image {
+                                id: mark
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: Theme.dp(44)
+                                height: width
+                                source: row.iconIsFile ? row.entry.icon : ""
+                                asynchronous: true
+                                fillMode: Image.PreserveAspectFit
+                                sourceSize.height: 128
+                                smooth: true
+                                mipmap: true
+                                visible: row.hasMark
+                                opacity: row.disabled || row.entry.dim === true ? 0.4 : 1.0
+                            }
                         }
 
                         Label {
-                            id: valueText
-                            visible: row.entry.type !== "bool" && row.entry.type !== "radio" && !row.info && !toggle.visible
-                            anchors.right: opens.visible ? opens.left : parent.right
-                            anchors.rightMargin: opens.visible ? Theme.dp(8) : 0
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: row.entry.display || ""
-                            color: row.disabled ? Theme.textDisabled : row.entry.inherited === true || row.entry.type === "static" ? Theme.textSecondary : Theme.accent
-                            elide: Text.ElideMiddle
-                            width: Math.min(implicitWidth, row.width * 0.5)
-                            fontSizeMode: Text.HorizontalFit
-                            minimumPixelSize: Theme.dp(14)
+                            id: label
+                            x: rows.inset + (lead.visible ? lead.width + Theme.dp(8) : 0) + (swatch.visible ? swatch.width + Theme.dp(30) : 0)
+                            y: row.hasSecondary ? (rows.rowHeight - height - secondary.height - Theme.dp(4)) / 2 : 0
+                            height: row.hasSecondary ? implicitHeight : rows.rowHeight
+                            width: (row.changed ? ownTag.x : originText.visible ? originText.x : control.x) - x - Theme.dp(24)
+                            verticalAlignment: Text.AlignVCenter
+                            text: row.path !== "" ? "<font color=\"" + Theme.textSecondary + "\">" + row.esc(row.path) + " › </font>" + row.esc(row.entry.label || "") : row.entry.label || ""
+                            textFormat: row.path !== "" ? Text.StyledText : Text.PlainText
+                            color: row.ink
+                            elide: Text.ElideRight
+                            wrapMode: Text.WordWrap
+                            maximumLineCount: row.hasSecondary ? 1 : 2
+                            lineHeight: 1.2
                         }
 
-                        Row {
-                            id: check
-                            visible: row.info
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: Theme.dp(18)
+                        Label {
+                            id: secondary
+                            x: label.x
+                            anchors.top: label.bottom
+                            anchors.topMargin: Theme.dp(4)
+                            width: label.width
+                            visible: row.hasSecondary
+                            text: row.entry.secondary || ""
+                            color: row.disabled || row.entry.dim === true ? Theme.textDisabled : Theme.textSecondary
+                            elide: /^[\/~]/.test(text) ? Text.ElideMiddle : Text.ElideRight
+                            font.pixelSize: Theme.sp(Theme.fontSmall)
+                        }
+
+                        Rectangle {
+                            x: Theme.dp(8)
+                            anchors.verticalCenter: control.verticalCenter
+                            width: Theme.dp(5)
+                            height: rows.rowHeight - Theme.dp(44)
+                            radius: width / 2
+                            visible: row.changed
+                            color: Theme.accent
+                        }
+
+                        Rectangle {
+                            id: ownTag
+                            anchors.right: control.left
+                            anchors.rightMargin: Theme.dp(22)
+                            anchors.verticalCenter: control.verticalCenter
+                            visible: row.changed
+                            width: ownText.width + Theme.dp(20)
+                            height: ownText.height + Theme.dp(10)
+                            radius: Theme.dp(8)
+                            color: "transparent"
+                            border.width: Theme.dp(2)
+                            border.color: Theme.accent
 
                             Label {
+                                id: ownText
+                                anchors.centerIn: parent
+                                text: "CHANGED"
+                                color: Theme.accent
+                                font.pixelSize: Theme.sp(Theme.fontTiny)
+                                font.letterSpacing: Theme.dp(2)
+                            }
+                        }
+
+                        // Where an inherited value comes from: Global, Runner, Default.
+                        Label {
+                            id: originText
+                            anchors.right: control.left
+                            anchors.rightMargin: Theme.dp(22)
+                            anchors.verticalCenter: control.verticalCenter
+                            visible: !row.changed && text !== ""
+                            text: row.entry.originLabel || ""
+                            color: Theme.textSecondary
+                            font.pixelSize: Theme.sp(Theme.fontTiny)
+                        }
+
+                        Item {
+                            id: control
+                            x: parent.width - width - rows.inset
+                            height: rows.rowHeight
+                            width: toggle.visible ? toggle.width : radio.visible ? radio.width : valueText.visible ? valueText.width + (row.hasValueMark ? valueMark.width + Theme.dp(16) : 0) + (opens.visible ? opens.width + Theme.dp(8) : 0) : check.visible ? check.width : 0
+
+                            Image {
+                                id: valueMark
                                 anchors.verticalCenter: parent.verticalCenter
-                                visible: text !== ""
-                                text: row.entry.display || ""
-                                color: Theme.textSecondary
-                                font.pixelSize: Theme.sp(Theme.fontSmall)
-                                elide: Text.ElideMiddle
-                                fontSizeMode: Text.HorizontalFit
-                                minimumPixelSize: Theme.dp(14)
-                                width: Math.min(implicitWidth, row.width * 0.5)
+                                width: Theme.dp(44)
+                                height: width
+                                source: row.entry.valueIcon !== undefined && row.entry.valueIcon !== null ? row.entry.valueIcon : ""
+                                asynchronous: true
+                                fillMode: Image.PreserveAspectFit
+                                sourceSize.height: 128
+                                smooth: true
+                                mipmap: true
+                                visible: row.hasValueMark && valueText.visible
+                            }
+
+                            Toggle {
+                                id: toggle
+                                visible: row.entry.type === "bool"
+                                anchors.verticalCenter: parent.verticalCenter
+                                on: row.entry.value === true
+                                opacity: row.disabled ? 0.4 : 1.0
                             }
 
                             Rectangle {
+                                id: radio
+                                visible: row.entry.type === "radio"
                                 anchors.verticalCenter: parent.verticalCenter
-                                visible: row.entry.wraps !== true
-                                width: Theme.dp(36)
+                                width: Theme.dp(44)
                                 height: width
                                 radius: width / 2
-                                color: row.entry.value ? Theme.okGreen : Theme.danger
+                                color: row.entry.value === true ? Theme.accentStrong : "transparent"
+                                border.width: Theme.dp(2)
+                                border.color: row.entry.value === true ? Theme.accentStrong : Theme.hairline
 
-                                Glyph {
-                                    anchors.fill: parent
-                                    anchors.margins: Theme.dp(8)
-                                    kind: row.entry.value === true ? "check" : "cross"
-                                    tint: Theme.onArt
-                                    stroke: 4.3
+                                Rectangle {
+                                    anchors.centerIn: parent
+                                    width: Theme.dp(16)
+                                    height: width
+                                    radius: width / 2
+                                    color: Theme.onArt
+                                    visible: row.entry.value === true
+                                }
+                            }
+
+                            // A row whose A opens a page of its own.
+                            Glyph {
+                                id: opens
+                                visible: row.entry.opens === true && valueText.visible
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: Theme.dp(30)
+                                height: width
+                                kind: "chevron"
+                                tint: Theme.textSecondary
+                            }
+
+                            Loader {
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                active: row.entry.meter === true
+                                sourceComponent: Kit.AskWave {
+                                    ink: Theme.text
+                                    tall: Theme.dp(40)
+                                    level: api.screens.module.level
+                                    hearing: true
+                                }
+                            }
+
+                            Label {
+                                id: valueText
+                                visible: row.entry.type !== "bool" && row.entry.type !== "radio" && !row.info && !toggle.visible
+                                anchors.right: opens.visible ? opens.left : parent.right
+                                anchors.rightMargin: opens.visible ? Theme.dp(8) : 0
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: row.entry.display || ""
+                                color: row.disabled ? Theme.textDisabled : row.entry.inherited === true || row.entry.type === "static" ? Theme.textSecondary : Theme.accent
+                                elide: Text.ElideMiddle
+                                width: Math.min(implicitWidth, row.width * 0.5)
+                                fontSizeMode: Text.HorizontalFit
+                                minimumPixelSize: Theme.dp(14)
+                            }
+
+                            Row {
+                                id: check
+                                visible: row.info
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: Theme.dp(18)
+
+                                Label {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    visible: text !== ""
+                                    text: row.entry.display || ""
+                                    color: Theme.textSecondary
+                                    font.pixelSize: Theme.sp(Theme.fontSmall)
+                                    elide: Text.ElideMiddle
+                                    fontSizeMode: Text.HorizontalFit
+                                    minimumPixelSize: Theme.dp(14)
+                                    width: Math.min(implicitWidth, row.width * 0.5)
+                                }
+
+                                Rectangle {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    visible: row.entry.wraps !== true
+                                    width: Theme.dp(36)
+                                    height: width
+                                    radius: width / 2
+                                    color: row.entry.value ? Theme.okGreen : Theme.danger
+
+                                    Glyph {
+                                        anchors.fill: parent
+                                        anchors.margins: Theme.dp(8)
+                                        kind: row.entry.value === true ? "check" : "cross"
+                                        tint: Theme.onArt
+                                        stroke: 4.3
+                                    }
                                 }
                             }
                         }
-                    }
-
-                    Label {
-                        readonly property bool shown: row.hasDetail && !row.explains
-
-                        function report() {
-                            if (shown && lineCount > 0)
-                                rows.measured(index, rows.detailLine + rows.detailPitch * (lineCount - 1));
-                        }
-
-                        objectName: "rowDetail"
-                        visible: shown
-                        x: rows.inset
-                        y: rows.rowHeight + rows.detailTop
-                        width: parent.width - rows.inset * 2
-                        text: row.entry.detail || ""
-                        color: Theme.textSecondary
-                        wrapMode: Text.Wrap
-                        lineHeightMode: Text.FixedHeight
-                        lineHeight: rows.detailPitch
-                        font.pixelSize: Theme.sp(Theme.fontSmall)
-
-                        onContentHeightChanged: report()
-                        Component.onCompleted: report()
-                    }
-
-                    Column {
-                        visible: row.explains
-                        x: rows.inset
-                        y: rows.rowHeight + rows.detailTop
-                        width: parent.width - rows.inset * 2
-                        spacing: Theme.dp(8)
-
-                        function report() {
-                            if (row.explains)
-                                rows.measured(index, rows.detailTop + height + Theme.dp(45));
-                        }
-
-                        onHeightChanged: report()
-                        Component.onCompleted: report()
 
                         Label {
-                            width: parent.width
+                            readonly property bool shown: row.hasDetail && !row.explains
+
+                            function report() {
+                                if (shown && lineCount > 0)
+                                    rows.measured(index, rows.detailLine + rows.detailPitch * (lineCount - 1));
+                            }
+
+                            objectName: "rowDetail"
+                            visible: shown
+                            x: rows.inset
+                            y: rows.rowHeight + rows.detailTop
+                            width: parent.width - rows.inset * 2
                             text: row.entry.detail || ""
-                            wrapMode: Text.Wrap
-                            lineHeightMode: Text.FixedHeight
-                            lineHeight: rows.detailPitch
                             color: Theme.textSecondary
-                            font.pixelSize: Theme.sp(Theme.fontSmall)
-                        }
-
-                        Label {
-                            width: parent.width
-                            visible: row.hasFix
-                            text: "<b>To fix:</b> " + row.esc(row.entry.fix || "")
-                            textFormat: Text.StyledText
                             wrapMode: Text.Wrap
                             lineHeightMode: Text.FixedHeight
                             lineHeight: rows.detailPitch
                             font.pixelSize: Theme.sp(Theme.fontSmall)
-                        }
-                    }
 
-                    Kit.Touch {
-                        current: row.focused
-                        onPicked: rows.point(index)
+                            onContentHeightChanged: report()
+                            Component.onCompleted: report()
+                        }
+
+                        Column {
+                            visible: row.explains
+                            x: rows.inset
+                            y: rows.rowHeight + rows.detailTop
+                            width: parent.width - rows.inset * 2
+                            spacing: Theme.dp(8)
+
+                            function report() {
+                                if (row.explains)
+                                    rows.measured(index, rows.detailTop + height + Theme.dp(45));
+                            }
+
+                            onHeightChanged: report()
+                            Component.onCompleted: report()
+
+                            Label {
+                                width: parent.width
+                                text: row.entry.detail || ""
+                                wrapMode: Text.Wrap
+                                lineHeightMode: Text.FixedHeight
+                                lineHeight: rows.detailPitch
+                                color: Theme.textSecondary
+                                font.pixelSize: Theme.sp(Theme.fontSmall)
+                            }
+
+                            Label {
+                                width: parent.width
+                                visible: row.hasFix
+                                text: "<b>To fix:</b> " + row.esc(row.entry.fix || "")
+                                textFormat: Text.StyledText
+                                wrapMode: Text.Wrap
+                                lineHeightMode: Text.FixedHeight
+                                lineHeight: rows.detailPitch
+                                font.pixelSize: Theme.sp(Theme.fontSmall)
+                            }
+                        }
+
+                        Kit.Touch {
+                            current: row.focused
+                            onPicked: rows.point(index)
+                        }
                     }
                 }
             }
