@@ -538,9 +538,8 @@ FocusScope {
         var facts = [];
         if (game.genreList.length > 0)
             facts.push(game.genreList.join(", "));
-        if (game.players > 0)
-            facts.push(game.players === 1 ? "Single player" : "Up to " + game.players + " players");
-        facts.push((game.runnerName || game.runner || "") + (game.source ? " · " + game.source.toUpperCase() : ""));
+        // The card has room for two lines.
+        facts.push([game.players === 1 ? "Single player" : game.players > 0 ? "Up to " + game.players + " players" : "", game.runnerName || game.runner, game.source ? game.source.toUpperCase() : ""].filter(Boolean).join(" · "));
         facts = facts.filter(Boolean);
         var publisher = game.publisherList.length > 0 ? game.publisherList[0] : "";
         about.push({

@@ -85,6 +85,8 @@ def test_down_goes_into_the_hero_then_the_hub_which_hides_the_strips_above_and_b
     until(lambda: strips[0].property("opacity") == 0 and scrim.property("opacity") == 1)
     assert strips[1].property("opacity") == 1 and strips[2].property("opacity") == 1
     assert strips[0].property("enabled") is False, "and a tap where it hides picks nothing"
+    [facts] = [c["body"] for s in read(home, "strips") for c in s["cards"] if c.get("badge") == "info"]
+    assert "GOG" in facts and [i.property("truncated") for i in descendants(hub, "") if i.property("text") == facts] == [False]
     QTest.keyClick(window, Qt.Key.Key_Escape)
     until(lambda: home.property("zone") == "rail" and home.property("scroll") == 0)
 
