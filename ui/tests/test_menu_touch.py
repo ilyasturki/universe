@@ -146,8 +146,10 @@ def test_install_is_run_by_touch_alone(name, api, fake):
         until(lambda: page.property("tab") == 1)
         until(lambda: len(shown("installLine")) > 0)
         line, lx, ly = shown("installLine")[0]
+        # Read before the tap: the job's progress rebuilds the row under it
+        at = line.property("at")
         tap(lx, ly)
-        until(lambda: page.property("rowIndex") == line.property("at"), "a tap picks the row")
+        until(lambda: page.property("rowIndex") == at, "a tap picks the row")
         if not look.menu().property("open") and not look.dialog().property("open"):
             tap(lx, ly)
         until(lambda: look.menu().property("open") or look.dialog().property("open"), "the row opens")
