@@ -55,7 +55,7 @@ jobs:
       - run: pacman -Sy --noconfirm archlinux-keyring > /dev/null && pacman -Su --noconfirm --needed base-devel rust glib2-devel gtk4 libadwaita blueprint-compiler > /dev/null
       - id: rustc
         run: echo "version=$(rustc -V | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
-      # ci.yml's arch distros cache (its desktop half), whose tools/dist built these release dependencies: the same paths, CARGO_HOME and checkout dir, so its fingerprints hold
+      # ci.yml's arch distros cache (its desktop part), whose tools/dist built these release dependencies: the same paths, CARGO_HOME and checkout dir, so its fingerprints hold
       - uses: actions/cache/restore@v6
         with:
           path: |

@@ -777,7 +777,7 @@
         }
       );
       # pytest-ui cut over CI's runners. The attribute names the count, so a workflow whose matrix disagrees with it finds no such shard
-      uiShardCount = 8;
+      uiShardCount = 10;
       uiShards = lib.listToAttrs (
         map (
           i:

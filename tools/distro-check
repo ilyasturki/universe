@@ -3,7 +3,7 @@ set -euo pipefail
 
 usage() {
     cat <<'USAGE'
-usage: tools/distro-check [tests | cli | desktop | smoke]
+usage: tools/distro-check [tests | cli | wheels | desktop | smoke]
 
 What a user of a distro other than NixOS goes through, on this one: the core's
 tests, again where the bus, sound and X servers they start will not (each of
@@ -11,9 +11,9 @@ those skips, as on a packager's builder), then tools/dist's tree, built here
 and packed as a release tarball, through tools/release-smoke: install.sh, the CLI, doctor, Universe Desktop
 where the distro's GTK is new enough for it, the UI offscreen (shots in
 DISTRO_OUT, default target/distro-check) and the uninstall. A part alone, as
-CI spreads them over its runners: the core's `tests`; tools/dist's `cli` or
-`desktop` half, left as a tar in DISTRO_OUT/tree; the `smoke` of what those tars
-hold.
+CI spreads them over its runners: the core's `tests`; tools/dist's `cli`,
+`wheels` or `desktop`, left as a tar in DISTRO_OUT/tree; the `smoke` of what those
+tars hold.
 
 As a user other than root, where tools/ci-deps set things up (tools/container,
 CI). Needs the network: pip fetches PySide6, maturin and setuptools.
@@ -22,7 +22,7 @@ USAGE
 
 case "${1:-}" in
     -h | --help) usage; exit 0 ;;
-    "" | tests | cli | desktop | smoke) ;;
+    "" | tests | cli | wheels | desktop | smoke) ;;
     *) usage >&2; exit 2 ;;
 esac
 part="${1:-}"
@@ -57,7 +57,7 @@ version="$(sed -n '/^\[workspace.package\]/,/^\[/{s/^version = "\(.*\)"$/\1/p}' 
 tree="$work/dist/universe-$version"
 mkdir -p "$tree"
 if [ "$part" = smoke ]; then
-    for half in "$DISTRO_OUT"/tree/*.tar; do tar -C "$tree" -xf "$half"; done
+    for piece in "$DISTRO_OUT"/tree/*.tar; do tar -C "$tree" -xf "$piece"; done
 else
     echo "── dist"
     python=
@@ -76,7 +76,7 @@ if [ "$part" = desktop ] && [ ! -x "$tree/bin/universe-desktop" ]; then
     echo "distro-check: tools/dist left Universe Desktop out" >&2
     exit 1
 fi
-if [ "$part" = cli ] || [ "$part" = desktop ]; then
+if [ -n "$part" ] && [ "$part" != smoke ]; then
     mkdir -p "$DISTRO_OUT/tree"
     tar -C "$tree" -cf "$DISTRO_OUT/tree/$part.tar" .
     exit 0

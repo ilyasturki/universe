@@ -417,6 +417,10 @@ def part_of(runs: list[list[Take]], part: str) -> list[list[Take]]:
     i, n = map(int, part.split("/"))
     if not 1 <= i <= n:
         raise SystemExit(f"docs-media: no part {part}")
+    if n > 1:
+        # One batch of stills outlasts all the rest: a Reset stands between its takes, so it cuts anywhere
+        size = 5
+        runs = [run[at : at + size] for run in runs for at in range(0, len(run), size)]
     parts: list[list[list[Take]]] = [[] for _ in range(n)]
     lengths = [0] * n
     for length, run in sorted(((gaps_of(script_of(r, Path())) * r[0].gap, r) for r in runs), key=lambda at: -at[0]):
