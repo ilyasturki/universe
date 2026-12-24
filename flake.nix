@@ -776,6 +776,28 @@
           marks = "layout_matrix";
         }
       );
+      # pytest-ui cut over CI's runners. The attribute names the count, so a workflow whose matrix disagrees with it finds no such shard
+      uiShardCount = 8;
+      uiShards = lib.listToAttrs (
+        map (
+          i:
+          let
+            name = "pytest-ui-${toString i}-of-${toString uiShardCount}";
+          in
+          lib.nameValuePair name (
+            pytestOf (
+              uiArgs
+              // {
+                name = "universe-${name}";
+                marks = "not layout_matrix";
+                env = uiArgs.env // {
+                  UNIVERSE_TEST_SHARD = "${toString i}/${toString uiShardCount}";
+                };
+              }
+            )
+          )
+        ) (lib.range 1 uiShardCount)
+      );
       pytestModules = pytestOf {
         name = "universe-pytest-modules";
         dirs = [
@@ -1015,6 +1037,11 @@
           LD_PRELOAD=$preload HOME=$PWD ${ui}/bin/universe-ui --help > /dev/null
           touch $out
         '';
+      };
+
+      # What ci.yml builds a job each and no package or check names; out of `checks`, which holds the whole pytest-ui
+      ciBuilds.${system} = uiShards // {
+        desktop-unwrapped = desktopUnwrapped;
       };
 
       # Out of `checks`, so `nix flake check` needs no KVM: `just test vm` and the nightly workflow build it.
