@@ -2,7 +2,7 @@ export const shareImage = {
     path: '/og.png',
     width: 1200,
     height: 630,
-    alt: 'Universe’s home screen beside the Universe logo and the line “A game launcher for Linux you drive with a controller.”',
+    alt: 'A living room with games circling out of the TV around a planet, a controller on the table and the line “Your Linux PC is a game console”',
 };
 
 export function shareTags(site: string | URL): { property?: string; name?: string; content: string }[] {
