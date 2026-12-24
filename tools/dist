@@ -3,7 +3,7 @@ set -euo pipefail
 
 usage() {
     cat <<'USAGE'
-usage: tools/dist OUT [cli | desktop]
+usage: tools/dist OUT [cli | wheels | desktop]
 
 Builds the release tree that install.sh installs from, outside Nix:
   OUT/bin/universe                    the CLI (release, sqlite bundled)
@@ -27,8 +27,8 @@ Needs cargo and python3 (3.11+) with pip; pip fetches maturin and
 setuptools for the wheel builds. scdoc, when found, adds universe-ui.1 and
 universe-desktop.1. UNIVERSE_DESKTOP_BIN names a universe-desktop built
 elsewhere to ship instead; without it or the libraries the GTK app is left out.
-`desktop` writes the GTK app's files alone, `cli` everything else: CI builds the
-two side by side.
+`wheels` and `desktop` (the GTK app's files) write that part alone, `cli` all the
+rest: CI builds the three side by side.
 USAGE
 }
 
@@ -36,7 +36,7 @@ case "${1:-}" in
     "" | -h | --help) usage; exit 0 ;;
 esac
 case "${2:-}" in
-    "" | cli | desktop) part="${2:-}" ;;
+    "" | cli | wheels | desktop) part="${2:-}" ;;
     *) usage >&2; exit 2 ;;
 esac
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -71,8 +71,12 @@ desktop() {
         echo "dist: Universe Desktop is left out: it builds against GTK 4.22 and libadwaita 1.9 with blueprint-compiler and glib-compile-resources (or ships UNIVERSE_DESKTOP_BIN)" >&2
     fi
 }
-if [ "$part" = desktop ]; then
-    desktop
+wheels() {
+    rm -rf "$out/wheels"
+    "$python" -m pip wheel --quiet --no-deps --wheel-dir "$out/wheels" "$repo/crates/universe-py" "$repo/ui"
+}
+if [ "$part" = desktop ] || [ "$part" = wheels ]; then
+    "$part"
     echo "$out"
     exit 0
 fi
@@ -81,9 +85,7 @@ fi
 cargo build --release --locked -p universe -p universe-py --bin universe --bin universe-system-install --manifest-path "$repo/Cargo.toml"
 install -Dm755 "${CARGO_TARGET_DIR:-$repo/target}/release/universe" "$out/bin/universe"
 install -Dm755 "${CARGO_TARGET_DIR:-$repo/target}/release/universe-system-install" "$out/lib/universe/universe-system-install"
-
-rm -rf "$out/wheels"
-"$python" -m pip wheel --quiet --no-deps --wheel-dir "$out/wheels" "$repo/crates/universe-py" "$repo/ui"
+[ "$part" = cli ] || wheels
 
 for kind in modules sources; do
     rm -rf "${out:?}/share/universe/$kind"

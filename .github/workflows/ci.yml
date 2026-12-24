@@ -61,7 +61,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
       - *checkout
       - *nix
@@ -76,7 +76,7 @@ jobs:
         run: sudo "$(command -v nix)" copy --all --no-check-sigs --from "file://$RUNNER_TEMP/built"
       # shell: bash adds pipefail, which the default `bash -e` leaves out: without it the step would take tee's status
       - shell: bash
-        run: nix build ".#ciBuilds.x86_64-linux.pytest-ui-${{ matrix.shard }}-of-8" --no-link -L 2>&1 | tee "$RUNNER_TEMP/check.log"
+        run: nix build ".#ciBuilds.x86_64-linux.pytest-ui-${{ matrix.shard }}-of-10" --no-link -L 2>&1 | tee "$RUNNER_TEMP/check.log"
       # A UI test that passed only on its rerun stays green but is named here, to be fixed
       - if: always()
         run: |
@@ -149,14 +149,14 @@ jobs:
       - *nix
       - *restore-store
       - run: nix build .#checks.x86_64-linux.core-test --no-link -L
-  # Off NixOS, as a user other than root: the core's tests and tools/dist's two halves, then in distro-smoke install.sh, the CLI and the UI offscreen
+  # Off NixOS, as a user other than root: the core's tests and tools/dist's three parts, then in distro-smoke install.sh, the CLI and the UI offscreen
   distros:
     runs-on: ubuntu-26.04
     strategy:
       fail-fast: false
       matrix:
         image: ["archlinux:latest", "ubuntu:24.04", "fedora:latest"]
-        part: [tests, cli, desktop]
+        part: [tests, cli, wheels, desktop]
         # Its GTK is too old for Universe Desktop
         exclude:
           - { image: "ubuntu:24.04", part: desktop }
@@ -217,8 +217,8 @@ jobs:
     container: ${{ matrix.image }}
     steps:
       - *checkout
-      # No compiler: what a release's user has
-      - run: tools/ci-deps user
+      # Not `user`, which has no GTK: install.sh would leave Universe Desktop out
+      - run: tools/ci-deps
       - id: name
         run: image="${{ matrix.image }}"; echo "name=${image%%:*}" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v8
