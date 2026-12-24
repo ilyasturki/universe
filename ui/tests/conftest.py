@@ -192,6 +192,16 @@ def universe_session(request, monkeypatch):
     return request.param
 
 
+# CI's shards (flake.nix's uiShards): `i/n` keeps every nth test from the ith. After `-m`, so the n shards add up to the suite.
+@pytest.hookimpl(trylast=True)
+def pytest_collection_modifyitems(config, items):
+    if not (shard := os.environ.get("UNIVERSE_TEST_SHARD")):
+        return
+    i, n = map(int, shard.split("/"))
+    config.hook.pytest_deselected(items=[item for at, item in enumerate(items) if at % n != i - 1])
+    items[:] = items[i - 1 :: n]
+
+
 def pytest_generate_tests(metafunc):
     if "look" in metafunc.fixturenames and not any("look" in m.args[0] for m in metafunc.definition.iter_markers("parametrize")):
         from looks import LOOKS

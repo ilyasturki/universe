@@ -7,40 +7,76 @@ jobs:
   lint:
     runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v7
+      - &checkout
+        uses: actions/checkout@v7
       # Installer 3.25.0 breaks cache-nix-action's store merge: https://github.com/nix-community/cache-nix-action/issues/372
-      - uses: DeterminateSystems/nix-installer-action@v23
+      - &nix
+        uses: DeterminateSystems/nix-installer-action@v23
         with:
           source-tag: v3.24.5
-      # Restore only, as the build job's store: magic-nix-cache's upload stalled this job 14 and 28 min
-      - uses: nix-community/cache-nix-action/restore@v7
-        with:
-          primary-key: nix-build-${{ github.sha }}
-          restore-prefixes-first-match: nix-build-
-      - run: nix build .#checks.x86_64-linux.lint .#checks.x86_64-linux.rust-lint --no-link -L
-  build:
-    runs-on: ubuntu-26.04
-    permissions:
-      contents: read
-      actions: write
-    steps:
-      - uses: actions/checkout@v7
-      # Installer 3.25.0 breaks cache-nix-action's store merge: https://github.com/nix-community/cache-nix-action/issues/372
-      - uses: DeterminateSystems/nix-installer-action@v23
-        with:
-          source-tag: v3.24.5
-      # The Rust derivations are slow cold (~9 min for the core's two); a push that touches no Rust finds them in the last run's store, one that does finds their dependency builds there.
-      # One cache entry for the store: magic-nix-cache's per-path calls get throttled by the Actions cache.
-      - id: nix-cache
+      # Restore only: the store job's save is the one entry per commit. Not magic-nix-cache, whose upload stalled this job 14 and 28 min
+      - &restore-store
         uses: nix-community/cache-nix-action/restore@v7
         with:
           primary-key: nix-build-${{ github.sha }}
           restore-prefixes-first-match: nix-build-
-      # The out-links are gc roots: the save's garbage collection keeps what they point to.
-      # One build, so each check starts once its own packages are built; the lint and core-test jobs build theirs, on the dependency builds rust-deps keeps in this job's save.
+      - run: nix build .#checks.x86_64-linux.lint .#checks.x86_64-linux.rust-lint --no-link -L
+  # The three release builds, a runner each: thin LTO keeps every core busy, so side by side on one they took twice as long. The jobs below take them as artifacts
+  rust:
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: core
+            attr: core
+          - name: core-py
+            attr: universe-core-py
+    steps: &rust-build
+      - *checkout
+      - *nix
+      # A push that touches no Rust finds the build in the last run's store, one that does finds its dependency build there
+      - *restore-store
+      - run: nix build ".#${{ matrix.attr }}" --no-link -L
+      - run: nix copy --to "file://$RUNNER_TEMP/built?compression=zstd" ".#${{ matrix.attr }}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: built-${{ matrix.name }}
+          path: ${{ runner.temp }}/built
+          compression-level: 0
+          retention-days: 1
+  # Apart from `rust`, whose two the UI suite waits on
+  rust-desktop:
+    runs-on: ubuntu-26.04
+    strategy:
+      matrix:
+        include:
+          - name: desktop
+            attr: ciBuilds.x86_64-linux.desktop-unwrapped
+    steps: *rust-build
+  # The flake's pytest-ui check in shards; the count is flake.nix's uiShardCount
+  ui-tests:
+    needs: rust
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - *checkout
+      - *nix
+      - &download-built
+        uses: actions/download-artifact@v8
+        with:
+          pattern: built-*
+          path: ${{ runner.temp }}/built
+          merge-multiple: true
+      # The rest comes from cache.nixos.org, faster than the whole saved store
+      - &import-built
+        run: sudo "$(command -v nix)" copy --all --no-check-sigs --from "file://$RUNNER_TEMP/built"
       # shell: bash adds pipefail, which the default `bash -e` leaves out: without it the step would take tee's status
       - shell: bash
-        run: nix build .#universe .#universe-ui .#universe-desktop .#rust-deps .#checks.x86_64-linux.pytest-ui .#checks.x86_64-linux.pytest-modules .#checks.x86_64-linux.pytest-sources .#checks.x86_64-linux.pytest-core-py .#checks.x86_64-linux.desktop-test -o "$RUNNER_TEMP/package" -L 2>&1 | tee "$RUNNER_TEMP/check.log"
+        run: nix build ".#ciBuilds.x86_64-linux.pytest-ui-${{ matrix.shard }}-of-8" --no-link -L 2>&1 | tee "$RUNNER_TEMP/check.log"
       # A UI test that passed only on its rerun stays green but is named here, to be fixed
       - if: always()
         run: |
@@ -48,6 +84,53 @@ jobs:
           [ -s "$RUNNER_TEMP/unstable" ] || exit 0
           { echo "### Unstable UI tests (passed on their rerun)"; sed 's/^RERUN /- /' "$RUNNER_TEMP/unstable"; } >> "$GITHUB_STEP_SUMMARY"
           sed 's/^RERUN /::warning title=Unstable UI test::/' "$RUNNER_TEMP/unstable"
+  # The docs' fake takes played offscreen on the built UI: a take whose keys no longer reach their screen fails here
+  docs-media:
+    needs: rust
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ["1/2", "2/2"]
+    steps:
+      - *checkout
+      - *nix
+      - *download-built
+      - *import-built
+      - run: nix build .#universe-ui -o "$RUNNER_TEMP/ui" -L
+      - run: tools/docs-media dry-run ${{ matrix.part }} && tools/docs-media check
+        env:
+          UI_BIN: ${{ runner.temp }}/ui/bin/universe-ui
+  package-tests:
+    needs: [rust, rust-desktop]
+    runs-on: ubuntu-26.04
+    steps:
+      - *checkout
+      - *nix
+      - *download-built
+      - *import-built
+      - run: nix build .#checks.x86_64-linux.pytest-modules .#checks.x86_64-linux.pytest-sources .#checks.x86_64-linux.pytest-core-py .#checks.x86_64-linux.desktop-test --no-link -L
+  # The packages, and the store the next run starts from
+  build:
+    needs: [rust, rust-desktop]
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - *checkout
+      - *nix
+      # The Rust dependency builds are slow cold (~9 min for the core's two).
+      # One cache entry for the store: magic-nix-cache's per-path calls get throttled by the Actions cache.
+      - id: nix-cache
+        uses: nix-community/cache-nix-action/restore@v7
+        with:
+          primary-key: nix-build-${{ github.sha }}
+          restore-prefixes-first-match: nix-build-
+      - *download-built
+      - *import-built
+      # The out-links are gc roots: the save's garbage collection keeps what they point to, the lint and core-test jobs' dependency builds through rust-deps
+      - run: nix build .#universe .#universe-ui .#universe-desktop .#ciBuilds.x86_64-linux.desktop-unwrapped .#rust-deps -o "$RUNNER_TEMP/package" -L
       - run: nix flake check --no-build
       # The gc roots alone come to 5.4 GB: the packages, the five dependency builds and the vendored crates they reference. The purge keeps one entry per branch inside the repo's 10 GB
       - if: always() && steps.nix-cache.outputs.hit-primary-key != 'true'
@@ -59,39 +142,13 @@ jobs:
           purge-prefixes: nix-build-
           purge-created: 0
           purge-primary-key: never
-  # Its own Rust build, in parallel with the packages' instead of after them
   core-test:
     runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v7
-      # Installer 3.25.0 breaks cache-nix-action's store merge: https://github.com/nix-community/cache-nix-action/issues/372
-      - uses: DeterminateSystems/nix-installer-action@v23
-        with:
-          source-tag: v3.24.5
-      # Restore only: the build job's save is the one entry per commit
-      - uses: nix-community/cache-nix-action/restore@v7
-        with:
-          primary-key: nix-build-${{ github.sha }}
-          restore-prefixes-first-match: nix-build-
+      - *checkout
+      - *nix
+      - *restore-store
       - run: nix build .#checks.x86_64-linux.core-test --no-link -L
-  # The docs' fake takes played offscreen on the built UI: a take whose keys no longer reach their screen fails here
-  docs-media:
-    runs-on: ubuntu-26.04
-    steps:
-      - uses: actions/checkout@v7
-      # Installer 3.25.0 breaks cache-nix-action's store merge: https://github.com/nix-community/cache-nix-action/issues/372
-      - uses: DeterminateSystems/nix-installer-action@v23
-        with:
-          source-tag: v3.24.5
-      - uses: nix-community/cache-nix-action/restore@v7
-        with:
-          primary-key: nix-build-${{ github.sha }}
-          restore-prefixes-first-match: nix-build-
-      # Built here rather than awaited from the build job: core and core-py alone finish before its three packages
-      - run: nix build .#universe-ui -o "$RUNNER_TEMP/ui" -L
-      - run: tools/docs-media dry-run && tools/docs-media check
-        env:
-          UI_BIN: ${{ runner.temp }}/ui/bin/universe-ui
   # Off NixOS: the core's tests, tools/dist, install.sh, the CLI and the UI offscreen, as a user other than root
   distros:
     runs-on: ubuntu-26.04
@@ -99,9 +156,10 @@ jobs:
       fail-fast: false
       matrix:
         image: ["archlinux:latest", "ubuntu:24.04", "fedora:latest"]
+        part: [tests, install]
     container: ${{ matrix.image }}
     steps:
-      - uses: actions/checkout@v7
+      - *checkout
       - run: tools/ci-deps
       - id: rustc
         run: echo "version=$(runuser -u ci -- env HOME=/home/ci rustc -V | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
@@ -114,13 +172,13 @@ jobs:
             /home/ci/.cargo/git
             target
             !target/distro-check
-          key: cargo-${{ matrix.image }}-${{ steps.rustc.outputs.version }}-${{ hashFiles('Cargo.lock') }}-
+          key: cargo-${{ matrix.part }}-${{ matrix.image }}-${{ steps.rustc.outputs.version }}-${{ hashFiles('Cargo.lock') }}-
           restore-keys: |
-            cargo-${{ matrix.image }}-${{ steps.rustc.outputs.version }}-${{ hashFiles('Cargo.lock') }}-
-            cargo-${{ matrix.image }}-${{ steps.rustc.outputs.version }}-
+            cargo-${{ matrix.part }}-${{ matrix.image }}-${{ steps.rustc.outputs.version }}-${{ hashFiles('Cargo.lock') }}-
+            cargo-${{ matrix.part }}-${{ matrix.image }}-${{ steps.rustc.outputs.version }}-
       - run: chown -R ci . /home/ci
       # No debug info or incremental state: most of a debug target dir, which each run would upload and download
-      - run: runuser -u ci -- env HOME=/home/ci CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 tools/distro-check
+      - run: runuser -u ci -- env HOME=/home/ci CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 tools/distro-check ${{ matrix.part }}
       # The assignment on its own line: sh -e ignores a failed $(…) inside echo's arguments
       - id: stamp
         if: always() && steps.cargo-cache.outcome == 'success'
@@ -135,17 +193,17 @@ jobs:
             /home/ci/.cargo/git
             target
             !target/distro-check
-          key: cargo-${{ matrix.image }}-${{ steps.rustc.outputs.version }}-${{ hashFiles('Cargo.lock') }}-${{ steps.stamp.outputs.stamp }}
+          key: cargo-${{ matrix.part }}-${{ matrix.image }}-${{ steps.rustc.outputs.version }}-${{ hashFiles('Cargo.lock') }}-${{ steps.stamp.outputs.stamp }}
   # The tests a packager's build leaves out, which race processes, replayed under load: a release waits on this run
   races:
     runs-on: ubuntu-26.04
     container: archlinux:latest
     steps:
-      - uses: actions/checkout@v7
+      - *checkout
       - run: tools/ci-deps
       - id: rustc
         run: echo "version=$(runuser -u ci -- env HOME=/home/ci rustc -V | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
-      # The distros job's arch cache, which it saves
+      # The arch cache of the distros job's tests, which it saves
       - uses: actions/cache/restore@v6
         with:
           path: |
@@ -153,10 +211,10 @@ jobs:
             /home/ci/.cargo/git
             target
             !target/distro-check
-          key: cargo-archlinux:latest-${{ steps.rustc.outputs.version }}-${{ hashFiles('Cargo.lock') }}-
+          key: cargo-tests-archlinux:latest-${{ steps.rustc.outputs.version }}-${{ hashFiles('Cargo.lock') }}-
           restore-keys: |
-            cargo-archlinux:latest-${{ steps.rustc.outputs.version }}-${{ hashFiles('Cargo.lock') }}-
-            cargo-archlinux:latest-${{ steps.rustc.outputs.version }}-
+            cargo-tests-archlinux:latest-${{ steps.rustc.outputs.version }}-${{ hashFiles('Cargo.lock') }}-
+            cargo-tests-archlinux:latest-${{ steps.rustc.outputs.version }}-
       - run: chown -R ci . /home/ci
       - run: runuser -u ci -- env HOME=/home/ci CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 tools/race-check
   # Each desktop profile started without a GPU: windows, cursor, OSD and shots
@@ -164,7 +222,7 @@ jobs:
     runs-on: ubuntu-26.04
     container: archlinux:latest
     steps:
-      - uses: actions/checkout@v7
+      - *checkout
       - run: tools/ci-deps desktops
       - run: chown -R ci .
       - run: runuser -u ci -- env HOME=/home/ci tools/desktop-smoke

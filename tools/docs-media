@@ -17,8 +17,9 @@ record [--version X.Y.Z] [NAME…]  every take, or the ones named, on a copy of 
 check [--strict VERSION]          the takes are well formed and every <Shot name=…>/<Clip name=…> in site/src is one;
                                   --strict: every take recorded from its current keys, at VERSION, and every image of
                                   VERSION's CHANGELOG.md section a take with its release assets recorded at VERSION.
-dry-run                           every fake = true take offscreen on the fake core, failing on a missed Expect:,
-                                  an unknown key, a missing shot or mark. No window, no GPU.
+dry-run [I/N]                     every fake = true take offscreen on the fake core, failing on a missed Expect:,
+                                  an unknown key, a missing shot or mark. No window, no GPU. I/N plays the Ith of N
+                                  parts of about the same length, which CI spreads over its runners.
 publish VERSION [--branch NAME]   the recorded media as the single commit of the orphan site-media branch (or NAME),
                                   replaced in a worktree under target/docs-media, the release assets in its release/
                                   folder. Pushing is left to the caller.
@@ -404,20 +405,41 @@ def ui_args(look: str, fake: bool) -> list[str]:
     return [*(["--fake"] if fake else []), "--no-gamepad", "--theme", look]
 
 
-def dry_run(site: Site) -> int:
+def script_of(run: list[Take], shots: Path) -> list[str]:
+    return ["Wait", *(batch_script(run, shots) if run[0].kind == "still" else run[0].keys), "Wait:2"]
+
+
+def gaps_of(script: list[str]) -> int:
+    return sum(int(k[5:]) if re.fullmatch(r"Wait:\d+", k) else 1 for k in script)
+
+
+def part_of(runs: list[list[Take]], part: str) -> list[list[Take]]:
+    i, n = map(int, part.split("/"))
+    if not 1 <= i <= n:
+        raise SystemExit(f"docs-media: no part {part}")
+    parts: list[list[list[Take]]] = [[] for _ in range(n)]
+    lengths = [0] * n
+    for length, run in sorted(((gaps_of(script_of(r, Path())) * r[0].gap, r) for r in runs), key=lambda at: -at[0]):
+        lightest = lengths.index(min(lengths))
+        parts[lightest].append(run)
+        lengths[lightest] += length
+    return parts[i - 1]
+
+
+def dry_run(site: Site, part: str) -> int:
     takes, errors = load_takes(site)
     if errors:
         return check(site, None)
     ui = os.environ.get("UI_BIN") or str(Path(os.environ.get("VIRTUAL_ENV", REPO / ".venv")) / "bin/universe-ui")
     fake = [t for t in takes if t.fake]
-    runs = [(b, b[0].look, b[0].size) for b in batches(fake)] + [([t], t.look, t.size) for t in fake if t.kind == "clip"]
+    runs = part_of(batches(fake) + [[t] for t in fake if t.kind == "clip"], part)
     failed = 0
     with tempfile.TemporaryDirectory(prefix="docs-media-") as tmp:
         shots = Path(tmp)
-        for run, look, size in runs:
-            keys = batch_script(run, shots) if run[0].kind == "still" else list(run[0].keys)
-            script = ["Wait", *keys, "Wait:2"]
-            gaps = sum(int(k[5:]) if re.fullmatch(r"Wait:\d+", k) else 1 for k in script)
+        for run in runs:
+            look, size = run[0].look, run[0].size
+            script = script_of(run, shots)
+            gaps = gaps_of(script)
             env = pad_env({**os.environ, "QT_QPA_PLATFORM": "offscreen", "PIPEWIRE_REMOTE": "/nonexistent"}, run[0].pad)
             gap = run[0].gap
             command = [ui, *ui_args(look, True), "--size", size, "--key-gap", str(gap), "--keys", " ".join(script)]
@@ -445,7 +467,7 @@ def dry_run(site: Site) -> int:
                 print(done.stderr[-4000:], file=sys.stderr)
             else:
                 print(f"ok   {names} ({look} {size}, {time.monotonic() - started:.1f} s)")
-    print(f"docs-media dry-run: {len(fake)} takes in {len(runs)} runs, {failed} failed")
+    print(f"docs-media dry-run: {sum(map(len, runs))} takes in {len(runs)} runs, {failed} failed")
     return 1 if failed else 0
 
 
@@ -789,7 +811,8 @@ def main() -> int:
     rec.add_argument("names", nargs="*")
     chk = sub.add_parser("check")
     chk.add_argument("--strict", metavar="VERSION")
-    sub.add_parser("dry-run")
+    dry = sub.add_parser("dry-run")
+    dry.add_argument("part", nargs="?", default="1/1", metavar="I/N")
     pub = sub.add_parser("publish")
     pub.add_argument("version")
     pub.add_argument("--branch", default=BRANCH)
@@ -802,7 +825,7 @@ def main() -> int:
     if args.command == "check":
         return check(site, args.strict)
     if args.command == "dry-run":
-        return dry_run(site)
+        return dry_run(site, args.part)
     if args.command == "publish":
         return publish(site, args.version, args.branch)
     return fetch(site, args.ref)
