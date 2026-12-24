@@ -1,0 +1,51 @@
+section {
+    display: none;
+}
+.scene {
+    position: relative;
+}
+.room {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+.signs,
+.tv,
+.setup,
+.pad,
+.handheld,
+.legend,
+.looks,
+.orbit,
+.steps {
+    display: none;
+}
+.signs {
+    display: block;
+    top: 96px;
+}
+.signs h1 {
+    bottom: auto;
+    top: 0;
+    opacity: 1;
+    transform: none;
+    font-size: clamp(40px, 6.5vw, 120px);
+}
+.signs h2 {
+    display: none;
+}
+.plain {
+    max-width: 62em;
+    margin: 0 auto;
+    padding: 48px 24px 80px;
+    display: grid;
+    gap: 20px;
+}
+.plain code {
+    display: block;
+    margin-top: 6px;
+    font:
+        500 16px / 1.5 ui-monospace,
+        monospace;
+    overflow-wrap: anywhere;
+}

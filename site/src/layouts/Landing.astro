@@ -16,7 +16,7 @@ const host = Astro.site?.hostname;
 <html lang="en">
     <head>
         <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
         <title>{title}</title>
         <meta name="description" content={description}>
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -26,15 +26,10 @@ const host = Astro.site?.hostname;
         <meta property="og:type" content="website">
         <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site)}>
         {shareTags(Astro.site!).map((tag) => <meta {...tag} />)}
-        <script is:inline>
-        try {
-            const stored = localStorage.getItem('starlight-theme');
-            const theme = stored === 'light' || stored === 'dark' ? stored : matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-            document.documentElement.dataset.theme = theme;
-        } catch {
-            document.documentElement.dataset.theme = 'dark';
-        }
-        </script>
+        <meta name="color-scheme" content="dark light">
+        <meta name="theme-color" content="#05070c" media="(prefers-color-scheme: dark)">
+        <meta name="theme-color" content="#e8e0d8" media="(prefers-color-scheme: light)">
+        <noscript><link rel="stylesheet" href="/landing/flat.css"></noscript>
         {__UMAMI_WEBSITE_ID__ && (
             <script defer src="https://analytics.ilyasturki.com/script.js" data-website-id={__UMAMI_WEBSITE_ID__} data-domains={host}></script>
         )}

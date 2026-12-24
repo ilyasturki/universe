@@ -12,11 +12,12 @@ just docs-media fetch   # the screenshots and clips, from the site-media branch 
 ## What goes where
 
 - The site is for players. Commands, config, Nix options and developer docs live on GitHub: `docs/reference.md` and `docs/*.md`.
-- `src/pages/index.astro`: the landing page. Five blocks, about 250 words: what it is, what it looks like, that it runs on your distribution, how to install.
+- `src/pages/index.astro`: the landing page, one living room the scroll moves through: the library, a game, the looks, a Steam Deck, the install commands (`src/landing/installs.ts`). `src/landing/scene.js` drives it, its pictures are in `public/landing/`, its games are named in `scene.js` (Paper Kites, the one played on the page, is made up).
 - `src/content/docs/docs/`: the guide. `.mdx` only for a page that shows a screenshot or a clip.
 - `astro.config.ts`: the menu, written by hand, two levels and about 22 links.
 - `scripts/redirects.ts`: every address the site has had. A page that goes away gets a line there.
 - `changelog.md` is generated from `CHANGELOG.md` and gitignored.
+- Every game shown, on the landing page, in a screenshot or in a clip, is sold DRM-free, on GOG or itch.io. The recordings' ones are the `DRM_FREE` list of `tools/showcase-profile`.
 - `media/takes.toml`, and `media/takes/<look>.toml` for a look's own: every screenshot and clip, recorded by `just docs-media record` at each release.
 - `og/card.html`: the link-preview card. `just site og` renders it to `public/og.png`, which is committed (needs chromium).
 

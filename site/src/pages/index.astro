@@ -1,487 +1,242 @@
 ---
-import { Code } from 'astro:components';
-import Clip from '../components/Clip.astro';
-import Shot from '../components/Shot.astro';
 import lockupLight from '../../../brand/universe-lockup.svg';
 import lockupDark from '../../../brand/universe-lockup-dark.svg';
+import icons from '../landing/icons.svg?raw';
+import { installs } from '../landing/installs';
 import Landing from '../layouts/Landing.astro';
-import archLogo from '../assets/logos/archlinux.svg?raw';
-import fedoraLogo from '../assets/logos/fedora.svg?raw';
-import nixLogo from '../assets/logos/nixos.svg?raw';
-import deckLogo from '../assets/logos/steamdeck.svg?raw';
 
-const version = __UNIVERSE_VERSION__;
 const repo = __UNIVERSE_REPO__;
-const installer = 'curl -fsSL https://github.com/ilyasturki/universe/releases/latest/download/install.sh | sh';
-const nix = 'inputs.universe.url = "github:ilyasturki/universe";';
-
-const looks = [
-    { id: 'universe', name: 'Universe' },
-    { id: 'switch2', name: 'Switch 2' },
-    { id: 'ps5', name: 'PS5' },
-    { id: 'wiiu', name: 'Wii U' },
-    { id: 'steam', name: 'Steam Big Picture' },
-    { id: 'ps3', name: 'PS3' },
-];
-
-const installs = [
-    {
-        id: 'arch',
-        name: 'Arch Linux',
-        logo: archLogo,
-        lead: 'From the AUR.',
-        code: 'paru -S universe universe-desktop',
-        lang: 'sh',
-    },
-    {
-        id: 'fedora',
-        name: 'Fedora',
-        logo: fedoraLogo,
-        lead: 'Fedora 44 and newer, from COPR.',
-        code: 'sudo dnf copr enable ilyasturki/universe\nsudo dnf install universe universe-desktop',
-        lang: 'sh',
-    },
-    {
-        id: 'other',
-        name: 'SteamOS and others',
-        logo: deckLogo,
-        lead: 'SteamOS, Bazzite and any other distribution.',
-        code: installer,
-        lang: 'sh',
-    },
-    {
-        id: 'nix',
-        name: 'Nix',
-        logo: nixLogo,
-        lead: 'Add the flake, then enable its modules.',
-        code: nix,
-        lang: 'nix',
-        more: '/docs/getting-started/install/#nix',
-    },
-];
 ---
 
 <Landing
     title="Universe: a game launcher for Linux you drive with a controller"
     description="Your GOG, Steam, Epic, itch.io and emulated games in one library, played from the couch or on a Steam Deck."
 >
-    <header class="bar wrap">
-        <a class="brand" href="/" aria-label="Universe">
-            <img class="lockup light" src={lockupLight.src} alt="Universe" width={lockupLight.width} height={lockupLight.height}>
-            <img class="lockup dark" src={lockupDark.src} alt="" width={lockupDark.width} height={lockupDark.height}>
-        </a>
-        <nav>
-            <a href="/docs/">Docs</a>
-            <a href="/docs/changelog/">Changelog</a>
-            <a href={repo}>GitHub</a>
-        </nav>
-    </header>
-
+    <Fragment set:html={icons} />
     <main>
-        <section class="hero wrap">
-            <h1>A game launcher for Linux you drive with a controller.</h1>
-            <p class="lead">Your GOG, Steam, Epic, itch.io and emulated games in one library. Play from the couch or on a Steam Deck.</p>
-            <div class="actions">
-                <a class="button primary" href="#install">Install</a>
+        <div class="scene" data-moment="0">
+            <div class="room">
+                <picture>
+                    <source media="(max-aspect-ratio: 13/20) and (prefers-color-scheme: light)" srcset="/landing/tall-day.webp">
+                    <source media="(max-aspect-ratio: 13/20)" srcset="/landing/tall-night.webp">
+                    <source media="(prefers-color-scheme: light)" srcset="/landing/room-day.webp">
+                    <img
+                        src="/landing/room-night.webp"
+                        alt="A living room seen from the sofa: a planet on the TV, a library of games circling out of the screen, and a controller on the table."
+                    >
+                </picture>
+                <div class="ambient"></div>
+                <div class="off"></div>
+                <picture>
+                    <source media="(max-aspect-ratio: 13/20) and (prefers-color-scheme: light)" srcset="/landing/soft-tall-day.webp">
+                    <source media="(max-aspect-ratio: 13/20)" srcset="/landing/soft-tall-night.webp">
+                    <source media="(prefers-color-scheme: light)" srcset="/landing/soft-room-day.webp">
+                    <img class="soft" src="/landing/soft-room-night.webp" alt="">
+                </picture>
             </div>
-            <div class="stage">
-                <Clip name="home" />
-            </div>
-        </section>
 
-        <section class="looks wrap">
-            <h2>Six looks</h2>
-            <p class="center">Switch any time in the settings.</p>
-            <div class="tabs" data-tabs>
-                <div class="tablist" role="tablist" aria-label="Looks">
-                    {looks.map((look, i) => (
-                        <button
-                            type="button"
-                            role="tab"
-                            id={`look-tab-${look.id}`}
-                            aria-controls={`look-${look.id}`}
-                            aria-selected={i === 0 ? 'true' : 'false'}
-                            tabindex={i === 0 ? 0 : -1}
-                        >
-                            {look.name}
-                        </button>
-                    ))}
-                </div>
-                <div class="panel" role="tabpanel" id="look-universe" aria-labelledby="look-tab-universe">
-                    <Shot name="look-universe" sizes="(min-width: 72rem) 72rem, 100vw" />
-                </div>
-                <div class="panel" role="tabpanel" id="look-switch2" aria-labelledby="look-tab-switch2" hidden>
-                    <Shot name="look-switch2" sizes="(min-width: 72rem) 72rem, 100vw" />
-                </div>
-                <div class="panel" role="tabpanel" id="look-ps5" aria-labelledby="look-tab-ps5" hidden>
-                    <Shot name="look-ps5" sizes="(min-width: 72rem) 72rem, 100vw" />
-                </div>
-                <div class="panel" role="tabpanel" id="look-wiiu" aria-labelledby="look-tab-wiiu" hidden>
-                    <Shot name="look-wiiu" sizes="(min-width: 72rem) 72rem, 100vw" />
-                </div>
-                <div class="panel" role="tabpanel" id="look-steam" aria-labelledby="look-tab-steam" hidden>
-                    <Shot name="look-steam" sizes="(min-width: 72rem) 72rem, 100vw" />
-                </div>
-                <div class="panel" role="tabpanel" id="look-ps3" aria-labelledby="look-tab-ps3" hidden>
-                    <Shot name="look-ps3" sizes="(min-width: 72rem) 72rem, 100vw" />
-                </div>
+            <div class="signs">
+                <h1>Your Linux&nbsp;PC is&nbsp;a&nbsp;game console</h1>
+                <h2>All your stores in&nbsp;one&nbsp;library</h2>
+                <i></i>
+                <h2>Six looks for the&nbsp;same&nbsp;games</h2>
+                <h2>It fits your Steam&nbsp;Deck</h2>
+                <h2>Now press the orange&nbsp;button</h2>
             </div>
-        </section>
 
-        <section class="feature wrap">
-            <div class="copy">
-                <h2>Your whole library</h2>
-                <p>Install and update your games from Universe. Each one gets a page with its art, play time, saves and settings.</p>
-                <a class="more" href="/docs/library/stores/">Stores</a>
+            <div class="handheld">
+                <img src="/landing/handheld.webp" alt="" width="1650" height="666"><picture
+                    ><source media="(max-aspect-ratio: 13/20)" srcset="/landing/deck-home-tall.webp">
+                    <img class="lit" src="/landing/deck-home.webp" alt=""></picture
+                >
+                <button class="deck-left" type="button" aria-label="Previous game on the handheld"></button>
+                <button class="deck-right" type="button" aria-label="Next game on the handheld"></button>
+                <button class="deck-a" type="button" aria-label="A, start the game on the handheld">A</button>
+                <button class="deck-b" type="button" aria-label="B, back on the handheld">B</button><b class="deck-x" aria-hidden="true">X</b
+                ><b class="deck-y" aria-hidden="true">Y</b>
             </div>
-            <div class="media"><Shot name="library" sizes="(min-width: 60rem) 40rem, 100vw" /></div>
-        </section>
 
-        <section class="feature flip wrap">
-            <div class="copy">
-                <h2>HOME over a game</h2>
-                <p>Press HOME to pause, take a screenshot, change the volume or quit.</p>
-                <a class="more" href="/docs/using/playing/">Playing</a>
-            </div>
-            <div class="media"><Clip name="home-over-game" /></div>
-        </section>
-
-        <section class="install wrap" id="install">
-            <h2>Install</h2>
-            <p class="center">On x86_64 Linux with systemd 250 or newer. Works on a Steam Deck and in Game Mode.</p>
-            <div class="tabs" data-tabs>
-                <div class="tablist" role="tablist" aria-label="Install">
-                    {installs.map((way, i) => (
-                        <button
-                            type="button"
-                            role="tab"
-                            id={`install-tab-${way.id}`}
-                            aria-controls={`install-${way.id}`}
-                            aria-selected={i === 0 ? 'true' : 'false'}
-                            tabindex={i === 0 ? 0 : -1}
-                        >
-                            <span class="logo" aria-hidden="true" set:html={way.logo}></span>
-                            {way.name}
-                        </button>
-                    ))}
-                </div>
-                {installs.map((way, i) => (
-                    <div class="panel" role="tabpanel" id={`install-${way.id}`} aria-labelledby={`install-tab-${way.id}`} hidden={i !== 0}>
-                        <p>{way.lead}</p>
-                        <div class="code">
-                            <Code code={way.code} lang={way.lang} wrap themes={{ light: 'github-light', dark: 'github-dark' }} defaultColor={false} />
-                            <button type="button" class="copy-button" data-copy={way.code}>
-                                Copy
-                            </button>
+            <div class="tv">
+                <div class="ui" data-look="universe">
+                    <div class="backdrop"></div>
+                    <div class="chrome universe">
+                        <div class="tabs">
+                            <span class="on"
+                                ><svg class="i" aria-hidden="true"><use href="#i-house" /></svg>Home</span
+                            ><span
+                                ><svg class="i" aria-hidden="true"><use href="#i-layout-grid" /></svg>Library</span
+                            ><span
+                                ><svg class="i" aria-hidden="true"><use href="#i-images" /></svg>Media</span
+                            ><span
+                                ><svg class="i" aria-hidden="true"><use href="#i-chart-no-axes-column" /></svg>Stats</span
+                            ><span
+                                ><svg class="i" aria-hidden="true"><use href="#i-settings" /></svg>Settings</span
+                            >
                         </div>
-                        {way.more && (
-                            <p>
-                                <a href={way.more}>The rest of the Nix setup</a>
-                            </p>
-                        )}
+                        <div class="corner">
+                            <svg class="i" aria-hidden="true"><use href="#i-search" /></svg><svg class="i" aria-hidden="true"><use href="#i-power" /></svg
+                            ><time>21:14</time>
+                        </div>
+                        <div class="acts">
+                            <span class="go"
+                                ><svg class="i" aria-hidden="true"><use href="#i-play" /></svg>Continue</span
+                            ><span class="info"
+                                ><svg class="i" aria-hidden="true"><use href="#i-info" /></svg>Game page</span
+                            ><span class="more"
+                                ><svg class="i" aria-hidden="true"><use href="#i-ellipsis" /></svg></span
+                            >
+                        </div>
                     </div>
-                ))}
+                    <div class="chrome switch2">
+                        <img class="me" src="/favicon.svg" alt="">
+                        <div class="corner">
+                            <time>21:14</time><svg class="i" aria-hidden="true"><use href="#i-wifi" /></svg>
+                        </div>
+                        <p class="name"></p>
+                        <div class="bar">
+                            <svg class="i" aria-hidden="true"><use href="#i-layout-grid" /></svg
+                            ><svg class="i" aria-hidden="true"><use href="#i-newspaper" /></svg
+                            ><svg class="i" aria-hidden="true"><use href="#i-shopping-bag" /></svg
+                            ><svg class="i" aria-hidden="true"><use href="#i-images" /></svg><svg class="i" aria-hidden="true"><use href="#i-link" /></svg
+                            ><svg class="i" aria-hidden="true"><use href="#i-settings" /></svg><svg class="i" aria-hidden="true"><use href="#i-power" /></svg>
+                        </div>
+                        <div class="foot">
+                            <svg class="i" aria-hidden="true"><use href="#i-gamepad-2" /></svg><span>Options</span><span>Start</span>
+                        </div>
+                    </div>
+                    <div class="chrome ps5">
+                        <div class="tabs"><span class="on">Games</span><span>Media</span></div>
+                        <div class="corner">
+                            <svg class="i" aria-hidden="true"><use href="#i-search" /></svg><svg class="i" aria-hidden="true"><use href="#i-settings" /></svg
+                            ><svg class="i" aria-hidden="true"><use href="#i-power" /></svg><time>21:14</time>
+                        </div>
+                        <p class="name"></p>
+                        <div class="play">Play Game</div>
+                    </div>
+                    <div class="chrome wiiu">
+                        <img class="me" src="/favicon.svg" alt="">
+                        <div class="corner">
+                            <time>21:14</time><svg class="i" aria-hidden="true"><use href="#i-wifi" /></svg>
+                        </div>
+                        <div class="slots">
+                            <svg class="i" aria-hidden="true"><use href="#i-gamepad-2" /></svg><svg class="i" aria-hidden="true"><use href="#i-wrench" /></svg>
+                        </div>
+                        <div class="plaza">
+                            <svg class="i" aria-hidden="true"><use href="#i-trophy" /></svg><svg class="i" aria-hidden="true"><use href="#i-camera" /></svg
+                            ><svg class="i" aria-hidden="true"><use href="#i-shopping-bag" /></svg
+                            ><svg class="i" aria-hidden="true"><use href="#i-search" /></svg
+                            ><svg class="i" aria-hidden="true"><use href="#i-chart-no-axes-column" /></svg
+                            ><svg class="i" aria-hidden="true"><use href="#i-download" /></svg>
+                        </div>
+                        <p class="name"></p>
+                    </div>
+                    <div class="chrome steam">
+                        <p class="recent">Recent Games</p>
+                        <div class="corner">
+                            <svg class="i" aria-hidden="true"><use href="#i-search" /></svg><svg class="i" aria-hidden="true"><use href="#i-wifi" /></svg
+                            ><time>21:14</time>
+                        </div>
+                        <p class="name"></p>
+                        <p class="time"></p>
+                        <div class="tabs"><span class="on">What’s new</span><span>Captures</span><span>Achievements</span><span>Recently added</span></div>
+                        <div class="foot"><span>Menu</span><span>Options</span><span>Select</span></div>
+                    </div>
+                    <div class="chrome ps3">
+                        <svg class="wave" viewBox="0 0 1920 700" preserveAspectRatio="none" aria-hidden="true">
+                            <path d="M0 330C420 190 720 560 1180 420S1700 260 1920 330V480C1600 380 1420 560 1040 560S420 330 0 480Z" />
+                            <path d="M0 390C380 300 760 610 1200 470S1740 330 1920 400" />
+                            <path d="M0 440C400 330 700 600 1120 520S1660 390 1920 450" />
+                        </svg>
+                        <div class="date">24/12&nbsp;21:14</div>
+                        <div class="cross">
+                            <svg class="i" aria-hidden="true"><use href="#i-camera" /></svg><svg class="i" aria-hidden="true"><use href="#i-film" /></svg
+                            ><svg class="i" aria-hidden="true"><use href="#i-gamepad-2" /></svg><svg class="i" aria-hidden="true"><use href="#i-globe" /></svg>
+                        </div>
+                        <p class="cat">Game</p>
+                        <p class="name"></p>
+                        <p class="time"></p>
+                    </div>
+                    <div class="logos"></div>
+                    <div class="covers"></div>
+                    <div class="game">
+                        <div class="shot"></div>
+                        <canvas></canvas>
+                    </div>
+                    <pre class="hud" aria-hidden="true"></pre>
+                    <div class="dock">
+                        <h2>HOME pauses the&nbsp;game</h2>
+                        <img alt="">
+                        <p><span>Paused</span><b></b></p>
+                        <div class="tools" inert></div>
+                    </div>
+                    <div class="osd" aria-hidden="true">
+                        <svg class="i" aria-hidden="true"><use href="#i-volume-2" /></svg><i></i>
+                    </div>
+                    <div class="flash"></div>
+                </div>
             </div>
-            <p class="center after"><a href="/docs/getting-started/install/">Install guide</a></p>
-        </section>
-    </main>
 
-    <footer class="wrap">
-        <p class="links">
-            <a href="/docs/changelog/">Universe {version}, early days</a>
-            <a href={`${repo}/issues`}>Issues</a>
-            <a href={`${repo}/blob/main/docs/reference.md`}>Reference and developer docs on GitHub</a>
-            <a href={`${repo}/blob/main/LICENSE`}>MIT license</a>
-        </p>
-        <p class="fine">Made by <a href="https://ilyasturki.com">Ilyas Turki</a>.</p>
-        <p class="fine">
-            Not affiliated with Nintendo, Sony or Valve. Nintendo Switch and Wii U are trademarks of Nintendo; PlayStation, PS3 and PS5 are trademarks of Sony
-            Interactive Entertainment; Steam and Big Picture are trademarks of Valve Corporation.
-        </p>
-    </footer>
+            <canvas class="orbit" aria-hidden="true"></canvas>
+
+            <div class="setup" inert>
+                <div class="distros" role="radiogroup" aria-label="Your Linux"></div>
+                <code tabindex="-1"></code>
+                <p class="copied" role="status"></p>
+            </div>
+
+            <div class="pad">
+                <i class="shadow"></i>
+                <img src="/landing/pad.webp" alt="" width="1540" height="684">
+                <button class="d left" type="button" aria-label="Left"></button>
+                <button class="d right" type="button" aria-label="Right"></button>
+                <button class="d up" type="button" aria-label="Up"></button>
+                <button class="d down" type="button" aria-label="Down"></button>
+                <button class="orange" type="button" aria-label="Orange button"></button>
+                <button class="yellow" type="button" aria-label="Yellow button"></button>
+            </div>
+
+            <div class="legend say"></div>
+            <div class="legend do">
+                <button class="act primary" type="button"><i class="disc o"></i><span></span></button>
+                <button class="act" type="button"><i class="disc y"></i><span></span></button>
+            </div>
+            <div class="looks" role="radiogroup" aria-label="Look" inert></div>
+            <p class="fine">MIT licensed. Not affiliated with Nintendo, Sony or Valve.</p>
+
+            <header>
+                <a class="brand" href="#top">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset={lockupLight.src}>
+                        <img src={lockupDark.src} alt="Universe" width="172" height="26">
+                    </picture>
+                </a>
+                <nav class="steps" aria-label="On this page">
+                    <a href="#library">Library</a><a href="#home">In game</a><a href="#looks">Looks</a><a href="#deck">Steam Deck</a
+                    ><a href="#install">Install</a><i></i>
+                </nav>
+                <nav class="out"><a href="/docs/">Docs</a><a href={repo}>GitHub</a></nav>
+            </header>
+            <p class="status" role="status"></p>
+        </div>
+        <section id="top"></section>
+        <section id="library"></section>
+        <section id="home"></section>
+        <section id="looks"></section>
+        <section id="deck"></section>
+        <section id="install"></section>
+    </main>
+    <noscript>
+        <div class="plain">
+            {installs.map((way) => (
+                <p>
+                    {way.name}: <code>{way.code}</code>
+                </p>
+            ))}
+            <p><a href="/docs/getting-started/install/">Install guide</a></p>
+        </div>
+    </noscript>
 </Landing>
 
 <script>
-for (const tabs of document.querySelectorAll<HTMLElement>('[data-tabs]')) {
-    const buttons = [...tabs.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
-    const show = (button: HTMLButtonElement) => {
-        for (const other of buttons) {
-            const selected = other === button;
-            other.setAttribute('aria-selected', String(selected));
-            other.tabIndex = selected ? 0 : -1;
-            const panel = document.getElementById(other.getAttribute('aria-controls') ?? '');
-            if (panel) panel.hidden = !selected;
-        }
-    };
-    for (const button of buttons) {
-        button.addEventListener('click', () => show(button));
-        button.addEventListener('keydown', (event) => {
-            const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-            if (!step) return;
-            const next = buttons[(buttons.indexOf(button) + step + buttons.length) % buttons.length];
-            show(next);
-            next.focus();
-        });
-    }
-}
-for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
-    button.addEventListener('click', async () => {
-        await navigator.clipboard.writeText(button.dataset.copy ?? '');
-        button.textContent = 'Copied';
-        setTimeout(() => {
-            button.textContent = 'Copy';
-        }, 1500);
-    });
-}
+import '../landing/scene.js';
 </script>
-
-<style>
-.bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding-block: 1.25rem;
-}
-.brand {
-    display: flex;
-}
-.lockup {
-    height: 1.5rem;
-    width: auto;
-}
-:global([data-theme="dark"]) .lockup.light,
-:global([data-theme="light"]) .lockup.dark {
-    display: none;
-}
-nav {
-    display: flex;
-    gap: 1.25rem;
-    font-size: 0.95rem;
-}
-nav a {
-    color: var(--muted);
-    text-decoration: none;
-}
-nav a:hover {
-    color: var(--text);
-}
-
-.hero {
-    padding-block: 4rem 2rem;
-    text-align: center;
-}
-h1 {
-    max-width: 22ch;
-    margin: 0 auto;
-    font-size: clamp(2.2rem, 6vw, 4.2rem);
-    line-height: 1.05;
-    letter-spacing: -0.03em;
-    font-weight: 700;
-}
-.lead {
-    max-width: 40rem;
-    margin: 1.25rem auto 0;
-    font-size: clamp(1.05rem, 2.2vw, 1.25rem);
-    color: var(--muted);
-}
-.actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.75rem;
-    margin-top: 2rem;
-}
-.button {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.7rem 1.4rem;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    background: var(--bg-raised);
-    font-weight: 600;
-    text-decoration: none;
-}
-.button:hover {
-    border-color: var(--faint);
-}
-.button.primary {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--on-accent);
-}
-.logo {
-    display: inline-flex;
-    flex: none;
-}
-.logo :global(svg) {
-    width: 1.1em;
-    height: 1.1em;
-    fill: currentColor;
-}
-[role="tab"] .logo {
-    margin-right: 0.45rem;
-    vertical-align: -0.15em;
-}
-.stage {
-    margin-top: 3rem;
-    border-radius: 1rem;
-    box-shadow: 0 2rem 6rem var(--glow);
-}
-
-h2 {
-    margin: 0;
-    font-size: clamp(1.7rem, 3.5vw, 2.4rem);
-    line-height: 1.15;
-    letter-spacing: -0.02em;
-}
-p {
-    margin: 0.85rem 0 0;
-}
-.center {
-    max-width: 40rem;
-    margin-inline: auto;
-    text-align: center;
-    color: var(--muted);
-}
-.fine {
-    margin-top: 1.5rem;
-    font-size: 0.8rem;
-    color: var(--faint);
-    text-align: center;
-}
-.more {
-    display: inline-block;
-    margin-top: 1rem;
-    color: var(--accent);
-    font-weight: 600;
-    text-decoration: none;
-}
-.more::after {
-    content: " \2192";
-}
-
-.feature {
-    display: grid;
-    gap: 2rem;
-    align-items: center;
-    padding-block: 4rem;
-}
-.feature .copy p {
-    color: var(--muted);
-}
-@media (min-width: 60rem) {
-    .feature {
-        grid-template-columns: 2fr 3fr;
-        gap: 4rem;
-    }
-    .feature.flip {
-        grid-template-columns: 3fr 2fr;
-    }
-    .feature.flip .copy {
-        order: 2;
-    }
-}
-
-.looks,
-.install {
-    padding-block: 4rem;
-}
-.looks h2,
-.install h2 {
-    text-align: center;
-}
-.tabs {
-    margin-top: 2rem;
-}
-.tablist {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.5rem;
-    margin-bottom: 1.5rem;
-}
-[role="tab"] {
-    padding: 0.5rem 1.1rem;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    background: transparent;
-    color: var(--muted);
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
-}
-[role="tab"][aria-selected="true"] {
-    background: var(--text);
-    border-color: var(--text);
-    color: var(--bg);
-}
-
-.install .panel {
-    max-width: 48rem;
-    margin-inline: auto;
-}
-.install .panel > p {
-    color: var(--muted);
-}
-.code {
-    position: relative;
-    margin-top: 1rem;
-}
-.code :global(pre) {
-    margin: 0;
-    padding: 1rem 5rem 1rem 1.2rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    background: var(--bg-code);
-    overflow-x: auto;
-    font-size: 0.9rem;
-    line-height: 1.6;
-}
-:global([data-theme="light"]) .code :global(.astro-code span) {
-    color: var(--shiki-light);
-}
-:global([data-theme="dark"]) .code :global(.astro-code span) {
-    color: var(--shiki-dark);
-}
-.copy-button {
-    position: absolute;
-    top: 0.6rem;
-    right: 0.6rem;
-    padding: 0.3rem 0.8rem;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    background: var(--bg-raised);
-    color: var(--muted);
-    font: inherit;
-    font-size: 0.8rem;
-    cursor: pointer;
-}
-@media (max-width: 40rem) {
-    .code :global(pre) {
-        padding: 3rem 1.2rem 1rem;
-    }
-}
-.install .after {
-    margin-top: 2rem;
-}
-.install a:not(.button) {
-    color: var(--accent);
-}
-footer {
-    padding-block: 3rem;
-    border-top: 1px solid var(--line);
-    text-align: center;
-    color: var(--muted);
-    font-size: 0.9rem;
-}
-footer .links {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.5rem 1.5rem;
-}
-footer a {
-    color: var(--text);
-}
-</style>
