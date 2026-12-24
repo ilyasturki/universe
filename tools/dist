@@ -3,7 +3,7 @@ set -euo pipefail
 
 usage() {
     cat <<'USAGE'
-usage: tools/dist OUT
+usage: tools/dist OUT [cli | desktop]
 
 Builds the release tree that install.sh installs from, outside Nix:
   OUT/bin/universe                    the CLI (release, sqlite bundled)
@@ -27,11 +27,17 @@ Needs cargo and python3 (3.11+) with pip; pip fetches maturin and
 setuptools for the wheel builds. scdoc, when found, adds universe-ui.1 and
 universe-desktop.1. UNIVERSE_DESKTOP_BIN names a universe-desktop built
 elsewhere to ship instead; without it or the libraries the GTK app is left out.
+`desktop` writes the GTK app's files alone, `cli` everything else: CI builds the
+two side by side.
 USAGE
 }
 
 case "${1:-}" in
     "" | -h | --help) usage; exit 0 ;;
+esac
+case "${2:-}" in
+    "" | cli | desktop) part="${2:-}" ;;
+    *) usage >&2; exit 2 ;;
 esac
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 mkdir -p "$1"
@@ -39,6 +45,37 @@ out="$(cd "$1" && pwd)"
 python="${PYTHON:-python3}"
 # pip's maturin then builds the wheel in the CLI's target dir
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$repo/target}"
+
+desktop() {
+    desktop_bin="${UNIVERSE_DESKTOP_BIN:-}"
+    if [ -z "$desktop_bin" ] && command -v blueprint-compiler > /dev/null && command -v glib-compile-resources > /dev/null \
+        && pkg-config --atleast-version=4.22 gtk4 && pkg-config --atleast-version=1.9 libadwaita-1; then
+        cargo build --release --locked -p universe-desktop --manifest-path "$repo/Cargo.toml"
+        desktop_bin="${CARGO_TARGET_DIR:-$repo/target}/release/universe-desktop"
+    fi
+    if [ -n "$desktop_bin" ]; then
+        data="$repo/crates/universe-desktop/data"
+        id=io.github.ilyasturki.UniverseDesktop
+        install -Dm755 "$desktop_bin" "$out/bin/universe-desktop"
+        install -Dm644 "$data/$id.desktop" -t "$out/share/applications"
+        install -Dm644 "$data/$id.service" -t "$out/share/dbus-1/services"
+        install -Dm644 "$data/$id.search-provider.ini" -t "$out/share/gnome-shell/search-providers"
+        install -Dm644 "$data/$id.metainfo.xml" -t "$out/share/metainfo"
+        install -Dm644 "$data/icons/apps/$id.svg" -t "$out/share/icons/hicolor/scalable/apps"
+        install -Dm644 "$data/icons/apps/$id-symbolic.svg" -t "$out/share/icons/hicolor/symbolic/apps"
+        if command -v scdoc > /dev/null; then
+            mkdir -p "$out/share/man/man1"
+            scdoc < "$repo/crates/universe-desktop/universe-desktop.1.scd" > "$out/share/man/man1/universe-desktop.1"
+        fi
+    else
+        echo "dist: Universe Desktop is left out: it builds against GTK 4.22 and libadwaita 1.9 with blueprint-compiler and glib-compile-resources (or ships UNIVERSE_DESKTOP_BIN)" >&2
+    fi
+}
+if [ "$part" = desktop ]; then
+    desktop
+    echo "$out"
+    exit 0
+fi
 
 # universe-py in the selection gives the CLI the wheel's feature set (pyo3's macros widen syn's), so the wheel's build reuses its universe crate
 cargo build --release --locked -p universe -p universe-py --bin universe --bin universe-system-install --manifest-path "$repo/Cargo.toml"
@@ -67,29 +104,6 @@ if command -v scdoc >/dev/null; then
     scdoc < "$repo/ui/universe-ui.1.scd" > "$out/share/man/man1/universe-ui.1"
 fi
 
-desktop_bin="${UNIVERSE_DESKTOP_BIN:-}"
-if [ -z "$desktop_bin" ] && command -v blueprint-compiler > /dev/null && command -v glib-compile-resources > /dev/null \
-    && pkg-config --atleast-version=4.22 gtk4 && pkg-config --atleast-version=1.9 libadwaita-1; then
-    cargo build --release --locked -p universe-desktop --manifest-path "$repo/Cargo.toml"
-    desktop_bin="${CARGO_TARGET_DIR:-$repo/target}/release/universe-desktop"
-fi
-if [ -n "$desktop_bin" ]; then
-    data="$repo/crates/universe-desktop/data"
-    id=io.github.ilyasturki.UniverseDesktop
-    install -Dm755 "$desktop_bin" "$out/bin/universe-desktop"
-    install -Dm644 "$data/$id.desktop" -t "$out/share/applications"
-    install -Dm644 "$data/$id.service" -t "$out/share/dbus-1/services"
-    install -Dm644 "$data/$id.search-provider.ini" -t "$out/share/gnome-shell/search-providers"
-    install -Dm644 "$data/$id.metainfo.xml" -t "$out/share/metainfo"
-    install -Dm644 "$data/icons/apps/$id.svg" -t "$out/share/icons/hicolor/scalable/apps"
-    install -Dm644 "$data/icons/apps/$id-symbolic.svg" -t "$out/share/icons/hicolor/symbolic/apps"
-    if command -v scdoc > /dev/null; then
-        scdoc < "$repo/crates/universe-desktop/universe-desktop.1.scd" > "$out/share/man/man1/universe-desktop.1"
-    fi
-else
-    echo "dist: Universe Desktop is left out: it builds against GTK 4.22 and libadwaita 1.9 with blueprint-compiler and glib-compile-resources (or ships UNIVERSE_DESKTOP_BIN)" >&2
-fi
-
 install -Dm644 "$repo/ui/universe-ui.desktop" -t "$out/share/applications"
 install -Dm644 "$repo/ui/icons/hicolor/scalable/apps/universe-ui.svg" -t "$out/share/icons/hicolor/scalable/apps"
 install -Dm644 "$repo/ui/icons/hicolor/symbolic/apps/universe-ui-symbolic.svg" -t "$out/share/icons/hicolor/symbolic/apps"
@@ -99,4 +113,5 @@ install -Dm644 "$repo/packaging/system/universe.conf" -t "$out/lib/modules-load.
 install -Dm644 "$repo/packaging/system/io.github.ilyasturki.universe.policy" -t "$out/share/polkit-1/actions"
 install -Dm755 "$repo/install.sh" "$out/install.sh"
 install -Dm644 "$repo/LICENSE" "$out/LICENSE"
+[ "$part" = cli ] || desktop
 echo "$out"
