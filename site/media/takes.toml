@@ -77,7 +77,7 @@ name = "game-page"
 look = "reprise"
 size = "1920x1080"
 kind = "still"
-keys = "Right Wait Right Wait Right Wait Right Wait:2 Expect:grand-theft-auto-v X Wait:6 Shot:"
+keys = "Right Wait Right Wait Right Wait Right Wait:2 Expect:cyberpunk-2077 X Wait:6 Shot:"
 alt = "A game page with its play time, its buttons, the description and a column of screenshots"
 
 [[take]]

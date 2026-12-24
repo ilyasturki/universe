@@ -33,7 +33,7 @@ The UI in a headless sway rendering on the GPU a game would get (`universe rende
 
 A gamescope take, `UNIVERSE_RECORD_GAMESCOPE=1` with `UNIVERSE_UI_ARGS=--no-gamepad`, films what runs only inside gamescope: a real launch, HOME over the game, MangoHud, the volume level (`Volume:up`). The UI goes fullscreen in its own gamescope inside the headless sway, on a copy of the profile, the game's sound into a private sink, and the take stops the game it started. `Mark:NAME` keys land as cut points in `<out>.marks`; the gamescope-clip takes in site/media/takes.toml are worked ones.
 
-Anything shown outside the repo (README, posts) is recorded on `UNIVERSE_DEV=.dev-showcase`, which `just showcase` rebuilds from `.dev`: PC games with full artwork only, no emulated or hand-added games. The docs' screenshots and clips are takes in site/media/takes.toml, filmed by `UNIVERSE_DEV=.dev-showcase just docs-media record` (`tools/docs-media --help`); the videos posted elsewhere, with their sound, are tools/promo.toml's (`just promo`). The Media tab there still holds dev test sessions; leave it out of public footage.
+Anything shown outside the repo (README, posts) is recorded on `UNIVERSE_DEV=.dev-showcase`, which `just showcase` rebuilds from `.dev` and the installed library: only games sold DRM-free (`DRM_FREE` in tools/showcase-profile), with full artwork. The docs' screenshots and clips are takes in site/media/takes.toml, filmed by `UNIVERSE_DEV=.dev-showcase just docs-media record` (`tools/docs-media --help`); the videos posted elsewhere, with their sound, are tools/promo.toml's (`just promo`). The Media tab there still holds dev test sessions; leave it out of public footage.
 
 ## Visible run
 

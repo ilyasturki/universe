@@ -9,6 +9,35 @@ from pathlib import Path
 
 ART = ("box_front", "square", "background", "logo")
 SHARED_DIRS = ("journal", "media", "screenshots")
+DRM_FREE = {
+    "absolute-drift",
+    "arma-cold-war-assault-remastered",
+    "batman-arkham-asylum-goty",
+    "batman-arkham-origins",
+    "control-ultimate-edition",
+    "cuphead",
+    "cyberpunk-2077",
+    "de-blob",
+    "dead-cells",
+    "dishonored-definitive-edition",
+    "hollow-knight",
+    "lego-batman-the-videogame",
+    "mini-metro",
+    "mirrors-edge",
+    "mount-blade-ii-bannerlord",
+    "the-technomancer",
+    "the-witcher-2-assassins-of-kings-enhanced-edition",
+    "the-witcher-enhanced-edition-directors-cut",
+}
+
+
+def installed() -> list[dict]:
+    universe = shutil.which("universe")
+    if not universe:
+        return []
+    env = {k: v for k, v in os.environ.items() if not k.startswith("UNIVERSE_")}
+    out = subprocess.run([universe, "ls", "--json"], env=env, check=True, capture_output=True, text=True)
+    return json.loads(out.stdout)
 
 
 def library(src: Path) -> list[dict]:
@@ -24,8 +53,10 @@ def library(src: Path) -> list[dict]:
 
 
 def refusal(game: dict, emulated: bool) -> str | None:
-    if game.get("hidden") or game.get("removed"):
-        return "hidden"
+    if not emulated and game["id"] not in DRM_FREE:
+        return "not in DRM_FREE"
+    if game.get("removed"):
+        return "removed"
     if (game.get("source") or {}).get("kind") == "manual" and "lutris" not in game:
         return "added by hand"
     if not emulated and (game.get("effective") or {}).get("runner_kind") == "emulator":
@@ -35,15 +66,17 @@ def refusal(game: dict, emulated: bool) -> str | None:
     return f"no {', '.join(missing)}" if missing else None
 
 
-def copy_game(src_dir: Path, dest_dir: Path) -> None:
+def copy_game(src_dir: Path, dest_dir: Path, link: bool) -> None:
     for path in src_dir.rglob("*"):
         if path.is_dir():
             continue
         rel = path.relative_to(src_dir)
+        if not link and rel.parts[0] in ("journal", "screenshots"):
+            continue
         target = dest_dir / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         # The UI rewrites game.toml and sessions.jsonl in place: those are copied, the art and journals hardlinked.
-        if rel.parts[0] in SHARED_DIRS and not rel.name.startswith("."):
+        if link and rel.parts[0] in SHARED_DIRS and not rel.name.startswith("."):
             os.link(path, target)
         else:
             shutil.copy2(path, target)
@@ -52,12 +85,12 @@ def copy_game(src_dir: Path, dest_dir: Path) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Build DEST, a dev profile for screenshots and recordings, from SRC's games: "
-        "PC games with every artwork (box, tile, background, logo), none hidden or added by hand, emulated ones only with --emulated. "
+        "games sold DRM-free (DRM_FREE) with every artwork (box, tile, background, logo), none added by hand, the hidden ones shown. "
         "DEST is rebuilt from scratch."
     )
     parser.add_argument("src", type=Path)
     parser.add_argument("dest", type=Path)
-    parser.add_argument("--emulated", action="store_true", help="keep emulated games that have every artwork")
+    parser.add_argument("--emulated", action="store_true", help="keep every game with its artwork, emulated and DRM ones too, for a test that nobody else sees")
     args = parser.parse_args()
     src, dest = args.src.resolve(), args.dest.resolve()
     if not dest.name.startswith(".dev-") or dest == src or dest.is_relative_to(src) or src.is_relative_to(dest):
@@ -67,13 +100,18 @@ def main() -> int:
     for game in library(src):
         reason = refusal(game, args.emulated)
         (dropped if reason else kept).append((game, reason))
+    played = {game["id"] for game, _ in kept}
+    own = [game for game in installed() if game["id"] in DRM_FREE - played and not refusal(game, False)]
+    dropped = [(game, reason) for game, reason in dropped if game["id"] not in {g["id"] for g in own}]
 
     if dest.exists():
         shutil.rmtree(dest)
     for sub in ("data/games", "config", "state", "cache", "recordings", "journal"):
         (dest / sub).mkdir(parents=True, exist_ok=True)
-    for game, _ in kept:
-        copy_game(Path(game["dir"]), dest / "data/games" / game["id"])
+    for game, link in [*((game, True) for game, _ in kept), *((game, False) for game in own)]:
+        copy_game(Path(game["dir"]), dest / "data/games" / game["id"], link)
+        toml = dest / "data/games" / game["id"] / "game.toml"
+        toml.write_text(toml.read_text().replace("hidden = true\n", ""))
     for cache in ("thumbs", "frames"):
         if (src / "cache" / cache).is_dir():
             shutil.copytree(src / "cache" / cache, dest / "cache" / cache, copy_function=os.link)
@@ -94,7 +132,7 @@ enabled = []
 
     for game, reason in dropped:
         print(f"  - {game['id']}: {reason}", file=sys.stderr)
-    print(f"{dest}: {len(kept)} games, {len(dropped)} left out")
+    print(f"{dest}: {len(kept) + len(own)} games, {len(dropped)} left out")
     return 0
 
 
