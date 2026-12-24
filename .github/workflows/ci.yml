@@ -217,8 +217,8 @@ jobs:
     container: ${{ matrix.image }}
     steps:
       - *checkout
-      # Not `user`, which has no GTK: install.sh would leave Universe Desktop out
-      - run: tools/ci-deps
+      # `user` has no GTK, without which install.sh leaves Universe Desktop out: enough for Ubuntu, whose tarball has none
+      - run: tools/ci-deps ${{ matrix.image == 'ubuntu:24.04' && 'user' || '' }}
       - id: name
         run: image="${{ matrix.image }}"; echo "name=${image%%:*}" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v8
