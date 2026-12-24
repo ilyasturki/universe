@@ -3,15 +3,17 @@ set -euo pipefail
 
 usage() {
     cat <<'USAGE'
-usage: tools/distro-check [tests | install]
+usage: tools/distro-check [tests | cli | desktop | smoke]
 
 What a user of a distro other than NixOS goes through, on this one: the core's
 tests, again where the bus, sound and X servers they start will not (each of
 those skips, as on a packager's builder), then tools/dist's tree, built here
 and packed as a release tarball, through tools/release-smoke: install.sh, the CLI, doctor, Universe Desktop
 where the distro's GTK is new enough for it, the UI offscreen (shots in
-DISTRO_OUT, default target/distro-check) and the uninstall. `tests` stops after
-the core's, `install` starts at the tarball: CI runs the two side by side.
+DISTRO_OUT, default target/distro-check) and the uninstall. A part alone, as
+CI spreads them over its runners: the core's `tests`; tools/dist's `cli` or
+`desktop` half, left as a tar in DISTRO_OUT/tree; the `smoke` of what those tars
+hold.
 
 As a user other than root, where tools/ci-deps set things up (tools/container,
 CI). Needs the network: pip fetches PySide6, maturin and setuptools.
@@ -20,7 +22,7 @@ USAGE
 
 case "${1:-}" in
     -h | --help) usage; exit 0 ;;
-    "" | tests | install) ;;
+    "" | tests | cli | desktop | smoke) ;;
     *) usage >&2; exit 2 ;;
 esac
 part="${1:-}"
@@ -29,7 +31,7 @@ export DISTRO_OUT="${DISTRO_OUT:-${CARGO_TARGET_DIR:-$repo/target}/distro-check}
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
-if [ "$part" != install ]; then
+if [ -z "$part" ] || [ "$part" = tests ]; then
     echo "── test"
     # the journal tests expect Paris local time, as the flake's check does; an unknown machine's load holds the speed budgets to their loose limits; tools/ci-deps installed every server the tests start
     TZ=Europe/Paris UNIVERSE_TEST_BUDGET_S=0 UNIVERSE_TEST_DISPLAY=1 cargo test --quiet --locked -p universe --manifest-path "$repo/Cargo.toml"
@@ -51,19 +53,34 @@ if [ "$part" != install ]; then
 fi
 [ "$part" != tests ] || exit 0
 
-echo "── dist"
-python=
-for p in python3 python3.15 python3.14 python3.13 python3.12 python3.11; do
-    if command -v "$p" > /dev/null && "$p" -c 'import sys; sys.exit(not (3, 11) <= sys.version_info[:2] < (3, 16))' 2> /dev/null; then
-        python="$p"
-        break
-    fi
-done
-[ -n "$python" ] || { echo "distro-check: no Python 3.11 to 3.15 here" >&2; exit 1; }
-"$python" -m venv "$work/build"
-"$work/build/bin/pip" install --quiet --upgrade pip
 version="$(sed -n '/^\[workspace.package\]/,/^\[/{s/^version = "\(.*\)"$/\1/p}' "$repo/Cargo.toml")"
-PYTHON="$work/build/bin/python" "$repo/tools/dist" "$work/dist/universe-$version" > /dev/null
+tree="$work/dist/universe-$version"
+mkdir -p "$tree"
+if [ "$part" = smoke ]; then
+    for half in "$DISTRO_OUT"/tree/*.tar; do tar -C "$tree" -xf "$half"; done
+else
+    echo "── dist"
+    python=
+    for p in python3 python3.15 python3.14 python3.13 python3.12 python3.11; do
+        if command -v "$p" > /dev/null && "$p" -c 'import sys; sys.exit(not (3, 11) <= sys.version_info[:2] < (3, 16))' 2> /dev/null; then
+            python="$p"
+            break
+        fi
+    done
+    [ -n "$python" ] || { echo "distro-check: no Python 3.11 to 3.15 here" >&2; exit 1; }
+    "$python" -m venv "$work/build"
+    "$work/build/bin/pip" install --quiet --upgrade pip
+    PYTHON="$work/build/bin/python" "$repo/tools/dist" "$tree" ${part:+"$part"} > /dev/null
+fi
+if [ "$part" = desktop ] && [ ! -x "$tree/bin/universe-desktop" ]; then
+    echo "distro-check: tools/dist left Universe Desktop out" >&2
+    exit 1
+fi
+if [ "$part" = cli ] || [ "$part" = desktop ]; then
+    mkdir -p "$DISTRO_OUT/tree"
+    tar -C "$tree" -cf "$DISTRO_OUT/tree/$part.tar" .
+    exit 0
+fi
 tar -C "$work/dist" -czf "$work/universe.tar.gz" "universe-$version"
 
 "$repo/tools/release-smoke" "$work/universe.tar.gz" "$version"
