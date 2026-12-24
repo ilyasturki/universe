@@ -196,6 +196,33 @@
       ];
 
       craneLib = crane.mkLib pkgs;
+      # The version is the workspace's own, and no dependency reads it: blanked in what the dependency builds see, or each release rebuilds them all
+      depsVersion = "0.0.0";
+      depsCrane = craneLib.overrideScope (
+        _: prev: {
+          cleanCargoToml =
+            args:
+            let
+              toml = prev.cleanCargoToml args;
+            in
+            if toml ? workspace.package.version then
+              lib.recursiveUpdate toml { workspace.package.version = depsVersion; }
+            else
+              toml;
+        }
+      );
+      depsLock = pkgs.writeText "Cargo.lock" (
+        lib.replaceStrings (map (name: "name = \"${name}\"\nversion = \"${version}\"\n") workspaceCrates) (
+          map
+            (name: "name = \"${name}\"\nversion = \"${depsVersion}\"\n")
+            workspaceCrates
+        ) (builtins.readFile ./Cargo.lock)
+      );
+      workspaceCrates = [
+        "universe"
+        "universe-desktop"
+        "universe-py"
+      ];
       cargoSetupHook = builtins.readFile (
         pkgs.path + "/pkgs/build-support/rust/hooks/cargo-setup-hook.sh"
       );
@@ -221,9 +248,15 @@
         };
       depsOf =
         sel: command:
-        craneLib.buildDepsOnly (
+        depsCrane.buildDepsOnly (
           sel
           // {
+            version = depsVersion;
+            src = lib.cleanSourceWith {
+              src = rustSrc;
+              filter = path: _: relOf path != "Cargo.lock";
+            };
+            cargoLock = depsLock;
             doCheck = false;
             buildPhaseCargoCommand = command;
           }
