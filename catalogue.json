@@ -1193,6 +1193,27 @@
       {
        "arch": "x86_64",
        "format": "appimage",
+       "sha256": "add8e82fadc264245ac2d20c957f4cc779cf60e0603df1bfe2edb051f85b430a",
+       "size": 27449848,
+       "url": "https://github.com/mgba-emu/mgba/releases/download/0.11.0/mGBA-0.11.0-appimage-x64.appimage"
+      },
+      {
+       "arch": "aarch64",
+       "format": "appimage",
+       "sha256": "09c921b2ff014aba874b7c029d933306f2d126c6ab2830a6d17c92a25c2e5686",
+       "size": 27429384,
+       "url": "https://github.com/mgba-emu/mgba/releases/download/0.11.0/mGBA-0.11.0-appimage-arm64.appimage"
+      }
+     ],
+     "channel": "stable",
+     "date": "2026-12-24T04:30:25Z",
+     "version": "0.11.0"
+    },
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "appimage",
        "sha256": "fdf0a5c1588e1606c38315735cf48a9f9dca3573f32a3947ebc956f8297e85cd",
        "size": 25208000,
        "url": "https://github.com/mgba-emu/mgba/releases/download/0.10.5/mGBA-0.10.5-appimage-x64.appimage"
@@ -1734,6 +1755,21 @@
        "appimage": "Shadps4-sdl.AppImage",
        "arch": "x86_64",
        "format": "zip",
+       "sha256": "728a44c433dce59dceff0c24e66fe6e786e2edf3e4243084afd40253ca666a66",
+       "size": 35651930,
+       "url": "https://github.com/shadps4-emu/shadPS4/releases/download/v.0.22.0/shadps4-linux-sdl-0.22.0.zip"
+      }
+     ],
+     "channel": "stable",
+     "date": "2026-12-23T22:05:00Z",
+     "version": "0.22.0"
+    },
+    {
+     "assets": [
+      {
+       "appimage": "Shadps4-sdl.AppImage",
+       "arch": "x86_64",
+       "format": "zip",
        "sha256": "7c41c58254461d742b5edf564e23795697b63e9e46de11d0e1ed67bd2cbaae68",
        "size": 33362189,
        "url": "https://github.com/shadps4-emu/shadPS4/releases/download/v.0.21.0/shadps4-linux-sdl-0.21.0.zip"
@@ -1802,21 +1838,6 @@
      "channel": "stable",
      "date": "2026-07-30T21:25:27Z",
      "version": "0.17.0"
-    },
-    {
-     "assets": [
-      {
-       "appimage": "Shadps4-sdl.AppImage",
-       "arch": "x86_64",
-       "format": "zip",
-       "sha256": "7cbb19fe8c909e04129d2431eef723d4710499b40d1aed0047681d14a1dfc79b",
-       "size": 32152818,
-       "url": "https://github.com/shadps4-emu/shadPS4/releases/download/v.0.16.0/shadps4-linux-sdl-0.16.0.zip"
-      }
-     ],
-     "channel": "stable",
-     "date": "2026-06-01T16:05:43Z",
-     "version": "0.16.0"
     }
    ],
    "homepage": "https://github.com/shadps4-emu/shadPS4",
@@ -2175,21 +2196,21 @@
       {
        "arch": "x86_64",
        "format": "appimage",
-       "sha256": "0c464a27ab6a10bb02fa5b5df7e745693c1f3e1e284dc698b75f12ad4c9a79aa",
-       "size": 91134360,
+       "sha256": "05e71e9b13dbf9876eed87807871d7f005cc014961c0588753baa4755c9992cd",
+       "size": 91226252,
        "url": "https://github.com/Vita3K/Vita3K/releases/download/continuous/Vita3K-x86_64.AppImage"
       },
       {
        "arch": "aarch64",
        "format": "appimage",
-       "sha256": "2267f683e184b9716faf66cab80f4ca37142d30f6752ef5e732039de131c9730",
-       "size": 91602051,
+       "sha256": "5bd9d4ce6b7bc35d24ce29e11b4dc7dc9c91e0641f16e74b61af661fa7e03c49",
+       "size": 91625341,
        "url": "https://github.com/Vita3K/Vita3K/releases/download/continuous/Vita3K-aarch64.AppImage"
       }
      ],
      "channel": "rolling",
-     "date": "2026-12-22T16:49:03Z",
-     "version": "2026.12.22"
+     "date": "2026-12-24T12:18:28Z",
+     "version": "2026.12.24"
     }
    ],
    "homepage": "https://github.com/Vita3K/Vita3K",
@@ -2503,6 +2524,6 @@
    "name": "Zelda 64: Recompiled"
   }
  },
- "generated_at": "2026-12-23T12:31:00Z",
+ "generated_at": "2026-12-24T12:39:36Z",
  "schema": 1
 }
