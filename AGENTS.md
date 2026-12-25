@@ -2,6 +2,8 @@
 
 The app is written by agents and its owner does not read the code: the tests are how behaviour is pinned, so a change is done when a test shows it working.
 
+Give `nix develop` and `nix build` the flake as `.`, never `path:.`, which copies the whole folder, build output included, into the store; `git add` a new file first, since `.` only sees tracked ones.
+
 ## Testing
 
 A test drives the app through a real **seam**:
