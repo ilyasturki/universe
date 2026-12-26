@@ -327,6 +327,21 @@
        "arch": "x86_64",
        "format": "tar.gz",
        "program": "DinosaurPlanetRecompiled",
+       "sha256": "9ef95f7ac1e290422533633215d5062fe78f852ad2ddc6122f6b8d724a9d017f",
+       "size": 11194746,
+       "url": "https://github.com/DinosaurPlanetRecomp/dino-recomp/releases/download/v0.3.1/DinosaurPlanetRecompiled-v0.3.1-Linux-x64.tar.gz"
+      }
+     ],
+     "channel": "stable",
+     "date": "2026-12-25T23:44:57Z",
+     "version": "0.3.1"
+    },
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "tar.gz",
+       "program": "DinosaurPlanetRecompiled",
        "sha256": "8a370cff9bfaacc4af0da9f729b5910f341d41942899cef4ce64aa7d8a4c03a2",
        "size": 9605207,
        "url": "https://github.com/DinosaurPlanetRecomp/dino-recomp/releases/download/v0.3.0/DinosaurPlanetRecompiled-v0.3.0-Linux-x64.tar.gz"
@@ -656,6 +671,27 @@
       {
        "arch": "x86_64",
        "format": "tar.gz",
+       "sha256": "7a5212a5ef8329daebd726afa45db6281f8e9d7d7b1f9da17db3020f8c22bff1",
+       "size": 599302131,
+       "url": "https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-20/GE-Proton11-20-x86_64.tar.gz"
+      },
+      {
+       "arch": "aarch64",
+       "format": "tar.gz",
+       "sha256": "bc8b7ad6aba1995cd80f232e90b192dba5a56321fa753f6cedcaa60e56da9cb5",
+       "size": 683076966,
+       "url": "https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-20/GE-Proton11-20-aarch64.tar.gz"
+      }
+     ],
+     "channel": "stable",
+     "date": "2026-12-26T02:56:17Z",
+     "version": "GE-Proton11-20"
+    },
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "tar.gz",
        "sha256": "84f8a906b3bf0597489050ddc709f205ba13668debeb412e26c921675b877f9f",
        "size": 599002993,
        "url": "https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-19/GE-Proton11-19-x86_64.tar.gz"
@@ -755,27 +791,6 @@
      "channel": "stable",
      "date": "2026-11-29T05:11:58Z",
      "version": "GE-Proton11-15"
-    },
-    {
-     "assets": [
-      {
-       "arch": "x86_64",
-       "format": "tar.gz",
-       "sha256": "26bcea3324b68dee68bf6b9b005f4425cdb9c29872e126d790df5abfebe332a8",
-       "size": 598620532,
-       "url": "https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-14/GE-Proton11-14-x86_64.tar.gz"
-      },
-      {
-       "arch": "aarch64",
-       "format": "tar.gz",
-       "sha256": "f6353f4417bd8c1148d7db18bc383d8e2c59c403e367425fd8b9daaaecc2fad8",
-       "size": 682442196,
-       "url": "https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-14/GE-Proton11-14-aarch64.tar.gz"
-      }
-     ],
-     "channel": "stable",
-     "date": "2026-11-23T10:19:36Z",
-     "version": "GE-Proton11-14"
     }
    ],
    "family": "proton-ge",
@@ -2211,21 +2226,21 @@
       {
        "arch": "x86_64",
        "format": "appimage",
-       "sha256": "c8d5b5d0fadceedfc1fc565c680f0546602e02bd283d06d4317e3cce33a6bd52",
-       "size": 91235551,
+       "sha256": "efb9596f41e47ae2dd8dfaa66d4704201fd3c6e4e58dc582851e0dabe1350bb6",
+       "size": 91247715,
        "url": "https://github.com/Vita3K/Vita3K/releases/download/continuous/Vita3K-x86_64.AppImage"
       },
       {
        "arch": "aarch64",
        "format": "appimage",
-       "sha256": "e2b430ad45d3a3850c9a9642e271e3649bb87b7cc51c5ef2af3ebeb8bac97c10",
-       "size": 91674066,
+       "sha256": "a85c79688a95a5e2492444c04b79a3f35576b3dbec7e8ec58e487f33f93f607f",
+       "size": 91683994,
        "url": "https://github.com/Vita3K/Vita3K/releases/download/continuous/Vita3K-aarch64.AppImage"
       }
      ],
      "channel": "rolling",
-     "date": "2026-12-25T10:50:35Z",
-     "version": "2026.12.25"
+     "date": "2026-12-26T11:33:09Z",
+     "version": "2026.12.26"
     }
    ],
    "homepage": "https://github.com/Vita3K/Vita3K",
@@ -2539,6 +2554,6 @@
    "name": "Zelda 64: Recompiled"
   }
  },
- "generated_at": "2026-12-25T12:25:55Z",
+ "generated_at": "2026-12-26T11:48:39Z",
  "schema": 1
 }
