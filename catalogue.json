@@ -1032,6 +1032,21 @@
        "arch": "x86_64",
        "format": "tar.gz",
        "member": "ludusavi",
+       "sha256": "a0aa0059d035581fefbf693e31482fe0613a22445aa3d4b3caf65c7166271be7",
+       "size": 18004117,
+       "url": "https://github.com/mtkennerly/ludusavi/releases/download/v0.32.2/ludusavi-v0.32.2-linux.tar.gz"
+      }
+     ],
+     "channel": "stable",
+     "date": "2026-12-27T22:50:10Z",
+     "version": "0.32.2"
+    },
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "tar.gz",
+       "member": "ludusavi",
        "sha256": "a7ede76ef4d475805e59c0641b5ee6009c0d26f26226b02b146371dd02a585f3",
        "size": 17972225,
        "url": "https://github.com/mtkennerly/ludusavi/releases/download/v0.32.1/ludusavi-v0.32.1-linux.tar.gz"
@@ -2226,21 +2241,21 @@
       {
        "arch": "x86_64",
        "format": "appimage",
-       "sha256": "50f7ba4af14f9496265ac806f62ceffef12d83f3daf3f322464f6426134d8c7b",
-       "size": 91238792,
+       "sha256": "12bbefb8a000959dda1e17c370044528a0d03143acd7d96093a9c3fc30fad980",
+       "size": 91262102,
        "url": "https://github.com/Vita3K/Vita3K/releases/download/continuous/Vita3K-x86_64.AppImage"
       },
       {
        "arch": "aarch64",
        "format": "appimage",
-       "sha256": "66ca7f7437492fcc65c382839589657d3c838a24e1d934c4dfca9ee1a64700fe",
-       "size": 91690400,
+       "sha256": "1e70ff89e2f6bef2a864bc2a75c8a30c98fc081c3407ea0953e8aa625fe6b0d6",
+       "size": 91693848,
        "url": "https://github.com/Vita3K/Vita3K/releases/download/continuous/Vita3K-aarch64.AppImage"
       }
      ],
      "channel": "rolling",
-     "date": "2026-12-27T10:51:39Z",
-     "version": "2026.12.27"
+     "date": "2026-12-28T14:34:14Z",
+     "version": "2026.12.28"
     }
    ],
    "homepage": "https://github.com/Vita3K/Vita3K",
@@ -2554,6 +2569,6 @@
    "name": "Zelda 64: Recompiled"
   }
  },
- "generated_at": "2026-12-27T11:55:46Z",
+ "generated_at": "2026-12-28T14:38:54Z",
  "schema": 1
 }
