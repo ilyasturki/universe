@@ -460,6 +460,20 @@
       {
        "arch": "x86_64",
        "format": "appimage",
+       "sha256": "c9907a1461f53128ac6e13d81253fd9c2a4b1996b7905d4583d375b2ac258afa",
+       "size": 97685792,
+       "url": "https://github.com/stenzek/duckstation/releases/download/v0.1-13381/DuckStation-x64.AppImage"
+      }
+     ],
+     "channel": "rolling",
+     "date": "2026-12-26T03:04:07Z",
+     "version": "0.1-13381"
+    },
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "appimage",
        "sha256": "6a1be1dba27ad54f5278c4268dca53ee0cc99c94394be2bafc99138c54263314",
        "size": 95629600,
        "url": "https://github.com/stenzek/duckstation/releases/download/v0.1-12640/DuckStation-x64.AppImage"
@@ -524,20 +538,6 @@
      "channel": "rolling",
      "date": "2026-08-29T05:52:30Z",
      "version": "0.1-11826"
-    },
-    {
-     "assets": [
-      {
-       "arch": "x86_64",
-       "format": "appimage",
-       "sha256": "169a7dd2c37731780eb3729cbe16f048fff3e3b6ef9c9f499869dc1174899a54",
-       "size": 92647712,
-       "url": "https://github.com/stenzek/duckstation/releases/download/v0.1-11752/DuckStation-x64.AppImage"
-      }
-     ],
-     "channel": "rolling",
-     "date": "2026-08-12T02:17:17Z",
-     "version": "0.1-11752"
     }
    ],
    "homepage": "https://github.com/stenzek/duckstation",
@@ -1708,6 +1708,20 @@
       {
        "arch": "x86_64",
        "format": "appimage",
+       "sha256": "80b9ca267adb17f07c9462c6bfabbeba345f188804faef06827b76afff32c785",
+       "size": 84117512,
+       "url": "https://github.com/RPCS3/rpcs3-binaries-linux/releases/download/build-726ef09504caf7c6f39311bfaccc845e7862b69b/rpcs3-v0.0.44-20816-726ef095_linux64.AppImage"
+      }
+     ],
+     "channel": "rolling",
+     "date": "2026-12-31T07:08:57Z",
+     "version": "0.0.44-20816-726ef095"
+    },
+    {
+     "assets": [
+      {
+       "arch": "x86_64",
+       "format": "appimage",
        "sha256": "1d2d25f92112dac6cbb582691e6f07a92cb937f78cde403bd8392e2f145d9715",
        "size": 84060308,
        "url": "https://github.com/RPCS3/rpcs3-binaries-linux/releases/download/build-41b6b197a148072e6d1c5cc2df7a143655388465/rpcs3-v0.0.44-20805-41b6b197_linux64.AppImage"
@@ -1772,20 +1786,6 @@
      "channel": "rolling",
      "date": "2026-12-20T09:22:26Z",
      "version": "0.0.44-20781-291ceaf0"
-    },
-    {
-     "assets": [
-      {
-       "arch": "x86_64",
-       "format": "appimage",
-       "sha256": "7a110a7bf53c4b1282b2535bccc8cc961977f3026ef73dd97d778fee4cfe89ec",
-       "size": 83976346,
-       "url": "https://github.com/RPCS3/rpcs3-binaries-linux/releases/download/build-253dc1f6cf3abf9269ea14320e115e5a4e3a852f/rpcs3-v0.0.44-20775-253dc1f6_linux64.AppImage"
-      }
-     ],
-     "channel": "rolling",
-     "date": "2026-12-17T19:14:10Z",
-     "version": "0.0.44-20775-253dc1f6"
     }
    ],
    "homepage": "https://github.com/RPCS3/rpcs3-binaries-linux",
@@ -1794,6 +1794,21 @@
   },
   "shadps4": {
    "builds": [
+    {
+     "assets": [
+      {
+       "appimage": "Shadps4-sdl.AppImage",
+       "arch": "x86_64",
+       "format": "zip",
+       "sha256": "8b3d3af2be5abbde0a7d4e9908cc2621864dab4045d0371dcadea950ae3a34be",
+       "size": 35711408,
+       "url": "https://github.com/shadps4-emu/shadPS4/releases/download/v.0.22.5/shadps4-linux-sdl-0.22.5.zip"
+      }
+     ],
+     "channel": "stable",
+     "date": "2026-12-30T14:57:27Z",
+     "version": "0.22.5"
+    },
     {
      "assets": [
       {
@@ -1868,21 +1883,6 @@
      "channel": "stable",
      "date": "2026-08-18T08:23:46Z",
      "version": "0.18.0"
-    },
-    {
-     "assets": [
-      {
-       "appimage": "Shadps4-sdl.AppImage",
-       "arch": "x86_64",
-       "format": "zip",
-       "sha256": "0ad8ecbd2cfbdc1ea8fbc909638e0cba912235c6eb403d72faf9d4f67e925cc7",
-       "size": 34635584,
-       "url": "https://github.com/shadps4-emu/shadPS4/releases/download/v.0.17.0/shadps4-linux-sdl-0.17.0.zip"
-      }
-     ],
-     "channel": "stable",
-     "date": "2026-07-30T21:25:27Z",
-     "version": "0.17.0"
     }
    ],
    "homepage": "https://github.com/shadps4-emu/shadPS4",
@@ -2241,21 +2241,21 @@
       {
        "arch": "x86_64",
        "format": "appimage",
-       "sha256": "3ca0ea051dcbcf4138659ec0fc83b354ec90d7500aa79ce7e126f77b57142280",
-       "size": 91258968,
+       "sha256": "f9cd7b9ce76ef49730892fc55f8e28b3e73bc2b80044bf11a9054f973cd0f048",
+       "size": 91253968,
        "url": "https://github.com/Vita3K/Vita3K/releases/download/continuous/Vita3K-x86_64.AppImage"
       },
       {
        "arch": "aarch64",
        "format": "appimage",
-       "sha256": "7d7a4a88091b059b45aab17d673fb729358ef296d0442c172abb9561e4cfa1d7",
-       "size": 91697734,
+       "sha256": "134165f6f9b4db057bbecf9aafe9394a9a999c12b8bae09e0c768d8a7b036f34",
+       "size": 91714195,
        "url": "https://github.com/Vita3K/Vita3K/releases/download/continuous/Vita3K-aarch64.AppImage"
       }
      ],
      "channel": "rolling",
-     "date": "2026-12-30T12:50:38Z",
-     "version": "2026.12.30"
+     "date": "2026-12-31T12:24:31Z",
+     "version": "2026.12.31"
     }
    ],
    "homepage": "https://github.com/Vita3K/Vita3K",
@@ -2569,6 +2569,6 @@
    "name": "Zelda 64: Recompiled"
   }
  },
- "generated_at": "2026-12-30T12:58:47Z",
+ "generated_at": "2026-12-31T13:18:29Z",
  "schema": 1
 }
