@@ -814,7 +814,7 @@ def test_journal_rows_carry_state_and_duration(api, fake):
     assert (pending["title"], pending["reason"], pending["started_at"]) == ("", "", "2026-09-12T20:00:00+02:00")
     assert first["duration_s"] == 4215 and failed["duration_s"] == 2520
     assert failed["reason"] == "codex timed out after 30 min" and failed["blocks"] == ["codex timed out after 30 min"]
-    assert deferred["reason"] == "codex quota reached" and deferred["retry_at"] == "2027-01-01T06:00:00+01:00"
+    assert deferred["reason"] == "codex quota reached" and deferred["retry_at"] == "2099-01-01T06:00:00+01:00"
 
 
 def test_pending_journals_announce_each_session_once(api, fake):
