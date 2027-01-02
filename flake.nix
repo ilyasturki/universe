@@ -19,7 +19,7 @@
       lib = pkgs.lib;
       version = (fromTOML (builtins.readFile ./Cargo.toml)).workspace.package.version;
       meta = {
-        homepage = "https://universe.ilyasturki.com";
+        homepage = "https://universe.t2d.studio";
         license = lib.licenses.mit;
         platforms = lib.platforms.linux;
       };

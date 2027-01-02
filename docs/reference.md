@@ -1,6 +1,6 @@
 # Reference and developer docs
 
-The player's guide is at [universe.ilyasturki.com/docs](https://universe.ilyasturki.com/docs/). This page is for scripting, configuring and extending Universe.
+The player's guide is at [universe.t2d.studio/docs](https://universe.t2d.studio/docs/). This page is for scripting, configuring and extending Universe.
 
 ## Developer docs
 

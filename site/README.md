@@ -1,6 +1,6 @@
 # The site
 
-universe.ilyasturki.com: the landing page and the player's guide, built with Astro and Starlight. It documents the latest release.
+universe.t2d.studio: the landing page and the player's guide, built with Astro and Starlight. It documents the latest release.
 
 ```sh
 just site          # build into site/dist

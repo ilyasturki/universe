@@ -9,7 +9,7 @@ import { checkRedirects, redirects } from './scripts/redirects';
 import { checkSettings } from './scripts/settings';
 import { shareTags } from './src/lib/share';
 
-const site = 'https://universe.ilyasturki.com';
+const site = 'https://universe.t2d.studio';
 const repo = 'https://github.com/ilyasturki/universe';
 const cargo = readFileSync(new URL('../Cargo.toml', import.meta.url), 'utf8');
 const version = /^\[workspace\.package\][^[]*?^version = "([^"]+)"/ms.exec(cargo)?.[1] ?? 'unknown';

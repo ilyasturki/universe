@@ -7,7 +7,7 @@
 
 <p align="center"><b>A game launcher for Linux you drive with a controller.</b><br>Your GOG, Steam, Epic, itch.io and emulated games in one library, played from the couch or on a Steam Deck.</p>
 
-<p align="center"><a href="#install">Install</a> · <a href="https://universe.ilyasturki.com/docs/">Docs</a> · <a href="CHANGELOG.md">Changelog</a></p>
+<p align="center"><a href="#install">Install</a> · <a href="https://universe.t2d.studio/docs/">Docs</a> · <a href="CHANGELOG.md">Changelog</a></p>
 
 <p align="center"><img src="docs/images/home.avif" alt="Moving along the home row, through the library and a game page, searching for a game, playing it, then quitting from HOME" width="100%"></p>
 
@@ -37,7 +37,7 @@ On Nix, import the flake's `nixosModules.default` for the system and `homeModule
 
 On GNOME, run `universe setup` once after the Arch or Fedora package. Then open **Universe Big Screen**, and a short setup finds your games.
 
-More: [every way to install](https://universe.ilyasturki.com/docs/getting-started/install/), [updating and uninstalling](https://universe.ilyasturki.com/docs/getting-started/install/#update).
+More: [every way to install](https://universe.t2d.studio/docs/getting-started/install/), [updating and uninstalling](https://universe.t2d.studio/docs/getting-started/install/#update).
 
 ## Your whole library
 
@@ -81,19 +81,19 @@ HOME pauses the game and opens over it. From there, take a screenshot, turn on M
 
 ## Couch and Steam Deck
 
-- DualSense, DualShock 4, Xbox, Switch Pro and 8BitDo [controllers](https://universe.ilyasturki.com/docs/controllers/supported/), each with its own glyphs, and a guided setup for any other pad. Emulators get the pads you hold, one per player.
-- On a [Steam Deck](https://universe.ilyasturki.com/docs/getting-started/steam-deck/), it fits the 1280×800 screen. Back buttons run macros; refresh rate, power limit and fan curve are in the settings.
-- On a Steam Deck the installer adds it to Steam's library, and it runs inside [Steam's Game Mode](https://universe.ilyasturki.com/docs/getting-started/steam-deck/#steams-game-mode).
-- [The Universe session](https://universe.ilyasturki.com/docs/getting-started/universe-session/) is a login session with the launcher on the whole screen and no desktop, like a console.
+- DualSense, DualShock 4, Xbox, Switch Pro and 8BitDo [controllers](https://universe.t2d.studio/docs/controllers/supported/), each with its own glyphs, and a guided setup for any other pad. Emulators get the pads you hold, one per player.
+- On a [Steam Deck](https://universe.t2d.studio/docs/getting-started/steam-deck/), it fits the 1280×800 screen. Back buttons run macros; refresh rate, power limit and fan curve are in the settings.
+- On a Steam Deck the installer adds it to Steam's library, and it runs inside [Steam's Game Mode](https://universe.t2d.studio/docs/getting-started/steam-deck/#steams-game-mode).
+- [The Universe session](https://universe.t2d.studio/docs/getting-started/universe-session/) is a login session with the launcher on the whole screen and no desktop, like a console.
 
 ## Also
 
-- Ask a question about the game you're playing, by voice or typing, and read the [answer over it](https://universe.ilyasturki.com/docs/using/playing/#ask-about-the-game). Off until you turn it on.
+- Ask a question about the game you're playing, by voice or typing, and read the [answer over it](https://universe.t2d.studio/docs/using/playing/#ask-about-the-game). Off until you turn it on.
 - Record every session if you like. Videos and screenshots land in the Media tab.
 - Achievements from each store and from the PS3, PS4, PS Vita and Xbox 360 emulators, with a banner over the game on unlock.
 - Saves backed up after every session, restored or exported from the game's page. GOG and Epic cloud saves synced.
 - Proton, Wine and 21 emulators, installed, updated and rolled back from the settings.
-- Modules, stores and themes made by others, installed from the settings as add-ons. [Share yours](https://universe.ilyasturki.com/docs/add-ons/share/).
+- Modules, stores and themes made by others, installed from the settings as add-ons. [Share yours](https://universe.t2d.studio/docs/add-ons/share/).
 - Hold B for the power menu: suspend, reboot or power off.
 - Runs on GNOME, KDE, COSMIC, Cinnamon, Sway, Hyprland, Niri, X11, or no desktop at all.
 - Universe Desktop, a GTK app for mouse and keyboard on the same library. GNOME's search finds your games.
@@ -117,7 +117,7 @@ Every command is in the [command reference](docs/reference.md).
 
 ## Docs
 
-[universe.ilyasturki.com/docs](https://universe.ilyasturki.com/docs/) has the player's guide. [docs/reference.md](docs/reference.md) has the commands, config, Nix options and developer docs.
+[universe.t2d.studio/docs](https://universe.t2d.studio/docs/) has the player's guide. [docs/reference.md](docs/reference.md) has the commands, config, Nix options and developer docs.
 
 For development:
 
